@@ -1,0 +1,55 @@
+<script setup>
+// 底部状态栏：WS 传输状态 + 当前会话 + 本地时间 + 常驻登录态。
+//
+// 登录态常驻显示（2026-10-06）：登录入口只藏在「服务」菜单里，登录成功后
+// 界面无任何反馈，用户不知道自己是否已登录。这里做唯一常驻出口（日志页下也在）。
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useAuthStore } from '../stores/auth.js'
+import { useSessionStore } from '../stores/session.js'
+
+const emit = defineEmits(['login', 'logout'])
+
+const store = useSessionStore()
+const auth = useAuthStore()
+// access 是内存态（刷新即丢），refresh 是持久态；任一存在即视为已登录，
+// 与菜单项 isLoggedIn 的判定口径一致。
+const isLoggedIn = computed(() => !!(auth.access || auth.refresh))
+
+const now = ref('')
+let timer = null
+
+function tick() {
+  now.value = new Date().toLocaleString('zh-CN', { hour12: false })
+}
+
+onMounted(() => {
+  tick()
+  timer = setInterval(tick, 1000)
+})
+onBeforeUnmount(() => clearInterval(timer))
+</script>
+
+<template>
+  <div class="flex h-6 items-center gap-4 border-t border-[#3c3c3c] bg-[#007acc] px-3 text-[12px] text-white">
+    <span>WS: {{ store.wsStatus }}</span>
+    <span>会话: {{ store.activeSessionId || '—' }}</span>
+    <span v-if="isLoggedIn" data-testid="status-auth">已登录</span>
+    <button
+      v-else
+      data-testid="status-login"
+      class="border border-white/40 px-2 hover:bg-white/15"
+      @click="emit('login')"
+    >
+      未登录 · 点击登录
+    </button>
+    <button
+      v-if="isLoggedIn"
+      data-testid="status-logout"
+      class="border border-white/40 px-2 hover:bg-white/15"
+      @click="emit('logout')"
+    >
+      退出
+    </button>
+    <span class="ml-auto">{{ now }}</span>
+  </div>
+</template>

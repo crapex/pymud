@@ -1,0 +1,204 @@
+<script setup>
+import { nextTick, onBeforeUnmount, onMounted, watch } from 'vue'
+import Splitter from './Splitter.vue'
+import { usePanelsStore } from '../stores/panels.js'
+import { renderAppMessage } from '../utils/appMessage.js'
+
+const panels = usePanelsStore()
+const panelElements = new Map()
+// 滚动容器与「是否贴底」状态：贴底时新消息滚到底，用户上滚则不打断（L7）
+const messageElements = new Map()
+const stickToBottom = new Map()
+const MIN_PANEL_HEIGHT = 60
+let resizePanels = () => {}
+const clampWidth = () => panels.setWidth(panels.width)
+onMounted(() => {
+  clampWidth()
+  window.addEventListener('resize', clampWidth)
+})
+onBeforeUnmount(() => window.removeEventListener('resize', clampWidth))
+
+function setPanelElement(id, element) {
+  if (element) panelElements.set(id, element)
+  else panelElements.delete(id)
+}
+
+function setMessageElement(id, element) {
+  if (element) {
+    messageElements.set(id, element)
+    // 只在首次挂上时初始化为贴底：函数 ref 每次重渲染都会被重新调用，
+    // 无条件写 true 会把「用户已上滚」冲掉，导致新消息打断阅读。
+    if (!stickToBottom.has(id)) stickToBottom.set(id, true)
+  } else {
+    messageElements.delete(id)
+    // 不清 stickToBottom：面板关掉再打开时仍记得用户上次是否贴底
+  }
+}
+
+function isAtBottom(element) {
+  return element.scrollHeight - element.scrollTop - element.clientHeight <= 8
+}
+
+function onMessageScroll(id) {
+  const element = messageElements.get(id)
+  if (element) stickToBottom.set(id, isAtBottom(element))
+}
+
+// 图片缩略图点击 → 新标签打开原图；文本不响应点击（D1：不做点击切会话）
+function onMessageClick(event) {
+  const target = event.target
+  if (!target || target.tagName !== 'IMG') return
+  const url = target.getAttribute('src')
+  if (url) window.open(url, '_blank')
+}
+
+// 以「每个打开面板的最后一条消息」为探针：appendMessage 一定换新对象，
+// 即使撞到 200 条上限（push + splice 后长度不变）也能触发一次更新。
+// flush:'post' 让回调跑在 DOM 补丁之后，无需再 await nextTick。
+watch(
+  () => panels.openPanels.map((p) => {
+    const list = panels.messages[p.id]
+    return list && list.length ? list[list.length - 1] : null
+  }),
+  () => {
+    for (const [id, element] of messageElements) {
+      if (stickToBottom.get(id)) element.scrollTop = element.scrollHeight
+    }
+  },
+  { flush: 'post' },
+)
+
+async function activatePanel(id) {
+  panels.openPanel(id)
+  if (panels.collapsed) panels.setCollapsed(false)
+  await nextTick()
+  panelElements.get(id)?.scrollIntoView({ block: 'nearest' })
+}
+
+function panelStyle(panel) {
+  const size = panels.panelSizes[panel.id]
+  return size ? { flex: `0 0 ${size}px` } : { flex: '1 1 0px' }
+}
+
+function startResize(aboveId, belowId) {
+  const above = panelElements.get(aboveId)
+  const below = panelElements.get(belowId)
+  if (!above || !below) return
+
+  const startAbove = above.offsetHeight
+  const startBelow = below.offsetHeight
+  panels.setPanelSize(aboveId, startAbove)
+  panels.setPanelSize(belowId, startBelow)
+
+  let delta = 0
+  resizePanels = (increment) => {
+    delta += increment
+    let newAbove = startAbove + delta
+    let newBelow = startBelow - delta
+    if (newAbove < MIN_PANEL_HEIGHT) {
+      newBelow += newAbove - MIN_PANEL_HEIGHT
+      newAbove = MIN_PANEL_HEIGHT
+    }
+    if (newBelow < MIN_PANEL_HEIGHT) {
+      newAbove += newBelow - MIN_PANEL_HEIGHT
+      newBelow = MIN_PANEL_HEIGHT
+    }
+    panels.setPanelSize(aboveId, Math.round(newAbove))
+    panels.setPanelSize(belowId, Math.round(newBelow))
+  }
+}
+</script>
+
+<template>
+  <div class="flex h-full min-h-0">
+    <Splitter
+      v-if="!panels.collapsed"
+      data-testid="sidebar-splitter"
+      @delta="panels.setWidth(panels.width - $event)"
+    />
+    <div
+      data-testid="panel-content"
+      class="flex min-h-0 flex-col overflow-hidden"
+      :style="{ width: panels.collapsed ? '0px' : panels.width + 'px' }"
+      :inert="panels.collapsed"
+    >
+      <template v-for="(p, i) in panels.openPanels" :key="p.id">
+        <section
+          :ref="element => setPanelElement(p.id, element)"
+          :data-testid="`panel-${p.id}`"
+          class="flex min-h-0 flex-col"
+          :style="panelStyle(p)"
+        >
+          <!--
+            边框颜色必须分边写（border-b-* / border-l-*）：Tailwind 把全边的颜色类
+            排在分边颜色类之后，同一元素上混用会让未激活标题栏的下边框被整条盖成透明。
+          -->
+          <header
+            class="flex shrink-0 items-center gap-2 border-b border-b-[#3c3c3c] border-l-2 px-2 py-1"
+            :class="panels.activeId === p.id ? 'border-l-[#007acc] bg-[#2d2d2d]' : 'border-l-transparent bg-[#252526]'"
+          >
+            <span class="text-[12px] text-[#c5c5c5]">{{ p.title }}</span>
+            <span class="font-mono text-[10px] text-[#6a6a6a]">{{ p.id }}</span>
+            <button
+              type="button"
+              class="ml-auto shrink-0 px-1 text-[#858585] hover:text-[#d4d4d4]"
+              title="关闭面板"
+              :aria-label="`关闭面板：${p.title}`"
+              @click="panels.closePanel(p.id)"
+            >✕</button>
+          </header>
+          <div
+            :ref="element => setMessageElement(p.id, element)"
+            class="min-h-0 flex-1 overflow-y-auto p-2 text-[12px] whitespace-pre-wrap"
+            :data-testid="`panel-messages-${p.id}`"
+            @click="onMessageClick"
+            @scroll="onMessageScroll(p.id)"
+          >
+            <div
+              v-for="(message, index) in panels.messages[p.id] || []"
+              :key="index"
+              class="mb-1 break-words"
+              v-html="renderAppMessage(message)"
+            />
+            <p v-if="!(panels.messages[p.id] || []).length" class="text-[#858585]">（暂无消息）</p>
+          </div>
+        </section>
+        <Splitter
+          v-if="i < panels.openPanels.length - 1"
+          orientation="h"
+          :data-testid="`panel-splitter-${p.id}`"
+          @start="startResize(p.id, panels.openPanels[i + 1].id)"
+          @delta="resizePanels($event)"
+        />
+      </template>
+      <p v-if="!panels.openPanels.length" class="p-3 text-[#858585]">（没有打开的面板）</p>
+    </div>
+    <div data-testid="panel-activity" class="flex w-8 shrink-0 flex-col border-l border-[#3c3c3c] bg-[#252526]">
+      <!--
+        活动条文字 = 整串横排文字旋转 90°，而不是「中文一个字一行」的竖写：
+        text-orientation: sideways 负责旋转（顺时针），rotate-180 再翻成逆时针，
+        于是读的时候向左转头，与 Excel 列标题的观感一致。
+        CSS 里的 sideways-left 正是这个语义值，但浏览器尚未普遍支持（实测本机
+        Chromium 回退成 mixed），所以用 rotate-180 兜。
+      -->
+      <button
+        v-for="p in panels.panels"
+        :key="p.id"
+        type="button"
+        :data-testid="`panel-button-${p.id}`"
+        class="shrink-0 whitespace-nowrap px-1 py-3 [writing-mode:vertical-rl] [text-orientation:sideways] rotate-180"
+        :class="panels.activeId === p.id ? 'bg-[#37373d] text-[#d4d4d4]' : 'text-[#858585] hover:text-[#d4d4d4]'"
+        :title="p.title"
+        :aria-pressed="panels.activeId === p.id"
+        @click="activatePanel(p.id)"
+      >{{ p.short }}</button>
+      <button
+        type="button"
+        class="mt-auto shrink-0 whitespace-nowrap px-1 py-3 text-[#858585] hover:text-[#d4d4d4] [writing-mode:vertical-rl] [text-orientation:sideways] rotate-180"
+        :title="panels.collapsed ? '展开侧栏' : '收起侧栏'"
+        :aria-expanded="!panels.collapsed"
+        @click="panels.toggleCollapse()"
+      >{{ panels.collapsed ? '展开' : '收起' }}</button>
+    </div>
+  </div>
+</template>

@@ -1,0 +1,14 @@
+# Vite / NPM standard ignores
+node_modules/
+.vite/
+# 注意：这里**不能**忽略 dist/ —— 它是 pip 包里的前端发布产物，必须随仓库入库。
+
+# Temporary / local files
+*.log
+*.local
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*.swo

@@ -1,0 +1,91 @@
+# 默认配置基线（兜底用）。
+#
+# 加载顺序见 src/pymud/app.py:159：
+#   Settings.load_from_file(Path("config/default.yaml"), 启动目录下的 pymud.yaml)
+# 本文件只是【兜底基线】；真正生效的是启动目录的 userscripts/pymud.yaml，
+# 后者出现的键会覆盖本文件同名键（一级字典做逐子键合并）。
+#
+# ★ 重要：服务器/框架配置必须放在 `fastapi:` 下。
+#   Settings 是 pydantic BaseModel（extra="ignore"），平铺写在顶层的
+#   host / port / jwt_secret 等键会被【静默丢弃】——配了等于没配。
+#   tests/test_settings.py::test_default_yaml_has_no_unmapped_keys 会守住这条。
+#
+# 字段全集以代码为准：src/app_framework/config/settings.py::Settings
+# （业务侧另有 models/settings.py 的 Settings 顶层字段）。
+
+language: zh-CN
+
+# ── 框架 / 服务器侧配置 ────────────────────────────────────────────────
+fastapi:
+  # 身份 / 运行环境
+  env: dev
+  host: 0.0.0.0
+  port: 8000
+  log_level: info
+  default_locale: zh-CN
+  app_name: pymud
+  # 对外暴露的 API 版本（FastAPI OpenAPI 元数据）；与 pyproject.toml 的包版本
+  # 各自独立管理，详见仓库根 AGENTS.md「版本号管理规范」。
+  api_version: "0.2.37"
+
+  # 认证 / JWT
+  # 一人使用项目；dev 兜底占位值，仍建议按需覆盖。
+  jwt_secret: change-me-in-prod-0123456789abcdef
+  register_enabled: true
+
+  # 数据库
+  # 注意：这里曾经误写 ./homepage.db（从 homepage 项目复制粘贴的残留），
+  # 而该键因上面说的平铺问题一直被丢弃，实际跑的是框架默认 ./app.db。
+  # 现已归位到 fastapi: 下并与实际保持一致。
+  db_url: sqlite+aiosqlite:///./app.db
+  create_default_admin: true
+  cors_allow_origins:
+    - "*"
+
+  # 文件管理（userscripts 沙箱）
+  # 注意：YAML 不支持 `20 * 1024 * 1024` 这种算式——那是字符串，会让
+  # pydantic 校验失败、load_from_file 静默回退到全默认值。必须写纯整数。
+  files_enabled: true
+  files_root_dir: ./userscripts
+  files_max_file_size_bytes: 20971520     # 20 MiB
+  files_quota_bytes: 524288000             # 500 MiB
+
+  # 业务开关
+  menu_endpoint_enabled: true
+  # WS 心跳（秒）：框架按此间隔向全部活跃连接广播业务心跳帧
+  # mud.transport.heartbeat（0 = 关闭）
+  ws_heartbeat_interval: 30
+  lifecycle_enabled: true         # 开放 /api/v1/lifecycle/{shutdown,restart}
+  lifecycle_timeout: 10
+
+  # 日志（前端「服务端日志」页依赖这两个开关，且必须显式打开——
+  # 框架默认都是 false，漏一个要么日志页永远空表、要么端点 404）
+  # 日志独立数据库 默认留空，与 db_url 相同时复用主引擎
+  # 否则另建引擎（此时只建日志表，不动主库的 users / refresh_tokens 等表）
+  log_db_enabled: true            # 日志异步入库（独立 app_logs 表）
+  log_query_enabled: true         # 挂载 GET /api/v1/logs（需登录）
+
+  # 日志保留天数；0 = 永不清理，>0 时按该天数定期删除超期日志
+  log_retention_days: 0
+
+
+# ── MUD 服务器配置 ────────────────────────────────────────────────────
+# 刻意留空：会话地址是环境相关的，每台部署的 MUD 服务器都不同，
+# 应由启动目录的 pymud.yaml 提供。
+#
+# ⚠ 合并语义提醒：load_from_file 对一级字典做【逐子键合并】而非整体替换。
+#   若在此处预置 sessions.pkuxkx，用户即使从自己的 pymud.yaml 删掉该会话，
+#   仍会从本基线"复活"。故此处必须保持 {}。
+sessions: {}
+
+client:
+  # 前端配置
+  frontend:
+    theme: default
+    refresh_interval: 100
+    overview_panel: true
+    right_panels: 
+      - id: system
+        title: 系统消息
+      - id: chat
+        title: 聊天消息

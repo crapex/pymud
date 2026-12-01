@@ -1,0 +1,392 @@
+<script setup>
+// 左下命令行输入：回车把裸命令经 mud.session.command.send 发给后端。
+// ↑↓ 永远翻历史；Tab/行尾→/数字1-9 触发补全或面板选项。
+import { ref, useTemplateRef, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { useSessionStore } from '../stores/session.js'
+import { usePanesStore } from '../stores/panes.js'
+import { useMudSocket } from '../composables/useMudSocket.js'
+import { fetchHistory, fetchComplete, removeHistoryItem } from '../api/history.js'
+
+const store = useSessionStore()
+const panes = usePanesStore()
+const { sendCommand } = useMudSocket()
+const text = ref('')
+const inputRef = useTemplateRef('commandInput')
+const rootRef = useTemplateRef('root')
+
+const historyItems = ref([]) // 新→旧，来自 /history
+const historyIndex = ref(-1) // -1 = 草稿位，0 = 最新
+const draft = ref('')
+
+const completeItems = ref([])
+const showComplete = ref(false)
+const showHistoryPanel = ref(false)
+const historyPanelItems = ref([])
+
+let completeTimer = null
+let completeSeq = 0
+
+// 点某个分栏的 xterm → 请求把焦点交回命令行（序号变化 = 一次新请求）。
+// 只有这一条路径抢焦点 —— 顶部下拉框切会话时用户正在用下拉框，别打断。
+watch(() => panes.commandFocusSeq, () => focus())
+
+watch(() => store.activeSessionId, async (id) => {
+  resetHistoryNav()
+  closePanels()
+  if (id) await refreshHistory(id)
+  else historyItems.value = []
+  scheduleComplete()
+})
+
+watch(text, () => {
+  scheduleComplete()
+})
+
+async function refreshHistory(sessionId = store.activeSessionId) {
+  if (!sessionId) { historyItems.value = []; return }
+  const data = await fetchHistory(sessionId)
+  historyItems.value = Array.isArray(data?.items) ? data.items : []
+}
+
+/** /history 返回纯字符串；兜底兼容 {text} 对象，避免形状一变就静默清空输入框。 */
+function historyText(item) {
+  return typeof item === 'string' ? item : String(item?.text ?? '')
+}
+
+function resetHistoryNav() {
+  historyIndex.value = -1
+  draft.value = ''
+}
+
+function closePanels() {
+  showComplete.value = false
+  showHistoryPanel.value = false
+}
+
+function scheduleComplete() {
+  clearTimeout(completeTimer)
+  const sid = store.activeSessionId
+  const value = String(text.value ?? '')
+  if (!sid || value === '') {
+    completeItems.value = []
+    showComplete.value = false
+    return
+  }
+  const seq = ++completeSeq
+  completeTimer = setTimeout(async () => {
+    const data = await fetchComplete(sid, value)
+    if (seq !== completeSeq) return
+    // 输入可能在等待期间被清空或会话已切换
+    if (store.activeSessionId !== sid || String(text.value ?? '') !== value) return
+    const items = Array.isArray(data?.items) ? data.items : []
+    completeItems.value = items
+    showComplete.value = items.length > 0 && !showHistoryPanel.value
+  }, 150)
+}
+
+function applyCompletion(item) {
+  if (!item) return
+  const current = String(text.value ?? '')
+  const rf = Number.isFinite(item.replace_from) ? item.replace_from : 0
+  const next = current.slice(0, Math.max(0, rf)) + String(item.text ?? '')
+  text.value = next
+  closePanels()
+  nextTick(() => setCursorToEnd())
+}
+
+function setCursorToEnd() {
+  const input = inputRef.value?.input || inputRef.value?.$el?.querySelector('input') || inputRef.value
+  if (!input) return
+  const len = String(text.value ?? '').length
+  try { input.setSelectionRange(len, len) } catch { /* ignore */ }
+  input.focus?.()
+}
+
+function submit() {
+  // 系统命令不依赖活动会话：空 session_id 让后端走当前会话/系统命令处理。
+  // `null` 不可进入协议，因此统一转换为空字符串。
+  const sessionId = store.activeSessionId ?? ''
+
+  // 发送后保留原始输入：历史消息、自动补全和重新提交都需要继续使用它。
+  sendCommand(sessionId, text.value)
+  refreshHistory(store.activeSessionId)
+  resetHistoryNav()
+  closePanels()
+  selectText() // 选中输入框内容，方便继续编辑或回车重复提交
+  focus()
+}
+
+function setText(value) {
+  text.value = String(value ?? '')
+  resetHistoryNav()
+}
+
+function selectText() {
+  const input = getNativeInput()
+  if (!input) return
+  input.select?.()
+}
+
+function getNativeInput() {
+  return inputRef.value?.input || inputRef.value?.$el?.querySelector?.('input') || inputRef.value
+}
+
+function onPick(id) {
+  // 下拉第一行是空行（value=''）：选它 = 取消订阅。
+  // setActive 有 if (!id) return 守卫，清空只能直接写 state（同 panes.syncActive 的约定）。
+  if (!id) {
+    store.activeSessionId = null
+    return
+  }
+  store.setActive(id)
+}
+
+function focus() {
+  const input = getNativeInput()
+  if (!input) return
+  input.focus?.()
+}
+
+function navigateHistory(dir) {
+  const items = historyItems.value
+  if (!items.length && dir > 0) return
+  closePanels()
+  if (historyIndex.value === -1) {
+    draft.value = String(text.value ?? '')
+  }
+  const next = historyIndex.value + dir
+  if (next < -1) return
+  if (next === -1) {
+    historyIndex.value = -1
+    text.value = draft.value
+    nextTick(() => setCursorToEnd())
+    return
+  }
+  if (next >= items.length) return
+  historyIndex.value = next
+  text.value = historyText(items[next])
+  nextTick(() => setCursorToEnd())
+}
+
+async function openHistoryPanel() {
+  showComplete.value = false
+  const sid = store.activeSessionId
+  if (!sid) { historyPanelItems.value = []; showHistoryPanel.value = true; return }
+  const data = await fetchHistory(sid)
+  const items = Array.isArray(data?.items) ? data.items : []
+  historyItems.value = items
+  historyPanelItems.value = items
+  showHistoryPanel.value = true
+}
+
+function onHistoryItemClick(item) {
+  if (!item) return
+  text.value = historyText(item)
+  resetHistoryNav()
+  closePanels()
+  nextTick(() => setCursorToEnd())
+}
+
+function onCompleteItemClick(item) {
+  applyCompletion(item)
+}
+
+/** 补完弹层条目是否来自命令历史：预测项（completion_predictor）不在 historyItems 里。 */
+function isHistoryItem(item) {
+  const text = String(item?.text ?? '')
+  return historyItems.value.some((h) => historyText(h) === text)
+}
+
+/** 从历史删除该条目：调后端删除接口，本地两份数据（completeItems/historyItems）一起收口。 */
+async function removeHistoryEntry(item) {
+  const sid = store.activeSessionId
+  if (!sid) return
+  const text = String(item?.text ?? '')
+  await removeHistoryItem(sid, text)
+  // 就地剔除让弹层立即刷新且保持打开；historyItems 走与 refreshHistory 同一份来源
+  completeItems.value = completeItems.value.filter((i) => String(i?.text ?? '') !== text)
+  await refreshHistory(sid)
+}
+
+/**
+ * 在已订阅（有打开标签）的会话间切换：顺序取 panes[].tabs 扁平序（跨栏按栏序），到头环绕。
+ * 必须走 activateTab —— 直接写 activeSessionId 会绕过分栏状态（见 TerminalPane.vue 的注释）。
+ */
+function cycleSubscribedSession(dir) {
+  const flat = panes.panes.flatMap((p) => p.tabs.map((sid) => ({ paneId: p.id, sid })))
+  if (!flat.length) return
+  const idx = flat.findIndex((t) => t.sid === store.activeSessionId)
+  // 当前会话没开标签（如刚用下拉框选的）：→ 取第一个，← 取最后一个
+  const next = idx === -1 ? (dir > 0 ? 0 : flat.length - 1) : (idx + dir + flat.length) % flat.length
+  panes.activateTab(flat[next].paneId, flat[next].sid)
+}
+
+function isPanelOpen() {
+  return showComplete.value || showHistoryPanel.value
+}
+
+function onKeydown(e) {
+  const key = e.key
+  if (key === 'ArrowUp') {
+    e.preventDefault?.()
+    navigateHistory(1)
+    return
+  }
+  if (key === 'ArrowDown') {
+    e.preventDefault?.()
+    navigateHistory(-1)
+    return
+  }
+  if (key === 'Tab') {
+    if (showComplete.value && completeItems.value.length > 0) {
+      e.preventDefault?.()
+      applyCompletion(completeItems.value[0])
+    }
+    return
+  }
+  if (key === 'ArrowRight' || key === 'ArrowLeft') {
+    // Ctrl/Shift + ←/→：切上一个/下一个已订阅会话。
+    // 这两个组合键在输入框里默认是「按词移动/选中」，用户拍板明确覆盖 → 必须 preventDefault。
+    if (e.ctrlKey || e.shiftKey) {
+      e.preventDefault?.()
+      cycleSubscribedSession(key === 'ArrowRight' ? 1 : -1)
+      return
+    }
+  }
+  if (key === 'ArrowRight') {
+    if (showComplete.value && completeItems.value.length > 0) {
+      const input = getNativeInput()
+      const val = String(text.value ?? '')
+      const atEnd = input && input.selectionStart === val.length && input.selectionEnd === val.length
+      if (atEnd) {
+        e.preventDefault?.()
+        applyCompletion(completeItems.value[0])
+      }
+    }
+    return
+  }
+  if (key === 'Escape') {
+    // handler 挂在输入框上 → 只在输入框有焦点时触发，不抢弹窗/对话框的 ESC。
+    // 一次性清空输入（面板开着就一并关掉），焦点留在输入框。
+    e.preventDefault?.()
+    closePanels()
+    setText('')
+    return
+  }
+  if (/^[1-9]$/.test(key) && isPanelOpen()) {
+    const idx = Number(key) - 1
+    if (showHistoryPanel.value) {
+      const item = historyPanelItems.value[idx]
+      if (item) { e.preventDefault?.(); onHistoryItemClick(item) }
+    } else if (showComplete.value) {
+      const item = completeItems.value[idx]
+      if (item) { e.preventDefault?.(); applyCompletion(item) }
+    }
+  }
+}
+
+function onGlobalClick(e) {
+  const root = rootRef.value
+  if (!root) return
+  if (root.contains(e.target)) return
+  closePanels()
+}
+
+onMounted(() => {
+  window.addEventListener('click', onGlobalClick)
+  if (store.activeSessionId) refreshHistory(store.activeSessionId)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('click', onGlobalClick)
+  clearTimeout(completeTimer)
+})
+
+defineExpose({ setText, selectText, focus })
+</script>
+
+<template>
+  <div ref="root" class="relative flex items-center gap-2 border-t border-[#3c3c3c] bg-[#252526] px-3 py-2">
+    <el-select
+      :model-value="store.activeSessionId ?? ''"
+      placeholder="选择会话"
+      size="small"
+      class="w-28"
+      clearable
+      @update:model-value="onPick"
+    >
+      <!-- 第一行空行 = 未订阅；activeSessionId 为 null 时初始就停在这一行 -->
+      
+      <el-option label="" value="" />
+      <el-option v-for="s in store.sessions" :key="s.id" :label="s.label" :value="s.id" />
+    </el-select>
+
+    <div class="relative min-w-0 flex-1">
+      <el-input
+        ref="commandInput"
+        v-model="text"
+        size="small"
+        placeholder="输入 MUD 命令后回车（look / north / who …）"
+        @keyup.enter="submit"
+        @keydown="onKeydown"
+      >
+        <template #prefix>
+          <button
+            type="button"
+            data-testid="history-button"
+            title="命令历史"
+            class="cursor-pointer px-1 text-[12px] text-[#969696] hover:text-[#cccccc]"
+            @click.stop="openHistoryPanel"
+          >^</button>
+        </template>
+
+      </el-input>
+
+      <div
+        v-if="showComplete && completeItems.length"
+        data-testid="complete-panel"
+        class="absolute bottom-full left-0 z-30 mb-1 max-h-64 min-w-64 overflow-y-auto border border-[#3c3c3c] bg-[#252526] py-1 shadow-lg"
+      >
+        <button
+          v-for="(item, idx) in completeItems"
+          :key="idx"
+          type="button"
+          class="flex w-full items-center gap-2 px-3 py-1 text-left text-[12px] text-[#cccccc] hover:bg-[#04395e]"
+          @click.stop="onCompleteItemClick(item)"
+        >
+          <span v-if="idx < 9" class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded bg-[#3c3c3c] text-[10px] text-[#9cdcfe]">{{ idx + 1 }}</span>
+          <span v-else class="inline-flex h-4 w-4 shrink-0"></span>
+          <span class="truncate">{{ item.display ?? item.text }}</span>
+          <!-- 只有来自历史的条目可删；点 x 只删这一条，stopPropagation 不触发「选中该项」 -->
+          <button
+            v-if="isHistoryItem(item)"
+            type="button"
+            data-testid="history-remove"
+            title="从历史中删除"
+            class="ml-auto shrink-0 cursor-pointer px-1 text-[12px] text-[#969696] hover:text-[#cccccc]"
+            @click.stop="removeHistoryEntry(item)"
+          >×</button>
+        </button>
+      </div>
+
+      <div
+        v-if="showHistoryPanel"
+        data-testid="history-panel"
+        class="absolute bottom-full left-0 z-30 mb-1 max-h-64 min-w-64 overflow-y-auto border border-[#3c3c3c] bg-[#252526] py-1 shadow-lg"
+      >
+        <div v-if="!historyPanelItems.length" class="px-3 py-1 text-[12px] text-[#858585]">（无历史）</div>
+        <button
+          v-for="(item, idx) in historyPanelItems"
+          :key="idx"
+          type="button"
+          class="flex w-full items-center gap-2 px-3 py-1 text-left text-[12px] text-[#cccccc] hover:bg-[#04395e]"
+          @click.stop="onHistoryItemClick(item)"
+        >
+          <span v-if="idx < 9" class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded bg-[#3c3c3c] text-[10px] text-[#9cdcfe]">{{ idx + 1 }}</span>
+          <span v-else class="inline-flex h-4 w-4 shrink-0"></span>
+          <span class="truncate">{{ historyText(item) }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</template>

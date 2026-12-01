@@ -1,0 +1,31 @@
+/* 自托管等宽字体。
+ *
+ * PymudMono SC 源自 Sarasa Term SC（family 名已改，避免与本机安装的同名字体抢名）。
+ * 关键性质：**英文 advance = 0.5em，中文 advance = 1.0em，严格 2:1**。
+ * xterm.js 按字符宽度分格，中文正好占两格 —— 这就是「中英文等宽」的物理保证，
+ * 换系统字体（PingFang/微软雅黑等比例中文字体）会破坏这个比值，列就会错位。
+ *
+ * 子集字符集：ASCII + Latin-1 + GB2312 全集（6763 汉字）+ 中英文标点/制表符/几何符号，
+ * woff2 约 1.1MB。落在子集外的生僻字回退到系统字体，只有个别字可能轻微错位。
+ */
+@font-face {
+  font-family: 'PymudMono SC';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./assets/fonts/pymud-mono.woff2') format('woff2');
+}
+
+/* 等宽栈。--font-mono 由 src/main.js 从 src/fonts.js 的 MONO_FONT_STACK 注入，
+ * 保证 xterm.js（要字面量字符串）与 DOM 样式用的是同一份定义。
+ * 这里的兜底值用于 JS 未执行时的降级显示。 */
+:root {
+  --font-mono: 'PymudMono SC', 'Sarasa Term SC', 'Noto Sans Mono CJK SC', 'Sarasa Mono SC', Consolas,
+    Menlo, 'DejaVu Sans Mono', monospace;
+}
+
+/* 等宽排版工具类：给需要按列对齐的 DOM（状态窗口等）用。 */
+.font-mono-stack {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+}

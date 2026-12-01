@@ -1,0 +1,274 @@
+// 会话状态（Pinia）：WS 协议里每个 session_id 的本地镜像。
+// eachSession[session_id] = { status, lastSeq, bufferLines, lineSources, rawEvents, renderEpoch }
+// wsStatus 是传输层状态（connecting / open / closed / error），与 session.status 无关。
+import { defineStore } from 'pinia'
+
+// ponytail: 前端只留最近 2000 行，超出丢最旧；真要做全量回放就找后端 ring buffer 拉历史。
+const MAX_LINES = 2000
+
+export const useSessionStore = defineStore('session', {
+  state: () => ({
+    activeSessionId: null,
+    wsStatus: 'closed',
+    sessions: [], // [{ id, label, overview }]（overview = session.overview 扁平 dict，概览表用）
+    overviewKeys: [], // 概览表列顺序：各会话 overview 的键按全局首次出现追加（CONNECTED 除外）
+    serverSessionIds: [],
+    knownServerIds: [],
+    eachSession: {}, // { [session_id]: { status, lastSeq, bufferLines } }
+    presetSessions: {},
+    sessionParams: {},
+  }),
+  getters: {
+    activeSession: (state) =>
+      state.activeSessionId ? state.eachSession[state.activeSessionId] || null : null,
+    activeBufferLines: (state) =>
+      (state.activeSessionId && state.eachSession[state.activeSessionId]?.bufferLines) || [],
+    lineCount: (state) => (id) => state.eachSession[id]?.bufferLines.length || 0,
+  },
+  actions: {
+    ensureSession(id, label) {
+      if (!id) return null
+      if (!this.eachSession[id]) {
+        this.eachSession[id] = { status: 'unknown', lastSeq: 0, bufferLines: [], lineSources: [], rawEvents: [], renderEpoch: 0, tabstop: 8, droppedLines: 0, statusContent: null, lastTraceSeq: -1, backfillPending: false, backfillQueue: [] }
+      }
+      if (label && !this.sessions.some((s) => s.id === id)) {
+        // overview 初始化用 undefined 而非 null：toEqual 忽略 undefined 值的键，
+        // 既有断言（session.spec 对 sessions 的整体 toEqual）才不会被这个新字段打破。
+        this.sessions.push({ id, label, overview: undefined })
+      }
+      return this.eachSession[id]
+    },
+    setPresetSessions(dict) {
+      this.presetSessions = dict && typeof dict === 'object' ? dict : {}
+    },
+    setSessionParams(name, params) {
+      if (!name) return
+      this.sessionParams = { ...this.sessionParams, [name]: params || null }
+      // 美化开关走全局 config store；会话只留 tabstop，失败时回落后端默认值 8。
+      const client = params?.client || {}
+      const target = this.ensureSession(name)
+      target.tabstop = client.tabstop > 0 ? client.tabstop : 8
+    },
+    /**
+     * 用服务端列表（GET /api/v1/pymud/session）增量同步本地 sessions。
+     * 合并而不是另开字段，是为了让『订阅会话』菜单和工具栏下拉框共用一份真相
+     * —— 后者此前刷新后必然为空，因为没有任何代码往 sessions 里填过服务端列表。
+     *
+     * 从未出现在快照的本地新会话保留；消失的活动会话暂留，
+     * 由 Home 先关闭标签、切换焦点，再 dropSession 收尾。
+     */
+    setServerSessions(list) {
+      const incoming = Array.isArray(list) ? list : []
+      const keep = new Set(incoming.map((s) => s && s.id).filter(Boolean))
+      this.serverSessionIds = [...keep]
+      this.knownServerIds = [...new Set([...this.knownServerIds, ...keep])]
+      const known = new Set(this.knownServerIds)
+      const alive = (id) => keep.has(id) || !known.has(id) || id === this.activeSessionId
+
+      this.sessions = this.sessions.filter((s) => alive(s.id))
+      // 缓冲一并清掉：后端没有历史回放，重建也是空的，留着只会白占内存
+      for (const id of Object.keys(this.eachSession)) {
+        if (!alive(id)) delete this.eachSession[id]
+      }
+
+      for (const s of incoming) {
+        if (!s || !s.id) continue
+        // ensureSession 只在 label 存在时登记；这里 label 必有值，故登记必然成功。
+        // 已有同名项时 ensureSession 不覆盖 label（先到先得），故本地 label 会胜出。
+        this.ensureSession(s.id, s.label || s.id)
+        const connected = !!s.connected
+        this.eachSession[s.id].connected = connected
+        const entry = this.sessions.find((x) => x.id === s.id)
+        if (entry) entry.connected = connected
+      }
+
+      // 服务端列表是同步后的权威会话快照，但**不**兜底选中第一个：
+      // 重开页面（后端 session 还在）时 activeSessionId 保持 null = 未订阅，
+      // WS onopen 的 if (store.activeSessionId) 才不会自动发订阅帧。
+      // 要订阅由用户显式动作触发（点标签 / 下拉框选会话）。
+    },
+    dropSession(id) {
+      this.sessions = this.sessions.filter((s) => s.id !== id)
+      delete this.eachSession[id]
+      if (this.activeSessionId === id) this.activeSessionId = null
+    },
+    setActive(id, label) {
+      if (!id) return
+      // label 透传给 ensureSession，工具栏下拉框用 label 显示（无 label 时回落到 id）
+      this.ensureSession(id, label || id)
+      this.activeSessionId = id
+    },
+    /** 切换后端：清掉旧后端留下的会话镜像；字体/面板/分栏不在此 store，天然保留。 */
+    resetSessions() {
+      this.activeSessionId = null
+      this.sessions = []
+      this.overviewKeys = []
+      this.serverSessionIds = []
+      this.knownServerIds = []
+      this.eachSession = {}
+      this.presetSessions = {}
+      this.sessionParams = {}
+    },
+    setWsStatus(status) {
+      this.wsStatus = status
+    },
+    appendLines(id, lines, sources) {
+      const target = this.ensureSession(id)
+      if (!target || !lines || !lines.length) return
+      // 来源缺失或长度不匹配时用 null 补齐，保证两个数组始终等长同下标。
+      const normalized = Array.isArray(sources) && sources.length === lines.length
+        ? sources
+        : lines.map(() => null)
+      target.bufferLines.push(...lines)
+      target.lineSources.push(...normalized)
+      // 每收到一条事件推进 lastSeq（状态窗口的近似值，与真 seq 无关）
+      target.lastSeq += lines.length
+      if (target.bufferLines.length > MAX_LINES) {
+        const excess = target.bufferLines.length - MAX_LINES
+        target.bufferLines.splice(0, excess)
+        target.lineSources.splice(0, excess)
+        // XtermView 的写游标是绝对计数，靠它把游标回退掉被 splice 掉的条数
+        target.droppedLines += excess
+      }
+    },
+    appendRawEvents(id, events) {
+      const target = this.ensureSession(id)
+      if (!target || !events) return
+      const list = Array.isArray(events) ? events : [events]
+      target.rawEvents.push(...list)
+      for (const e of list) {
+        // 水位跟随已收到的最新 trace seq；补发帧会先 setLastTraceSeq 显式回退，这里只做单调推进
+        if (e && typeof e.seq === 'number' && e.seq > target.lastTraceSeq) {
+          target.lastTraceSeq = e.seq
+        }
+      }
+      if (target.rawEvents.length > MAX_LINES) {
+        target.rawEvents.splice(0, target.rawEvents.length - MAX_LINES)
+      }
+    },
+    clearSessionBuffer(id) {
+      const target = this.eachSession[id]
+      if (!target) return false
+      target.bufferLines = []
+      target.lineSources = []
+      target.rawEvents = []
+      target.droppedLines = 0
+      target.renderEpoch += 1
+      // lastTraceSeq 保留：清空的是显示内容，不是已读水位——
+      // 否则下次订阅会把用户刚清掉的历史又灌回来
+      return true
+    },
+    /**
+     * 写 seq 水位（直接赋值，不取 max）：纪元重置（后端重启导致 seq 归零）时要能调低。
+     */
+    setLastTraceSeq(id, seq) {
+      const target = this.ensureSession(id)
+      if (!target) return
+      target.lastTraceSeq = seq
+    },
+    /** 标记「已发 subscribe、等补发帧」。 */
+    beginBackfill(id) {
+      const target = this.ensureSession(id)
+      if (target) target.backfillPending = true
+    },
+    isBackfillPending(id) {
+      return !!this.eachSession[id]?.backfillPending
+    },
+    /** 补发到达前，把实时事件排进队列（不直接进终端）。 */
+    queueEvents(id, events) {
+      const target = this.ensureSession(id)
+      if (!target || !events) return
+      target.backfillQueue.push(...(Array.isArray(events) ? events : [events]))
+    },
+    /** 取出并清空队列（补发落地后冲刷）。 */
+    takeBackfillQueue(id) {
+      const target = this.eachSession[id]
+      if (!target) return []
+      const queued = target.backfillQueue
+      target.backfillQueue = []
+      return queued
+    },
+    endBackfill(id) {
+      const target = this.eachSession[id]
+      if (target) target.backfillPending = false
+    },
+    /** 断开时清 pending 与队列；水位保留（重连后由后端补发对齐）。 */
+    clearBackfillState(id) {
+      const target = this.eachSession[id]
+      if (!target) return
+      target.backfillPending = false
+      target.backfillQueue = []
+    },
+    clearAllBackfillState() {
+      for (const id of Object.keys(this.eachSession)) this.clearBackfillState(id)
+    },
+    rebuildBuffers(config, renderEvents) {
+      for (const [id, target] of Object.entries(this.eachSession)) {
+        if (!target.rawEvents.length) continue
+        const rendered = renderEvents(target.rawEvents, config, { tabstop: target.tabstop })
+        const lines = []
+        const sources = []
+        for (const item of rendered) {
+          if (item && typeof item === 'object' && typeof item.text === 'string') {
+            lines.push(item.text)
+            sources.push({ seq: item.seq ?? null, raw: item.raw ?? null })
+          } else {
+            // 兼容既有 toLines 的字符串返回值
+            lines.push(item)
+            sources.push({ seq: null, raw: null })
+          }
+        }
+        const keptLines = lines.slice(-MAX_LINES)
+        const keptSources = sources.slice(-MAX_LINES)
+        // 与 appendLines 同理：裁剪量要记下来，XtermView 才知道游标该回退多少
+        target.droppedLines += Math.max(0, lines.length - keptLines.length)
+        target.bufferLines = keptLines
+        target.lineSources = keptSources
+        target.renderEpoch++
+      }
+    },
+    setStatus(id, status) {
+      const target = this.ensureSession(id)
+      if (target) target.status = status
+    },
+    /**
+     * 写状态窗口内容 { layout, data }；传 null 表示「没有状态」。
+     *
+     * 单独开字段而不复用 status：status 已被连接状态（'unknown' 等）占用。
+     * 组件按 null / 非 null 决定是显示三行指标还是显示状态内容。
+     */
+    setStatusContent(id, content) {
+      const target = this.ensureSession(id)
+      if (target) target.statusContent = content || null
+    },
+    /**
+     * 写会话概览（session.overview 扁平 dict，全局概览表的数据源）。
+     *
+     * 只写已登记的 sessions 行 —— 概览事件不能凭空造行；
+     * 形状校验由 useMudSocket.applyOverviewEvent 负责，这里照 setStatusContent 只落值。
+     * 新键追加到 overviewKeys 列尾：按会话顺序算并集会把「先到会话后到的新键」插到中间。
+     */
+    setOverview(id, overview) {
+      const entry = this.sessions.find((s) => s.id === id)
+      if (!entry) return
+      entry.overview = overview || null
+      for (const key of Object.keys(overview || {})) {
+        if (key === 'CONNECTED' || this.overviewKeys.includes(key)) continue
+        this.overviewKeys.push(key)
+      }
+    },
+    /**
+     * 记录会话的连接状态（后端 session_data 事件 / REST connected 端点）。
+     * eachSession 与 sessions 里同 id 的项都要同步 —— 前者给会话菜单的可用性判断用，
+     * 后者给「订阅会话」菜单的连接圆点用。
+     */
+    setConnected(id, connected) {
+      const target = this.ensureSession(id)
+      if (!target) return
+      const value = !!connected
+      target.connected = value
+      const entry = this.sessions.find((s) => s.id === id)
+      if (entry) entry.connected = value
+    },
+  },
+})

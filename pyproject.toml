@@ -1,72 +1,48 @@
-[project]
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
 
-name = "pymud"  # Required
-version = "0.22.8"  # Required
-description = "a MUD Client written in Python"  # Optional
-readme = "README.md" # Optional
-requires-python = ">=3.8"
-# license = {file = "LICENSE.txt"}
+[project]
+name = "pymud"
+version = "0.27.dev+38"
+description = "PyMUD, a mudclient written in Python. The 2027 version is using FastAPI backend built on app-framework"
+readme = "README.md"
+requires-python = ">=3.10"
 license = "GPL-3.0-or-later"
 license-files = ["LICEN[CS]E*"]
 
-keywords = ["MUD", "multi-user dungeon", "client"]  # Optional
-authors = [
-  {name = "newstart@pkuxkx", email = "contact@pymud.cn" } # Optional
-]
-maintainers = [
-  {name = "newstart@pkuxkx", email = "contact@pymud.cn" } # Optional
-]
-
-classifiers = [  # Optional
-  # How mature is this project? Common values are
-  #   3 - Alpha
-  #   4 - Beta
-  #   5 - Production/Stable
-  "Development Status :: 5 - Production/Stable",
-  #"Development Status :: 3 - Alpha",
-  "Intended Audience :: End Users/Desktop",
-  "Topic :: Games/Entertainment :: Multi-User Dungeons (MUD)",
-  # "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
-  "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3.8",
-  "Programming Language :: Python :: 3.9",
-  "Programming Language :: Python :: 3.10",
-  "Programming Language :: Python :: 3.11",
-  "Programming Language :: Python :: 3.12",
-  "Programming Language :: Python :: 3.13",
-  "Programming Language :: Python :: 3 :: Only",
-]
-
+# 依赖已内联：app_framework 与 pymud 打进同一个 wheel，
+# 因此这里不再单独声明 app-framework。
 dependencies = [
-  "wcwidth",
-  "pyperclip",
-  "pygments",
-  "prompt-toolkit>=3.0.51"
+    "pyyaml>=6.0.0",
+    "psutil",
+    "wcwidth>=0.9.1",
+    "aiohttp",
+    "aiohttp_socks",
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "pydantic>=2.7.0",
+    "pydantic-settings>=2.3.0",
+    "sqlalchemy[asyncio]>=2.0.0",
+    "aiosqlite>=0.20.0",
+    "bcrypt>=4.1.0",
+    "pyjwt>=2.8.0",
+    "email-validator>=2.1.0",
+    "python-multipart>=0.0.9",
+    "typing_extensions>=4.4.0; python_version<'3.13'",
 ]
 
-[project.urls]  # Optional
-"Homepage" = "https://www.pymud.cn/"
-"Bug Reports" = "https://github.com/crapex/pymud/issues"
-"Source" = "https://github.com/crapex/pymud/"
-"document" = "https://www.pymud.cn/doc/"
-"discussion" = "https://bbs.pymud.cn/"
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+]
 
-[project.scripts]  # Optional
-pymud = "pymud:main"
+[project.scripts]
+pymud = "pymud.main:main"
 
-# This is configuration specific to the `setuptools` build backend.
-# If you are using a different build backend, you will need to change this.
-[tool.setuptools]
-
-[[tool.uv.index]]
-url = "https://mirrors.cloud.tencent.com/pypi/simple"
-default = true
-# If there are data files included in your packages that need to be
-# installed, specify them here.
-# package-data = {"sample" = ["*.dat"]}
-
-[build-system]
-# These are the assumed default build requirements from pip:
-# https://pip.pypa.io/en/stable/reference/pip/#pep-517-and-518-support
-requires = ["setuptools>=43.0.0", "wheel"]
-build-backend = "setuptools.build_meta"
+[tool.hatch.build.targets.wheel]
+# 两个包进同一个 wheel：app_framework 内联进 pymud 的发行物。
+# 注意：src/pymud/_data/ 位于 packages 之内，会被自动打进 wheel，
+#      不要再用 force-include 指定它（会造成同一路径重复打包而构建失败）。
+packages = ["src/pymud", "src/app_framework"]

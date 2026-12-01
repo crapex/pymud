@@ -1,38 +1,39 @@
-# general things to ignore
-build/
-
-dist/
-*.egg-info/
-*.egg
-*.py[cod]
+# Python
 __pycache__/
-*.so
-*~
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+# 只忽略仓库根的 dist/（python 构建输出）；frontend-web/dist/ 是发布产物，要入库。
+/dist/
 
-# due to using tox and pytest
-.tox
-.cache
+# 前端
+node_modules/
+frontend-web/coverage/
+.vite/
+# 注意：frontend-web/dist/ 是发布产物，**必须入库**（pip 包里的前端就是它），
+# 所以这里不忽略它。
 
-# debug is my debug-venv-dir
-debug
-debug/
+# 运行期数据与用户脚本（可能含明文凭据，绝不入库）
+userscripts/*
+!userscripts/.gitkeep
+*.db
+*.db-journal
+*.sqlite3
 
-# docs build is build test directory
-docs/build
-docs/build/
+# 环境与密钥
+.env
+.env.*
+*.key
+*.pem
 
-# my update file for debugging
-update
-update.*
+# 日志
+*.log
+pymud.log
+
+# 编辑器与系统
+.idea/
 .vscode/
 .DS_Store
-src/.DS_Store
-docs/.DS_Store
-
-# uv files
-uv.lock
-uv.toml
-.venv
-.venv/
-
-contribution/
+__pycache__/

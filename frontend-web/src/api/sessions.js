@@ -1,0 +1,78 @@
+// 服务端会话列表：GET /api/v1/pymud/session（后端 PyMudProvider，与 POST 同路径）。
+// 早前这里打的是 /api/v1/sessions —— 后端没有该路由（404），且按 {id, label} 解析，
+// 而后端实际返回 {name, connected}，等于一直是没人调用的死代码。
+import { fetchJSON } from './client.js'
+
+/**
+ * 拉取服务端当前拥有的会话列表，归一为 store.sessions 用的 {id, label, connected}。
+ *
+ * 不传 auth:false：该端点有 get_current_user 依赖，走 client.js 默认的 token 注入与 401 刷新。
+ *
+ * 失败返回 **null** 而不是 [] —— 下游 setServerSessions 会裁剪列表，
+ * 若把「请求失败」当成「服务端没有会话」，一次网络抖动就会清空整个『订阅会话』菜单。
+ */
+export async function fetchSessions() {
+  try {
+    const data = await fetchJSON('/api/v1/pymud/session')
+    if (!Array.isArray(data)) return []
+    return data
+      .map((s) => {
+        const id = s && (s.id || s.name)
+        if (!id) return null
+        return { id, label: s.label || id, connected: !!s.connected }
+      })
+      .filter(Boolean)
+  } catch (e) {
+    console.warn('服务端会话列表不可用：', e?.message || e)
+    return null
+  }
+}
+
+export async function fetchSessionParams(name) {
+  if (!name) return null
+  try {
+    return await fetchJSON(`/api/v1/pymud/session/${encodeURIComponent(name)}/params`)
+  } catch (e) {
+    console.warn('会话参数不可用：', e?.message || e)
+    return null
+  }
+}
+
+/**
+ * 拉取单个会话的连接状态：GET /api/v1/pymud/session/{name}/connected。
+ *
+ * 失败返回 **null** 而不是 false —— null 表示「不知道」，
+ * 调用方据此保持旧状态；false 是「确实断开」的权威结论。
+ */
+export async function fetchSessionConnected(name) {
+  if (!name) return null
+  try {
+    const data = await fetchJSON(`/api/v1/pymud/session/${encodeURIComponent(name)}/connected`)
+    return typeof data === 'boolean' ? data : null
+  } catch (e) {
+    console.warn('会话连接状态不可用：', e?.message || e)
+    return null
+  }
+}
+
+export async function fetchPresetSessions() {
+  try {
+    const data = await fetchJSON('/api/v1/pymud/preset/sessions')
+    return data && typeof data === 'object' ? data : {}
+  } catch (e) {
+    console.warn('预设会话不可用：', e?.message || e)
+    return {}
+  }
+}
+
+/**
+ * 按「世界菜单 → server → char」创建会话：POST /api/v1/pymud/session。
+ * group = 上级 server 名，name = 本级 char 名（与后端 SessionCreateByConfigModel 同义）。
+ * 失败不吞异常——由调用方决定是弹提示还是回落，交由 UI 层处理。
+ */
+export async function createSession(group, name) {
+  return fetchJSON('/api/v1/pymud/session', {
+    method: 'POST',
+    body: { group, name },
+  })
+}

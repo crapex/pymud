@@ -1,0 +1,69 @@
+"""服务端到客户端的 WebSocket 帧发布器。"""
+from __future__ import annotations
+
+from pymud.event import MudEvent
+from pymud.models.sessions import SessionStateList
+from pymud.ws.protocol import (
+    ErrorReportFrame,
+    EventBatchFrame,
+    EventPublishFrame,
+    HeartbeatFrame,
+    MudFrame,
+    SessionCloseRequestFrame,
+    SessionsChangedFrame,
+)
+
+
+class MudFramePublisher:
+    """构造服务端到客户端的下行协议帧。"""
+
+    @staticmethod
+    def build_close_request(
+        request_id: str, action: str, sessions: list[str]
+    ) -> SessionCloseRequestFrame:
+        """构造关闭确认请求帧。"""
+        return SessionCloseRequestFrame(
+            request_id=request_id, action=action, sessions=sessions
+        )
+
+    @staticmethod
+    def build_event(session_id: str, event: MudEvent) -> EventPublishFrame:
+        """构造单个会话事件帧。"""
+        return EventPublishFrame(session_id=session_id, event=event)
+
+    @staticmethod
+    def build_batch(
+        session_id: str,
+        events: list[MudEvent],
+        to_seq: int | None = None,
+        missing_before: int | None = None,
+    ) -> EventBatchFrame:
+        """构造会话事件批次帧（``to_seq`` 非空即订阅补发帧）。"""
+        return EventBatchFrame(
+            session_id=session_id,
+            events=events,
+            to_seq=to_seq,
+            missing_before=missing_before,
+        )
+
+    @staticmethod
+    def build_sessions(state: SessionStateList) -> SessionsChangedFrame:
+        """构造会话状态变化帧。"""
+        return SessionsChangedFrame(state=state)
+
+    @staticmethod
+    def build_heartbeat() -> HeartbeatFrame:
+        """构造 WebSocket 心跳帧。"""
+        return HeartbeatFrame()
+
+    @staticmethod
+    def build_error(
+        code: int, message: str, details: dict | None = None
+    ) -> ErrorReportFrame:
+        """构造协议错误帧。"""
+        return ErrorReportFrame(code=code, message=message, details=details)
+
+    @staticmethod
+    def build(frame: MudFrame) -> MudFrame:
+        """返回任意已构造的下行帧。"""
+        return frame
