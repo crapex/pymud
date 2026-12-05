@@ -14,6 +14,7 @@ from pymud.ws.protocol import (
     CommandSendFrame,
     EventSubscribeFrame,
     EventUnsubscribeFrame,
+    LinkClickFrame,
     SessionActionFrame,
     SessionCloseConfirmFrame,
 )
@@ -66,6 +67,23 @@ class CommandSendHandler(UpstreamHandler):
         if session is not None:
             session.record_command(frame.payload)
         app.pymud.execute_command(frame.payload, frame.session_id)
+
+
+class LinkClickHandler(UpstreamHandler):
+    """处理命令型链接点击帧（D7）：行为与 CommandSendHandler 完全一致。"""
+
+    async def handle(
+        self,
+        app: "PymudFastAPIApp",
+        frame: LinkClickFrame,
+        connection: "MudWSHandler",
+    ) -> None:
+        """把链接命令按普通输入执行；先记录后执行，顺序与 CommandSendHandler 一致。"""
+        del connection
+        session = app.pymud.sessions.get(frame.session_id)
+        if session is not None:
+            session.record_command(frame.command)
+        app.pymud.execute_command(frame.command, frame.session_id)
 
 
 class CommandInterruptHandler(UpstreamHandler):

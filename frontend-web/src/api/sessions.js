@@ -31,7 +31,7 @@ export async function fetchSessions() {
 export async function fetchSessionParams(name) {
   if (!name) return null
   try {
-    return await fetchJSON(`/api/v1/pymud/session/${encodeURIComponent(name)}/params`)
+    return await fetchJSON(`/api/v1/session/${encodeURIComponent(name)}/params`)
   } catch (e) {
     console.warn('会话参数不可用：', e?.message || e)
     return null
@@ -39,7 +39,7 @@ export async function fetchSessionParams(name) {
 }
 
 /**
- * 拉取单个会话的连接状态：GET /api/v1/pymud/session/{name}/connected。
+ * 拉取单个会话的连接状态：GET /api/v1/session/{name}/connected。
  *
  * 失败返回 **null** 而不是 false —— null 表示「不知道」，
  * 调用方据此保持旧状态；false 是「确实断开」的权威结论。
@@ -47,10 +47,22 @@ export async function fetchSessionParams(name) {
 export async function fetchSessionConnected(name) {
   if (!name) return null
   try {
-    const data = await fetchJSON(`/api/v1/pymud/session/${encodeURIComponent(name)}/connected`)
+    const data = await fetchJSON(`/api/v1/session/${encodeURIComponent(name)}/connected`)
     return typeof data === 'boolean' ? data : null
   } catch (e) {
     console.warn('会话连接状态不可用：', e?.message || e)
+    return null
+  }
+}
+
+/** 拉取会话指定触发器的当前状态；触发器已移除或请求失败时返回 null。 */
+export async function fetchSessionTriggers(name, ids) {
+  if (!name || !Array.isArray(ids) || ids.length === 0) return null
+  try {
+    const query = ids.map((id) => `id=${encodeURIComponent(id)}`).join('&')
+    return await fetchJSON(`/api/v1/session/${encodeURIComponent(name)}/triggers?${query}`)
+  } catch (e) {
+    console.warn('会话触发器状态不可用：', e?.message || e)
     return null
   }
 }

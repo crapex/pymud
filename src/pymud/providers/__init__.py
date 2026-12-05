@@ -1,15 +1,15 @@
 """pymud 业务 REST 端点层公开 API（§2.5）。
 
-4 个 ``RouterProvider`` 子类，由 ``PymudApp.register_default_routes`` 通过
-``use_providers(...)`` 一次性挂载：
+业务 ``RouterProvider`` 子类，由 ``PymudFastAPIApp.register_default_routes`` 通过
+``use_providers(...)`` 挂载：
 
 ===================== ========================================= ================
 Provider              端点                                        v0.2 议题
 ===================== ========================================= ================
-SessionsProvider      POST/GET /sessions, GET/DELETE /sessions/{id}     #2
-SessionEventsProvider GET /sessions/{id}/events?since&until&type        #2 / #10
-SessionScriptsProvider GET /sessions/{id}/scripts, POST .../reload       #3
-UserdataSettingsProvider GET /userdata/config                            #11
+PyMudProvider         /api/v1/pymud 下的预设/配置/会话集合/WS     -
+SessionProvider       /api/v1/session 下的会话详情查询            #2 / #3
+UserPrefsProvider     /api/v1/userprefs 用户偏好                  -
+FontsProvider         /fonts/* 字体静态资源                        -
 ===================== ========================================= ================
 
 均无父类端点需要接管（不继承框架 Provider），故走 ``super().__init__(prefix, tags)``
@@ -18,19 +18,13 @@ UserdataSettingsProvider GET /userdata/config                            #11
 from __future__ import annotations
 
 from pymud.providers.pymud import PyMudProvider
-from pymud.providers.events import SessionEventsProvider
-from pymud.providers.scripts import SessionScriptsProvider
-from pymud.providers.sessions import SessionsProvider
-from pymud.providers.userdata import UserdataSettingsProvider
+from pymud.providers.sessions import SessionProvider
 from pymud.providers.userprefs import UserPrefsProvider
 from pymud.providers.fonts import FontsProvider
 
 __all__ = [
     "PyMudProvider",
-    "SessionEventsProvider",
-    "SessionScriptsProvider",
-    "SessionsProvider",
-    "UserdataSettingsProvider",
+    "SessionProvider",
     "UserPrefsProvider",
     "FontsProvider",
 ]

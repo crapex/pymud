@@ -23,6 +23,7 @@ from pymud.models.sessions import SessionStateList
 
 # --- 上行帧类型常量（客户端 → 服务端，§2.5）---
 CMD_SEND = "mud.session.command.send"
+LINK_CLICK = "mud.session.link.click"
 CMD_INTERRUPT = "mud.session.command.interrupt"
 SETTING_CLIENT_SET = "mud.app.setting.client.set"
 BUFFER_CLEAR = "mud.session.buffer.clear"
@@ -120,6 +121,18 @@ class SessionActionFrame(MudFrame):
     action: dict
 
 
+class LinkClickFrame(MudFrame):
+    """``mud.session.link.click``：点击命令型链接（D7）。
+
+    当前行为与 ``mud.session.command.send`` 完全一致；独立成帧为后续扩展预留。
+    """
+
+    type: Literal[LINK_CLICK] = LINK_CLICK # pyright: ignore[reportInvalidTypeForm]
+    session_id: str
+    command: str
+    link_id: str | None = None
+
+
 # --------------------------------------------------------------------------- #
 # 下行帧（服务端 → 客户端）
 # --------------------------------------------------------------------------- #
@@ -186,9 +199,10 @@ class ErrorReportFrame(MudFrame, FrameworkErrorReportFrame):
     type: Literal[ERROR_REPORT] = ERROR_REPORT # pyright: ignore[reportInvalidTypeForm]
 
 
-#: 帧类型 → 帧模型：dispatcher 据此解析与路由（§2.5 的 14 种帧，无遗漏）
+#: 帧类型 → 帧模型：dispatcher 据此解析与路由（§2.5 的 15 种帧，无遗漏）
 FRAME_MODELS: dict[str, type[MudFrame]] = {
     CMD_SEND: CommandSendFrame,
+    LINK_CLICK: LinkClickFrame,
     CMD_INTERRUPT: CommandInterruptFrame,
     SETTING_CLIENT_SET: ClientSettingSetFrame,
     BUFFER_CLEAR: BufferClearFrame,

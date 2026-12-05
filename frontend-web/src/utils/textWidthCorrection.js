@@ -48,6 +48,72 @@ export function tabCorrection(line, tabstop = 8) {
   return line
 }
 
+function inControl(code) {
+  return inRanges(code, CONTROL_RANGES)
+}
+
+function charDisplayWidth(ch) {
+  const code = ch.codePointAt(0)
+  if (inControl(code)) return -1
+  if (inRanges(code, ZERO_WIDTH_RANGES)) return 0
+  return inRanges(code, WIDE_RANGES) ? 2 : 1
+}
+
+/**
+ * 段感知矫正（链接协议 D6）。
+ * 不变量：correctSegments(segs, tabstop).map(s=>s.text).join('') === lineCorrection(segs.map(s=>s.text).join(''), tabstop)
+ * 必须复刻 tabCorrection 的怪癖：displayWidth(左侧整串) 遇控制符(
+/) 返回 -1，该 tab 恰好补 1 列。
+ */
+export function correctSegments(segments, tabstop = 8) {
+  const src = Array.isArray(segments) ? segments : []
+  if (!src.length) return []
+  // 1) 宽度矫正逐段进行（无状态，可安全按段套用）
+  const widened = src.map((seg) => ({ ...seg, text: widthCorrection(String(seg?.text ?? '')) }))
+
+  // 2) tab 矫正跨段维护累计显示宽度与“是否见过控制符”状态
+  let sawControl = false
+  let width = 0 // 仅在 !sawControl 时有意义
+  const out = []
+  for (const seg of widened) {
+    let text = String(seg.text ?? '')
+    let i = 0
+    let buf = ''
+    while (i < text.length) {
+      // ANSI CSI：不计宽度，原样透传
+      if (text[i] === '\x1b') {
+        const m = ANSI_RE.exec(text.slice(i, i + 30))
+        if (m && m.index === 0) {
+          buf += m[0]
+          i += m[0].length
+          continue
+        }
+      }
+      const ch = text[i]
+      if (ch === '\t') {
+        const leftWidth = sawControl ? -1 : width
+        const tabWidth = tabstop - (((leftWidth % tabstop) + tabstop) % tabstop)
+        buf += ' '.repeat(tabWidth)
+        if (!sawControl) width += tabWidth
+        i += 1
+        continue
+      }
+      const cp = text.codePointAt(i)
+      const charStr = String.fromCodePoint(cp)
+      const w = charDisplayWidth(charStr)
+      if (w < 0) {
+        sawControl = true
+      } else if (!sawControl) {
+        width += w
+      }
+      buf += charStr
+      i += cp > 0xffff ? 2 : 1
+    }
+    out.push({ ...seg, text: buf })
+  }
+  return out
+}
+
 // 后端 line_correction 末尾的空格用于原控制台选中最后一个字符；xterm 用不上，故有意分叉。
 export function lineCorrection(line, tabstop = 8) {
   return tabCorrection(widthCorrection(line), tabstop)

@@ -13,10 +13,7 @@ from pymud.auth import PyMudAuthProvider
 from pymud.event import MudEvent
 from pymud.providers import (
     PyMudProvider,
-    SessionEventsProvider,
-    SessionScriptsProvider,
-    SessionsProvider,
-    UserdataSettingsProvider,
+    SessionProvider,
     UserPrefsProvider,
     FontsProvider,
 )
@@ -24,14 +21,14 @@ from pymud.providers import (
 from pymud.models import Settings
 from pymud.paths import config_dir, fonts_dir, spa_dist_dir, userscripts_dir
 from pymud.extras import DotDict
-from pymud.session.pymud import PyMudApp
-from pymud.session.modules import Plugin
-from pymud.session.objects import CodeBlock
+from pymud.core.pymud import PyMudApp
+from pymud.core.modules import Plugin
+from pymud.core.objects import CodeBlock
 from pymud.ws.downstream import MudFramePublisher
 from pymud.ws.manager import MudWSManager
 
 # 为兼容 ws 模块导入 PymudApp 的习惯（re-export）
-from pymud.session.pymud import PyMudApp
+from pymud.core.pymud import PyMudApp
 
 
 logger = logging.getLogger(__name__)
@@ -94,6 +91,7 @@ class PymudFastAPIApp(FrameworkApp):
             PyMudAuthProvider(self.settings),
             UserPrefsProvider(),
             PyMudProvider(self, self.all_settings),
+            SessionProvider(self, self.all_settings),
             FontsProvider(default_fonts_dir, local_fonts_dir),
             # 此处暂时仅挂载已开发完成的Provider，其他 Provider 先占坑（501 Not Implemented）
             # LifecycleProvider 不在此挂载——它由 FrameworkApp 依据

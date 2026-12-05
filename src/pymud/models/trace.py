@@ -33,15 +33,48 @@ class ConnectionClosed(TracePayloadBase):
     reason: str | None = Field(default = None, description="closed reason, EOF, Timeout, or ClosedByUser")
     clean: bool = Field(default = False, description = "closed normally or with exception")
 
+class Link(TracePayloadBase):
+    """统一链接对象（command / url 两族，kind 为开放枚举）。"""
+
+    kind: Literal["command", "url"]
+    command: str | None = None
+    url: str | None = None
+
+
+class Segment(TracePayloadBase):
+    """一段显示文本，可选挂一个链接（D3）。"""
+
+    text: str
+    link: Link | None = None
+
+
+class TriggeredInfo(TracePayloadBase):
+    """一次触发命中的快照：触发器 id / 捕获的通配组 / 所属分组 / 匹配模式。
+
+    group 与 patterns 是**触发那一刻**的快照（触发器事后可能被改或被移除）。
+    """
+
+    id: str = Field(..., description = "触发器 id")
+    wildcards: list[str | None] = Field(default_factory = list, description = "本次匹配捕获的通配组；可选组未匹配时为 null，无捕获时为空列表")
+    group: str = Field(default = "", description = "触发器所属分组（触发时刻的快照），无分组时为空串")
+    patterns: str = Field(default = "", description = "触发器的匹配模式（触发时刻的快照）")
+
 class ServerText(TracePayloadBase):
     "来自服务端的纯文本数据（带有ANSI）"
     kind: Literal["server_text"] = "server_text"
     raw: str = Field(..., description = "original server text decode from bytes")
     display: str | None = Field(default = None, description = "display text after trigger processing (width correction moved to frontend)")
+    # segments 为权威来源（D12）；display 由 segments 拼回。无链接时为 None，兼容旧客户端。
+    segments: list[Segment] | None = Field(default = None, description = "链接分段；存在时为权威，display 由其拼回")
+    # 本行实际命中的触发器（顺序 = 优先级顺序）；未命中任何触发器时为空列表。
+    triggered: list[TriggeredInfo] = Field(default_factory = list, description = "本行命中的触发器快照，顺序 = 触发器优先级顺序")
 
     @computed_field
     @cached_property
     def plain(self) -> str:
+        if self.segments:
+            text = "".join(seg.text for seg in self.segments)
+            return PLAIN_TEXT_REGX.sub("", text)
         if self.display is not None:
             return PLAIN_TEXT_REGX.sub("", self.display)
         return PLAIN_TEXT_REGX.sub("", self.raw)
@@ -129,8 +162,21 @@ class TraceHistory(RingBuffer[Trace]):
         self._publish(trace)
         self._appendTrace(trace)
 
-    def appendServerText(self, raw: str, display: str | None = None):
-        payload = ServerText(raw = raw, display = display)
+    def appendServerText(self, raw: str, display: str | None = None, segments: list[Segment] | None = None,
+                         triggered: list[TriggeredInfo] | None = None):
+        # segments 为权威：存在时 display 由其拼回（D12），保证两者一致。
+        if segments:
+            coerced = []
+            for seg in segments:
+                if isinstance(seg, Segment):
+                    coerced.append(seg)
+                elif isinstance(seg, dict):
+                    coerced.append(Segment.model_validate(seg))
+                else:
+                    coerced.append(Segment.model_validate(seg, from_attributes=True))
+            segments = coerced
+            display = "".join(seg.text for seg in segments)
+        payload = ServerText(raw = raw, display = display, segments = segments, triggered = triggered or [])
         trace = self._makeTrace(payload)
         self._publish(trace)
         self._appendTrace(trace)
@@ -157,4 +203,3 @@ class TraceHistory(RingBuffer[Trace]):
     def traces_since(self, seq: int) -> list[Trace]:
         """seq 之后（不含）的全部 Trace，从旧到新。"""
         return [trace for trace in self if trace.seq > seq]
-    

@@ -6,8 +6,12 @@ import { useSessionStore } from '../stores/session.js'
 import { useAuthStore } from '../stores/auth.js'
 import { useConfigStore } from '../stores/config.js'
 import { usePanelsStore } from '../stores/panels.js'
-import { lineCorrection } from '../utils/textWidthCorrection.js'
+import { lineCorrection, correctSegments } from '../utils/textWidthCorrection.js'
+import { renderSessionView } from '../utils/sessionView.js'
 import { wsBase } from '../api/backend.js'
+import { normalizeTriggered } from '../utils/triggerMarks.js'
+
+// ── 连接单例 ────────────────────────────
 
 export const RECONNECT_MS = 3000
 
@@ -40,6 +44,8 @@ export function mudSocketUrl(token = null) {
   return token ? `${url}?token=${encodeURIComponent(token)}` : url
 }
 
+// ── 排版 ───────────────────────────────
+
 /**
  * 信息类内容统一排版：{样式}〔标题〕正文{清除样式}\n。
  * info / warning / error 与 GMCP 广播共用。
@@ -50,6 +56,8 @@ function formatInfoLine(caption, message, styleKey, styles) {
   return `${style}${caption ? `〔${caption}〕` : ''}${message}${clear}\n`
 }
 
+// ── 终端文本渲染 ───────────────────────
+
 // raw_data 现在可能是 TracePayload 的 JSON 字符串，按 payload.kind 分派
 //（后端所有事件的 event.type 都是 session_text，没有区分度）。
 // 换行规则（后端已不再 rstrip，前端相应不再兜底）：
@@ -57,15 +65,65 @@ function formatInfoLine(caption, message, styleKey, styles) {
 //  - info / client_input 等前端自己排版的内容不带换行，由前端补一个 \n
 //    （xterm 已开 convertEol，\n 按 CR+LF 处理，渲染效果与 \r\n 相同）；
 //  - xterm 侧只拼接、不补任何行结束符。
-/** 单个事件 → { text, seq, raw } | null（null = 不进终端）。 */
+function normalizeSegments(segs) {
+  if (!Array.isArray(segs) || segs.length === 0) return null
+  const out = []
+  for (const seg of segs) {
+    if (!seg || typeof seg !== 'object') continue
+    const text = String(seg.text ?? '')
+    if (!text) continue
+    const link = seg.link && typeof seg.link === 'object' ? seg.link : null
+    let safeLink = null
+    if (link && (link.kind === 'command' || link.kind === 'url')) {
+      if (link.kind === 'command' && typeof link.command === 'string' && link.command) {
+        safeLink = { kind: 'command', command: link.command }
+      } else if (link.kind === 'url' && typeof link.url === 'string' && link.url) {
+        safeLink = { kind: 'url', url: link.url }
+      }
+    }
+    out.push({ text, link: safeLink })
+  }
+  return out.length ? out : null
+}
+
+/** 单个事件 → { text, seq, raw, segments } | null（null = 不进终端）。 */
 function classifyEvent(e, styles, opts) {
   const seq = typeof e.seq === 'number' ? e.seq : null
-  const record = (text, raw = null) => ({ text, seq, raw })
+  // segments 仅在存在时附带：保持既有 toLineRecords 返回形状不变（既有测试断言不变）。
+  const record = (text, raw = null, segments = null, triggered = null) => {
+    const normalized = normalizeTriggered(triggered)
+    const result = segments ? { text, seq, raw, segments } : { text, seq, raw }
+    return normalized.length ? { ...result, triggered: normalized } : result
+  }
   // session_data 是控制事件（{"session.connected": true}），不是终端文本：
   // 必须在解析 JSON 之前拦掉，否则这行 JSON 会被原样打进终端。
+  // 这道拦截同时服务 rebuild 路径 —— rebuildBuffers 会把 rawEvents（含 session_data）重新过一遍 classifyEvent。
   if (e.type === 'session_data') return null
-  // APP_MESSAGE 走右侧面板消息列表，绝不进会话原始事件 / 终端。
+  // APP_MESSAGE 走右侧面板消息列表，绝不进会话原始事件 / 终端（rebuild 同样靠这里拦）。
   if (e.type === 'app_message') return null
+  // session_view 是一次性视图内容：进终端，但不进 trace、不占 seq、不被补发重放。
+  // 与 session_text 的区别是「不落历史」——所以补发帧永远不会带回它。
+  // 放在通用 JSON 兜底之前：session_view 的畸形载荷要静默忽略，不能当纯文本打进终端。
+  if (e.type === 'session_view') {
+    let view
+    try {
+      view = JSON.parse(String(e.raw_data ?? ''))
+    } catch {
+      return null
+    }
+    if (!view || typeof view !== 'object') return null
+    // kind → 渲染函数查表（utils/sessionView.js 的注册表）：新增 kind 只加一条注册项。
+    const rendered = renderSessionView(view, opts)
+    if (!rendered) return null // 未知 kind 暂不处理（静默忽略）
+    const { text, segments } = rendered
+    // 有 segments 走段感知矫正（D6），否则走 lineCorrection 纯文本路径。
+    if (segments) {
+      const tabstop = opts.tabstop > 0 ? opts.tabstop : 8
+      const corrected = styles.beautify ? correctSegments(segments, tabstop) : segments
+      return record(corrected.map((s) => s.text).join(''), null, corrected)
+    }
+    return record(styles.beautify ? lineCorrection(text, opts.tabstop > 0 ? opts.tabstop : 8) : text)
+  }
   const data = String(e.raw_data ?? '')
   const plain = data
   let payload
@@ -102,10 +160,18 @@ function classifyEvent(e, styles, opts) {
   if (payload.kind !== 'server_text') return null // 其它 kind 已识别，暂不进终端
   // display 为 null 表示没有后处理过的文本，回落 raw。换行原样保留。
   const raw = String(payload.raw ?? '')
+  const segs = normalizeSegments(payload.segments)
+  // 有 segments 时它是权威；segments 存在则按段感知矫正（D6）。
+  if (segs) {
+    const tabstop = opts.tabstop > 0 ? opts.tabstop : 8
+    const corrected = styles.beautify ? correctSegments(segs, tabstop) : segs
+    const text = corrected.map((s) => s.text).join('')
+    return record(text, raw, corrected, payload.triggered)
+  }
   const text = String(payload.display ?? payload.raw ?? '')
   // 宽字符对齐矫正已从前端接管：后端不再矫正，开关走全局 styles（frameConfig），tabstop 走会话。
-  if (!styles.beautify) return record(text, raw)
-  return record(lineCorrection(text, opts.tabstop > 0 ? opts.tabstop : 8), raw)
+  if (!styles.beautify) return record(text, raw, null, payload.triggered)
+  return record(lineCorrection(text, opts.tabstop > 0 ? opts.tabstop : 8), raw, null, payload.triggered)
 }
 
 /** 每行附带来源：seq 是真消息序号，raw 仅 server_text 有值。 */
@@ -121,113 +187,22 @@ export function toLines(events, styles = {}, opts = {}) {
   return toLineRecords(events, styles, opts).map((r) => r.text)
 }
 
-/**
- * 把后端 `mud.sessions.changed` 的元素（SessionState: {name, connected}）归一成
- * store.setServerSessions 认的 {id, label, connected}。
- *
- * 不归一化会出事：setServerSessions 用 `s.id` 算 keep 集合，拿到 {name} 时 keep 为空，
- * 于是判定所有已知会话「已不存在」，把会话列表和 eachSession 里的缓冲全删掉。
- */
-function normalizeSessionStates(list) {
-  return (Array.isArray(list) ? list : [])
-    .map((s) => {
-      const id = s && (s.id || s.name)
-      if (!id) return null
-      return { id, label: s.label || id, connected: !!s.connected }
-    })
-    .filter(Boolean)
-}
+// ── 事件类型分派（帧类型 → 事件类型 → 内容 的第二级）──
 
 /**
- * session_data 事件 → 会话连接状态。
- *
- * 后端在连接/断开时广播 raw_data = {"session.connected": true|false}（键名带点，不是嵌套对象）。
- * 解析失败只忽略 —— 事件照常留档，但不改状态。
+ * 按 event.type 分流：app_message 走右侧面板，其余进会话事件流。
+ * 畸形元素（undefined / null，后端不会发）滤掉 —— 塞进 rawEvents 会让 rebuildBuffers 遍历到它时抛错。
  */
-function applyConnectedEvent(store, sessionId, event) {
-  if (!event || event.type !== 'session_data') return
-  let payload
-  try {
-    payload = JSON.parse(String(event.raw_data ?? ''))
-  } catch {
-    return
+function splitEventTypes(events) {
+  const list = Array.isArray(events) ? events : [events]
+  const panels = []
+  const rest = []
+  for (const event of list) {
+    if (!event) continue
+    if (event.type === 'app_message') panels.push(event)
+    else rest.push(event)
   }
-  if (!payload || typeof payload !== 'object') return
-  if (!Object.prototype.hasOwnProperty.call(payload, 'session.connected')) return
-  const connected = payload['session.connected']
-  if (typeof connected !== 'boolean') return
-  store.setConnected(sessionId, connected)
-}
-
-/**
- * session_data 事件 → 状态窗口内容。
- *
- * 后端在状态变化时广播 raw_data = {"session.status": {layout, data}}（点键，同 session.connected）。
- * layout 只在「内容变了 / 首次 / 订阅补发」时出现，其余周期只有 data，
- * 所以不带 layout 时沿用该会话上一次的 layout；从来没有 layout 就按「没有状态」处理。
- * 解析失败或形状不对只忽略 —— 事件照常留档，但不改状态窗口。
- */
-function applyStatusEvent(store, sessionId, event) {
-  if (!event || event.type !== 'session_data') return
-  let payload
-  try {
-    payload = JSON.parse(String(event.raw_data ?? ''))
-  } catch {
-    return
-  }
-  if (!payload || typeof payload !== 'object') return
-  if (!Object.prototype.hasOwnProperty.call(payload, 'session.status')) return
-  const status = payload['session.status']
-  if (!status || typeof status !== 'object' || Array.isArray(status)) return
-  const prev = store.eachSession[sessionId]?.statusContent || null
-  let layout = null
-  if (Object.prototype.hasOwnProperty.call(status, 'layout')) {
-    if (!Array.isArray(status.layout)) return // 形状不对：整个事件忽略，不动已有内容
-    layout = status.layout
-  } else {
-    layout = prev?.layout || null // 没带 layout → 沿用上一次的
-  }
-  const data = (status.data && typeof status.data === 'object' && !Array.isArray(status.data))
-    ? status.data
-    : {}
-  // 没有可显示的 layout → 按「没有状态」处理（statusContent 保持 null）
-  store.setStatusContent(sessionId, layout && layout.length ? { layout, data } : null)
-}
-
-/**
- * session_data 事件 → 会话概览（全局概览表）。
- *
- * 后端广播 raw_data = {"session.overview": {...}}（点键，扁平 dict，没有 status 那套 layout/data）。
- * 没配 overview_maker 也推；解析失败或形状不对只忽略 —— 事件照常留档，但不改已有 overview。
- */
-function applyOverviewEvent(store, sessionId, event) {
-  if (!event || event.type !== 'session_data') return
-  let payload
-  try {
-    payload = JSON.parse(String(event.raw_data ?? ''))
-  } catch {
-    return
-  }
-  if (!payload || typeof payload !== 'object') return
-  if (!Object.prototype.hasOwnProperty.call(payload, 'session.overview')) return
-  const overview = payload['session.overview']
-  if (!overview || typeof overview !== 'object' || Array.isArray(overview)) return
-  store.setOverview(sessionId, overview)
-}
-
-/** 取某会话的 tabstop；会话不存在或字段非法时回落后端默认值 8。 */
-function sessionTabstop(store, id) {
-  const tabstop = store.eachSession[id]?.tabstop
-  return tabstop > 0 ? tabstop : 8
-}
-
-/** 行文本与来源一起进 store，保证 bufferLines / lineSources 同下标。 */
-function appendLineRecords(store, sessionId, records) {
-  store.appendLines(
-    sessionId,
-    records.map((r) => r.text),
-    records.map((r) => ({ seq: r.seq, raw: r.raw })),
-  )
+  return { panels, rest }
 }
 
 /**
@@ -256,60 +231,181 @@ function handleAppMessage(event) {
   })
 }
 
-/** 把 APP_MESSAGE 从事件列表里挑出来单独走面板，其余照常进会话 store / 终端。 */
-function splitAppMessages(events) {
-  const list = Array.isArray(events) ? events : [events]
-  const appMessages = []
-  const rest = []
-  for (const event of list) {
-    if (event && event.type === 'app_message') appMessages.push(event)
-    else rest.push(event)
+// ── session_data 的点键分派（第三级）────
+
+/**
+ * 三个点键各管各的校验与落库；raw_data 由 applySessionData 只解析一次后按表分派。
+ * 键的书写顺序即分派顺序（connected → status → overview），与重构前逐个调 apply* 一致。
+ */
+const SESSION_DATA_HANDLERS = {
+  'session.connected': applyConnected,
+  'session.status': applyStatus,
+  'session.overview': applyOverview,
+}
+const SESSION_DATA_KEYS = Object.keys(SESSION_DATA_HANDLERS)
+// 补发帧只回填状态类点键：这些是「当前状态」快照，重放安全。
+const BACKFILL_DATA_KEYS = ['session.connected', 'session.status', 'session.overview']
+
+/**
+ * 单条事件 → 会话状态副作用（只对 session_data 生效）。
+ *
+ * raw_data 只 JSON.parse 一次 —— 过去多个 apply* 各自 parse 同一份字符串，这里收敛成一次；
+ * 解析失败 / 形状不对只忽略，事件本身已由 applySessionEvents 留档。
+ */
+function applySessionData(store, sessionId, event, keys) {
+  if (!event || event.type !== 'session_data') return
+  let payload
+  try {
+    payload = JSON.parse(String(event.raw_data ?? ''))
+  } catch {
+    return
   }
-  return { appMessages, rest }
+  if (!payload || typeof payload !== 'object') return
+  for (const key of keys) {
+    if (Object.prototype.hasOwnProperty.call(payload, key)) {
+      SESSION_DATA_HANDLERS[key](store, sessionId, payload[key])
+    }
+  }
 }
 
-/** 下行帧 → store（纯 reducer，无 IO，便于单测）。 */
+/**
+ * 点键 session.connected → 会话连接状态。
+ *
+ * 后端在连接/断开时广播 {"session.connected": true|false}（键名带点，不是嵌套对象）；非 boolean 忽略。
+ */
+function applyConnected(store, sessionId, connected) {
+  if (typeof connected !== 'boolean') return
+  store.setConnected(sessionId, connected)
+}
+
+/**
+ * 点键 session.status → 状态窗口内容。
+ *
+ * 后端广播 {"session.status": {layout, data}}；layout 只在「内容变了 / 首次 / 订阅补发」时出现，
+ * 其余周期只有 data，不带 layout 时沿用该会话上一次的；layout 形状不对时整条忽略（不动已有内容）。
+ */
+function applyStatus(store, sessionId, status) {
+  if (!status || typeof status !== 'object' || Array.isArray(status)) return
+  const prev = store.eachSession[sessionId]?.statusContent || null
+  let layout = null
+  if (Object.prototype.hasOwnProperty.call(status, 'layout')) {
+    if (!Array.isArray(status.layout)) return // 形状不对：整个事件忽略，不动已有内容
+    layout = status.layout
+  } else {
+    layout = prev?.layout || null // 没带 layout → 沿用上一次的
+  }
+  const data = (status.data && typeof status.data === 'object' && !Array.isArray(status.data))
+    ? status.data
+    : {}
+  // 没有可显示的 layout → 按「没有状态」处理（statusContent 保持 null）
+  store.setStatusContent(sessionId, layout && layout.length ? { layout, data } : null)
+}
+
+/**
+ * 点键 session.overview → 会话概览（全局概览表）。
+ *
+ * 后端广播 {"session.overview": {...}}（点键，扁平 dict，没有 status 那套 layout/data）。
+ * 没配 overview_maker 也推；形状不对只忽略 —— 不动已有 overview。
+ */
+function applyOverview(store, sessionId, overview) {
+  if (!overview || typeof overview !== 'object' || Array.isArray(overview)) return
+  store.setOverview(sessionId, overview)
+}
+
+/** 取某会话的 tabstop；会话不存在或字段非法时回落后端默认值 8。 */
+function sessionTabstop(store, id) {
+  const tabstop = store.eachSession[id]?.tabstop
+  return tabstop > 0 ? tabstop : 8
+}
+
+/** 取某会话的终端列数；未知时回落 80。 */
+function sessionCols(store, id) {
+  const cols = store.eachSession[id]?.cols
+  return cols > 0 ? cols : 80
+}
+
+/** 行文本与来源一起进 store，保证 bufferLines / lineSources 同下标。 */
+function appendLineRecords(store, sessionId, records) {
+  store.appendLines(
+    sessionId,
+    records.map((r) => r.text),
+    records.map((r) => ({ seq: r.seq, raw: r.raw, triggered: r.triggered ?? [] })),
+    records.map((r) => r.segments || null),
+  )
+}
+
+// ── 事件路由 ─────────────────────────────
+
+/**
+ * 事件列表 → 会话 store 的固定三步：① 归档 ② 上屏 ③ 状态副作用。
+ * 顺序不能改：归档按事件原序，上屏再按同一顺序渲染，二者始终一一对应。
+ */
+function applySessionEvents(store, sessionId, events, styles, keys = SESSION_DATA_KEYS) {
+  // 渲染上下文（样式 + 渲染函数）存进 store：终端宽度变化时 store 可自行重排该会话。
+  store.rememberLayoutContext(styles, toLineRecords)
+  // ① 归档（按事件原序）
+  store.appendRawEvents(sessionId, events)
+  // ② 上屏（只渲染文本/视图类事件；session_data / app_message 在 classifyEvent 就被拦掉）
+  appendLineRecords(store, sessionId, toLineRecords(events, styles, {
+    tabstop: sessionTabstop(store, sessionId),
+    cols: sessionCols(store, sessionId),
+  }))
+  // ③ 逐条状态副作用
+  for (const event of events) applySessionData(store, sessionId, event, keys)
+}
+
+/**
+ * 事件列表 → store：面板消息先投递，其余按 pending 分流。
+ *
+ * 「纯面板帧」（有 panels 却没有 rest，如 publish 只带 app_message）完全不碰会话 store ——
+ * 不建镜像、不排队；其余帧（含空 events / 缺 event 字段）照常走会话槽位，
+ * appendRawEvents 的 ensureSession 因此照旧建出空镜像。
+ */
+function applyEvents(store, sessionId, events, styles) {
+  const { panels, rest } = splitEventTypes(events)
+  for (const event of panels) handleAppMessage(event)
+  if (panels.length && !rest.length) return
+  // 补发未落地前先排队：补发帧按 seq 覆盖到 to_seq，实时事件才不会重复渲染
+  if (store.isBackfillPending(sessionId)) {
+    store.queueEvents(sessionId, rest)
+    return
+  }
+  applySessionEvents(store, sessionId, rest, styles)
+}
+
+/**
+ * 把后端 `mud.sessions.changed` 的元素（SessionState: {name, connected}）归一成
+ * store.setServerSessions 认的 {id, label, connected}。
+ *
+ * 不归一化会出事：setServerSessions 用 `s.id` 算 keep 集合，拿到 {name} 时 keep 为空，
+ * 于是判定所有已知会话「已不存在」，把会话列表和 eachSession 里的缓冲全删掉。
+ */
+function normalizeSessionStates(list) {
+  return (Array.isArray(list) ? list : [])
+    .map((s) => {
+      const id = s && (s.id || s.name)
+      if (!id) return null
+      return { id, label: s.label || id, connected: !!s.connected }
+    })
+    .filter(Boolean)
+}
+
+// ── 帧路由 ───────────────────────────────
+
+/** 下行帧 → store（纯 reducer，无 IO，便于单测）：按 frame.type 分派。 */
 export function handleFrame(frame, store, styles = {}) {
   switch (frame && frame.type) {
     case 'mud.session.event.publish':
-      if (frame.event && frame.event.type === 'app_message') {
-        handleAppMessage(frame.event)
-        break
-      }
-      // 补发未落地前先排队：补发帧按 seq 覆盖到 to_seq，实时事件才不会重复渲染
-      if (frame.event && store.isBackfillPending(frame.session_id)) {
-        store.queueEvents(frame.session_id, [frame.event])
-        break
-      }
-      store.appendRawEvents(frame.session_id, frame.event)
-      appendLineRecords(store, frame.session_id,
-        toLineRecords(frame.event, styles, { tabstop: sessionTabstop(store, frame.session_id) }))
-      applyConnectedEvent(store, frame.session_id, frame.event)
-      applyStatusEvent(store, frame.session_id, frame.event)
-      applyOverviewEvent(store, frame.session_id, frame.event)
+      applyEvents(store, frame.session_id, frame.event, styles)
       break
-    case 'mud.session.event.batch': {
+    case 'mud.session.event.batch':
       // 补发帧本身就是 batch：to_seq 非空即补发（实时批量推送不填 to_seq）
       if (frame.to_seq != null) {
         applyBackfill(frame, store, styles)
         break
       }
-      if (store.isBackfillPending(frame.session_id)) {
-        store.queueEvents(frame.session_id, frame.events)
-        break
-      }
-      const { appMessages, rest } = splitAppMessages(frame.events)
-      for (const event of appMessages) handleAppMessage(event)
-      store.appendRawEvents(frame.session_id, rest)
-      appendLineRecords(store, frame.session_id,
-        toLineRecords(rest, styles, { tabstop: sessionTabstop(store, frame.session_id) }))
-      for (const event of rest) {
-        applyConnectedEvent(store, frame.session_id, event)
-        applyStatusEvent(store, frame.session_id, event)
-        applyOverviewEvent(store, frame.session_id, event)
-      }
+      applyEvents(store, frame.session_id, frame.events, styles)
       break
-    }
     case 'mud.sessions.changed':
       store.setServerSessions(normalizeSessionStates(frame.state))
       break
@@ -370,21 +466,19 @@ export function applyBackfill(frame, store, styles = {}) {
     }
     // 同时进 rawEvents（rebuildBuffers 后仍在）与行缓冲（立即可见）
     store.appendRawEvents(sid, notice)
-    appendLineRecords(store, sid, toLineRecords(notice, styles, { tabstop: sessionTabstop(store, sid) }))
+    appendLineRecords(store, sid, toLineRecords(notice, styles, {
+      tabstop: sessionTabstop(store, sid),
+      cols: sessionCols(store, sid),
+    }))
   }
 
   // 水位先显式落位（纪元重置时这是唯一能把它调低的地方），再走正常追加
   store.setLastTraceSeq(sid, toSeq)
   if (evts.length) {
-    const { appMessages, rest } = splitAppMessages(evts)
-    for (const event of appMessages) handleAppMessage(event)
-    store.appendRawEvents(sid, rest)
-    appendLineRecords(store, sid, toLineRecords(rest, styles, { tabstop: sessionTabstop(store, sid) }))
-    for (const event of rest) {
-      applyConnectedEvent(store, sid, event)
-      applyStatusEvent(store, sid, event)
-      applyOverviewEvent(store, sid, event)
-    }
+    const { panels, rest } = splitEventTypes(evts)
+    for (const event of panels) handleAppMessage(event)
+    // 只回填状态类点键（BACKFILL_DATA_KEYS）；session_view 不落历史，补发帧不会带回它
+    applySessionEvents(store, sid, rest, styles, BACKFILL_DATA_KEYS)
   }
 
   // 冲刷 pending 期间排队的实时事件：丢掉补发已覆盖的（seq <= toSeq），纪元重置时全放行
@@ -398,6 +492,8 @@ export function applyBackfill(frame, store, styles = {}) {
     handleFrame({ type: 'mud.session.event.batch', session_id: sid, events: fresh }, store, styles)
   }
 }
+
+// ── 连接 ─────────────────────────────────
 
 export function useMudSocket() {
   const store = useSessionStore()
@@ -443,6 +539,13 @@ export function useMudSocket() {
    */
   function sendAction(sessionId, action) {
     return send({ type: 'mud.session.action', session_id: sessionId, action })
+  }
+
+  /** 命令型链接点击（D7）：独立帧，当前行为与 sendCommand 一致。 */
+  function sendLinkClick(sessionId, command, linkId = null) {
+    const frame = { type: 'mud.session.link.click', session_id: sessionId, command: String(command ?? '') }
+    if (linkId) frame.link_id = String(linkId)
+    return send(frame)
   }
 
   function connect() {
@@ -550,5 +653,5 @@ export function useMudSocket() {
     }
   }
 
-  return { connect, disconnect, subscribe, unsubscribe, sendCommand, sendCloseConfirm, sendAction }
+  return { connect, disconnect, subscribe, unsubscribe, sendCommand, sendCloseConfirm, sendAction, sendLinkClick }
 }

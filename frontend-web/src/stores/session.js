@@ -6,6 +6,11 @@ import { defineStore } from 'pinia'
 // ponytail: 前端只留最近 2000 行，超出丢最旧；真要做全量回放就找后端 ring buffer 拉历史。
 const MAX_LINES = 2000
 
+// 渲染上下文由 composable 在收帧时写入（样式 + renderEvents），
+// 供「终端宽度变化 → 该会话自行重排」使用。放模块级而非 state：函数不适合进 Pinia state，
+// 也让 store 不必 import composable（避免循环依赖）。
+let layoutContext = null
+
 export const useSessionStore = defineStore('session', {
   state: () => ({
     activeSessionId: null,
@@ -29,7 +34,7 @@ export const useSessionStore = defineStore('session', {
     ensureSession(id, label) {
       if (!id) return null
       if (!this.eachSession[id]) {
-        this.eachSession[id] = { status: 'unknown', lastSeq: 0, bufferLines: [], lineSources: [], rawEvents: [], renderEpoch: 0, tabstop: 8, droppedLines: 0, statusContent: null, lastTraceSeq: -1, backfillPending: false, backfillQueue: [] }
+        this.eachSession[id] = { status: 'unknown', lastSeq: 0, bufferLines: [], lineSources: [], lineSegments: [], rawEvents: [], renderEpoch: 0, tabstop: 8, cols: 0, droppedLines: 0, statusContent: null, lastTraceSeq: -1, backfillPending: false, backfillQueue: [] }
       }
       if (label && !this.sessions.some((s) => s.id === id)) {
         // overview 初始化用 undefined 而非 null：toEqual 忽略 undefined 值的键，
@@ -37,6 +42,21 @@ export const useSessionStore = defineStore('session', {
         this.sessions.push({ id, label, overview: undefined })
       }
       return this.eachSession[id]
+    },
+    /** 记住渲染上下文：composable 收帧时写入，终端宽度变化后据此重排。 */
+    rememberLayoutContext(styles, renderEvents) {
+      if (typeof renderEvents === 'function') layoutContext = { styles, renderEvents }
+    },
+    /**
+     * 记录该会话终端列数；列数变化时立即按新宽度重排（help 等实时跟随）。
+     * 相同列数直接跳过，避免 rebuild → 渲染 → resize 的重复触发。
+     */
+    setTerminalCols(id, cols) {
+      const target = this.ensureSession(id)
+      if (!target) return
+      if (target.cols === cols) return
+      target.cols = cols
+      this.rebuildSession(id)
     },
     setPresetSessions(dict) {
       this.presetSessions = dict && typeof dict === 'object' ? dict : {}
@@ -112,21 +132,26 @@ export const useSessionStore = defineStore('session', {
     setWsStatus(status) {
       this.wsStatus = status
     },
-    appendLines(id, lines, sources) {
+    appendLines(id, lines, sources, segments) {
       const target = this.ensureSession(id)
       if (!target || !lines || !lines.length) return
-      // 来源缺失或长度不匹配时用 null 补齐，保证两个数组始终等长同下标。
+      // 来源缺失或长度不匹配时用 null 补齐，保证数组始终等长同下标。
       const normalized = Array.isArray(sources) && sources.length === lines.length
         ? sources
         : lines.map(() => null)
+      const normalizedSegments = Array.isArray(segments) && segments.length === lines.length
+        ? segments
+        : lines.map(() => null)
       target.bufferLines.push(...lines)
       target.lineSources.push(...normalized)
+      target.lineSegments.push(...normalizedSegments)
       // 每收到一条事件推进 lastSeq（状态窗口的近似值，与真 seq 无关）
       target.lastSeq += lines.length
       if (target.bufferLines.length > MAX_LINES) {
         const excess = target.bufferLines.length - MAX_LINES
         target.bufferLines.splice(0, excess)
         target.lineSources.splice(0, excess)
+        target.lineSegments.splice(0, excess)
         // XtermView 的写游标是绝对计数，靠它把游标回退掉被 splice 掉的条数
         target.droppedLines += excess
       }
@@ -151,6 +176,7 @@ export const useSessionStore = defineStore('session', {
       if (!target) return false
       target.bufferLines = []
       target.lineSources = []
+      target.lineSegments = []
       target.rawEvents = []
       target.droppedLines = 0
       target.renderEpoch += 1
@@ -202,30 +228,43 @@ export const useSessionStore = defineStore('session', {
     clearAllBackfillState() {
       for (const id of Object.keys(this.eachSession)) this.clearBackfillState(id)
     },
-    rebuildBuffers(config, renderEvents) {
-      for (const [id, target] of Object.entries(this.eachSession)) {
-        if (!target.rawEvents.length) continue
-        const rendered = renderEvents(target.rawEvents, config, { tabstop: target.tabstop })
-        const lines = []
-        const sources = []
-        for (const item of rendered) {
-          if (item && typeof item === 'object' && typeof item.text === 'string') {
-            lines.push(item.text)
-            sources.push({ seq: item.seq ?? null, raw: item.raw ?? null })
-          } else {
-            // 兼容既有 toLines 的字符串返回值
-            lines.push(item)
-            sources.push({ seq: null, raw: null })
-          }
+    /** 按当前渲染上下文重排单个会话；无 rawEvents 或未注册渲染函数时跳过。 */
+    rebuildSession(id) {
+      const target = this.eachSession[id]
+      if (!target || !target.rawEvents.length || !layoutContext) return
+      const { styles, renderEvents } = layoutContext
+      const rendered = renderEvents(target.rawEvents, styles, {
+        tabstop: target.tabstop,
+        cols: target.cols > 0 ? target.cols : 80,
+      })
+      const lines = []
+      const sources = []
+      const segments = []
+      for (const item of rendered) {
+        if (item && typeof item === 'object' && typeof item.text === 'string') {
+          lines.push(item.text)
+          sources.push({ seq: item.seq ?? null, raw: item.raw ?? null, triggered: item.triggered ?? [] })
+          segments.push(Array.isArray(item.segments) && item.segments.length ? item.segments : null)
+        } else {
+          // 兼容既有 toLines 的字符串返回值
+          lines.push(item)
+          sources.push({ seq: null, raw: null })
+          segments.push(null)
         }
-        const keptLines = lines.slice(-MAX_LINES)
-        const keptSources = sources.slice(-MAX_LINES)
-        // 与 appendLines 同理：裁剪量要记下来，XtermView 才知道游标该回退多少
-        target.droppedLines += Math.max(0, lines.length - keptLines.length)
-        target.bufferLines = keptLines
-        target.lineSources = keptSources
-        target.renderEpoch++
       }
+      const keptLines = lines.slice(-MAX_LINES)
+      const keptSources = sources.slice(-MAX_LINES)
+      const keptSegments = segments.slice(-MAX_LINES)
+      // 与 appendLines 同理：裁剪量要记下来，XtermView 才知道游标该回退多少
+      target.droppedLines += Math.max(0, lines.length - keptLines.length)
+      target.bufferLines = keptLines
+      target.lineSources = keptSources
+      target.lineSegments = keptSegments
+      target.renderEpoch++
+    },
+    rebuildBuffers(config, renderEvents) {
+      this.rememberLayoutContext(config, renderEvents)
+      for (const id of Object.keys(this.eachSession)) this.rebuildSession(id)
     },
     setStatus(id, status) {
       const target = this.ensureSession(id)

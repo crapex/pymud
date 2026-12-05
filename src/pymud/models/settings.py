@@ -61,6 +61,7 @@ class FrontendSettings(BaseModel):
     refresh_interval: int = 100  # 状态窗口刷新推送周期（毫秒），0 = 关闭刷新推送
     overview_panel: bool = True  # 是否显示概览面板
     right_panels: list[PanelSettings] = Field(default_factory=list)  # 右侧面板配置列表
+    show_trigger_marks: bool = False  # 前端是否显示终端行的「触发标记」
 
 class ClientSettings(BaseModel):
     encoding: str = "utf8"

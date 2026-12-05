@@ -109,6 +109,7 @@ const staticMenus = computed(() => {
       { key: 'connect', label: '连接/重新连接', disabled: !hasSession },
       { key: 'disconnect', label: '断开连接', disabled: !hasSession || !connected },
       { key: 'echo_input', label: `输入回显：${config.echoInput ? '开' : '关'}` },
+      { key: 'show_trigger_marks', label: `触发标记：${config.showTriggerMarks ? '开' : '关'}` },
       { key: 'beautify', label: `美化：${config.beautify ? '开' : '关'}` },
       { key: 'copy_text', label: '复制文本' },
       { key: 'copy_ansi', label: '复制ANSI' },
@@ -384,6 +385,14 @@ function onMenuClick({ menu, item }) {
       .then(() => import('../composables/useMudSocket.js'))
       .then(({ toLineRecords }) => store.rebuildBuffers(config.frameConfig, toLineRecords))
       .catch((err) => ElMessage.error(err?.message || '更新输入回显设置失败'))
+    return
+  }
+  if (menu === 'session' && item === 'show_trigger_marks') {
+    const enabled = !config.showTriggerMarks
+    config.setShowTriggerMarks(enabled)
+      .then(() => import('../composables/useMudSocket.js'))
+      .then(({ toLineRecords }) => store.rebuildBuffers(config.frameConfig, toLineRecords))
+      .catch((err) => ElMessage.error(err?.message || '更新触发标记设置失败'))
     return
   }
   if (menu === 'session' && item === 'beautify') {

@@ -19,7 +19,7 @@ from pymud.ws.downstream import MudFramePublisher
 from pymud.ws.protocol import MudEvent
 
 if TYPE_CHECKING:
-    from pymud.session.session import Session
+    from pymud.core.session import Session
 
 
 logger = logging.getLogger(__name__)
