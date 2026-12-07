@@ -156,9 +156,9 @@ class FrameworkApp:
 
             self.use_providers(LifecycleProvider())
 
-        # 日志查询端点（受 log_query_enabled 开关控制，默认关闭）
-        # 与落库开关 log_db_enabled 正交：查询端点会把日志暴露给任意登录用户
-        if getattr(settings, "log_query_enabled", False):
+        # 日志管理端点（受 log_enabled 开关控制，默认关闭）
+        # 与落库开关 log_db_enabled 正交：这些端点会把日志暴露给任意登录用户
+        if getattr(settings, "log_enabled", False):
             self.use_providers(LogsProvider())
 
     async def __call__(self, scope, receive, send) -> None:

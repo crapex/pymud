@@ -3,7 +3,16 @@
 // 6 个筛选参数全开；空值由 src/api/logs.js 统一剔除，这里只管原样传。
 // 分页固定 limit=50，改筛选必须把 offset 归零，否则会停在旧的第 N 页。
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
-import { DEFAULT_LOG_LIMIT, LOG_LEVELS, fetchLogs } from '../api/logs.js'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import {
+  DEFAULT_LOG_LIMIT,
+  LOG_FILTER_KEYS,
+  LOG_LEVELS,
+  clearLogs,
+  compactLogs,
+  deleteLogs,
+  fetchLogs,
+} from '../api/logs.js'
 
 // 返回会话窗口：顶栏「服务 → 返回会话窗口」之外的第二条出口，
 // 免得从菜单进来的用户在日志页里找不到回去的路。
@@ -26,6 +35,8 @@ const total = ref(0)
 const offset = ref(0)
 const loading = ref(false)
 const error = ref('')
+// 日志库当前体积（字节）：查询端点的 data.db_size_bytes 带回来的
+const dbSizeBytes = ref(0)
 
 // 自动刷新：每 5 秒重拉一次当前条件。
 // 上一次还没回来时跳过这一拍，不叠发 —— 慢后端不该被定时器压垮。
@@ -52,6 +63,20 @@ const pageInfo = computed(() => {
   const to = Math.min(offset.value + items.value.length, total.value)
   return `${from}-${to} / ${total.value}`
 })
+const dbSizeText = computed(() => formatBytes(dbSizeBytes.value))
+
+function formatBytes(bytes) {
+  const n = Number(bytes) || 0
+  if (n < 1024) return `${n} B`
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`
+  return `${(n / 1024 / 1024).toFixed(2)} MB`
+}
+
+// 有没有填筛选条件：「按条件删除」必须至少给一个条件，
+// 否则后端会拒（10050）——前端先拦一道，省得白跑一趟。
+function hasFilters() {
+  return LOG_FILTER_KEYS.some((key) => String(filters[key] ?? '').trim())
+}
 
 async function refresh() {
   loading.value = true
@@ -59,6 +84,7 @@ async function refresh() {
     const data = await fetchLogs({ ...filters, limit, offset: offset.value })
     items.value = (data && data.items) || []
     total.value = (data && data.total) || 0
+    dbSizeBytes.value = (data && data.db_size_bytes) || 0
     error.value = ''
   } catch (e) {
     // 保留已渲染的行：一次网络抖动不该把用户正在看的日志清空
@@ -86,6 +112,54 @@ function prev() {
 function next() {
   offset.value = offset.value + limit
   refresh()
+}
+
+// 删除命中当前筛选条件的行（删的就是「查得到的那批」）
+async function deleteFiltered() {
+  if (!hasFilters()) {
+    ElMessage.warning('请先设置至少一个筛选条件，再删除命中的日志')
+    return
+  }
+  try {
+    const data = await deleteLogs({ ...filters })
+    ElMessage.success(`已删除 ${(data && data.deleted) || 0} 行日志`)
+    offset.value = 0
+    await refresh()
+  } catch (e) {
+    error.value = (e && e.message) || '删除日志失败'
+  }
+}
+
+// 清空全部：不可恢复，必须二次确认
+async function clearAll() {
+  try {
+    await ElMessageBox.confirm('将清空全部服务端日志，且无法恢复。确定继续吗？', '清空全部日志', {
+      type: 'warning',
+      confirmButtonText: '清空',
+      cancelButtonText: '取消',
+    })
+  } catch {
+    return // 用户取消
+  }
+  try {
+    const data = await clearLogs()
+    ElMessage.success(`已清空 ${(data && data.deleted) || 0} 行日志`)
+    offset.value = 0
+    await refresh()
+  } catch (e) {
+    error.value = (e && e.message) || '清空日志失败'
+  }
+}
+
+// 回收磁盘空间：删行不会让 SQLite 文件变小，VACUUM 才会
+async function compact() {
+  try {
+    const data = await compactLogs()
+    ElMessage.success(`已回收 ${formatBytes((data && data.reclaimed) || 0)} 空间`)
+    await refresh()
+  } catch (e) {
+    error.value = (e && e.message) || '回收空间失败'
+  }
 }
 
 onMounted(refresh)
@@ -193,6 +267,27 @@ onMounted(refresh)
         >
           返回会话
         </button>
+        <button
+          data-testid="logs-delete-filtered"
+          class="border border-[#3c3c3c] px-3 py-1 text-[13px] text-[#d4d4d4] hover:bg-[#37373d]"
+          @click="deleteFiltered"
+        >
+          删除筛选结果
+        </button>
+        <button
+          data-testid="logs-clear-all"
+          class="border border-[#3c3c3c] px-3 py-1 text-[13px] text-[#f14c4c] hover:bg-[#37373d]"
+          @click="clearAll"
+        >
+          清空全部
+        </button>
+        <button
+          data-testid="logs-compact"
+          class="border border-[#3c3c3c] px-3 py-1 text-[13px] text-[#d4d4d4] hover:bg-[#37373d]"
+          @click="compact"
+        >
+          回收空间
+        </button>
         <label class="flex items-center gap-1 text-[12px] text-[#858585]">
           <input
             v-model="autoRefresh"
@@ -257,6 +352,7 @@ onMounted(refresh)
       class="flex items-center gap-3 border-t border-[#3c3c3c] bg-[#252526] px-3 py-1 text-[12px] text-[#858585]"
     >
       <span data-testid="page-info">{{ pageInfo }}</span>
+      <span data-testid="logs-db-size">日志库 {{ dbSizeText }}</span>
       <button
         data-testid="page-prev"
         :disabled="!canPrev"

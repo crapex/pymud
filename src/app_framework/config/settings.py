@@ -123,9 +123,9 @@ class Settings(BaseSettings):
     # 日志独立数据库 URL；留空或与 db_url 相同时复用主引擎，
     # 否则另建引擎（此时只建日志表，不动主库的 users / refresh_tokens 等表）
     log_db_url: str = ""
-    # 日志查询端点开关（GET /api/v1/logs），默认关闭。
-    # 与落库开关正交：查询端点会把日志暴露给任意已登录用户，属独立权限面
-    log_query_enabled: bool = False
+    # 日志管理端点开关（查询 / 删除 / 清空 / 瘦身），默认关闭。
+    # 与落库开关正交：这些端点会把日志暴露给任意已登录用户，属独立权限面。
+    log_enabled: bool = False
     # 日志保留天数；0 = 永不清理，>0 时按该天数定期删除超期日志
     log_retention_days: int = 0
 

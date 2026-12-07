@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import mimetypes
-from typing import TYPE_CHECKING, List, Dict, Union, Optional
+from typing import TYPE_CHECKING, Callable, List, Dict, Union, Optional
 
 import asyncio
 import dataclasses
@@ -62,220 +62,184 @@ logger = logging.getLogger("pymud.session")
 
 
 # --------------------------------------------------------------------------- #
-# 状态窗口（StatusSpec）：归一化、布局代次与回调表（§1 / §2.2 / §2.3）
+# 状态面板（Status Panel v1）：layout/data 分离、增量推送与出参校验
 # --------------------------------------------------------------------------- #
 
+#: 状态面板协议版本（§5.2）：只随 layout 出现，描述布局契约版本。
+STATUS_PROTOCOL_VERSION = 1
 
-@dataclasses.dataclass
-class StatusSpec:
-    """状态窗口内容：布局（元素列表）+ 数据（``bind`` 的取值来源）。
+#: URL scheme 白名单（D10）：状态面板不得放宽，后端必须滤掉 javascript:/data:/file:。
+_STATUS_ALLOWED_SCHEMES = {"http", "https"}
 
-    - ``layout``：元素列表，元素为 §1.3 的分字段形态（``kind`` + ``text``/``style``/
-      ``bind``/``html``/``type``，可选 ``callback`` 可调用对象）。
-    - ``data``：任意可 JSON 序列化的对象，供元素的 ``bind`` 引用。
-    """
-
-    layout: list[dict] = dataclasses.field(default_factory=list)
-    data: dict = dataclasses.field(default_factory=dict)
+#: 允许声明 ``col`` 的可见 widget（§6.1 / §6.12）：break 与 spacer 不使用 col。
+_STATUS_COL_TYPES = {"text", "progress", "indicator", "link", "button", "list"}
 
 
-@dataclasses.dataclass
-class NormalizedStatus:
-    """归一化结果：元素列表、数据表，以及与元素一一对应的回调（无回调处为 None）。"""
-
-    elements: list[dict] = dataclasses.field(default_factory=list)
-    data: dict = dataclasses.field(default_factory=dict)
-    callbacks: list = dataclasses.field(default_factory=list)
+def _status_key(value: Any) -> str:
+    """状态面板去重基线：稳定 JSON（键排序），结构等价即视为未变。"""
+    return json.dumps(value, sort_keys=True, ensure_ascii=False, default=str)
 
 
-#: 归一化递归深度上限（防自引用死循环，§2.2 "只递归一层"）。
-_STATUS_MAX_DEPTH = 4
-
-#: 元素上允许透传的字段（§1.3）。
-_STATUS_ELEMENT_FIELDS = ("style", "text", "html", "type", "bind")
-
-
-def _status_text_element(text: Any) -> dict:
-    """文本元素（§1.3）。"""
-    return {"kind": "text", "text": text}
-
-
-def _status_style_element(style: Any, text: Any) -> dict:
-    """带样式的文本元素（§1.3）。"""
-    return {"kind": "style_text", "style": style, "text": text}
-
-
-def _status_element_from_dict(source: dict) -> tuple[dict, Any]:
-    """字典条目 → (元素, 回调)。用户自带的 ``callback_id`` 一律丢弃（由后端按代次分配）。"""
-    element: dict = {"kind": source.get("kind", "text")}
-    for key in _STATUS_ELEMENT_FIELDS:
-        if key in source:
-            element[key] = source[key]
-    element.pop("callback_id", None)
-    callback = source.get("callback")
-    if not callable(callback):
-        callback = None
-    if "bind" in element:
-        element.pop("text", None)      # text 与 bind 二选一（§1.3）
-    return element, callback
-
-
-def _status_fallback(value: Any) -> tuple[list[dict], dict, list]:
-    """兜底形态（§2.2 规则 5）：``{"kind": "text", "text": str(result)}``。"""
-    return [_status_text_element(str(value))], {}, [None]
-
-
-def _status_normalize_item(item: Any, depth: int) -> tuple[list[dict], dict, list]:
-    """归一化单个条目（列表项 / StatusSpec.layout 项）。"""
-    if isinstance(item, dict):
-        element, callback = _status_element_from_dict(item)
-        return [element], {}, [callback]
-    if (
-        isinstance(item, tuple)
-        and len(item) in (2, 3)
-        and not isinstance(item[0], (tuple, list))
-    ):
-        element = _status_style_element(item[0], item[1])
-        if len(item) == 3:
-            return [element], {}, [item[2]]
-        return [element], {}, [None]
-    # 其他项按 1/2/4 递归一层（§2.2 规则 3）
-    return _status_normalize_value(item, depth)
-
-
-def _status_normalize_value(
-    value: Any, depth: int, allow_call: bool = True
-) -> tuple[list[dict], dict, list]:
-    """按 §2.2 规则归一化 → (元素列表, 数据表, 回调列表)。"""
-    if depth > _STATUS_MAX_DEPTH:
-        return _status_fallback(value)
-    if isinstance(value, StatusSpec):
-        elements: list[dict] = []
-        data: dict = {}
-        callbacks: list = []
-        for item in value.layout:
-            item_elements, item_data, item_callbacks = _status_normalize_item(item, depth + 1)
-            elements.extend(item_elements)
-            callbacks.extend(item_callbacks)
-            data.update(item_data)
-        merged = dict(data)
-        merged.update(value.data)
-        return elements, merged, callbacks
-    if isinstance(value, str):
-        return [_status_text_element(value)], {}, [None]
-    if (
-        isinstance(value, tuple)
-        and len(value) in (2, 3)
-        and not isinstance(value[0], (tuple, list))
-    ):
-        return _status_normalize_item(value, depth)
-    if isinstance(value, (list, tuple)) or (
-        hasattr(value, "__iter__") and not isinstance(value, (str, bytes, dict))
-    ):
-        elements: list[dict] = []
-        data: dict = {}
-        callbacks: list = []
-        for item in value:
-            item_elements, item_data, item_callbacks = _status_normalize_item(item, depth + 1)
-            elements.extend(item_elements)
-            callbacks.extend(item_callbacks)
-            data.update(item_data)
-        return elements, data, callbacks
-    if allow_call and callable(value):
-        # 可调用对象：调用一次，其返回值按 1-3 处理（§2.2 规则 4）
-        return _status_normalize_value(value(), depth + 1, allow_call=False)
-    return _status_fallback(value)
-
-
-def normalize_status(result: Any) -> Optional[NormalizedStatus]:
-    """归一化状态窗口内容（§2.2）。
-
-    永不抛异常：任何失败都返回 None（本次不推送）。
-    """
-    try:
-        elements, data, callbacks = _status_normalize_value(result, 0)
-    except Exception:
-        logger.exception("状态窗口内容归一化失败")
-        return None
-    # bind 绑定：data 缺键补空串（§1.3 "key 不存在 → 空串（不抛）"）
-    for element in elements:
-        key = element.get("bind")
-        if isinstance(key, str) and key not in data:
-            data[key] = ""
-    return NormalizedStatus(elements=elements, data=data, callbacks=callbacks)
-
-
-class StatusTracker:
-    """状态窗口的回调表与去重基线（会话级，§2.3）。
-
-    - 布局（去掉 ``callback_id`` 后）不变 → 代次与 id 不变，但注册表里同 id 的闭包
-      被当期的新闭包覆盖（避免闭包快照过期）。
-    - 布局变了 → 代次 +1，新 id 注册新闭包；上一代注册表保留一份（点击旧 id 仍能执行
-      "用户当时看到的那个回调"），再上一代则丢弃。
-    """
-
-    def __init__(self) -> None:
-        self._generation = 0
-        self._current: Dict[str, Any] = {}
-        self._previous: Dict[str, Any] = {}
-        self._layout_key: Optional[str] = None
-        self._sent_layout: Optional[str] = None
-        self._sent_data: Optional[str] = None
-
-    @staticmethod
-    def _dump(value: Any) -> str:
-        return json.dumps(value, sort_keys=True, ensure_ascii=False, default=str)
-
-    def render(self, normalized: NormalizedStatus) -> tuple[list[dict], dict]:
-        """按布局代次登记回调 → (最终布局, 数据)。"""
-        layout_key = self._dump(normalized.elements)
-        if layout_key != self._layout_key:
-            self._generation += 1
-            self._previous = self._current
-            self._current = {}
-            self._layout_key = layout_key
-        layout: list[dict] = []
-        ordinal = 0
-        for element, callback in zip(normalized.elements, normalized.callbacks):
-            element = dict(element)
-            if callback is not None:
-                callback_id = f"g{self._generation}-{ordinal}"
-                ordinal += 1
-                element["callback_id"] = callback_id
-                self._current[callback_id] = callback
-            layout.append(element)
-        return layout, normalized.data
-
-    def payload(self, layout: list[dict], data: dict) -> Optional[dict]:
-        """与上次已发内容比较；无变化返回 None，否则返回推送载荷（§1.2）。"""
-        layout_key = self._dump(layout)
-        data_key = self._dump(data)
-        if layout_key == self._sent_layout and data_key == self._sent_data:
-            return None
-        payload: dict = {"data": data}
-        if layout_key != self._sent_layout:
-            payload["layout"] = layout
-        self.mark_sent(layout, data)
-        return payload
-
-    def mark_sent(self, layout: list[dict], data: dict) -> None:
-        """记录"已发送"基线（订阅补发后调用——补发过的内容不必再广播一次）。"""
-        self._sent_layout = self._dump(layout)
-        self._sent_data = self._dump(data)
-
-    def run(self, callback_id: str) -> bool:
-        """执行回调表中的回调；未命中（过期 / 伪造）返回 False。"""
-        callback = self._current.get(callback_id)
-        if callback is None:
-            callback = self._previous.get(callback_id)
-        if callback is None:
-            return False
-        try:
-            callback()
-        except Exception:
-            logger.exception("状态回调 %s 执行失败", callback_id)
+def _status_thresholds_ok(item: dict[str, Any]) -> bool:
+    """``thresholds`` 按 value 升序且严格递增、取值落在 [0,1)（§8.4 / §11.1）。"""
+    thresholds = item.get("thresholds")
+    if thresholds is None:
         return True
+    if not isinstance(thresholds, list):
+        return False
+    last: Optional[float] = None
+    for entry in thresholds:
+        if not isinstance(entry, dict):
+            return False
+        value = entry.get("value")
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return False
+        if not 0 <= value < 1:
+            return False
+        if last is not None and value <= last:
+            return False
+        last = value
+    return True
 
+
+def _status_link_ok(link: Any) -> bool:
+    """链接对象是否合法：url 型的 scheme 必须是 http/https（D10）。
+
+    ``url`` **只接受字面量**（§6.8）：绑定对象不是字面量 → 判为非法。
+    """
+    if not isinstance(link, dict):
+        return False
+    if link.get("kind") != "url":
+        return True
+    url = link.get("url")
+    if not isinstance(url, str):
+        return False
+    scheme = url.split(":", 1)[0].lower() if ":" in url else ""
+    return scheme in _STATUS_ALLOWED_SCHEMES
+
+
+def _status_filter_links(layout: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """滤掉非法 URL 的链接（D10）：link/button 整条丢弃，indicator 只摘掉 link。
+
+    递归进 list 的子项模板（§6.10）：模板里的链接同样要过白名单。
+    """
+    kept: list[dict[str, Any]] = []
+    for item in layout:
+        if item.get("type") == "list":
+            kept.append({**item, "item": _status_filter_links(item.get("item") or [])})
+            continue
+        link = item.get("link")
+        if isinstance(link, dict) and not _status_link_ok(link):
+            logger.warning("状态面板链接的 URL scheme 非法，已丢弃：%s", link.get("url"))
+            if item.get("type") in ("link", "button"):
+                continue
+            item = {k: v for k, v in item.items() if k != "link"}
+        kept.append(item)
+    return kept
+
+
+def _status_bind_ok(field: Any) -> bool:
+    """是否为合法绑定对象：``{"$bind": "<key>"}``（恰好这一个键，§5.5）。"""
+    if not isinstance(field, dict):
+        return False
+    key = field.get("$bind")
+    if not isinstance(key, str) or not key:
+        return False
+    return all(k == "$bind" for k in field)
+
+
+def _status_list_template_ok(template: Any) -> bool:
+    """list 的子项模板是否合法（§6.10 / §11.1）。
+
+    - 必须是非空数组；
+    - 每项必须是 dict；
+    - 模板内**不得**再出现 list（作用域只有一层，禁止嵌套）；
+    - 模板内的 id 在模板内互不相同。
+    """
+    if not isinstance(template, list) or not template:
+        return False
+    ids: set[str] = set()
+    for entry in template:
+        if not isinstance(entry, dict):
+            return False
+        if entry.get("type") == "list":
+            return False
+        entry_id = entry.get("id")
+        if entry_id is not None:
+            if not isinstance(entry_id, str) or entry_id in ids:
+                return False
+            ids.add(entry_id)
+    return True
+
+
+def _status_col_ok(col: Any) -> bool:
+    """``col`` 是否合法（§6.12）：1-based 正整数的静态值（不支持绑定，bool 不算整数）。"""
+    if isinstance(col, bool) or not isinstance(col, int):
+        return False
+    return col >= 1
+
+
+def _status_strip_col(item: dict[str, Any], reason: str) -> dict[str, Any]:
+    """剔除非法 ``col``：widget 本身保留（照常参与渲染），只丢掉对齐锚点。"""
+    logger.warning("状态面板 widget 的 col 非法（%s），已剔除该字段：%r", reason, item.get("col"))
+    return {k: v for k, v in item.items() if k != "col"}
+
+
+def _status_filter_cols(layout: list[dict[str, Any]], in_template: bool = False) -> list[dict[str, Any]]:
+    """按 §6.12 / §11.1 剔除非法 ``col``。
+
+    - 顶层：只有可见 widget（text / progress / indicator / link / button / list）能声明 ``col``，
+      且必须是 1-based 正整数；
+    - list 子项模板内：**禁止**声明 ``col``（模板渲染多份，列位无意义）。
+
+    非法只丢 ``col`` 字段，**不作废整份 layout** —— 语义是"该 widget 不参与对齐"，
+    不是"整块面板不更新"。
+
+    后端不做 widget ``type`` 白名单（未知类型由前端留占位标记，§12.7），因此未知类型上的
+    ``col`` 也会被剔除；新增 widget 类型时需同步 ``_STATUS_COL_TYPES``。
+    """
+    kept: list[dict[str, Any]] = []
+    for item in layout:
+        new_item = item
+        if "col" in item:
+            if in_template:
+                new_item = _status_strip_col(item, "list 子项模板内禁止声明 col")
+            elif item.get("type") not in _STATUS_COL_TYPES:
+                new_item = _status_strip_col(item, f"{item.get('type')} 不支持 col")
+            elif not _status_col_ok(item["col"]):
+                new_item = _status_strip_col(item, "col 必须是 1-based 正整数")
+        if item.get("type") == "list":
+            new_item = {**new_item, "item": _status_filter_cols(item.get("item") or [], in_template=True)}
+        kept.append(new_item)
+    return kept
+
+
+def _status_validate_layout(layout: Any) -> Optional[list[dict[str, Any]]]:
+    """校验 layout（§6 + §11.1）；不合法返回 None（调用方保留旧值、跳过本次推送）。
+
+    id 唯一性按**两套作用域**分别判定（§6.1）：
+    - 顶层 layout 的 id 互不相同；
+    - list 子项模板内的 id 只需在模板内唯一（同一模板会渲染多份）。
+    """
+    if not isinstance(layout, list):
+        return None
+    ids: set[str] = set()
+    for item in layout:
+        if not isinstance(item, dict):
+            return None
+        item_id = item.get("id")
+        if item_id is not None:
+            if not isinstance(item_id, str) or item_id in ids:
+                return None
+            ids.add(item_id)
+        if not _status_thresholds_ok(item):
+            return None
+        if item.get("type") == "list":
+            if not _status_bind_ok(item.get("items")):
+                return None
+            if not _status_list_template_ok(item.get("item")):
+                return None
+    return _status_filter_cols(_status_filter_links(layout))
 
 
 class HttpClient:
@@ -428,8 +392,6 @@ class Session:
         self.context = context
         self.name = context.name
 
-        self._buffered_websocket_line = bytearray()
-
         self._transport = None
         self._protocol = None
         self.state = "INITIALIZED"
@@ -440,7 +402,6 @@ class Session:
         self._events["connected"] = None
         self._events["disconnected"] = None
 
-        # self._auto_script = kwargs.get("scripts", None)
         self._auto_script = context.scripts
 
         self._cmds_handler = dict()  # 支持的命令的处理函数字典
@@ -455,20 +416,24 @@ class Session:
 
         self.last_command = ""
 
-        # self.buffer = StringRingBuffer(context.client.buffer_lines)
-        self.buffer = SessionBuffer(self.name)
-
         # TODO: trace 管理
         # TODO: reload trace index (restore)
         trace_index_restore = 1
-        self._traces = TraceHistory(1000, index_restore=trace_index_restore, publisher=self._publishTrace)
+        self._traces = TraceHistory(context.client.buffer_lines, index_restore=trace_index_restore, publisher=self._publishTrace)
 
-        self._line_count = 0  # 快速访问行数
+        # 扩展调用字典，用于支持脚本/插件注册的扩展功能
+        self._exhandlers : dict[str, Callable[..., Any] | None] = dict()
+        self._exhandlers["completion"] = None            # 补全预测函数（属性）
+        self._exhandlers["overview"] = None              # 创建概览窗口的函数（属性）
+        self._exhandlers["status_layout"] = None         # 创建状态面板布局的函数（属性）
+        self._exhandlers["status_data"] = None           # 创建状态面板数据的函数（属性）
 
-        self._status_maker = None  # 创建状态窗口的函数（属性）
-        self._status_tracker = StatusTracker()  # 状态窗口回调表与去重基线
-        self._overview_maker = None  # 创建概览内容的函数（属性）
+        # 状态面板去重基线（§5.3）：已推送的 layout / data 内容指纹
+        self._status_layout_sent: Optional[str] = None
+        self._status_data_sent: Optional[str] = None
+
         self._overview_sent: Optional[str] = None  # 概览去重基线（上次已发内容的 JSON）
+
         self.display_line = ""
 
         self._activetime = time.time()
@@ -577,7 +542,6 @@ class Session:
         del self._timers
         del self._gmcp
         del self._variables
-        del self.buffer
 
     def initialize(self):
         "初始化Session有关对象。 **无需脚本调用。**"
@@ -591,15 +555,12 @@ class Session:
 
         self._variables = DotDict()
 
-        # self._tasks    = []
         self._tasks = set()
 
         self._command_history: List[str] = []
-        self.completion_predictor = None   # 可选的补全预测函数，由脚本/插件自行挂载
 
     def open(self, local_addr: Optional[str] = None, proxy: Optional[str] = None):
         "创建到远程服务器的连接，同步方式。通过调用异步connect方法实现。"
-        # asyncio.ensure_future(self.connect(), loop = self.loop)
         self.create_task(self.connect(local_addr, proxy))
 
     async def connect(self, local_addr: Optional[str] = None, proxy: Optional[str] = None):
@@ -639,7 +600,6 @@ class Session:
                 self._transport = transport
                 self._protocol = protocol
                 self._state = "RUNNING"
-                # self.initialize()
 
                 self.onConnected()
             else:
@@ -650,7 +610,6 @@ class Session:
                 self._transport = transport
                 self._protocol = protocol
                 self._state = "RUNNING"
-                # self.initialize()
 
                 self.onConnected()
 
@@ -661,7 +620,6 @@ class Session:
 
             if self.context.client.auto_reconnect:
                 wait = self.context.client.reconnect_wait
-                # asyncio.ensure_future(self.reconnect(wait), loop = self.loop)
                 self.create_task(self.reconnect(wait))
 
     async def reconnect(self, timeout: float = 15):
@@ -715,7 +673,6 @@ class Session:
 
         if self.context.client.auto_reconnect:
             wait = self.context.client.reconnect_wait
-            # asyncio.ensure_future(self.reconnect(wait), loop = self.loop)
             self.create_task(self.reconnect(wait))
 
         event = MudEvent(EventType.SESSION_DATA, json.dumps({"session.connected": False}))
@@ -750,33 +707,15 @@ class Session:
         return idle
 
     @property
-    def status_maker(self):
+    def has_status_generators(self) -> bool:
+        """本会话是否配置了状态面板生成器（layout / data 任一）。
+
+        刷新循环以此为门控：没有任何生成器的会话不参与重算（§10.1）。
+        真正产出载荷还需 layout 生成器（见 ``status_payload``）。
         """
-        可读写属性，会话状态窗口的内容生成器，应为一个可返回 `AnyFormattedText` 对象的不带额外参数的方法
-
-        示例:
-            .. code:: python
-
-                from pymud import IConfig
-                class MyConfig(IConfig):
-                    def __init__(self, session, *args, **kwargs):
-                        super().__init__(session, *args, **kwargs)
-
-                        self.session.status_maker = self.mystatus
-
-                    def __unload__(self):
-                        super().__unload__()
-
-                    def mystatus(self):
-                        '可返回AnyFormattedText类型的对象。具体参见 prompt_toolkit 。'
-                        return "this is a test status"
-        """
-        return self._status_maker
-
-    @status_maker.setter
-    def status_maker(self, value):
-        if callable(value):
-            self._status_maker = value
+        return callable(self._exhandlers.get("status_layout", None)) or callable(
+            self._exhandlers.get("status_data", None)
+        )
 
     @property
     def overview_maker(self):
@@ -784,19 +723,56 @@ class Session:
         可读写属性，会话概览（会话列表表格）的内容生成器，应为一个返回 dict 的不带额外参数的方法
 
         返回的 dict 会 ``update`` 到默认值 ``{"ID": ..., "CONNECTED": ...}`` 上——
-        同名键以本函数的返回值为准。未配置时照常推送默认值（与 status_maker 相反）。
+        同名键以本函数的返回值为准。未配置时照常推送默认值（与状态面板相反）。
 
         示例:
             .. code:: python
 
                 self.session.overview_maker = lambda: {"HP": "98/100"}
         """
-        return self._overview_maker
+
+        return self._exhandlers.get("overview", None)
 
     @overview_maker.setter
-    def overview_maker(self, value):
+    def overview_maker(self, value: Callable[[], dict[str, Any]]):
         if callable(value):
-            self._overview_maker = value
+            self._exhandlers["overview"] = value
+
+    def setOverview(self, overview: Callable[[], dict[str, Any]]):
+        """
+        设置会话概览内容生成器。
+
+        :param overview: 返回 dict 的不带额外参数的方法
+        """
+        if callable(overview):
+            self._exhandlers["overview"] = overview
+
+    def setCompletionPredictor(self, predictor: Callable[[str], list[str]]):
+        """
+        设置会话命令补全预测函数。
+
+        :param predictor: 接收当前输入字符串，返回可能的补全列表的函数
+        """
+        if callable(predictor):
+            self._exhandlers["completion"] = predictor
+
+    def setStatusLayout(self, layout_maker: Callable[[], list[dict[str, Any]]]):
+        """
+        设置会话状态面板布局生成器。
+
+        :param layout_maker: 返回 Layout（widget 数组）的函数；结构变化时才推送（§5.3）
+        """
+        if callable(layout_maker):
+            self._exhandlers["status_layout"] = layout_maker
+
+    def setStatusData(self, data_maker: Callable[[], dict[str, Any]]):
+        """
+        设置会话状态面板数据生成器。
+
+        :param data_maker: 返回 Data（扁平 slot 表）的函数；每次刷新都可能变化（§5.3）
+        """
+        if callable(data_maker):
+            self._exhandlers["status_data"] = data_maker
 
     def getHttpClient(self) -> HttpClient:
         """
@@ -1022,50 +998,80 @@ class Session:
         if self == self.application.current_session:
             self.application.invalidate()
 
-    def get_status(self):
-        "返回状态窗口内容的真实函数。 **脚本中无需调用。**"
-        text = t(
-            "msg_default_statuswindow",
-            session=self.name,
-            connected=self.connected,
-        )
-        if callable(self._status_maker):
-            text = self._status_maker()
-
-        return text
-
     def status_payload(self) -> Optional[Dict[str, Any]]:
-        """状态窗口当前快照：``{"layout": [...], "data": {...}}``。
+        """状态面板当前快照（§5.2）：``{"version":1,"layout":[...],"data":{...}}``。
 
-        无 ``status_maker``、归一化失败时返回 None（不推送）。
+        - 没有 layout 生成器 → 返回 None（完全不推 ``session.status``，不推空壳）；
+        - 生成器抛异常或返回非法结构 → 记日志并返回 None（保留上一份有效值，跳过本次推送）；
+        - ``version`` 只随 layout 出现；``data`` 每次都出现（无数据时是 ``{}``）。
         """
-        if not callable(self._status_maker):
+        layout_maker = self._exhandlers.get("status_layout", None)
+        data_maker = self._exhandlers.get("status_data", None)
+        if not callable(layout_maker):
             return None
-        normalized = normalize_status(self.get_status())
-        if normalized is None:
+
+        try:
+            raw_layout = layout_maker()
+        except Exception as e:
+            logger.exception("会话 %s 的 status_layout 生成器执行失败: %s", self.name, e)
             return None
-        layout, data = self._status_tracker.render(normalized)
-        return {"layout": layout, "data": data}
+        layout = _status_validate_layout(raw_layout)
+        if layout is None:
+            logger.error(
+                "会话 %s 的 status_layout 生成器返回非法结构，跳过本次推送", self.name
+            )
+            return None
+
+        data: Dict[str, Any] = {}
+        if callable(data_maker):
+            try:
+                raw_data = data_maker()
+            except Exception as e:
+                logger.exception("会话 %s 的 status_data 生成器执行失败: %s", self.name, e)
+                return None
+            if not isinstance(raw_data, dict):
+                logger.error(
+                    "会话 %s 的 status_data 生成器返回非 dict，跳过本次推送", self.name
+                )
+                return None
+            data = raw_data
+
+        return {"version": STATUS_PROTOCOL_VERSION, "layout": layout, "data": data}
 
     def status_update(self) -> Optional[Dict[str, Any]]:
-        """状态窗口增量载荷：与上次已发内容比较，无变化返回 None。
+        """状态面板增量载荷（§5.3）。
 
-        ``layout`` 仅在变化时出现（首次必带），``data`` 始终出现（§1.2）。
+        layout 变化（首次 / 布局变了）→ 带 ``version`` + ``layout`` + ``data``；
+        layout 未变 → 只带 ``data``；两者都没变 → 返回 None（内容无变化不推送，§10.1）。
         """
         snapshot = self.status_payload()
         if snapshot is None:
             return None
-        return self._status_tracker.payload(snapshot["layout"], snapshot["data"])
+        layout = snapshot["layout"]
+        data = snapshot["data"]
+        layout_key = _status_key(layout)
+        data_key = _status_key(data)
+        if layout_key == self._status_layout_sent and data_key == self._status_data_sent:
+            return None
+        payload: Dict[str, Any] = {}
+        if layout_key != self._status_layout_sent:
+            payload["version"] = snapshot["version"]
+            payload["layout"] = layout
+        payload["data"] = data
+        self._status_layout_sent = layout_key
+        self._status_data_sent = data_key
+        return payload
 
     def status_backfill(self) -> Optional[Dict[str, Any]]:
-        """订阅补发用的状态快照：带完整 layout + data，并标记为"已发送"。
+        """订阅补发用的状态快照：完整 layout + data，并标记为"已发送"。
 
-        补发过的内容不必紧接着再广播一次——刷新循环据此跳过重复推送。
+        补发过的内容不必紧接着再广播一次——刷新循环据此跳过重复推送（§5.3）。
         """
         snapshot = self.status_payload()
         if snapshot is None:
             return None
-        self._status_tracker.mark_sent(snapshot["layout"], snapshot["data"])
+        self._status_layout_sent = _status_key(snapshot["layout"])
+        self._status_data_sent = _status_key(snapshot["data"])
         return snapshot
 
     def overview_payload(self) -> Optional[Dict[str, Any]]:
@@ -1075,9 +1081,10 @@ class Session:
         maker 抛异常或返回非 dict → 记日志并返回 None（本次不推送，不打断刷新循环）。
         """
         payload: Dict[str, Any] = {"ID": self.vars.get("id"), "CONNECTED": self.connected}
-        if callable(self._overview_maker):
+        overview = self._exhandlers.get("overview", None)
+        if callable(overview):
             try:
-                extra = self._overview_maker()
+                extra = overview()
             except Exception as e:
                 logger.exception(
                     "会话 %s 的 overview_maker 执行失败: %s", self.name, e
@@ -1113,10 +1120,6 @@ class Session:
             snapshot, sort_keys=True, ensure_ascii=False, default=str
         )
         return snapshot
-
-    def run_status_callback(self, callback_id: str) -> bool:
-        """按 ``callback_id`` 查表执行回调；命中返回 True。"""
-        return self._status_tracker.run(callback_id)
 
     def getPlainText(self, rawText: str, trim_newline=False) -> str:
         """
@@ -1401,13 +1404,6 @@ class Session:
 
         else:
             self._traces.appendClientInput(line)
-
-            # 当输入空行命令后，本地强制新行
-            if len(line) == 0:
-                self.buffer.forceNewline()
-
-            if len(line) == 0:
-                self.buffer.forceNewline()
 
             cmd = line + self.newline
             self.write(cmd.encode(self.encoding, self.context.server.encoding_errors))
@@ -4111,7 +4107,9 @@ class Session:
             - #cls: 清空当前会话缓冲及显示
         """
 
-        self.buffer.clear()
+        self._traces.clear()
+        event = MudEvent(EventType.APP_CONTROL, json.dumps({"action": "clear"}))
+        self.create_task(self.fastapi.ws.publish_event(self.name, event))
 
     @exception
     def handle_test(self, code: CodeLine, *args, **kwargs):

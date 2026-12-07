@@ -191,16 +191,17 @@ class PyMudApp:
             pass
 
     def refresh_session_status(self) -> None:
-        """状态刷新：逐会话重算状态窗口，内容变化时推送给该会话的订阅者。
+        """状态刷新：逐会话重算状态面板，内容变化时推送给该会话的订阅者。
 
-        门控（§2.4）：
-        - 没有 status_maker → 跳过，连 get_status() 都不调用；
+        门控（§10.1）：
+        - 没有配置任何状态生成器 → 跳过；
         - 没有订阅者 → 跳过；
-        - get_status() 抛异常 → 记日志并跳过该会话，不影响其余会话与循环。
+        - 生成器抛异常 / 返回非法结构 → ``status_payload`` 内部记日志并返回 None，
+          跳过该会话，不影响其余会话与循环。
         """
         for session in list(self.sessions.values()):
             try:
-                if not callable(session.status_maker):
+                if not session.has_status_generators:
                     continue
                 if self.fastapi.ws.subscriber_count(session.name) == 0:
                     continue

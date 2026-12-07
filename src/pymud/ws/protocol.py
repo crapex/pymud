@@ -30,7 +30,6 @@ BUFFER_CLEAR = "mud.session.buffer.clear"
 EVENT_SUBSCRIBE = "mud.session.event.subscribe"
 EVENT_UNSUBSCRIBE = "mud.session.event.unsubscribe"
 SESSION_CLOSE_CONFIRM = "mud.session.close.confirm"
-SESSION_ACTION = "mud.session.action"
 
 # --- 下行帧类型常量（服务端 → 客户端，§2.5）---
 EVENT_PUBLISH = "mud.session.event.publish"
@@ -107,18 +106,6 @@ class SessionCloseConfirmFrame(MudFrame):
     type: Literal[SESSION_CLOSE_CONFIRM] = SESSION_CLOSE_CONFIRM # pyright: ignore[reportInvalidTypeForm]
     request_id: str
     confirmed: bool
-
-
-class SessionActionFrame(MudFrame):
-    """``mud.session.action``：会话内的用户动作（当前只有状态窗口回调点击）。
-
-    ``action`` 是开放扩展点，当前形态为 ``{"callback_id": "g1-0"}``；
-    帧级字段里没有鼠标坐标——点击位置由前端自己消化。
-    """
-
-    type: Literal[SESSION_ACTION] = SESSION_ACTION # pyright: ignore[reportInvalidTypeForm]
-    session_id: str
-    action: dict
 
 
 class LinkClickFrame(MudFrame):
@@ -199,7 +186,7 @@ class ErrorReportFrame(MudFrame, FrameworkErrorReportFrame):
     type: Literal[ERROR_REPORT] = ERROR_REPORT # pyright: ignore[reportInvalidTypeForm]
 
 
-#: 帧类型 → 帧模型：dispatcher 据此解析与路由（§2.5 的 15 种帧，无遗漏）
+#: 帧类型 → 帧模型：dispatcher 据此解析与路由（§2.5 的 14 种帧，无遗漏）
 FRAME_MODELS: dict[str, type[MudFrame]] = {
     CMD_SEND: CommandSendFrame,
     LINK_CLICK: LinkClickFrame,
@@ -209,7 +196,6 @@ FRAME_MODELS: dict[str, type[MudFrame]] = {
     EVENT_SUBSCRIBE: EventSubscribeFrame,
     EVENT_UNSUBSCRIBE: EventUnsubscribeFrame,
     SESSION_CLOSE_CONFIRM: SessionCloseConfirmFrame,
-    SESSION_ACTION: SessionActionFrame,
     SESSION_CLOSE_REQUEST: SessionCloseRequestFrame,
     EVENT_PUBLISH: EventPublishFrame,
     EVENT_BATCH: EventBatchFrame,

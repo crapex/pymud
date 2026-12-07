@@ -6,9 +6,9 @@ import { renderAppMessage } from '../utils/appMessage.js'
 
 const panels = usePanelsStore()
 const panelElements = new Map()
-// 滚动容器与「是否贴底」状态：贴底时新消息滚到底，用户上滚则不打断（L7）
+// 滚动容器与「是否贴顶」状态：贴顶时新消息到达保持顶部，用户下滚则不打断（L7）
 const messageElements = new Map()
-const stickToBottom = new Map()
+const stickToTop = new Map()
 const MIN_PANEL_HEIGHT = 60
 let resizePanels = () => {}
 const clampWidth = () => panels.setWidth(panels.width)
@@ -26,22 +26,22 @@ function setPanelElement(id, element) {
 function setMessageElement(id, element) {
   if (element) {
     messageElements.set(id, element)
-    // 只在首次挂上时初始化为贴底：函数 ref 每次重渲染都会被重新调用，
-    // 无条件写 true 会把「用户已上滚」冲掉，导致新消息打断阅读。
-    if (!stickToBottom.has(id)) stickToBottom.set(id, true)
+    // 只在首次挂上时初始化为贴顶：函数 ref 每次重渲染都会被重新调用，
+    // 无条件写 true 会把「用户已下滚」冲掉，导致新消息打断阅读。
+    if (!stickToTop.has(id)) stickToTop.set(id, true)
   } else {
     messageElements.delete(id)
-    // 不清 stickToBottom：面板关掉再打开时仍记得用户上次是否贴底
+    // 不清 stickToTop：面板关掉再打开时仍记得用户上次是否贴顶
   }
 }
 
-function isAtBottom(element) {
-  return element.scrollHeight - element.scrollTop - element.clientHeight <= 8
+function isAtTop(element) {
+  return element.scrollTop <= 8
 }
 
 function onMessageScroll(id) {
   const element = messageElements.get(id)
-  if (element) stickToBottom.set(id, isAtBottom(element))
+  if (element) stickToTop.set(id, isAtTop(element))
 }
 
 // 图片缩略图点击 → 新标签打开原图；文本不响应点击（D1：不做点击切会话）
@@ -52,17 +52,17 @@ function onMessageClick(event) {
   if (url) window.open(url, '_blank')
 }
 
-// 以「每个打开面板的最后一条消息」为探针：appendMessage 一定换新对象，
-// 即使撞到 200 条上限（push + splice 后长度不变）也能触发一次更新。
+// 以「每个打开面板的第一条消息」为探针：appendMessage 一定换新对象，
+// 即使撞到 200 条上限（头插 + 截尾后长度不变）也能触发一次更新。
 // flush:'post' 让回调跑在 DOM 补丁之后，无需再 await nextTick。
 watch(
   () => panels.openPanels.map((p) => {
     const list = panels.messages[p.id]
-    return list && list.length ? list[list.length - 1] : null
+    return list && list.length ? list[0] : null
   }),
   () => {
     for (const [id, element] of messageElements) {
-      if (stickToBottom.get(id)) element.scrollTop = element.scrollHeight
+      if (stickToTop.get(id)) element.scrollTop = 0
     }
   },
   { flush: 'post' },
@@ -155,8 +155,8 @@ function startResize(aboveId, belowId) {
             @scroll="onMessageScroll(p.id)"
           >
             <div
-              v-for="(message, index) in panels.messages[p.id] || []"
-              :key="index"
+              v-for="message in panels.messages[p.id] || []"
+              :key="message.id"
               class="mb-1 break-words"
               v-html="renderAppMessage(message)"
             />

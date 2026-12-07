@@ -8,3 +8,32 @@ body {
   font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif;
   overflow: hidden;
 }
+
+/*
+ * 状态面板主题变量层（docs/status-panel.md §12.2）。
+ *
+ * 状态面板相关颜色集中在这里，组件只引用变量、不写死色值 —— 同一处定义、整体可换肤。
+ * 规范常量用 #AARRGGBB（alpha 在前），CSS 用 #RRGGBBAA（alpha 在后）；
+ * 下面这些色值全不透明（alpha = FF），两种写法等价（§12.2 末尾的转换说明）。
+ */
+:root {
+  --pymud-panel-bg: #252526;
+  --pymud-panel-border: #3c3c3c;
+  --pymud-text-primary: #d4d4d4;
+  --pymud-text-muted: #6e7681;
+  --pymud-tone-muted: #6e7681;
+  --pymud-tone-success: #22c55e;
+  --pymud-tone-warning: #eab308;
+  --pymud-tone-danger: #ef4444;
+  --pymud-tone-accent: #22d3ee;
+  --pymud-progress-ring-positive-0: #22c55e;
+  --pymud-progress-ring-positive-1: #22d3ee;
+  --pymud-progress-ring-positive-2: #3b82f6;
+  --pymud-progress-ring-positive-3: #a855f7;
+  --pymud-progress-ring-negative-0: #454545;
+  --pymud-progress-ring-negative-1: #6b6b6b;
+  --pymud-progress-ring-negative-2: #909090;
+  --pymud-progress-damaged: #ef4444;
+  --pymud-progress-track-border: #3c3c3c;
+  --pymud-focus-ring: #007acc;
+}

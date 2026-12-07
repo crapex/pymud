@@ -8,6 +8,9 @@ export const MAX_PANELS = 8
 // 每面板本地保留的消息条数，超出丢最旧（L7）
 export const MAX_PANEL_MESSAGES = 200
 
+// 消息自增 id：作为渲染 key，头插时保证每行 DOM 不被按位重排重建（图片不闪烁）
+let nextMessageId = 1
+
 export const usePanelsStore = defineStore('panels', {
   state: () => ({
     // [{ id, title, short, open }]，无内置面板
@@ -76,12 +79,15 @@ export const usePanelsStore = defineStore('panels', {
         this.activeId = this.openPanels[this.openPanels.length - 1]?.id || null
       }
     },
-    /** 写入一条面板消息（不改变面板开关状态），超过 MAX_PANEL_MESSAGES 丢最旧。 */
+    /**
+     * 写入一条面板消息（不改变面板开关状态）：插入到列表最前端，列表按新→旧排列；
+     * 超过 MAX_PANEL_MESSAGES 丢最旧（数组尾部）。
+     */
     appendMessage(id, message) {
       const list = this.messages[id] || (this.messages[id] = [])
-      list.push(message)
+      list.unshift({ ...message, id: nextMessageId++ })
       if (list.length > MAX_PANEL_MESSAGES) {
-        list.splice(0, list.length - MAX_PANEL_MESSAGES)
+        list.splice(MAX_PANEL_MESSAGES)
       }
       return list
     },

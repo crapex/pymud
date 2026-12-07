@@ -1,0 +1,552 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pymud.local/spec/status-panel.v1.schema.json",
+  "title": "pymud 状态面板 Layout Schema",
+  "description": "Status Panel Layout / Data Schema, protocol version 1.",
+  "$defs": {
+    "Tone": {
+      "description": "语义色名。各平台映射到本地主题变量，协议不含色值。",
+      "enum": [
+        "muted",
+        "success",
+        "warning",
+        "danger",
+        "accent"
+      ]
+    },
+    "ToneRef": {
+      "description": "可为字面量语义色名，也可为绑定（求值结果须是合法 Tone，否则降级 muted）。",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Bind"
+        },
+        {
+          "$ref": "#/$defs/Tone"
+        }
+      ]
+    },
+    "ColumnAnchor": {
+      "description": "widget 在行内的起始字符列位（1-based，单位为标准字符宽）。仅顶层 layout 生效。",
+      "type": "integer",
+      "minimum": 1
+    },
+    "Bind": {
+      "description": "绑定指令：运行时从 data[bind] 取值；在 list 子项模板内先查当前元素属性，再回落顶层 data。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "$bind"
+      ],
+      "properties": {
+        "$bind": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "SlotRef": {
+      "description": "可为字面量数值，也可为绑定。",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Bind"
+        },
+        {
+          "type": "number"
+        }
+      ]
+    },
+    "BoolSlotRef": {
+      "description": "可为字面量布尔，也可为绑定。",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Bind"
+        },
+        {
+          "type": "boolean"
+        }
+      ]
+    },
+    "TextRef": {
+      "description": "可为字面量文本，也可为绑定。",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Bind"
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "LinkObject": {
+      "description": "统一链接对象。kind 为开放枚举；未知 kind 必须被忽略而非报错。command 支持绑定；url 只接受字面量（scheme 须由后端在出参处校验）。",
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "command": {
+          "$ref": "#/$defs/TextRef"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "command"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "command"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "url"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "url"
+            ]
+          }
+        }
+      ],
+      "additionalProperties": true
+    },
+    "TextSpan": {
+      "description": "文本片段。text 与 $bind 二选一，同时给出时 $bind 优先。tone 可为字面量语义色名，也可为绑定。",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "$bind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tone": {
+          "$ref": "#/$defs/ToneRef"
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "text"
+          ]
+        },
+        {
+          "required": [
+            "$bind"
+          ]
+        }
+      ],
+      "additionalProperties": false
+    },
+    "Threshold": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "tone"
+      ],
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0,
+          "exclusiveMaximum": 1
+        },
+        "tone": {
+          "$ref": "#/$defs/Tone"
+        }
+      }
+    },
+    "Width": {
+      "description": "number = 绝对宽度；{flex:N} = 同行弹性权重。",
+      "oneOf": [
+        {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "flex"
+          ],
+          "properties": {
+            "flex": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        }
+      ]
+    },
+    "TextItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "spans"
+      ],
+      "properties": {
+        "type": {
+          "const": "text"
+        },
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "col": {
+          "$ref": "#/$defs/ColumnAnchor"
+        },
+        "spans": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/TextSpan"
+          }
+        }
+      }
+    },
+    "ProgressItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "slot",
+        "max"
+      ],
+      "properties": {
+        "type": {
+          "const": "progress"
+        },
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "col": {
+          "$ref": "#/$defs/ColumnAnchor"
+        },
+        "slot": {
+          "$ref": "#/$defs/SlotRef"
+        },
+        "max": {
+          "$ref": "#/$defs/SlotRef"
+        },
+        "effSlot": {
+          "$ref": "#/$defs/SlotRef"
+        },
+        "width": {
+          "$ref": "#/$defs/Width"
+        },
+        "height": {
+          "enum": [
+            "compact",
+            "normal",
+            "large"
+          ]
+        },
+        "showValue": {
+          "type": "boolean"
+        },
+        "displayFormat": {
+          "enum": [
+            "value",
+            "percent"
+          ]
+        },
+        "thresholds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Threshold"
+          }
+        }
+      }
+    },
+    "IndicatorItem": {
+      "description": "状态指示。tone 可缺省（缺省时激活态用 success）；tone 可为字面量语义色名，也可为绑定。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "slot"
+      ],
+      "properties": {
+        "type": {
+          "const": "indicator"
+        },
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "col": {
+          "$ref": "#/$defs/ColumnAnchor"
+        },
+        "slot": {
+          "$ref": "#/$defs/BoolSlotRef"
+        },
+        "tone": {
+          "$ref": "#/$defs/ToneRef"
+        },
+        "alwaysShow": {
+          "type": "boolean"
+        },
+        "link": {
+          "$ref": "#/$defs/LinkObject"
+        }
+      }
+    },
+    "LinkItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "text",
+        "link"
+      ],
+      "properties": {
+        "type": {
+          "const": "link"
+        },
+        "id": {
+          "type": "string"
+        },
+        "col": {
+          "$ref": "#/$defs/ColumnAnchor"
+        },
+        "text": {
+          "$ref": "#/$defs/TextRef"
+        },
+        "link": {
+          "$ref": "#/$defs/LinkObject"
+        }
+      }
+    },
+    "ButtonItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "label",
+        "link"
+      ],
+      "properties": {
+        "type": {
+          "const": "button"
+        },
+        "id": {
+          "type": "string"
+        },
+        "col": {
+          "$ref": "#/$defs/ColumnAnchor"
+        },
+        "label": {
+          "$ref": "#/$defs/TextRef"
+        },
+        "link": {
+          "$ref": "#/$defs/LinkObject"
+        }
+      }
+    },
+    "BreakItem": {
+      "description": "面板换行标记：其后的 widget 另起一行。自身不占空间。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "const": "break"
+        },
+        "id": {
+          "type": "string"
+        }
+      }
+    },
+    "SpacerItem": {
+      "description": "显式间隔：只占空白，宽度以标准字符宽为单位（1 字符宽 = 等宽字体下 1 个英文字母宽）。自身不使用 col。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "const": "spacer"
+        },
+        "id": {
+          "type": "string"
+        },
+        "width": {
+          "description": "非负数，支持绑定；缺省 1，绑定缺失或非法时按 1 处理。",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Bind"
+            },
+            {
+              "type": "number",
+              "minimum": 0
+            }
+          ],
+          "default": 1
+        }
+      }
+    },
+    "LeafItem": {
+      "description": "可作为 list 子项模板的叶子 widget。",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/TextItem"
+        },
+        {
+          "$ref": "#/$defs/ProgressItem"
+        },
+        {
+          "$ref": "#/$defs/IndicatorItem"
+        },
+        {
+          "$ref": "#/$defs/LinkItem"
+        },
+        {
+          "$ref": "#/$defs/ButtonItem"
+        },
+        {
+          "$ref": "#/$defs/BreakItem"
+        },
+        {
+          "$ref": "#/$defs/SpacerItem"
+        }
+      ]
+    },
+    "ListItem": {
+      "description": "重复渲染一组子项的 widget。items 绑定到 data 中的一个数组；item 是子项模板。禁止嵌套 list。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "items",
+        "item"
+      ],
+      "properties": {
+        "type": {
+          "const": "list"
+        },
+        "id": {
+          "type": "string"
+        },
+        "col": {
+          "$ref": "#/$defs/ColumnAnchor"
+        },
+        "items": {
+          "$ref": "#/$defs/Bind"
+        },
+        "item": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/LeafItem",
+            "not": {
+              "required": [
+                "col"
+              ]
+            }
+          }
+        },
+        "separator": {
+          "type": "string"
+        }
+      }
+    },
+    "LayoutItem": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/TextItem"
+        },
+        {
+          "$ref": "#/$defs/ProgressItem"
+        },
+        {
+          "$ref": "#/$defs/IndicatorItem"
+        },
+        {
+          "$ref": "#/$defs/LinkItem"
+        },
+        {
+          "$ref": "#/$defs/ButtonItem"
+        },
+        {
+          "$ref": "#/$defs/BreakItem"
+        },
+        {
+          "$ref": "#/$defs/ListItem"
+        },
+        {
+          "$ref": "#/$defs/SpacerItem"
+        }
+      ]
+    },
+    "Layout": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/LayoutItem"
+      }
+    },
+    "Data": {
+      "description": "扁平 slot 表。未被引用的 key 允许存在，客户端忽略。数组值仅供 list.items 绑定使用，元素为属性对象。",
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "number",
+          "string",
+          "boolean",
+          "array"
+        ]
+      }
+    },
+    "StatusPayload": {
+      "description": "session.status 点键的载荷。version 仅随 layout 出现。",
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "layout": {
+          "$ref": "#/$defs/Layout"
+        },
+        "data": {
+          "$ref": "#/$defs/Data"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

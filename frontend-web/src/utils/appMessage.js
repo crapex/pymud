@@ -1,6 +1,6 @@
 // APP_MESSAGE 面板消息的渲染（L7）：
 //  每条渲染成 `HH:MM:SS [session] 文本`，\n → <br>，连续空格靠 white-space: pre-wrap 保留，
-//  ANSI 转义序列直接剥掉（不做颜色渲染，D2 已明确不做）；图片 data URL 渲染成缩略 <img>。
+//  ANSI 转义序列直接剥掉（不做颜色渲染，D2 已明确不做）；图片 data URL 渲染成按面板宽度自适应的 <img>。
 //  不做点击消息切换会话（D1 已明确不做）。
 
 // 防御性剥离：CSI 序列（ESC [ … 最终字节）+ OSC 序列（ESC ] … BEL）。
@@ -44,7 +44,10 @@ export function renderAppMessage(message) {
     .replace(/\r\n/g, '\n')
     .replace(/\n/g, '<br>')
   const images = imageList(message?.img)
-    .map((url) => `<img src="${escapeHtml(url)}" alt="" class="max-h-24 max-w-[120px] cursor-pointer align-middle">`)
+    // 图片按面板可用宽度自适应：宽度小于面板内宽 → 显示图片自身宽度；
+    // 超出 → 等比缩小到面板内宽（max-w-full 即 100%），高度随之等比变化（h-auto）。
+    // 用 block 让图片独占一行——行内元素即使限宽也会因同行正文而横向溢出面板。
+    .map((url) => `<img src="${escapeHtml(url)}" alt="" class="block max-w-full h-auto cursor-pointer">`)
     .join('')
   return `<span class="text-[#6a6a6a]">${formatTime(message?.timestamp)}</span> [${session}] ${text}${images}`
 }

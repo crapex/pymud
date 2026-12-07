@@ -139,12 +139,12 @@ class SessionProvider(RouterProvider):
 
             items: list[Dict[str, Any]] = []
             seen: set[str] = set()
-            predictor = getattr(session, "completion_predictor", None)
+            predictor = session._exhandlers.get("completion", None)
             if predictor is not None:
                 predicted: list[Dict[str, Any]] = []
                 predicted_seen: set[str] = set()
                 try:
-                    candidates = predictor(prefix, session)
+                    candidates = predictor(prefix)
                     if not isinstance(candidates, list):
                         raise TypeError(
                             f"补全预测函数返回值必须是 list，实际为 {type(candidates).__name__}"

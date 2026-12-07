@@ -1,6 +1,5 @@
 # Vite / NPM standard ignores
 node_modules/
-dist/
 .vite/
 
 # Temporary / local files
@@ -12,3 +11,4 @@ dist/
 .idea/
 *.swp
 *.swo
+!dist/   # 发布产物：前端编译结果必须入库

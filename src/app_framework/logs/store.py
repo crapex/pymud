@@ -19,8 +19,11 @@ import sys
 import time
 from collections.abc import AsyncGenerator
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
 
 from sqlalchemy import delete
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 
 from app_framework.config.settings import Settings
@@ -156,6 +159,115 @@ class LogStore:
         async with session_scope(self._engine) as session:
             await session.execute(delete(LogEntry).where(LogEntry.created_at < cutoff))
             await session.commit()
+        # 删行不会让文件变小（SQLite 只把页标成空闲）——立刻回收一次空间，
+        # 否则日志库文件只会单调膨胀。失败不影响清理本身，只记 stderr。
+        try:
+            await compact_log_db(self._engine)
+        except (CompactFailedError, CompactUnsupportedError) as exc:
+            _sink_error(f"保留期清理后回收空间失败: {exc!r}")
+
+
+class CompactUnsupportedError(Exception):
+    """当前数据库方言不支持空间回收（VACUUM 是 SQLite 专有语句）。"""
+
+
+class CompactFailedError(Exception):
+    """空间回收执行失败——通常是并发写事务占用了库锁。"""
+
+
+def log_filter_conditions(
+    *,
+    level: str | None = None,
+    logger: str | None = None,
+    request_id: str | None = None,
+    keyword: str | None = None,
+    since: datetime | None = None,
+    until: datetime | None = None,
+) -> list[Any]:
+    """按筛选参数构造 where 条件。
+
+    查询端点与「按条件删除」共用这一份实现，保证两边命中范围完全一致
+    （删的就是查得到的那批行）。
+    """
+    conditions: list[Any] = []
+    if level:
+        conditions.append(LogEntry.level == level.upper())
+    if logger:
+        conditions.append(LogEntry.logger == logger)
+    if request_id:
+        conditions.append(LogEntry.request_id == request_id)
+    if keyword:
+        conditions.append(LogEntry.message.ilike(f"%{keyword}%"))
+    if since:
+        conditions.append(LogEntry.created_at >= since)
+    if until:
+        conditions.append(LogEntry.created_at <= until)
+    return conditions
+
+
+async def delete_log_rows(session: AsyncSession, **filters: Any) -> int:
+    """按条件删除日志行，返回受影响行数。"""
+    conditions = log_filter_conditions(**filters)
+    if not conditions:
+        return 0
+    result = await session.execute(delete(LogEntry).where(*conditions))
+    await session.commit()
+    return int(result.rowcount or 0)
+
+
+async def clear_log_rows(session: AsyncSession) -> int:
+    """清空全部日志行，返回受影响行数。"""
+    result = await session.execute(delete(LogEntry))
+    await session.commit()
+    return int(result.rowcount or 0)
+
+
+def log_db_size_bytes(engine: AsyncEngine | None) -> int:
+    """日志库文件体积（字节）。
+
+    内存库没有文件、引擎未就绪或文件不存在时返回 0——体积只是个展示值，
+    取不到不该让整个请求失败。
+    """
+    if engine is None:
+        return 0
+    database = engine.url.database
+    if not database or database == ":memory:":
+        return 0
+    try:
+        return Path(database).stat().st_size
+    except OSError:
+        return 0
+
+
+async def compact_log_db(engine: AsyncEngine) -> dict[str, int]:
+    """回收日志库空间，返回 ``{size_before, size_after, reclaimed}``。
+
+    只有 SQLite 支持（VACUUM 是 SQLite 专有语句），其它方言抛
+    ``CompactUnsupportedError``；执行失败（如并发写占用锁）抛
+    ``CompactFailedError``。
+
+    两条硬约束（实测得出）：
+      1. VACUUM 不能在事务里跑——必须切到 AUTOCOMMIT 隔离级别；
+      2. 并发写事务会让 VACUUM 报 ``database is locked``——先设
+         ``busy_timeout`` 让锁冲突在 5 秒内自愈。
+    """
+    if engine.dialect.name != "sqlite":
+        raise CompactUnsupportedError(engine.dialect.name)
+    size_before = log_db_size_bytes(engine)
+    try:
+        async with engine.connect() as conn:
+            # execution_options 是协程，必须 await（忘了会拿到 coroutine 对象）
+            conn = await conn.execution_options(isolation_level="AUTOCOMMIT")
+            await conn.exec_driver_sql("PRAGMA busy_timeout = 5000")
+            await conn.exec_driver_sql("VACUUM")
+    except OperationalError as exc:
+        raise CompactFailedError(str(exc)) from exc
+    size_after = log_db_size_bytes(engine)
+    return {
+        "size_before": size_before,
+        "size_after": size_after,
+        "reclaimed": max(0, size_before - size_after),
+    }
 
 
 def _to_row(record: logging.LogRecord) -> LogEntry:

@@ -8,6 +8,7 @@ import { useConfigStore } from '../stores/config.js'
 import { usePanelsStore } from '../stores/panels.js'
 import { lineCorrection, correctSegments } from '../utils/textWidthCorrection.js'
 import { renderSessionView } from '../utils/sessionView.js'
+import { STATUS_PROTOCOL_VERSION } from '../utils/statusPanel.js'
 import { wsBase } from '../api/backend.js'
 import { normalizeTriggered } from '../utils/triggerMarks.js'
 
@@ -279,13 +280,23 @@ function applyConnected(store, sessionId, connected) {
 }
 
 /**
- * 点键 session.status → 状态窗口内容。
+ * 点键 session.status → 状态面板内容（docs/status-panel.md §5.2–§5.4）。
  *
- * 后端广播 {"session.status": {layout, data}}；layout 只在「内容变了 / 首次 / 订阅补发」时出现，
- * 其余周期只有 data，不带 layout 时沿用该会话上一次的；layout 形状不对时整条忽略（不动已有内容）。
+ * 载荷 {version?, layout?, data}：
+ * - layout 只在「首次 / 布局变了 / 订阅补发」时出现，其余周期只有 data
+ *   → 只更新绑定值、不重建元素（沿用同一份 layout 引用）；
+ * - version 缺失按 1；version < 1 整条丢弃；version > 1 尽力渲染（未知 widget 由组件占位）；
+ * - layout 形状不对 → 整条忽略（不动已有内容）。
  */
 function applyStatus(store, sessionId, status) {
   if (!status || typeof status !== 'object' || Array.isArray(status)) return
+  if (Object.prototype.hasOwnProperty.call(status, 'version')) {
+    const version = status.version
+    if (typeof version !== 'number' || !Number.isFinite(version) || version < STATUS_PROTOCOL_VERSION) {
+      console.warn('[session.status] 协议版本不受支持，整条丢弃：', version)
+      return
+    }
+  }
   const prev = store.eachSession[sessionId]?.statusContent || null
   let layout = null
   if (Object.prototype.hasOwnProperty.call(status, 'layout')) {
@@ -533,14 +544,6 @@ export function useMudSocket() {
     return send({ type: 'mud.session.command.send', session_id: sessionId, payload })
   }
 
-  /**
-   * 回传状态窗口里可点击片段的动作。
-   * action 是开放对象：原样转发，前端不对它的内部结构做假设。
-   */
-  function sendAction(sessionId, action) {
-    return send({ type: 'mud.session.action', session_id: sessionId, action })
-  }
-
   /** 命令型链接点击（D7）：独立帧，当前行为与 sendCommand 一致。 */
   function sendLinkClick(sessionId, command, linkId = null) {
     const frame = { type: 'mud.session.link.click', session_id: sessionId, command: String(command ?? '') }
@@ -653,5 +656,5 @@ export function useMudSocket() {
     }
   }
 
-  return { connect, disconnect, subscribe, unsubscribe, sendCommand, sendCloseConfirm, sendAction, sendLinkClick }
+  return { connect, disconnect, subscribe, unsubscribe, sendCommand, sendCloseConfirm, sendLinkClick }
 }

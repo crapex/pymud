@@ -1,0 +1,560 @@
+// 状态面板协议（docs/status-panel.md §5–§12）的纯逻辑层。
+//
+// 只做协议语义，不碰 DOM / Vue：
+// - §5.5 绑定解析（{"$bind": "key"}）；
+// - §8 progress 渲染算法（档位 / 填充量 / 阈值 / 三值形态）；
+// - §6 + §12 八类 widget 的视图模型（颜色一律给 CSS 变量，组件不写死色值）。
+//
+// 组件（LinkedSessionStatus.vue）只负责把这里的模型画出来 ——
+// 算法单独可测，别的平台也能照同一套算法实现。
+import { normalizeCol } from './statusColumns.js'
+
+/** 协议版本（§5.4）：客户端支持的最低版本。 */
+export const STATUS_PROTOCOL_VERSION = 1
+
+// ── 主题变量（§12.2）────────────────────────────────────────────
+// 规范常量是 #AARRGGBB，CSS 是 #RRGGBBAA；全不透明时两者等价（§12.2 末尾）。
+export const TONE_COLORS = {
+  muted: 'var(--pymud-tone-muted)',
+  success: 'var(--pymud-tone-success)',
+  warning: 'var(--pymud-tone-warning)',
+  danger: 'var(--pymud-tone-danger)',
+  accent: 'var(--pymud-tone-accent)',
+}
+export const TEXT_PRIMARY = 'var(--pymud-text-primary)'
+export const TEXT_MUTED = 'var(--pymud-text-muted)'
+/** 正向 4 档色环：绿 / 天青 / 蓝 / 紫，循环不回绕到负向灰（§8.5 / §12.2）。 */
+export const POSITIVE_RING = [
+  'var(--pymud-progress-ring-positive-0)',
+  'var(--pymud-progress-ring-positive-1)',
+  'var(--pymud-progress-ring-positive-2)',
+  'var(--pymud-progress-ring-positive-3)',
+]
+/** 负向 3 档灰环：近黑 / 灰 / 亮灰，循环（§8.5 / §12.2）。 */
+export const NEGATIVE_RING = [
+  'var(--pymud-progress-ring-negative-0)',
+  'var(--pymud-progress-ring-negative-1)',
+  'var(--pymud-progress-ring-negative-2)',
+]
+/** 三值形态的受损段（红）—— 专供，正向环不占用红（§8.7）。 */
+export const DAMAGED_COLOR = 'var(--pymud-progress-damaged)'
+/** 空管底色：轨道本身透明（§12.5「只有边框没有颜色」）。 */
+export const TRACK_COLOR = 'transparent'
+export const TRACK_BORDER = 'var(--pymud-progress-track-border)'
+export const FOCUS_RING = 'var(--pymud-focus-ring)'
+
+/** 高度档位（§12.3）：compact / normal / large。 */
+export const HEIGHT_PX = { compact: 4, normal: 8, large: 12 }
+/**
+ * 未指定 width 时的默认宽度（§8.8 说「用规范默认宽度」，但规范没给具体值）。
+ * 取 120px：与 §2.1 举例的「120 像素宽」一致。规范补值后改这里。
+ */
+export const DEFAULT_PROGRESS_WIDTH = 120
+
+/** URL scheme 白名单（§6.8 / §11.1）：前端要再校验一次。 */
+const ALLOWED_SCHEMES = ['http:', 'https:']
+
+/** 合法的 tone 语义名（§6.2）。 */
+const TONE_NAMES = Object.keys(TONE_COLORS)
+
+/**
+ * 允许声明 col 的顶层 widget 类型（§6.1 / §6.12）：break 与 spacer 不用 col。
+ */
+const COL_TYPES = new Set(['text', 'progress', 'indicator', 'link', 'button', 'list'])
+
+// ── 基础工具 ───────────────────────────────────────────────────
+
+/** 取模（结果恒为非负）：JS 的 % 对负数会返回负值。 */
+function posMod(value, mod) {
+  return ((value % mod) + mod) % mod
+}
+
+/** Python divmod 语义：q 向下取整，r 落在 [0, max)。 */
+function divmod(current, max) {
+  const q = Math.floor(current / max)
+  return [q, current - q * max]
+}
+
+/** 数值化：非有限数 / 非数字 → null（调用方按缺失处理）。 */
+function toNumber(value) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null
+  if (typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value))) return Number(value)
+  return null
+}
+
+/** 对象且不是数组。 */
+function isPlainObject(value) {
+  return !!value && typeof value === 'object' && !Array.isArray(value)
+}
+
+/** 是否是绑定对象（§5.5）：{"$bind": "key"}。 */
+function isBindObject(value) {
+  return isPlainObject(value) && typeof value.$bind === 'string' && value.$bind.length > 0
+}
+
+/** tone → 主题变量；未知 tone 降级 muted（§5.4 / §6.2）。 */
+export function toneColor(tone) {
+  if (typeof tone !== 'string') return TONE_COLORS.muted
+  return TONE_COLORS[tone] || TONE_COLORS.muted
+}
+
+// ── 绑定解析（§5.5）────────────────────────────────────────────
+
+/**
+ * 解析一个「可运行时取值」的字段。
+ *
+ * - 恰好是 {"$bind": "key"} → 取值；key 缺失 → 缺失态（占位态）；
+ * - 绑定对象带额外键 → 非法绑定 → 缺失态；
+ * - 其余按字面量返回。
+ *
+ * scope（§5.5 的 Item Scope）：List Widget 的子项模板内，绑定**先查当前元素的属性**，
+ * 再回落顶层 data。scope 为 null / undefined 时只查顶层 data。
+ */
+export function resolveSlot(field, data, scope) {
+  if (isPlainObject(field)) {
+    if (typeof field.$bind === 'string' && field.$bind.length > 0) {
+      const extra = Object.keys(field).filter((k) => k !== '$bind')
+      if (extra.length) return { ok: false, value: undefined }
+      const key = field.$bind
+      // 第一级：当前元素属性（list 子项作用域）。
+      if (isPlainObject(scope) && Object.prototype.hasOwnProperty.call(scope, key)) {
+        return { ok: true, value: scope[key] }
+      }
+      // 第二级：顶层 data。
+      if (!isPlainObject(data) || !Object.prototype.hasOwnProperty.call(data, key)) {
+        return { ok: false, value: undefined }
+      }
+      return { ok: true, value: data[key] }
+    }
+  }
+  return { ok: true, value: field }
+}
+
+/**
+ * 取「可绑定的文本字段」的值：字面量原样，绑定按 §5.5 求值。
+ *
+ * 返回 { ok, text }：绑定缺失 → ok=false（调用方按占位态渲染）。
+ */
+function resolveText(field, data, scope) {
+  const resolved = resolveSlot(field, data, scope)
+  if (!resolved.ok) return { ok: false, text: '' }
+  const value = resolved.value
+  return { ok: true, text: value == null ? '' : String(value) }
+}
+
+/**
+ * 求值一个可绑定的 tone（§6.2 / §6.3 / §6.5）。
+ *
+ * 返回语义名：
+ * - 未设置 tone（undefined / null）→ null —— 调用方据此决定缺省色
+ *   （span 用普通文本色，indicator 激活态用 success）；
+ * - 字面量非法 / 绑定缺失 / 绑定结果不是合法语义名 → 'muted'（§5.4 降级）。
+ *
+ * 绑定求值遵守 Item Scope（§5.5）：当前元素属性 → 顶层 Data。
+ */
+export function resolveTone(tone, data, scope) {
+  if (tone === undefined || tone === null) return null
+  if (isBindObject(tone)) {
+    const resolved = resolveSlot(tone, data, scope)
+    if (!resolved.ok) return 'muted'
+    return TONE_NAMES.includes(resolved.value) ? resolved.value : 'muted'
+  }
+  return TONE_NAMES.includes(tone) ? tone : 'muted'
+}
+
+// ── progress 算法（§8）─────────────────────────────────────────
+
+/**
+ * 阈值归一（前端防御 §11.1）：丢掉非法条目，按 value 升序、严格递增。
+ */
+function normalizeThresholds(list) {
+  if (!Array.isArray(list)) return []
+  const items = []
+  for (const entry of list) {
+    if (!isPlainObject(entry)) continue
+    const value = entry.value
+    if (typeof value !== 'number' || !Number.isFinite(value)) continue
+    if (value < 0 || value >= 1) continue // 取值范围 [0, 1)
+    if (typeof entry.tone !== 'string' || !entry.tone) continue
+    items.push({ value, tone: entry.tone })
+  }
+  items.sort((a, b) => a.value - b.value)
+  const strict = []
+  for (const item of items) {
+    if (strict.length && item.value <= strict[strict.length - 1].value) continue
+    strict.push(item)
+  }
+  return strict
+}
+
+/**
+ * 阈值选色（§8.4）：count = 满足 threshold.value ≤ ratio 的条目数；
+ * count < len → thresholds[count].tone；否则第 0 档默认色。
+ */
+function thresholdColor(ratio, thresholds) {
+  const list = normalizeThresholds(thresholds)
+  let count = 0
+  for (const t of list) {
+    if (t.value <= ratio) count++
+    else break
+  }
+  if (count < list.length) return toneColor(list[count].tone)
+  return POSITIVE_RING[0]
+}
+
+/** progress 的宽度样式（§8.8）。 */
+function widthStyleOf(width) {
+  if (typeof width === 'number' && Number.isFinite(width) && width > 0) return { width: `${width}px` }
+  if (isPlainObject(width) && typeof width.flex === 'number' && Number.isFinite(width.flex) && width.flex > 0) {
+    return { flex: `${width.flex} 1 0%` }
+  }
+  return { width: `${DEFAULT_PROGRESS_WIDTH}px` }
+}
+
+/** progress 的高度档（§12.3）：未知档位降级 normal。 */
+function heightPxOf(height) {
+  return HEIGHT_PX[height] || HEIGHT_PX.normal
+}
+
+/**
+ * progress 渲染模型（§8）。
+ *
+ * 返回 { state, band, segments, valueText, showValue, widthStyle, heightPx }：
+ * - segments：[{ role: 'fill' | 'underlay' | 'damaged', percent, color }]，percent 是条宽占比；
+ * - state：'ok' | 'placeholder'（绑定缺失 / max ≤ 0 / 三值不变式被违反）。
+ */
+export function computeProgress(widget, data, scope) {
+  const item = isPlainObject(widget) ? widget : {}
+  const heightPx = heightPxOf(item.height)
+  const widthStyle = widthStyleOf(item.width)
+  const placeholder = {
+    state: 'placeholder',
+    band: 0,
+    segments: [],
+    valueText: '—',
+    showValue: item.showValue !== false,
+    widthStyle,
+    heightPx,
+  }
+
+  const currentRaw = resolveSlot(item.slot, data, scope)
+  const maxRaw = resolveSlot(item.max, data, scope)
+  if (!currentRaw.ok || !maxRaw.ok) return placeholder
+  const current = toNumber(currentRaw.value)
+  const max = toNumber(maxRaw.value)
+  if (current === null || max === null || max <= 0) return placeholder
+
+  // 三值形态的判据：effSlot 存在（§8.2）。
+  const three = Object.prototype.hasOwnProperty.call(item, 'effSlot') && item.effSlot !== null && item.effSlot !== undefined
+  const thresholds = item.thresholds
+  const showValue = item.showValue !== false
+  const format = item.displayFormat === 'percent' ? 'percent' : 'value'
+
+  let segments = []
+  let band = 0
+  let eff = null
+
+  if (three) {
+    const effRaw = resolveSlot(item.effSlot, data, scope)
+    if (!effRaw.ok) return placeholder
+    eff = toNumber(effRaw.value)
+    // 不变式 0 ≤ current ≤ eff ≤ max，违反 → 占位态（§11.1 客户端防御）。
+    if (eff === null || current < 0 || eff < current || max < eff) return placeholder
+    const ratio = current / max
+    segments = [
+      { role: 'fill', percent: ratio * 100, color: thresholdColor(ratio, thresholds) },
+      { role: 'underlay', percent: ((eff - current) / max) * 100, color: TRACK_COLOR },
+      { role: 'damaged', percent: ((max - eff) / max) * 100, color: DAMAGED_COLOR },
+    ]
+  } else {
+    const ratio = current / max
+    const [q, r] = divmod(current, max)
+    // 显式规则（§8.6）：r == 0 且 current > 0 → 档位 q − 1、填充取 max。
+    // 负向不适用（保持 divmod 原生语义）。
+    const exact = r === 0 && current > 0
+    let fillColor
+    let underlayColor
+    if (ratio < 0) {
+      band = Math.floor(ratio)
+      fillColor = NEGATIVE_RING[posMod(-band - 1, 3)]
+      underlayColor = NEGATIVE_RING[posMod(-band, 3)]
+    } else if (exact) {
+      band = q - 1
+      fillColor = POSITIVE_RING[posMod(band, 4)]
+      underlayColor = POSITIVE_RING[posMod(band - 1, 4)]
+    } else if (ratio > 1) {
+      band = Math.ceil(ratio) - 1
+      fillColor = POSITIVE_RING[posMod(band, 4)]
+      underlayColor = POSITIVE_RING[posMod(band - 1, 4)]
+    } else {
+      band = 0
+      fillColor = thresholdColor(ratio, thresholds)
+      underlayColor = TRACK_COLOR
+    }
+    const fill = exact ? max : r
+    const fillPercent = (fill / max) * 100
+    segments = [{ role: 'fill', percent: fillPercent, color: fillColor }]
+    if (fillPercent < 100) {
+      segments.push({ role: 'underlay', percent: 100 - fillPercent, color: underlayColor })
+    }
+  }
+
+  let valueText = ''
+  if (showValue) {
+    if (format === 'percent') {
+      const head = `${Math.round((current / max) * 100)}%`
+      valueText = three ? `${head}/${Math.round((eff / max) * 100)}%` : head
+    } else {
+      valueText = three ? `${current}/${eff}/${max}` : `${current}/${max}`
+    }
+  }
+
+  return { state: 'ok', band, segments, valueText, showValue, widthStyle, heightPx }
+}
+
+// ── text widget（§6.3）─────────────────────────────────────────
+
+/**
+ * text 片段数组 → 渲染模型 [{ text, color, missing }]。
+ *
+ * text 与 $bind 二选一，同时给出时 $bind 优先；绑定的 key 缺失 → 该片段显示 —（§12.6）。
+ */
+export function computeText(widget, data, scope) {
+  const spans = isPlainObject(widget) && Array.isArray(widget.spans) ? widget.spans : []
+  return spans.map((span) => {
+    // tone 可绑定（§6.3）；未设置 → 普通文本色，非法 → muted（§5.4）。
+    const tone = resolveTone(isPlainObject(span) ? span.tone : undefined, data, scope)
+    const color = tone === null ? TEXT_PRIMARY : toneColor(tone)
+    if (isPlainObject(span) && typeof span.$bind === 'string' && span.$bind.length > 0) {
+      const resolved = resolveSlot({ $bind: span.$bind }, data, scope)
+      if (!resolved.ok) return { text: '—', color, missing: true }
+      const value = resolved.value
+      return { text: value == null ? '' : String(value), color, missing: false }
+    }
+    return { text: isPlainObject(span) && typeof span.text === 'string' ? span.text : '', color, missing: false }
+  })
+}
+
+// ── indicator widget（§6.5）────────────────────────────────────
+
+/**
+ * indicator → 渲染模型；状态不成立且 alwaysShow 缺省 → null（整个 widget 不渲染，不占宽度）。
+ */
+export function computeIndicator(widget, data, scope) {
+  const item = isPlainObject(widget) ? widget : {}
+  const bound = isBindObject(item.slot)
+  const resolved = resolveSlot(item.slot, data, scope)
+  const missing = bound && !resolved.ok
+  const active = !missing && resolved.value === true
+  const alwaysShow = item.alwaysShow === true
+  if (!active && !alwaysShow && !missing) return null
+  const label = typeof item.label === 'string' ? item.label : ''
+  // tone 可绑定（§6.5）；缺省时激活态用 success，未激活态恒为 muted。
+  const tone = resolveTone(item.tone, data, scope)
+  return {
+    active,
+    placeholder: missing,
+    color: active ? toneColor(tone === null ? 'success' : tone) : TONE_COLORS.muted,
+    label,
+    // 可点击时挂链接对象（§6.5 的 link 字段）。
+    action: computeLinkAction(item.link, data, scope),
+    // 无 label 时必须有 aria-label（颜色不能是唯一信息载体，§12.8）。
+    ariaLabel: label || (typeof item.id === 'string' && item.id ? item.id : '状态指示'),
+  }
+}
+
+// ── link / button 的动作（§6.8 / §9）───────────────────────────
+
+/** URL scheme 白名单（前端再校验一次，§11.1）。 */
+export function isAllowedUrl(url) {
+  if (typeof url !== 'string' || !url.trim()) return false
+  let parsed
+  try {
+    parsed = new URL(url.trim())
+  } catch {
+    return false
+  }
+  return ALLOWED_SCHEMES.includes(parsed.protocol.toLowerCase())
+}
+
+/**
+ * Link Object → 动作；未知 kind / 缺字段 / 非法 URL → null（渲染为不可点击，保留外观）。
+ *
+ * `command` 支持绑定（§6.8）：绑定按 §5.5 求值（子项模板内先查当前元素属性）。
+ * `url` **只接受字面量**：绑定对象不是字面量 → null。
+ */
+export function computeLinkAction(link, data, scope) {
+  if (!isPlainObject(link)) return null
+  if (link.kind === 'command') {
+    const resolved = resolveSlot(link.command, data, scope)
+    if (!resolved.ok) return null
+    const command = typeof resolved.value === 'string' ? resolved.value : ''
+    if (!command) return null
+    return { kind: 'command', command }
+  }
+  if (link.kind === 'url') {
+    const url = typeof link.url === 'string' ? link.url : ''
+    if (!isAllowedUrl(url)) return null
+    return { kind: 'url', url }
+  }
+  return null
+}
+
+// ── widget 列表（§6 / §12.7）───────────────────────────────────
+
+/**
+ * spacer 的宽度（§6.11）：单位是标准字符宽，允许小数。
+ *
+ * 字面量或绑定都必须是非负有限数；缺失 / 非法 → 缺省 1；0 保留为 0（不占宽度）。
+ */
+function spacerWidth(width, data, scope) {
+  const fallback = 1
+  if (width === undefined || width === null) return fallback
+  let value = width
+  if (isBindObject(width)) {
+    const resolved = resolveSlot(width, data, scope)
+    if (!resolved.ok) return fallback
+    value = resolved.value
+  }
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : fallback
+}
+
+/**
+ * 单个 widget → 视图模型（不含 list；list 由 buildStatusWidgets 展开）。
+ *
+ * scope：list 子项模板的元素属性（§5.5 的 Item Scope），顶层为 null。
+ */
+function buildWidget(widget, key, data, scope) {
+  const type = widget.type
+  if (type === 'text') {
+    return {
+      type,
+      key,
+      label: typeof widget.label === 'string' ? widget.label : '',
+      spans: computeText(widget, data, scope),
+    }
+  }
+  if (type === 'progress') {
+    return {
+      type,
+      key,
+      label: typeof widget.label === 'string' ? widget.label : '',
+      ...computeProgress(widget, data, scope),
+    }
+  }
+  if (type === 'indicator') {
+    const model = computeIndicator(widget, data, scope)
+    return model ? { type, key, ...model } : null
+  }
+  if (type === 'link') {
+    const text = resolveText(widget.text, data, scope)
+    return {
+      type,
+      key,
+      // 绑定缺失 → 占位符（§12.6）；不可点击但保留外观。
+      text: text.ok ? text.text : '—',
+      action: computeLinkAction(widget.link, data, scope),
+    }
+  }
+  if (type === 'button') {
+    const label = resolveText(widget.label, data, scope)
+    return {
+      type,
+      key,
+      text: label.ok ? label.text : '—',
+      action: computeLinkAction(widget.link, data, scope),
+    }
+  }
+  if (type === 'spacer') {
+    // 纯间隔：不着色、无交互（§6.11）。
+    return { type, key, width: spacerWidth(widget.width, data, scope) }
+  }
+  // 未知 widget：占位标记，不能静默丢弃（§12.7）。
+  const unknownType = typeof type === 'string' && type ? type : '未知'
+  return { type: 'unknown', key, unknownType, title: `无法解析的组件：${unknownType}` }
+}
+
+/**
+ * list widget → 展开后的视图模型数组（§6.10）。
+ *
+ * items 绑定的值不是数组 / 绑定缺失 → 占位态（渲染 —，不展开子项，§12.6）。
+ * 空数组 → 零项（不占空间）。
+ */
+function buildList(widget, key, data) {
+  const resolved = resolveSlot(widget.items, data)
+  if (!resolved.ok || !Array.isArray(resolved.value)) {
+    return [{ type: 'placeholder', key, text: '—' }]
+  }
+  const template = Array.isArray(widget.item) ? widget.item : []
+  const separator = typeof widget.separator === 'string' ? widget.separator : ''
+  const out = []
+  resolved.value.forEach((element, index) => {
+    if (index > 0 && separator) {
+      out.push({ type: 'separator', key: `${key}#sep${index}`, text: separator })
+    }
+    template.forEach((entry, tIndex) => {
+      if (!isPlainObject(entry)) return
+      const entryKey = typeof entry.id === 'string' && entry.id
+        ? `${key}#${index}#${entry.id}`
+        : `${key}#${index}#t${tIndex}`
+      // 模板内禁止声明 col（§6.12）—— 子项模板不传 col。
+      const model = buildWidget(entry, entryKey, data, element)
+      if (model) out.push(model)
+    })
+  })
+  return out
+}
+
+/**
+ * layout → 视图模型数组（渲染顺序 = layout 顺序）。
+ *
+ * - break 产出零元素标记（§6.9），由 splitStatusRows 切成多行；
+ * - list 在此就地展开成逐项的 widget（§6.10）——协议层仍是一维序列；
+ * - col 透传到视图模型（§6.12）：只有可见 widget 的顶层布局能声明，非法值当作没有。
+ *
+ * 未知 type 不静默丢弃：给出 unknown 模型，组件渲染 12px 虚线占位标记（§12.7）。
+ */
+export function buildStatusWidgets(layout, data) {
+  const list = Array.isArray(layout) ? layout : []
+  const out = []
+  list.forEach((widget, index) => {
+    if (!isPlainObject(widget)) return
+    const key = typeof widget.id === 'string' && widget.id ? widget.id : `w${index}`
+    const type = widget.type
+    if (type === 'break') {
+      out.push({ type: 'break', key })
+      return
+    }
+    if (type === 'list') {
+      const models = buildList(widget, key, data)
+      // list 自身的 col 落在它的第一个展开项上（§6.12）。
+      if (models.length) models[0].col = normalizeCol(widget.col) ?? undefined
+      out.push(...models)
+      return
+    }
+    const model = buildWidget(widget, key, data, null)
+    if (model) {
+      model.col = COL_TYPES.has(type) ? normalizeCol(widget.col) ?? undefined : undefined
+      out.push(model)
+    }
+  })
+  return out
+}
+
+/**
+ * 视图模型数组 → 行数组（§6.9）：break 之后的 widget 另起一行。
+ *
+ * 协议层不引入二维行对象，这里只是客户端的视图切分。
+ */
+export function splitStatusRows(widgets) {
+  const list = Array.isArray(widgets) ? widgets : []
+  const rows = [[]]
+  for (const widget of list) {
+    if (widget && widget.type === 'break') {
+      rows.push([])
+      continue
+    }
+    rows[rows.length - 1].push(widget)
+  }
+  return rows
+}

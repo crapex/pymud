@@ -26,7 +26,7 @@ fastapi:
   app_name: pymud
   # 对外暴露的 API 版本（FastAPI OpenAPI 元数据）；与 pyproject.toml 的包版本
   # 各自独立管理，详见仓库根 AGENTS.md「版本号管理规范」。
-  api_version: "0.2.38"
+  api_version: "0.2.39"
 
   # 认证 / JWT
   # 一人使用项目；dev 兜底占位值，仍建议按需覆盖。
@@ -63,10 +63,11 @@ fastapi:
   # 日志独立数据库 默认留空，与 db_url 相同时复用主引擎
   # 否则另建引擎（此时只建日志表，不动主库的 users / refresh_tokens 等表）
   log_db_enabled: true            # 日志异步入库（独立 app_logs 表）
-  log_query_enabled: true         # 挂载 GET /api/v1/logs（需登录）
+  log_enabled: true               # 挂载日志端点（查询/删除/清空/瘦身，需登录）
+
 
   # 日志保留天数；0 = 永不清理，>0 时按该天数定期删除超期日志
-  log_retention_days: 0
+  log_retention_days: 7
 
 
 # ── MUD 服务器配置 ────────────────────────────────────────────────────

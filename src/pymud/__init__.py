@@ -7,7 +7,7 @@ from pymud.models import Settings
 
 from pymud.extras import DotDict
 from pymud.core.modules import IConfig, Plugin, PymudMeta, IConfigBase
-from pymud.core.session import Session, StatusSpec
+from pymud.core.session import Session
 from pymud.core.objects import CodeBlock
 from pymud.core.pymud import PyMudApp
 from pymud.core.objects import CodeLine, Alias, Trigger, Timer, Command, GMCPTrigger, SimpleAlias, SimpleTrigger, SimpleTimer, SimpleCommand
@@ -26,7 +26,6 @@ __all__ = [
     "IConfig",
     "Plugin",
     "Session",
-    "StatusSpec",
     "CodeBlock",
     "PyMudApp",
     "CodeLine",

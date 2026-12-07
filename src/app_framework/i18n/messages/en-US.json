@@ -33,5 +33,9 @@
   "files.delete_error": "Failed to delete file or directory",
   "files.rename_error": "Failed to rename file or directory",
   "files.target_exists": "Rename target already exists",
+  "logs.delete.no_filter": "Deleting logs requires at least one filter condition",
+  "logs.db_not_ready": "Log database is not ready (is log persistence enabled?)",
+  "logs.compact.failed": "Failed to reclaim log database space (a concurrent write may hold the lock)",
+  "logs.compact.unsupported": "The current database does not support space reclamation",
   "validation.invalid": "Invalid request parameters"
 }

@@ -33,5 +33,9 @@
   "files.delete_error": "删除失败",
   "files.rename_error": "重命名失败",
   "files.target_exists": "重命名目标已存在",
+  "logs.delete.no_filter": "删除日志必须至少指定一个筛选条件",
+  "logs.db_not_ready": "日志库未就绪（未启用日志落库？）",
+  "logs.compact.failed": "日志库空间回收失败（可能有并发写入占用数据库锁）",
+  "logs.compact.unsupported": "当前数据库不支持空间回收",
   "validation.invalid": "请求参数不合法"
 }

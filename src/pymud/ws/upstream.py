@@ -15,7 +15,6 @@ from pymud.ws.protocol import (
     EventSubscribeFrame,
     EventUnsubscribeFrame,
     LinkClickFrame,
-    SessionActionFrame,
     SessionCloseConfirmFrame,
 )
 
@@ -225,28 +224,3 @@ class EventUnsubscribeHandler(UpstreamHandler):
             app.ws.unsubscribe(connection, frame.session_id)
         except Exception:
             logger.exception("取消订阅会话 %s 失败", frame.session_id)
-
-
-class SessionActionHandler(UpstreamHandler):
-    """处理会话动作帧（当前只有状态窗口回调点击）。"""
-
-    async def handle(
-        self,
-        app: "PymudFastAPIApp",
-        frame: SessionActionFrame,
-        connection: "MudWSHandler",
-    ) -> None:
-        """按 callback_id 查表执行回调；未命中（过期 / 伪造）则忽略并记日志。"""
-        del connection
-        session = app.pymud.sessions.get(frame.session_id)
-        if session is None:
-            logger.warning("会话 %s 不存在，忽略动作：%s", frame.session_id, frame.action)
-            return
-        callback_id = frame.action.get("callback_id")
-        if not isinstance(callback_id, str) or not callback_id:
-            logger.warning(
-                "会话 %s 的动作缺少 callback_id，忽略：%s", frame.session_id, frame.action
-            )
-            return
-        if not session.run_status_callback(callback_id):
-            logger.warning("回调 %s 未命中（已过期或不是本会话的回调），忽略", callback_id)

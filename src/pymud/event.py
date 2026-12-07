@@ -20,8 +20,9 @@ class EventType(str, Enum):
     SESSION_DATA  = "session_data"  # 由服务端发往客户端的会话数据（WS 帧 / JSON）
     SESSION_TEXT  = "session_text"  # 由服务端发往客户端的会话文本（WS 帧 / JSON）
     SESSION_VIEW  = "session_view"  # 一次性视图内容：进终端，但不进 trace、不占 seq、不被补发重放
-    SESSION_IMAGE = "session_image"  # 由服务端发往客户端的会话图片（WS 帧 / base64）
+    SESSION_IMAGE = "session_image" # 由服务端发往客户端的会话图片（WS 帧 / base64）
     APP_MESSAGE   = "app_message"   # 由应用层发往客户端的消息（WS 帧 / JSON）
+    APP_CONTROL   = "app_control"   # 由应用层发往客户端的控制指令（WS 帧 / JSON）
 
 
 @dataclass(slots=True)

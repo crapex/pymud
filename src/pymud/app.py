@@ -145,7 +145,7 @@ def create_app(init_dir: Optional[str] = None) -> PymudFastAPIApp:
 
     # default.yaml 必须按**项目根**定位，不能用相对 cwd 的路径：-s/--startup_dir 会先
     # chdir 到启动目录，那里没有 config/ 时 _read_file_to_dict 会静默返回 {}，
-    # 于是 lifecycle_enabled / log_query_enabled 等开关全部退回框架默认 False ——
+    # 于是 lifecycle_enabled / log_enabled 等开关全部退回框架默认 False ——
     # 端点根本没挂载（GET /api/v1/logs 404、POST restart 落到 StaticFiles 得 405）。
     default_yaml = _CONFIG_DIR / "default.yaml"
     if not default_yaml.is_file():

@@ -20,7 +20,6 @@ from pymud.ws.protocol import (
     EVENT_UNSUBSCRIBE,
     LINK_CLICK,
     MUD_FRAME_REGISTRY,
-    SESSION_ACTION,
     SETTING_CLIENT_SET,
     SESSION_CLOSE_CONFIRM,
 )
@@ -32,14 +31,13 @@ from pymud.ws.upstream import (
     EventSubscribeHandler,
     EventUnsubscribeHandler,
     LinkClickHandler,
-    SessionActionHandler,
     SessionCloseConfirmHandler,
 )
 
 if TYPE_CHECKING:
     from pymud.app import PymudFastAPIApp
 
-#: 上行帧类型 → 处理器类（§2.5 的 9 种上行，无遗漏）
+#: 上行帧类型 → 处理器类（§2.5 的 8 种上行，无遗漏）
 _UPSTREAM_HANDLERS = {
     CMD_SEND: CommandSendHandler,
     LINK_CLICK: LinkClickHandler,
@@ -49,7 +47,6 @@ _UPSTREAM_HANDLERS = {
     EVENT_SUBSCRIBE: EventSubscribeHandler,
     EVENT_UNSUBSCRIBE: EventUnsubscribeHandler,
     SESSION_CLOSE_CONFIRM: SessionCloseConfirmHandler,
-    SESSION_ACTION: SessionActionHandler,
 }
 
 
