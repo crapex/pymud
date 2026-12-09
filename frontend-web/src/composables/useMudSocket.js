@@ -242,10 +242,11 @@ const SESSION_DATA_HANDLERS = {
   'session.connected': applyConnected,
   'session.status': applyStatus,
   'session.overview': applyOverview,
+  'session.directions': applyDirections,
 }
 const SESSION_DATA_KEYS = Object.keys(SESSION_DATA_HANDLERS)
 // 补发帧只回填状态类点键：这些是「当前状态」快照，重放安全。
-const BACKFILL_DATA_KEYS = ['session.connected', 'session.status', 'session.overview']
+const BACKFILL_DATA_KEYS = ['session.connected', 'session.status', 'session.overview', 'session.directions']
 
 /**
  * 单条事件 → 会话状态副作用（只对 session_data 生效）。
@@ -321,6 +322,17 @@ function applyStatus(store, sessionId, status) {
 function applyOverview(store, sessionId, overview) {
   if (!overview || typeof overview !== 'object' || Array.isArray(overview)) return
   store.setOverview(sessionId, overview)
+}
+
+/**
+ * 点键 session.directions → 当前会话的可走方向列表。
+ *
+ * 载荷是方向码数组（如 ["n","nw","enter"]）。形状不对只忽略 —— 不动已有值。
+ */
+function applyDirections(store, sessionId, directions) {
+  if (!Array.isArray(directions)) return
+  const cleaned = directions.filter((d) => typeof d === 'string')
+  store.setDirections(sessionId, cleaned)
 }
 
 /** 取某会话的 tabstop；会话不存在或字段非法时回落后端默认值 8。 */

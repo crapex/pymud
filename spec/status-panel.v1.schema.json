@@ -5,8 +5,9 @@
   "description": "Status Panel Layout / Data Schema, protocol version 1.",
   "$defs": {
     "Tone": {
-      "description": "语义色名。各平台映射到本地主题变量，协议不含色值。",
+      "description": "语义色名。各平台映射到本地主题变量，协议不含色值。default 表示不额外着色，使用平台默认样式颜色。",
       "enum": [
+        "default",
         "muted",
         "success",
         "warning",
@@ -52,17 +53,6 @@
         },
         {
           "type": "number"
-        }
-      ]
-    },
-    "BoolSlotRef": {
-      "description": "可为字面量布尔，也可为绑定。",
-      "oneOf": [
-        {
-          "$ref": "#/$defs/Bind"
-        },
-        {
-          "type": "boolean"
         }
       ]
     },
@@ -288,41 +278,6 @@
         }
       }
     },
-    "IndicatorItem": {
-      "description": "状态指示。tone 可缺省（缺省时激活态用 success）；tone 可为字面量语义色名，也可为绑定。",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "type",
-        "slot"
-      ],
-      "properties": {
-        "type": {
-          "const": "indicator"
-        },
-        "id": {
-          "type": "string"
-        },
-        "label": {
-          "type": "string"
-        },
-        "col": {
-          "$ref": "#/$defs/ColumnAnchor"
-        },
-        "slot": {
-          "$ref": "#/$defs/BoolSlotRef"
-        },
-        "tone": {
-          "$ref": "#/$defs/ToneRef"
-        },
-        "alwaysShow": {
-          "type": "boolean"
-        },
-        "link": {
-          "$ref": "#/$defs/LinkObject"
-        }
-      }
-    },
     "LinkItem": {
       "type": "object",
       "additionalProperties": false,
@@ -430,9 +385,6 @@
           "$ref": "#/$defs/ProgressItem"
         },
         {
-          "$ref": "#/$defs/IndicatorItem"
-        },
-        {
           "$ref": "#/$defs/LinkItem"
         },
         {
@@ -492,9 +444,6 @@
         },
         {
           "$ref": "#/$defs/ProgressItem"
-        },
-        {
-          "$ref": "#/$defs/IndicatorItem"
         },
         {
           "$ref": "#/$defs/LinkItem"

@@ -55,6 +55,14 @@ class PanelSettings(BaseModel):
     id: str
     title: str
 
+class PadSettings(BaseModel):
+    """方向 Pad 的前端显示配置。"""
+    enabled: bool = False      # 是否显示方向 Pad
+    max_size: int = 160        # 最大外圆直径（px）
+    right_gap: int = 12        # 距 xterm 右边界距离（px）
+    bottom_gap: int = 8        # 距 status 窗口上边界距离（px）
+
+
 class FrontendSettings(BaseModel):
     """前端配置，包含前端界面相关的设置。"""
     theme: str = "default"
@@ -62,6 +70,7 @@ class FrontendSettings(BaseModel):
     overview_panel: bool = True  # 是否显示概览面板
     right_panels: list[PanelSettings] = Field(default_factory=list)  # 右侧面板配置列表
     show_trigger_marks: bool = False  # 前端是否显示终端行的「触发标记」
+    pad: PadSettings = Field(default_factory=PadSettings)  # 方向 Pad 显示配置
 
 class ClientSettings(BaseModel):
     encoding: str = "utf8"

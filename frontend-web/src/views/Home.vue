@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { createSession, fetchPresetSessions, fetchSessionConnected, fetchSessionParams, fetchSessions } from '../api/sessions.js'
 import { restartServer } from '../api/lifecycle.js'
@@ -12,6 +12,7 @@ import { usePanelsStore } from '../stores/panels.js'
 import { useMudSocket, setCloseRequestHandler } from '../composables/useMudSocket.js'
 import { getTerminal } from '../composables/terminalRegistry.js'
 import { copyWithFeedback } from '../composables/copyFeedback.js'
+import { matchesShortcut, shortcutLabel, isInEditor } from '../utils/shortcuts.js'
 import {
   TERM_FONT_SIZE_OPTIONS,
   loadTermFontList,
@@ -27,6 +28,7 @@ import GlobalToolbar from '../components/GlobalToolbar.vue'
 import MainWorkspace from '../components/MainWorkspace.vue'
 import LogPanel from '../components/LogPanel.vue'
 import LoginDialog from '../components/LoginDialog.vue'
+import TriggerTestDialog from '../components/TriggerTestDialog.vue'
 import CommandLineInput from '../components/CommandLineInput.vue'
 import RightSidebar from '../components/RightSidebar.vue'
 import StatusBar from '../components/StatusBar.vue'
@@ -64,6 +66,10 @@ setCloseRequestHandler(async (frame) => {
 // 用 view 切换而非新增路由——顶栏菜单与状态栏常驻，不重构布局。
 const activeView = ref('terminal')
 const loginVisible = ref(false)
+// 触发器测试浮窗（非模态）：会话菜单「触发器测试」打开，结果由后端经 WS 推回终端。
+const triggerTestVisible = ref(false)
+// 浮窗实例：⌘/Ctrl+/ 需要聚焦它的「测试内容」输入框
+const triggerTestRef = ref(null)
 
 // 已登录判据含 refresh：access 只在内存，刷新页面后必然为 null，
 // 但 refresh 还在 localStorage，此时点重启应该直接走续期而不是弹登录框。
@@ -111,12 +117,13 @@ const staticMenus = computed(() => {
       { key: 'echo_input', label: `输入回显：${config.echoInput ? '开' : '关'}` },
       { key: 'show_trigger_marks', label: `触发标记：${config.showTriggerMarks ? '开' : '关'}` },
       { key: 'beautify', label: `美化：${config.beautify ? '开' : '关'}` },
-      { key: 'copy_text', label: '复制文本' },
-      { key: 'copy_ansi', label: '复制ANSI' },
+      { key: 'copy_text', label: '复制文本', shortcut: shortcutLabel('copyText') },
+      { key: 'copy_ansi', label: '复制ANSI', shortcut: shortcutLabel('copyAnsi') },
       { key: 'clear_buffer', label: '清空会话缓冲', disabled: !hasSession },
       { key: 'reload', label: '重新加载脚本配置', disabled: !hasSession },
+      { key: 'trigger_test', label: '触发器测试', shortcut: shortcutLabel('triggerTest'), disabled: !hasSession },
     ] },
-    // 视图：布局 / 终端字体 / 终端字号三个子菜单。字体与勾选都直接读 termFont.js 的全局选择，
+    // 视图：布局 / 字体 / 字号三个子菜单。字体与勾选都直接读 termFont.js 的全局选择，
     // 字体列表来自 GET /api/v1/pymud/fonts（失败为 []，子菜单只剩「默认」）。
     {
       key: 'view',
@@ -125,7 +132,9 @@ const staticMenus = computed(() => {
       items: [
         {
           key: 'term_font',
-          label: '终端字体',
+          // 标题用通用的「字体」而不是「终端字体」：这个选择同时作用于
+          // 终端、状态面板（LinkedSessionStatus）与右侧面板（RightSidebar）三处。
+          label: '字体',
           children: [
             // 展示名用用户拍板的文案；实际 @font-face 的 family 是 'PymudMono SC'（无空格，见 fonts.js）
             { key: 'font:default', label: '默认（Pymud Mono SC）', checked: !termFont.value },
@@ -140,7 +149,8 @@ const staticMenus = computed(() => {
         },
         {
           key: 'term_size',
-          label: '终端字号',
+          // 同上：字号也同时作用于终端与两处面板。
+          label: '字号',
           children: TERM_FONT_SIZE_OPTIONS.map((size) => ({
             key: `size:${size}`,
             label: String(size),
@@ -165,6 +175,7 @@ onMounted(async () => {
   void loadTermFontList()
   watch(() => config.rightPanels, (list) => panels.initFromConfig(list), { immediate: true })
   window.addEventListener('keydown', onCopyShortcut)
+  window.addEventListener('keydown', onTriggerTestShortcut)
   store.setPresetSessions(await fetchPresetSessions())
   connect()
 })
@@ -173,6 +184,7 @@ onMounted(async () => {
 // 登出走 watch 路径（access 变 null → disconnect），不会到这里。
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onCopyShortcut)
+  window.removeEventListener('keydown', onTriggerTestShortcut)
   setCloseRequestHandler(null)
   disconnect()
 })
@@ -403,11 +415,15 @@ function onMenuClick({ menu, item }) {
       .catch((err) => ElMessage.error(err?.message || '更新美化设置失败'))
     return
   }
+  if (menu === 'session' && item === 'trigger_test') {
+    triggerTestVisible.value = true
+    return
+  }
   if (menu === 'service' && item === 'editor') {
     window.open('/editor', '_blank')
     return
   }
-  // 视图：布局 / 终端字体 / 终端字号。MenuBar emit 的 menu 是**顶级 key**，
+  // 视图：布局 / 字体 / 字号。MenuBar emit 的 menu 是**顶级 key**，
   // 「布局」2026-11-30 降级为视图子项后这里收到的是 'view'。
   // 布局 key 无前缀、font:/size: 带前缀，两类天然不冲突 —— 布局分支必须放在最前，
   // 否则会被下面 font: 分支之后的无条件 return 挡住（永远到不了）。
@@ -436,7 +452,7 @@ function onMenuClick({ menu, item }) {
     }
     return
   }
-  // 视图：终端字体 / 终端字号。子菜单 emit 的 item 是 font:<下标> / size:<档位>。
+  // 视图：字体 / 字号。子菜单 emit 的 item 是 font:<下标> / size:<档位>。
   if (menu === 'view' && typeof item === 'string') {
     if (item === 'font:default') {
       void selectTermFont(null)
@@ -490,12 +506,12 @@ async function runCopy(kind) {
   return copyWithFeedback(kind, getTerminal(store.activeSessionId))
 }
 
-/** Ctrl/Cmd+C 复制文本、Ctrl/Cmd+R 复制 ANSI；不带修饰键或带 Alt 一律忽略。 */
+/** ⌘/Ctrl+C 复制文本、⌘/Ctrl+R 复制 ANSI；平台由快捷键表判定，带 Alt 一律忽略。 */
 function onCopyShortcut(event) {
-  if (!(event.ctrlKey || event.metaKey) || event.altKey) return
-  const key = event.key?.toLowerCase()
-  if (key !== 'c' && key !== 'r') return
-  if (key === 'r') {
+  const 复制ANSI = matchesShortcut(event, 'copyAnsi')
+  const 复制文本 = matchesShortcut(event, 'copyText')
+  if (!复制ANSI && !复制文本) return
+  if (复制ANSI) {
     // 浏览器默认会把 Ctrl+R 当刷新，必须无条件拦掉
     event.preventDefault()
     void runCopy('ansi')
@@ -506,6 +522,32 @@ function onCopyShortcut(event) {
   if (!terminal || (typeof terminal.hasSelection === 'function' ? !terminal.hasSelection() : false)) return
   event.preventDefault()
   void runCopy('text')
+}
+
+/**
+ * ⌘/Ctrl+/ 打开触发器测试浮窗（已打开则聚焦「测试内容」输入框）。
+ *
+ * 输入框 / CodeMirror 内**不拦截**：那里 '/' 就是个普通字符，
+ * 抢走会打乱用户正在写的东西（触发器测试的浮窗自己也有输入框）。
+ */
+function onTriggerTestShortcut(event) {
+  if (!matchesShortcut(event, 'triggerTest')) return
+  if (isInEditor(event)) return
+  const target = event.target
+  if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+    return
+  }
+  event.preventDefault()
+  void openOrFocusTriggerTest()
+}
+
+/** 打开浮窗；已经开着就把焦点送进「测试内容」输入框。 */
+async function openOrFocusTriggerTest() {
+  if (!triggerTestVisible.value) {
+    triggerTestVisible.value = true
+    await nextTick()
+  }
+  triggerTestRef.value?.focusText()
 }
 
 /**
@@ -571,4 +613,5 @@ async function handleRestart() {
   </AppShell>
 
   <LoginDialog v-model="loginVisible" @success="ElMessage.success('登录成功')" />
+  <TriggerTestDialog ref="triggerTestRef" v-model="triggerTestVisible" :session-name="store.activeSessionId || ''" />
 </template>

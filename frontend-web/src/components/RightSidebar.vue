@@ -3,6 +3,7 @@ import { nextTick, onBeforeUnmount, onMounted, watch } from 'vue'
 import Splitter from './Splitter.vue'
 import { usePanelsStore } from '../stores/panels.js'
 import { renderAppMessage } from '../utils/appMessage.js'
+import { termFontSize, termFontStack } from '../termFont.js'
 
 const panels = usePanelsStore()
 const panelElements = new Map()
@@ -147,9 +148,16 @@ function startResize(aboveId, belowId) {
               @click="panels.closePanel(p.id)"
             >✕</button>
           </header>
+          <!--
+            消息正文的字体/字号跟随「视图 → 字体 / 字号」的全局选择（src/termFont.js），
+            与终端、状态面板（LinkedSessionStatus）用同一份来源：内联 font-family 走
+            termFontStack()，内联 font-size 走 termFontSize（原来这里写死 text-[12px]）。
+            面板标题（header）不跟随 —— 标题是 chrome，不是消息内容。
+          -->
           <div
             :ref="element => setMessageElement(p.id, element)"
-            class="min-h-0 flex-1 overflow-y-auto p-2 text-[12px] whitespace-pre-wrap"
+            class="min-h-0 flex-1 overflow-y-auto p-2 font-mono-stack whitespace-pre-wrap"
+            :style="{ fontFamily: termFontStack(), fontSize: `${termFontSize}px` }"
             :data-testid="`panel-messages-${p.id}`"
             @click="onMessageClick"
             @scroll="onMessageScroll(p.id)"

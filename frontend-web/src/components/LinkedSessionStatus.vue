@@ -3,12 +3,12 @@
 //
 // 协议要点：
 // - layout 只在「首次 / 布局变了 / 订阅补发」时出现；只收到 data 时只更新绑定值，不重建元素；
-// - 八类 widget：text / progress / indicator / link / button / break / list / spacer；
+// - 七类 widget：text / progress / link / button / break / list / spacer；
 //   未知类型留占位标记（§12.7）；
-// - break 表示后续 widget 另起一行（§6.9）——面板按 break 切成多行，每行一个 flex 容器；
-// - list 是一组重复渲染的子项（§6.10），模板里的绑定先查当前元素属性、再回落顶层 data（§5.5）；
-// - 行内没有任何自动间距（§12.4）——间隔只由 spacer 表达（§6.11）；
-// - col 是起始字符列位（§6.12）——像素由本组件量，算法在 utils/statusColumns.js；
+// - break 表示后续 widget 另起一行（§6.8）——面板按 break 切成多行，每行一个 flex 容器；
+// - list 是一组重复渲染的子项（§6.9），模板里的绑定先查当前元素属性、再回落顶层 data（§5.5）；
+// - 行内没有任何自动间距（§12.4）——间隔只由 spacer 表达（§6.10）；
+// - col 是起始字符列位（§6.11）——像素由本组件量，算法在 utils/statusColumns.js；
 // - 颜色一律走 CSS 变量（§12.2），协议里没有色值；禁止 HTML（§6.3），
 //   所以这里不用 innerHTML 直插，span 文本一律走 textContent。
 //
@@ -60,10 +60,10 @@ const widgets = computed(() => buildStatusWidgets(
   statusContent.value?.data || {},
 ))
 
-// 行：按 break 切分（§6.9）——每行是独立的 flex 容器，行与行纵向堆叠。
+// 行：按 break 切分（§6.8）——每行是独立的 flex 容器，行与行纵向堆叠。
 const widgetRows = computed(() => splitStatusRows(widgets.value))
 
-// ── 列对齐（§6.12 / §12.5）────────────────────────────────────
+// ── 列对齐（§6.11 / §12.5）────────────────────────────────────
 // 协议只声明「起始字符列位」，像素由客户端量：这里量出每个 widget 的实际渲染宽度
 // 与 1 个标准字符宽，交给纯函数（utils/statusColumns.js）算左偏移，再套成 margin-left。
 // 行内没有任何自动间距（§12.4），这里补的是列位空白，不是 widget 之间的间隔。
@@ -133,22 +133,6 @@ function barStyle(w) {
     borderRadius: '2px',
     background: 'transparent',
     boxSizing: 'border-box',
-  }
-}
-
-// 色点：成立 → 实心 tone 色；alwaysShow 但不成立 → 实心 muted；
-// 占位态（绑定缺失）→ 空心 muted（§12.6）。
-function dotStyle(w) {
-  return {
-    width: '8px',
-    height: '8px',
-    borderRadius: '50%',
-    background: w.active ? w.color : (w.placeholder ? 'transparent' : w.color),
-    borderWidth: w.active || !w.placeholder ? '0' : '1px',
-    borderStyle: 'solid',
-    borderColor: w.color,
-    boxSizing: 'border-box',
-    flexShrink: 0,
   }
 }
 
@@ -250,31 +234,6 @@ function onAction(action) {
             <span v-if="w.showValue" data-testid="status-progress-value">{{ w.valueText }}</span>
           </span>
 
-          <button
-            v-else-if="w.type === 'indicator' && w.action"
-            :ref="refSetter(w.key)"
-            :style="widgetStyle(ri, wi)"
-            data-testid="status-widget-indicator"
-            class="status-indicator"
-            type="button"
-            :aria-label="w.ariaLabel"
-            @click="onAction(w.action)"
-          >
-            <span data-testid="status-indicator-dot" class="inline-block" :style="dotStyle(w)"></span>
-            <span v-if="w.label">{{ w.label }}</span>
-          </button>
-          <span
-            v-else-if="w.type === 'indicator'"
-            :ref="refSetter(w.key)"
-            :style="widgetStyle(ri, wi)"
-            data-testid="status-widget-indicator"
-            class="status-indicator"
-            :aria-label="w.ariaLabel"
-          >
-            <span data-testid="status-indicator-dot" class="inline-block" :style="dotStyle(w)"></span>
-            <span v-if="w.label">{{ w.label }}</span>
-          </span>
-
           <a
             v-else-if="w.type === 'link' && w.action"
             :ref="refSetter(w.key)"
@@ -311,7 +270,7 @@ function onAction(action) {
             aria-disabled="true"
           >{{ w.text }}</span>
 
-          <!-- spacer：纯间隔，宽度以标准字符宽为单位（§6.11 / §12.5）。 -->
+          <!-- spacer：纯间隔，宽度以标准字符宽为单位（§6.10 / §12.5）。 -->
           <span
             v-else-if="w.type === 'spacer'"
             :ref="refSetter(w.key)"
@@ -360,22 +319,6 @@ function onAction(action) {
   cursor: pointer;
 }
 .status-button:hover { background: var(--pymud-panel-border); }
-
-/* indicator：色点 + 标签；可点击时用原生 button（键盘可达，§12.8）。 */
-.status-indicator {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: inherit;
-  cursor: default;
-}
-button.status-indicator { cursor: pointer; }
-button.status-indicator:focus-visible {
-  outline: 1px solid var(--pymud-focus-ring);
-}
 
 /* 键盘可达（§12.8）：焦点环用主题变量。 */
 .status-link:focus-visible,

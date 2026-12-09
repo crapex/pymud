@@ -21,6 +21,7 @@ body {
   --pymud-panel-border: #3c3c3c;
   --pymud-text-primary: #d4d4d4;
   --pymud-text-muted: #6e7681;
+  --pymud-tone-default: #d4d4d4;
   --pymud-tone-muted: #6e7681;
   --pymud-tone-success: #22c55e;
   --pymud-tone-warning: #eab308;

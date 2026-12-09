@@ -5,7 +5,7 @@
 // 订阅会话下的项来自 props.serverSessions（服务端 GET /api/v1/pymud/session 的会话列表），
 // 扁平一层即点即订阅，不需要先让后端建会话。
 // 其他顶级菜单的 items 由 props.staticMenus[i].items 提供（静态示例）；
-// 项里带 children 的（视图 → 终端字体 / 终端字号）再展开一层子菜单，勾选用 checked。
+// 项里带 children 的（视图 → 字体 / 字号）再展开一层子菜单，勾选用 checked。
 import { computed, ref } from 'vue'
 
 // 这两个顶级菜单的 items 来自 props 而非 staticMenus，必须从通用渲染分支里排除，
@@ -24,7 +24,7 @@ const emit = defineEmits(['session-pick', 'subscribe-pick', 'refresh-sessions', 
 const openTop = defineModel('openTop', { type: String, default: '' })
 // 二层 open 状态：展开的顶级菜单下，哪个 server hover 展开
 const openServer = defineModel('openServer', { type: String, default: '' })
-// 三层 open 状态：静态菜单项下的子菜单（如 视图 → 终端字体 / 终端字号）。
+// 三层 open 状态：静态菜单项下的子菜单（如 视图 → 字体 / 字号）。
 // key 形如 "view:term_font"（顶级菜单 key + 项 key），与世界菜单的二级展开同款思路。
 const openSub = ref('')
 
@@ -84,7 +84,7 @@ function closeMenus() {
   openSub.value = ''
 }
 
-// 项级子菜单（视图 → 终端字体/字号）：hover 切换，点父项开合。
+// 项级子菜单（视图 → 字体/字号）：hover 切换，点父项开合。
 function subKey(menuKey, itemKey) {
   return `${menuKey}:${itemKey}`
 }

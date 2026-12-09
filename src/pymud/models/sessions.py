@@ -56,6 +56,34 @@ class SessionParamsResponse(BaseModel):
     address: SessionCreateModelBase
 
 
+class TriggerTestRequest(BaseModel):
+    mode: str = Field(..., description="测试模式：show/test/echo")
+    text: str = Field("", description="要测试的文本内容，可包含多行与 ANSI 控制字符")
+
+
+class RegexTestRequest(BaseModel):
+    pattern: str = Field(..., description="Python re 正则表达式")
+    text: str = Field("", description="要测试的单行文本（原样匹配，不剥离 ANSI）")
+    ignore_case: bool = Field(False, description="忽略大小写，等价 re.I")
+
+
+class RegexGroup(BaseModel):
+    index: int = Field(..., description="捕获组序号，0 表示整个匹配")
+    name: Optional[str] = Field(None, description="命名组名（(?P<name>...)）")
+    text: Optional[str] = Field(None, description="捕获内容；该组未参与匹配时为 None")
+    start: Optional[int] = Field(None, description="在原文中的起始下标")
+    end: Optional[int] = Field(None, description="在原文中的结束下标")
+
+
+class RegexTestResult(BaseModel):
+    matched: bool = Field(..., description="是否匹配")
+    error: Optional[str] = Field(None, description="正则语法错误信息（re.error 原文）")
+    matched_text: Optional[str] = Field(None, description="整个匹配的文本")
+    start: Optional[int] = Field(None, description="整个匹配的起始下标")
+    end: Optional[int] = Field(None, description="整个匹配的结束下标")
+    groups: list[RegexGroup] = Field(default_factory=list, description="捕获组（含组 0）")
+
+
 SessionCreatePayload.model_rebuild()
 
 class SessionState(BaseModel):

@@ -57,7 +57,7 @@ class TriggeredInfo(TracePayloadBase):
     id: str = Field(..., description = "触发器 id")
     wildcards: list[str | None] = Field(default_factory = list, description = "本次匹配捕获的通配组；可选组未匹配时为 null，无捕获时为空列表")
     group: str = Field(default = "", description = "触发器所属分组（触发时刻的快照），无分组时为空串")
-    patterns: str = Field(default = "", description = "触发器的匹配模式（触发时刻的快照）")
+    patterns: str | list[str] | tuple[str] = Field(default = "", description = "触发器的匹配模式（触发时刻的快照）")
 
 class ServerText(TracePayloadBase):
     "来自服务端的纯文本数据（带有ANSI）"

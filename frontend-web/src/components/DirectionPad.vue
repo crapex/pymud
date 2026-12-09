@@ -1,0 +1,229 @@
+<script setup>
+// 方向 Pad：SVG 罗盘 + enter/out 底栏 + 更多方向下拉。
+// 只负责渲染与点击发命令；几何由 padGeometry 纯函数算，S5 负责挂载与传入 rect。
+import { computed } from 'vue'
+import { useSessionStore } from '../stores/session.js'
+import { useConfigStore } from '../stores/config.js'
+import { useMudSocket } from '../composables/useMudSocket.js'
+import { splitDirectionTokens } from '../utils/directionTokens.js'
+import { directionLayout } from '../utils/directionLayout.js'
+import { fullNameOf } from '../utils/directionConst.js'
+import { termFontSize } from '../termFont.js'
+import DirectionPadMore from './DirectionPadMore.vue'
+
+// 标签用真实 px 字号（HTML，不参与 viewBox 缩放），下限/上限见任务 fix-pad-4。
+const LABEL_MIN_FS = 10
+const LABEL_MAX_FS = 16
+
+const props = defineProps({
+  sessionId: { type: String, default: '' },
+  // 测试用：直接注入方向数组；不传则从 store 取
+  directions: { type: Array, default: null },
+  // 测试用：直接注入几何结果；生产路径由 TerminalPane 注入
+  geometry: { type: Object, default: null },
+})
+
+const sessionStore = useSessionStore()
+const configStore = useConfigStore()
+const { sendCommand } = useMudSocket()
+
+const targetSessionId = computed(() => props.sessionId || sessionStore.activeSessionId || '')
+
+const rawDirections = computed(() => {
+  if (Array.isArray(props.directions)) return props.directions
+  const id = targetSessionId.value
+  const session = id ? sessionStore.eachSession[id] : null
+  return Array.isArray(session?.directions) ? session.directions : []
+})
+
+const split = computed(() => splitDirectionTokens(rawDirections.value))
+const standardCodes = computed(() => split.value.standard)
+const extraCodes = computed(() => split.value.extra)
+
+// 进入罗盘的标准方向：排除 enter/out（走底栏）；u/d 由 directionLayout 放进中心轮毂。
+const compassCodes = computed(() =>
+  standardCodes.value.filter((c) => c !== 'enter' && c !== 'out'),
+)
+
+const regions = computed(() => directionLayout(compassCodes.value))
+
+const hasEnter = computed(() => standardCodes.value.includes('enter'))
+const hasOut = computed(() => standardCodes.value.includes('out'))
+
+const geom = computed(() => {
+  if (props.geometry && typeof props.geometry === 'object') return props.geometry
+  // 生产路径永远由 TerminalPane 注入 geometry；无 rect 时不自算，直接隐藏。
+  return { visible: false, diameter: 0, right: 0, bottom: 0 }
+})
+
+const visible = computed(() => !!geom.value?.visible)
+const diameter = computed(() => Number(geom.value?.diameter) || 0)
+
+const rootStyle = computed(() => ({
+  position: 'absolute',
+  right: `${Number(geom.value?.right) || 0}px`,
+  bottom: `${Number(geom.value?.bottom) || 0}px`,
+  width: `${diameter.value}px`,
+}))
+
+// 视觉字号 = 真实 px，至少跟住 xterm 字号；盘变大时才允许超过，且封顶 16。
+const labelFontSize = computed(() => {
+  const term = Number(termFontSize.value) || 13
+  return Math.min(LABEL_MAX_FS, Math.max(LABEL_MIN_FS, Math.max(term, diameter.value * 0.075)))
+})
+
+// 标签绝对定位在盘上；角宽不足时沿半径旋转，避免相邻文字压叠（docs §5.3）。
+function labelStyle(r) {
+  const ratio = r.labelRatio || { x: 0, y: 0 }
+  let rotate = 0
+  if (!r.isHub && Number.isFinite(r.bearing) && diameter.value > 0) {
+    const midRadius = Math.hypot(ratio.x, ratio.y) * (diameter.value / 2)
+    const arc = (((r.a1 - r.a0) * Math.PI) / 180) * midRadius
+    const textWidth = String(r.code).length * labelFontSize.value * 0.62
+    if (arc < textWidth) rotate = r.bearing - 90
+  }
+  return {
+    left: `${50 + ratio.x * 50}%`,
+    top: `${50 + ratio.y * 50}%`,
+    transform: `translate(-50%, -50%) rotate(${rotate}deg)`,
+    fontSize: `${labelFontSize.value}px`,
+    pointerEvents: 'none',
+  }
+}
+
+function onDirectionClick(code) {
+  if (!targetSessionId.value || !code) return
+  sendCommand(targetSessionId.value, code)
+}
+</script>
+
+<template>
+  <div
+    v-if="visible"
+    class="direction-pad pointer-events-none"
+    data-testid="direction-pad"
+    :style="rootStyle"
+  >
+    <div class="direction-pad-dial" :style="{ width: `${diameter}px`, height: `${diameter}px` }">
+      <svg
+        class="direction-pad-svg pointer-events-auto"
+        :width="diameter"
+        :height="diameter"
+        viewBox="-100 -100 200 200"
+        data-testid="direction-pad-svg"
+      >
+        <path
+          v-for="r in regions"
+          :key="r.code"
+          class="pad-sector pointer-events-auto"
+          :d="r.path"
+          :data-dir="r.code"
+          :title="fullNameOf(r.code)"
+          @click="onDirectionClick(r.code)"
+        />
+      </svg>
+      <span
+        v-for="r in regions"
+        :key="`label-${r.code}`"
+        class="pad-label"
+        :style="labelStyle(r)"
+        :data-testid="`pad-label-${r.code}`"
+        :title="fullNameOf(r.code)"
+      >{{ r.code }}<span v-if="r.levelMark" class="pad-level-mark">{{ r.levelMark }}</span></span>
+    </div>
+
+    <div
+      v-if="hasEnter || hasOut || extraCodes.length > 0"
+      class="direction-pad-bar pointer-events-auto"
+      data-testid="direction-pad-bar"
+    >
+      <button
+        v-if="hasEnter"
+        type="button"
+        class="pad-action pointer-events-auto"
+        data-testid="pad-enter"
+        title="enter"
+        @click="onDirectionClick('enter')"
+      >
+        enter
+      </button>
+      <button
+        v-if="hasOut"
+        type="button"
+        class="pad-action pointer-events-auto"
+        data-testid="pad-out"
+        title="out"
+        @click="onDirectionClick('out')"
+      >
+        out
+      </button>
+      <div class="pad-bar-spacer" />
+      <DirectionPadMore :session-id="targetSessionId" :items="extraCodes" />
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.direction-pad {
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0; /* 贴合 padGeometry 的 BASE_H=22（仅扣底栏，不含额外间距） */
+  user-select: none;
+}
+.direction-pad-dial {
+  position: relative;
+}
+.direction-pad-svg {
+  display: block;
+}
+.pad-sector {
+  fill: rgba(70, 70, 70, 0.72);
+  stroke: #8a8a8a;
+  stroke-width: 1;
+  cursor: pointer;
+}
+.pad-sector:hover {
+  fill: rgba(120, 150, 200, 0.85);
+  stroke: #cfd8ff;
+}
+.pad-label {
+  position: absolute;
+  color: #e6e6e6;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none; /* 标签不挡扇区点击 */
+}
+.pad-level-mark {
+  font-size: 0.75em;
+  color: #cfd8ff;
+}
+.direction-pad-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+}
+.pad-action {
+  min-width: 40px;
+  height: 22px;
+  padding: 0 6px;
+  font-size: 10px;
+  line-height: 1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: #d8d8d8;
+  background: #2a2a2a;
+  border: 1px solid #666;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.pad-action:hover {
+  background: #3a3a3a;
+  border-color: #9aa8d8;
+}
+.pad-bar-spacer {
+  flex: 1;
+}
+</style>

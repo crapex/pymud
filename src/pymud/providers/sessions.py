@@ -21,7 +21,7 @@ from app_framework.response import ApiResponse, fail, ok
 
 from pymud.errorcode import ErrorCode, ErrorMessage
 from pymud.i18n import t
-from pymud.models.sessions import SessionParamsResponse
+from pymud.models.sessions import SessionParamsResponse, TriggerTestRequest
 from pymud.models.settings import Settings
 
 if TYPE_CHECKING:
@@ -242,6 +242,33 @@ class SessionProvider(RouterProvider):
 
             session.unload_module(script_name)
             return ok({"module": script_name})
+
+        @router.post("/{name}/trigger_test", response_model=ApiResponse[None])
+        async def trigger_test_session(
+            name: str,
+            req: TriggerTestRequest,
+            user: User = Depends(get_current_user),
+        ) -> ApiResponse:
+            """测试触发器命中情况，结果通过 WebSocket session_view 推送。"""
+            session = self.pymud.sessions.get(name)
+            if session is None:
+                return fail(
+                    ErrorCode.ERR_SESSION_NOT_FOUND,
+                    t(ErrorMessage.ERR_SESSION_NOT_FOUND, session=name),
+                )
+
+            if req.mode not in {"show", "test", "echo"}:
+                return fail(
+                    ErrorCode.ERR_TRIGGER_TEST_MODE_INVALID,
+                    t(ErrorMessage.ERR_TRIGGER_TEST_MODE_INVALID, mode=req.mode),
+                )
+
+            # 按 \n 拆行后交给 trigger_test —— 与 handle_test 的调用方式一致
+            # （trigger_test 收的是 List[str]，收到 str 会退化成逐字符遍历）。
+            lines = req.text.split("\n")
+            payload = session.trigger_test(req.mode, lines)
+            session.publishSessionView(payload)
+            return ok()
 
         @router.get("/{name}/triggers")
         async def get_session_trigger(

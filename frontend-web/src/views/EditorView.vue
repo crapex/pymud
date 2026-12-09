@@ -13,6 +13,8 @@ import { useEditorStore } from '../stores/editor.js'
 import { useAuthStore } from '../stores/auth.js'
 import { listFiles, uploadFile } from '../api/files.js'
 import { fetchPref, savePref } from '../api/prefs.js'
+import { reloadScript } from '../api/scripts.js'
+import { matchesShortcut, isInEditor } from '../utils/shortcuts.js'
 
 const store = useEditorStore()
 const auth = useAuthStore()
@@ -68,6 +70,16 @@ async function action(name) {
     switch (name) {
       case 'save': return store.save()
       case 'refresh': return refresh()
+      case 'reload': {
+        const rel = store.activePath
+        // 只对 .py 生效；非 .py 时菜单项已置灰，这里再兜一层。
+        if (!rel || !rel.toLowerCase().endsWith('.py')) return
+        // 传相对路径（相对于沙箱根目录），后端用它匹配模块的 relativeFilename；
+        // 后端那个值带前导 /，这里补上前导斜杠保持一致。
+        await reloadScript(`/${rel.replace(/^\/+/, '')}`)
+        ElMessage.success('已提交脚本重载请求')
+        return
+      }
       case 'new': {
         const path = await promptPath('新建文件')
         // 上传可能覆盖同名文件，新建必须先确认服务端列表中不存在。
@@ -104,7 +116,10 @@ function beforeUnload(event) {
 }
 function pageHide() { void store.releaseAll({ keepalive: true }) }
 function keydown(event) {
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+  // 焦点在 CodeMirror 内部时由它的 Mod-s 独占处理：事件仍会冒泡到 window，
+  // 这里再拦一次就会保存两次。
+  if (isInEditor(event)) return
+  if (matchesShortcut(event, 'save')) {
     event.preventDefault()
     void action('save')
   }
@@ -147,7 +162,7 @@ onBeforeUnmount(() => {
 
 <template>
   <main class="flex h-dvh flex-col overflow-hidden bg-[#1e1e1e] text-[#d4d4d4]">
-    <EditorMenuBar @action="action" />
+    <EditorMenuBar :active-path="store.activePath" @action="action" />
     <div class="flex min-h-0 flex-1">
       <aside class="shrink-0" :style="{ width: `${treeWidth}px` }">
         <FileTree :files="files" :active-path="store.activePath" @open="path => run(() => store.open(path))" />
@@ -156,7 +171,7 @@ onBeforeUnmount(() => {
       <section class="flex min-w-0 flex-1 flex-col" aria-label="文件编辑工作区">
         <EditorTabs :tabs="store.tabs" :active-path="store.activePath" @select="store.select" @close="path => run(() => store.close(path, confirmClose))" />
         <div class="min-h-0 flex-1">
-          <CodeEditor v-for="tab in store.tabs" v-show="tab.path === store.activePath" :key="tab.id" :ref="editor => editor ? editors.set(tab.id, editor) : editors.delete(tab.id)" :path="tab.path" :content="tab.content" :active="tab.path === store.activePath" :font-size="fontSize" @change="content => store.update(tab.path, content)" @cursor="cursor => tab.cursor = cursor" @save="action('save')" />
+          <CodeEditor v-for="tab in store.tabs" v-show="tab.path === store.activePath" :key="tab.id" :ref="editor => editor ? editors.set(tab.id, editor) : editors.delete(tab.id)" :path="tab.path" :content="tab.content" :active="tab.path === store.activePath" :font-size="fontSize" @change="content => store.update(tab.path, content)" @cursor="cursor => tab.cursor = cursor" @save="action('save')" @reload="action('reload')" />
           <div v-if="!store.tabs.length" class="flex h-full items-center justify-center text-sm text-[#858585]">从左侧选择文件开始编辑</div>
         </div>
       </section>

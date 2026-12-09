@@ -3,11 +3,15 @@
 //
 // 分栏主体（xterm + 状态区）也是拖放的落点：把标签拖到这里 → 在该栏**右侧**
 // 新开一个并排分栏（VS Code 的分栏手感），拖拽经过时显示一条竖直插入指示条。
-import { computed, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { usePanesStore } from '../stores/panes.js'
+import { useSessionStore } from '../stores/session.js'
+import { useConfigStore } from '../stores/config.js'
+import { padGeometry } from '../utils/padGeometry.js'
 import SessionTabs from './SessionTabs.vue'
 import XtermView from './XtermView.vue'
 import LinkedSessionStatus from './LinkedSessionStatus.vue'
+import DirectionPad from './DirectionPad.vue'
 import Splitter from './Splitter.vue'
 
 const props = defineProps({
@@ -18,16 +22,122 @@ const props = defineProps({
 // 不加会被 xterm 内容撑破，宽度计算溢出、fit() 报错。
 
 const panes = usePanesStore()
+const sessionStore = useSessionStore()
+const configStore = useConfigStore()
 const pane = computed(() => panes.panes.find((p) => p.id === props.paneId) || null)
 // 状态窗口跟随的是「该栏当前标签」，不是全局活动会话 —— 多栏并行时两者可能不同
 const activeSessionId = computed(() => pane.value?.activeTabId || null)
 
 const dragOverBody = ref(false)
 const status = ref(null)
+const bodyBox = ref(null)
+const xtermBox = ref(null)
+// 几何计算不缓存 rect：每次重算都现读 DOM。这个 ref 只作为 computed 的重算触发源。
+const layoutTick = ref(0)
 
 function startStatusResize() {
   if (panes.statusHeight === 0) panes.setStatusHeight(status.value?.$el.offsetHeight || 40)
 }
+
+function readRect(el) {
+  if (!el || typeof el.getBoundingClientRect !== 'function') return null
+  const r = el.getBoundingClientRect()
+  return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }
+}
+
+// 仅递增触发源；computed 重算时自己调 getBoundingClientRect()。
+function relayout() {
+  layoutTick.value += 1
+}
+
+const directions = computed(() => {
+  const id = activeSessionId.value
+  const session = id ? sessionStore.eachSession[id] : null
+  return Array.isArray(session?.directions) ? session.directions : []
+})
+
+const geometry = computed(() => {
+  // 依赖 layoutTick：DOM 变了就由触发源递增它，避免「缓存 rect 过期」。
+  void layoutTick.value
+  const statusEl = status.value?.$el || status.value
+  // padGeometry 统一按视口绝对坐标计算，并返回可直接用于 CSS right/bottom 的偏移量。
+  return padGeometry({
+    bodyRect: readRect(bodyBox.value),
+    xtermRect: readRect(xtermBox.value),
+    statusRect: readRect(statusEl),
+    config: configStore.padConfig,
+    directions: directions.value,
+    hasActiveSession: !!activeSessionId.value,
+  })
+})
+
+let rectObserver = null
+let rectRaf = 0
+let positionPollTimer = null
+let lastBodyRectKey = ''
+
+function scheduleRelayout() {
+  if (rectRaf) return
+  rectRaf = requestAnimationFrame(() => {
+    rectRaf = 0
+    relayout()
+  })
+}
+
+// RO 只感知尺寸变化，感知不到“容器整体下移但高度不变”的位置变化（顶部工具栏 auto 增高）。
+// 低频轮询比对 bodyBox 的视口 rect：位置变了就 relayout()。条件放在轮询内部，enabled 动态生效。
+function checkPositionChange() {
+  if (!configStore.padConfig?.enabled) return
+  const el = bodyBox.value
+  if (!el || typeof el.getBoundingClientRect !== 'function') return
+  const r = el.getBoundingClientRect()
+  const key = `${r.left}|${r.top}|${r.right}|${r.bottom}`
+  if (key !== lastBodyRectKey) {
+    lastBodyRectKey = key
+    relayout()
+  }
+}
+
+onMounted(() => {
+  relayout()
+  // 首帧之后布局可能还在收敛（xterm fit / 字体到位）；再测一次兜底。
+  nextTick(relayout)
+  window.addEventListener('resize', relayout)
+  if (typeof ResizeObserver !== 'undefined') {
+    rectObserver = new ResizeObserver(() => {
+      scheduleRelayout()
+    })
+    if (bodyBox.value) rectObserver.observe(bodyBox.value)
+    if (xtermBox.value) rectObserver.observe(xtermBox.value)
+    const statusEl = status.value?.$el || status.value
+    if (statusEl) rectObserver.observe(statusEl)
+  }
+  // 位置变化侦测（方案 B）：250ms 轮询，捕捉“尺寸不变、位置变”的场景。
+  positionPollTimer = setInterval(checkPositionChange, 250)
+})
+onUnmounted(() => {
+  window.removeEventListener('resize', relayout)
+  if (rectRaf) {
+    cancelAnimationFrame(rectRaf)
+    rectRaf = 0
+  }
+  rectObserver?.disconnect()
+  rectObserver = null
+  if (positionPollTimer) {
+    clearInterval(positionPollTimer)
+    positionPollTimer = null
+  }
+})
+
+// 布局/会话变化后重新测量（状态栏高度拖动、标签切换、方向变化都可能影响几何）。
+watch(
+  () => [activeSessionId.value, panes.statusHeight, directions.value.length, configStore.padConfig],
+  async () => {
+    await nextTick()
+    relayout()
+  },
+  { deep: true },
+)
 
 /** 被拖的会话 id：优先读 dataTransfer，读不到就用共享的拖拽态。 */
 function draggedId(e) {
@@ -73,6 +183,7 @@ function onXtermClick() {
     class="flex min-h-0 min-w-0 flex-1 flex-col border-r border-[#3c3c3c] last:border-r-0"
   >
     <div
+      ref="bodyBox"
       :data-testid="`pane-body-${paneId}`"
       class="relative flex min-h-0 flex-1 flex-col"
       @dragover.prevent="onDragOverBody"
@@ -80,6 +191,7 @@ function onXtermClick() {
       @drop.prevent="onDropBody"
     >
       <div
+        ref="xtermBox"
         :data-testid="`pane-xterm-${paneId}`"
         class="min-h-0 flex-1"
         @click="onXtermClick"
@@ -97,6 +209,11 @@ function onXtermClick() {
         :session-id="activeSessionId"
         class="min-h-0 shrink-0 overflow-y-auto"
         :style="panes.statusHeight > 0 ? { height: panes.statusHeight + 'px' } : {}"
+      />
+      <DirectionPad
+        v-if="pane?.activeTabId === sessionStore.activeSessionId"
+        :session-id="pane.activeTabId"
+        :geometry="geometry"
       />
       <!-- 拖到栏主体 → 在该栏右侧新开分栏，用一条竖线示意插入位置 -->
       <div

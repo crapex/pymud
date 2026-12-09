@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { fetchConfigValues, postConfigValues } from '../api/config.js'
+import { PAD_LIMITS } from '../utils/directionConst.js'
 
 const STYLE_KEYS = ['INFO_STYLE', 'WARN_STYLE', 'ERR_STYLE', 'CMD_STYLE', 'CLR_STYLE']
 const CLIENT_KEYS = ['echo_input', 'cmd_prefix', 'beautify']
@@ -10,6 +11,15 @@ const CONFIG_KEYS = [
   ...CLIENT_KEYS.map((key) => `client.${key}`),
   'client.frontend',
 ]
+
+// Pad 数值兜底+clamp：非法/NaN 用默认值，超界截到上下界。
+function clampPadNumber(value, limit) {
+  const n = typeof value === 'number' ? value : Number(value)
+  if (!Number.isFinite(n)) return limit.default
+  if (n < limit.min) return limit.min
+  if (n > limit.max) return limit.max
+  return n
+}
 
 export const useConfigStore = defineStore('config', {
   state: () => ({ values: {}, loaded: false, loading: null }),
@@ -30,6 +40,18 @@ export const useConfigStore = defineStore('config', {
     rightPanels: (state) => {
       const frontend = state.values['client.frontend']
       return frontend && Array.isArray(frontend.right_panels) ? frontend.right_panels : []
+    },
+    // 方向 Pad 配置：后端 client.frontend.pad 整块下发（GET 已含 client.frontend）。
+    // 范围由前端 clamp —— 后端写入路径不校验范围（见 docs/direction-pad.md §8.6）。
+    padConfig: (state) => {
+      const pad = state.values['client.frontend']?.pad
+      const p = pad && typeof pad === 'object' && !Array.isArray(pad) ? pad : {}
+      return {
+        enabled: !!p.enabled,
+        max_size: clampPadNumber(p.max_size, PAD_LIMITS.max_size),
+        right_gap: clampPadNumber(p.right_gap, PAD_LIMITS.right_gap),
+        bottom_gap: clampPadNumber(p.bottom_gap, PAD_LIMITS.bottom_gap),
+      }
     },
   },
   actions: {

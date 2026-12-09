@@ -71,8 +71,8 @@ STATUS_PROTOCOL_VERSION = 1
 #: URL scheme 白名单（D10）：状态面板不得放宽，后端必须滤掉 javascript:/data:/file:。
 _STATUS_ALLOWED_SCHEMES = {"http", "https"}
 
-#: 允许声明 ``col`` 的可见 widget（§6.1 / §6.12）：break 与 spacer 不使用 col。
-_STATUS_COL_TYPES = {"text", "progress", "indicator", "link", "button", "list"}
+#: 允许声明 ``col`` 的可见 widget（§6.1 / §6.11）：break 与 spacer 不使用 col。
+_STATUS_COL_TYPES = {"text", "progress", "link", "button", "list"}
 
 
 def _status_key(value: Any) -> str:
@@ -105,7 +105,7 @@ def _status_thresholds_ok(item: dict[str, Any]) -> bool:
 def _status_link_ok(link: Any) -> bool:
     """链接对象是否合法：url 型的 scheme 必须是 http/https（D10）。
 
-    ``url`` **只接受字面量**（§6.8）：绑定对象不是字面量 → 判为非法。
+    ``url`` **只接受字面量**（§6.7）：绑定对象不是字面量 → 判为非法。
     """
     if not isinstance(link, dict):
         return False
@@ -119,9 +119,9 @@ def _status_link_ok(link: Any) -> bool:
 
 
 def _status_filter_links(layout: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """滤掉非法 URL 的链接（D10）：link/button 整条丢弃，indicator 只摘掉 link。
+    """滤掉非法 URL 的链接（D10）：link/button 整条丢弃，其它类型只摘掉 link 字段。
 
-    递归进 list 的子项模板（§6.10）：模板里的链接同样要过白名单。
+    递归进 list 的子项模板（§6.9）：模板里的链接同样要过白名单。
     """
     kept: list[dict[str, Any]] = []
     for item in layout:
@@ -149,7 +149,7 @@ def _status_bind_ok(field: Any) -> bool:
 
 
 def _status_list_template_ok(template: Any) -> bool:
-    """list 的子项模板是否合法（§6.10 / §11.1）。
+    """list 的子项模板是否合法（§6.9 / §11.1）。
 
     - 必须是非空数组；
     - 每项必须是 dict；
@@ -173,7 +173,7 @@ def _status_list_template_ok(template: Any) -> bool:
 
 
 def _status_col_ok(col: Any) -> bool:
-    """``col`` 是否合法（§6.12）：1-based 正整数的静态值（不支持绑定，bool 不算整数）。"""
+    """``col`` 是否合法（§6.11）：1-based 正整数的静态值（不支持绑定，bool 不算整数）。"""
     if isinstance(col, bool) or not isinstance(col, int):
         return False
     return col >= 1
@@ -186,9 +186,9 @@ def _status_strip_col(item: dict[str, Any], reason: str) -> dict[str, Any]:
 
 
 def _status_filter_cols(layout: list[dict[str, Any]], in_template: bool = False) -> list[dict[str, Any]]:
-    """按 §6.12 / §11.1 剔除非法 ``col``。
+    """按 §6.11 / §11.1 剔除非法 ``col``。
 
-    - 顶层：只有可见 widget（text / progress / indicator / link / button / list）能声明 ``col``，
+    - 顶层：只有可见 widget（text / progress / link / button / list）能声明 ``col``，
       且必须是 1-based 正整数；
     - list 子项模板内：**禁止**声明 ``col``（模板渲染多份，列位无意义）。
 
@@ -419,7 +419,7 @@ class Session:
         # TODO: trace 管理
         # TODO: reload trace index (restore)
         trace_index_restore = 1
-        self._traces = TraceHistory(context.client.buffer_lines, index_restore=trace_index_restore, publisher=self._publishTrace)
+        self._traces = TraceHistory(context.client.buffer_lines, index_restore=trace_index_restore, publisher=self.publishTrace)
 
         # 扩展调用字典，用于支持脚本/插件注册的扩展功能
         self._exhandlers : dict[str, Callable[..., Any] | None] = dict()
@@ -447,7 +447,7 @@ class Session:
         self.port = context.server.port
         self.encoding = context.server.encoding
 
-        self._modules = OrderedDict()
+        self._modules: OrderedDict[str, ModuleInfo] = OrderedDict()
 
         # 将变量加载和脚本加载调整到会话创建时刻
         if context.client.var_autoload:
@@ -483,12 +483,19 @@ class Session:
 
         self.setVariable("id", context.username)
 
-    def _publishTrace(self, trace: Trace) -> None:
+    def findModuleByFilePath(self, filepath: str) -> Optional[ModuleInfo]:
+        """从相对路径文件名推断模块对象（相对路径是相对于沙箱根目录的路径，含前导 /）。"""
+        for module in self._modules.values():
+            if module.relativeFilename == filepath:
+                return module
+        return None
+
+    def publishTrace(self, trace: Trace) -> None:
         """把 Trace 翻译成 MudEvent，并广播给该会话的订阅连接。"""
         event = MudEvent(EventType.SESSION_TEXT, trace.payload.model_dump_json(), seq=trace.seq)
         self.create_task(self.fastapi.ws.publish_event(self.name, event))
 
-    def _publishSessionData(self, key: str, payload: Any) -> None:
+    def publishSessionData(self, key: str, payload: Any) -> None:
         """把结构化会话数据推给该会话的订阅连接。
 
         SESSION_DATA 不进 TraceHistory、不占 seq、不进终端 —— 只做实时数据传递。
@@ -496,7 +503,7 @@ class Session:
         event = MudEvent(EventType.SESSION_DATA, json.dumps({key: payload}))
         self.create_task(self.fastapi.ws.publish_event(self.name, event))
 
-    def _publishSessionView(self, payload: dict) -> None:
+    def publishSessionView(self, payload: dict) -> None:
         """推一次性视图内容：进终端，但不进 TraceHistory、不占 seq、不被补发重放。
 
         与 _publishSessionData 的区别：SESSION_DATA 只做状态传递（不进终端），
@@ -2678,7 +2685,7 @@ class Session:
             }
             for n in sorted(names)
         ]
-        self._publishSessionView({"kind": "help", "topics": topics})
+        self.publishSessionView({"kind": "help", "topics": topics})
 
     def handle_help(self, code: CodeLine, *args, **kwargs):
         """
@@ -2725,7 +2732,7 @@ class Session:
             # 只推语义数据（topic 名 + docstring），排版交给前端：
             # 前端按本地终端列数画框线，后端硬编码 LINE_LENGTH 在窄窗口会错位。
             # 通道：SESSION_VIEW —— 进终端，但不进 TraceHistory、不占 seq、不被补发重放。
-            self._publishSessionView(
+            self.publishSessionView(
                 {"kind": "help_topic", "title": topic, "docstring": docstring}
             )
 
@@ -3029,7 +3036,7 @@ class Session:
         # args = code.code[2:]
 
         if len(args) == 0:
-            self._publishSessionView(
+            self.publishSessionView(
                 self.buildVarPayload(
                     self._variables, f"  VARIABLE LIST IN SESSION {self.name}  "
                 )
@@ -3042,7 +3049,7 @@ class Session:
                     if key.startswith(args[0][:-1]):
                         filter_vars[key] = self._variables[key]
 
-                self._publishSessionView(
+                self.publishSessionView(
                     self.buildVarPayload(
                         filter_vars,
                         f" VARIABLES START WITH [{args[0][:-1]}] IN SESSION {self.name} ",
@@ -3055,7 +3062,7 @@ class Session:
                     if key.endswith(args[0][1:]):
                         filter_vars[key] = self._variables[key]
 
-                self._publishSessionView(
+                self.publishSessionView(
                     self.buildVarPayload(
                         filter_vars,
                         f" VARIABLES END WITH [{args[0][1:]}] IN SESSION {self.name} ",
@@ -3065,7 +3072,7 @@ class Session:
             else:  # if args[0] in self._variables.keys():
                 obj = self.getVariable(args[0])
                 var_dict = DotDict({args[0]: obj})
-                self._publishSessionView(
+                self.publishSessionView(
                     self.buildVarPayload(
                         var_dict, f" VARIABLE [{args[0]}] IN SESSION {self.name} "
                     )
@@ -3115,7 +3122,7 @@ class Session:
         # args = code.code[2:]
 
         if len(args) == 0:
-            self._publishSessionView(
+            self.publishSessionView(
                 self.buildVarPayload(self.application.globals, " GLOBAL VARIABLES LIST ")
             )
 
@@ -3125,7 +3132,7 @@ class Session:
                 # self.info("{0:>20} = {1:<22}".format(var, self.application.get_globals(var).__repr__()), "全局变量")
 
                 var_dict = DotDict({var: self.application.get_globals(var)})
-                self._publishSessionView(
+                self.publishSessionView(
                     self.buildVarPayload(var_dict, f" GLOBAL VARIABLE [{var}] ")
                 )
             else:
@@ -3181,7 +3188,7 @@ class Session:
             # 只推语义数据（title + repr 列表），排版交给前端：
             # 前端按本地终端列数居中画框线，后端硬编码 LINE_LENGTH 在窄窗口会错位。
             # 通道：SESSION_VIEW —— 进终端，但不进 TraceHistory、不占 seq、不被补发重放。
-            self._publishSessionView(
+            self.publishSessionView(
                 {
                     "kind": "obj_list",
                     "title": title,
@@ -3488,7 +3495,7 @@ class Session:
         # 只推语义数据（title + repr 列表），排版交给前端：
         # 前端按本地终端列数居中画框线，后端硬编码 LINE_LENGTH 在窄窗口会错位。
         # 通道：SESSION_VIEW —— 进终端，但不进 TraceHistory、不占 seq、不被补发重放。
-        self._publishSessionView(
+        self.publishSessionView(
             {
                 "kind": "obj_list",
                 "title": title,
@@ -4111,6 +4118,94 @@ class Session:
         event = MudEvent(EventType.APP_CONTROL, json.dumps({"action": "clear"}))
         self.create_task(self.fastapi.ws.publish_event(self.name, event))
 
+    def trigger_test(self, testtype:str, lines: List[str]):
+        """
+        测试触发器的函数。该函数不应该在代码中直接调用。
+
+        :param testtype: 测试类型，支持 "show"、"test"、"echo" 三种
+        :param line: 需要测试的文本行
+        :return: 返回一个字典，包含三个项目，分别是触发的使能触发器正常触发结果、被阻止的触发器的触发结果和未使能触发器的触发结果
+        """
+
+        enabled: list[dict] = []
+        blocked: list[dict] = []
+        disabled: list[dict] = []
+
+        docallback = False
+        if testtype == "test":
+            docallback = True
+            
+        tris_enabled = [
+            tri
+            for tri in self._triggers.values()
+            if isinstance(tri, Trigger) and tri.enabled
+        ]
+        tris_enabled.sort(key=lambda tri: tri.priority)
+
+        tris_disabled = [
+            tri
+            for tri in self._triggers.values()
+            if isinstance(tri, Trigger) and not tri.enabled
+        ]
+        tris_disabled.sort(key=lambda tri: tri.priority)
+
+        for line in lines:
+            if testtype == "echo":
+                self.onServerData(line + self.newline_cli)
+                continue
+
+            block = False
+            tri_line = self.getPlainText(line, True)
+
+            for tri in tris_enabled:
+                if tri.raw:
+                    state = tri.match(line, docallback=docallback)
+                else:
+                    state = tri.match(tri_line, docallback=docallback)
+
+                if state and (state.result == Trigger.SUCCESS):
+                    if not block:
+                        enabled.append(TriggeredInfo(
+                            id = state.id,
+                            wildcards = list(state.wildcards),
+                            group = str(tri.group),
+                            patterns = tri.patterns,
+                        ).model_dump())
+                        if not tri.keepEval:
+                            block = True
+                    else:
+                        blocked.append(TriggeredInfo(
+                            id = state.id,
+                            wildcards = list(state.wildcards),
+                            group = str(tri.group),
+                            patterns = tri.patterns,
+                        ).model_dump())
+
+
+            for tri in tris_disabled:
+                if tri.raw:
+                    state = tri.match(line, docallback=docallback)
+                else:
+                    state = tri.match(tri_line, docallback=docallback)
+
+                if state and (state.result == Trigger.SUCCESS):
+                    disabled.append(TriggeredInfo(
+                        id = state.id,
+                        wildcards = list(state.wildcards),
+                        group = str(tri.group),
+                        patterns = tri.patterns,
+                    ).model_dump())
+
+        return {
+            "kind": "trigger_test",
+            "type": testtype,
+            "lines": lines,
+            "enabled": enabled,
+            "blocked": blocked,
+            "disabled": disabled,
+        }
+        
+
     @exception
     def handle_test(self, code: CodeLine, *args, **kwargs):
         """
@@ -4137,9 +4232,6 @@ class Session:
             return
 
         cmd = code.code[1].lower()
-        docallback = True
-        if cmd == "show":
-            docallback = False
 
         new_cmd_text, new_code = code.expand(self, *args, **kwargs)
         line = new_cmd_text[6:]  # 取出#test 之后的所有内容
@@ -4150,166 +4242,170 @@ class Session:
             lines = []
             lines.append(line)
 
-        info_all = []
-        info_enabled = []  # 组织好每一行显示的内容之后，统一输出，不逐行info
-        info_disabled = []
-        triggered = 0
-        triggered_enabled = 0
-        triggered_disabled = 0
+        
+        self.publishSessionView(self.trigger_test(cmd, lines))
 
-        tris_enabled = [
-            tri
-            for tri in self._triggers.values()
-            if isinstance(tri, Trigger) and tri.enabled
-        ]
-        tris_enabled.sort(key=lambda tri: tri.priority)
+        
+        # info_all = []
+        # info_enabled = []  # 组织好每一行显示的内容之后，统一输出，不逐行info
+        # info_disabled = []
+        # triggered = 0
+        # triggered_enabled = 0
+        # triggered_disabled = 0
 
-        tris_disabled = [
-            tri
-            for tri in self._triggers.values()
-            if isinstance(tri, Trigger) and not tri.enabled
-        ]
-        tris_disabled.sort(key=lambda tri: tri.priority)
+        # tris_enabled = [
+        #     tri
+        #     for tri in self._triggers.values()
+        #     if isinstance(tri, Trigger) and tri.enabled
+        # ]
+        # tris_enabled.sort(key=lambda tri: tri.priority)
 
-        for raw_line in lines:
-            # echo 模式下，直接将原始数据输出到窗口，并进行触发测试
-            if cmd == "echo":
-                self.onServerData(raw_line + self.newline_cli)
+        # tris_disabled = [
+        #     tri
+        #     for tri in self._triggers.values()
+        #     if isinstance(tri, Trigger) and not tri.enabled
+        # ]
+        # tris_disabled.sort(key=lambda tri: tri.priority)
 
-            tri_line = self.getPlainText(raw_line)
+        # for raw_line in lines:
+        #     # echo 模式下，直接将原始数据输出到窗口，并进行触发测试
+        #     if cmd == "echo":
+        #         self.onServerData(raw_line + self.newline_cli)
 
-            block = False
-            for tri in tris_enabled:
-                if tri.raw:
-                    state = tri.match(raw_line, docallback=docallback)
-                else:
-                    state = tri.match(tri_line, docallback=docallback)
+        #     tri_line = self.getPlainText(raw_line)
 
-                if state and (state.result == Trigger.SUCCESS):
-                    triggered_enabled += 1
-                    if not block:
-                        triggered += 1
-                        info_enabled.append(
-                            t("trigger.test.enabled", tri = tri.__detailed__())
-                        )
-                        info_enabled.append(
-                            t("trigger.test.wildcards", wildcards = state.wildcards)
-                        )
+        #     block = False
+        #     for tri in tris_enabled:
+        #         if tri.raw:
+        #             state = tri.match(raw_line, docallback=docallback)
+        #         else:
+        #             state = tri.match(tri_line, docallback=docallback)
 
-                        if (
-                            not tri.keepEval
-                        ):  # 非持续匹配的trigger，匹配成功后停止检测后续Trigger
-                            info_enabled.append(
-                                t(
-                                    "trigger.test.keepEval.disabled",
-                                    start = self.application.settings.styles.WARN_STYLE,
-                                    end = self.application.settings.styles.CLR_STYLE,
-                                )
-                            )
-                            # info_enabled.append(f"      {Settings.WARN_STYLE}该触发器未开启keepEval, 会阻止后续触发器。{Settings.CLR_STYLE}")
-                            block = True
-                    else:
-                        info_enabled.append(
-                            t(
-                                "trigger.test.ignored",
-                                tri = tri.__detailed__(),
-                                start = self.application.settings.styles.WARN_STYLE,
-                                end = self.application.settings.styles.CLR_STYLE,
-                            )
-                        )
-                        # info_enabled.append(f"    {Settings.WARN_STYLE}{tri.__detailed__()} 可以触发，但由于优先级与keepEval设定，触发器不会触发。{Settings.CLR_STYLE}")
+        #         if state and (state.result == Trigger.SUCCESS):
+        #             triggered_enabled += 1
+        #             if not block:
+        #                 triggered += 1
+        #                 info_enabled.append(
+        #                     t("trigger.test.enabled", tri = tri.__detailed__())
+        #                 )
+        #                 info_enabled.append(
+        #                     t("trigger.test.wildcards", wildcards = state.wildcards)
+        #                 )
 
-            if cmd != "echo":
-                for tri in tris_disabled:
-                    if tri.raw:
-                        state = tri.match(raw_line, docallback=docallback)
-                    else:
-                        state = tri.match(tri_line, docallback=docallback)
+        #                 if (
+        #                     not tri.keepEval
+        #                 ):  # 非持续匹配的trigger，匹配成功后停止检测后续Trigger
+        #                     info_enabled.append(
+        #                         t(
+        #                             "trigger.test.keepEval.disabled",
+        #                             start = self.application.settings.styles.WARN_STYLE,
+        #                             end = self.application.settings.styles.CLR_STYLE,
+        #                         )
+        #                     )
+        #                     # info_enabled.append(f"      {Settings.WARN_STYLE}该触发器未开启keepEval, 会阻止后续触发器。{Settings.CLR_STYLE}")
+        #                     block = True
+        #             else:
+        #                 info_enabled.append(
+        #                     t(
+        #                         "trigger.test.ignored",
+        #                         tri = tri.__detailed__(),
+        #                         start = self.application.settings.styles.WARN_STYLE,
+        #                         end = self.application.settings.styles.CLR_STYLE,
+        #                     )
+        #                 )
+        #                 # info_enabled.append(f"    {Settings.WARN_STYLE}{tri.__detailed__()} 可以触发，但由于优先级与keepEval设定，触发器不会触发。{Settings.CLR_STYLE}")
 
-                    if state and (state.result == Trigger.SUCCESS):
-                        triggered_disabled += 1
-                        # info_disabled.append(f"    {tri.__detailed__()} 可以匹配触发。")
-                        info_disabled.append(
-                            t("trigger.test.disabled", tri = tri.__detailed__())
-                        )
+        #     if cmd != "echo":
+        #         for tri in tris_disabled:
+        #             if tri.raw:
+        #                 state = tri.match(raw_line, docallback=docallback)
+        #             else:
+        #                 state = tri.match(tri_line, docallback=docallback)
 
-                if triggered_enabled + triggered_disabled == 0:
-                    info_all.append("")
+        #             if state and (state.result == Trigger.SUCCESS):
+        #                 triggered_disabled += 1
+        #                 # info_disabled.append(f"    {tri.__detailed__()} 可以匹配触发。")
+        #                 info_disabled.append(
+        #                     t("trigger.test.disabled", tri = tri.__detailed__())
+        #                 )
 
-        if cmd != "echo":
-            if triggered_enabled == 0:
-                info_enabled.insert(
-                    0, t("trigger.test.enabled.summary0", style = self.application.settings.styles.INFO_STYLE)
-                )
-                # info_enabled.insert(0, f"{Settings.INFO_STYLE}  使能的触发器中，没有可以触发的。")
-            elif triggered < triggered_enabled:
-                info_enabled.insert(
-                    0,
-                    t(
-                        "trigger.test.enabled.summary1",
-                        style = self.application.settings.styles.INFO_STYLE,
-                        triggered_enabled = triggered_enabled,
-                        count = triggered,
-                        not_triggered = triggered_enabled - triggered,
-                    ),
-                )
-                # info_enabled.insert(0, f"{Settings.INFO_STYLE}  使能的触发器中，共有 {triggered_enabled} 个可以触发，实际触发 {triggered} 个，另有 {triggered_enabled - triggered} 个由于 keepEval 原因实际不会触发。")
-            else:
-                info_enabled.insert(
-                    0,
-                    t(
-                        "trigger.test.enabled.summary2",
-                        style = self.application.settings.styles.INFO_STYLE,
-                        count = triggered_enabled
-                    ),
-                )
-                # info_enabled.insert(0, f"{Settings.INFO_STYLE}  使能的触发器中，共有 {triggered_enabled} 个全部可以被正常触发。")
+        #         if triggered_enabled + triggered_disabled == 0:
+        #             info_all.append("")
 
-            if triggered_disabled > 0:
-                info_disabled.insert(
-                    0,
-                    t(
-                        "trigger.test.disabled.summary0",
-                        style = self.application.settings.styles.INFO_STYLE,
-                        count = triggered_disabled
-                    ),
-                )
-                # info_disabled.insert(0, f"{Settings.INFO_STYLE}  未使能的触发器中，共有 {triggered_disabled} 个可以匹配。")
-            else:
-                info_disabled.insert(
-                    0, t("trigger.test.disabled.summary1", style = self.application.settings.styles.INFO_STYLE)
-                )
-                # info_disabled.insert(0, f"{Settings.INFO_STYLE}  未使能触发器，没有可以匹配的。")
+        # if cmd != "echo":
+        #     if triggered_enabled == 0:
+        #         info_enabled.insert(
+        #             0, t("trigger.test.enabled.summary0", style = self.application.settings.styles.INFO_STYLE)
+        #         )
+        #         # info_enabled.insert(0, f"{Settings.INFO_STYLE}  使能的触发器中，没有可以触发的。")
+        #     elif triggered < triggered_enabled:
+        #         info_enabled.insert(
+        #             0,
+        #             t(
+        #                 "trigger.test.enabled.summary1",
+        #                 style = self.application.settings.styles.INFO_STYLE,
+        #                 triggered_enabled = triggered_enabled,
+        #                 count = triggered,
+        #                 not_triggered = triggered_enabled - triggered,
+        #             ),
+        #         )
+        #         # info_enabled.insert(0, f"{Settings.INFO_STYLE}  使能的触发器中，共有 {triggered_enabled} 个可以触发，实际触发 {triggered} 个，另有 {triggered_enabled - triggered} 个由于 keepEval 原因实际不会触发。")
+        #     else:
+        #         info_enabled.insert(
+        #             0,
+        #             t(
+        #                 "trigger.test.enabled.summary2",
+        #                 style = self.application.settings.styles.INFO_STYLE,
+        #                 count = triggered_enabled
+        #             ),
+        #         )
+        #         # info_enabled.insert(0, f"{Settings.INFO_STYLE}  使能的触发器中，共有 {triggered_enabled} 个全部可以被正常触发。")
 
-            info_all.append("")
-            if triggered_enabled + triggered_disabled == 0:
-                # info_all.append(f"PYMUD 触发器测试: {'响应模式' if docallback else '测试模式'}")
-                info_all.append(t("trigger.test.summary0", line = line))
-                info_all.append(t("trigger.test.summary1"))
-                # info_all.append(f"  测试内容: {line}")
-                # info_all.append(f"  测试结果: 没有可以匹配的触发器。")
-            else:
-                # info_all.append(f"PYMUD 触发器测试: {'响应模式' if docallback else '测试模式'}")
-                info_all.append(t("trigger.test.summary2", line = line))
-                info_all.append(
-                    t(
-                        "trigger.test.summary3",
-                        triggered = triggered,
-                        total = triggered_enabled + triggered_disabled,
-                    )
-                )
-                # info_all.append(f"  测试内容: {line}")
-                # info_all.append(f"  测试结果: 有{triggered}个触发器可以被正常触发，一共有{triggered_enabled + triggered_disabled}个满足匹配触发要求。")
-                info_all.extend(info_enabled)
-                info_all.extend(info_disabled)
+        #     if triggered_disabled > 0:
+        #         info_disabled.insert(
+        #             0,
+        #             t(
+        #                 "trigger.test.disabled.summary0",
+        #                 style = self.application.settings.styles.INFO_STYLE,
+        #                 count = triggered_disabled
+        #             ),
+        #         )
+        #         # info_disabled.insert(0, f"{Settings.INFO_STYLE}  未使能的触发器中，共有 {triggered_disabled} 个可以匹配。")
+        #     else:
+        #         info_disabled.insert(
+        #             0, t("trigger.test.disabled.summary1", style = self.application.settings.styles.INFO_STYLE)
+        #         )
+        #         # info_disabled.insert(0, f"{Settings.INFO_STYLE}  未使能触发器，没有可以匹配的。")
 
-            title = t(
-                "trigger.test.title", 
-                mode = t("trigger.test.triggered_mode")  if docallback else t("trigger.test.matched_mode"),
-            )
-            # title = f"触发器测试 - {'响应模式' if docallback else '测试模式'}"
-            self.info("\n".join(info_all), title)
-            # self.info("PYMUD 触发器测试 完毕")
+        #     info_all.append("")
+        #     if triggered_enabled + triggered_disabled == 0:
+        #         # info_all.append(f"PYMUD 触发器测试: {'响应模式' if docallback else '测试模式'}")
+        #         info_all.append(t("trigger.test.summary0", line = line))
+        #         info_all.append(t("trigger.test.summary1"))
+        #         # info_all.append(f"  测试内容: {line}")
+        #         # info_all.append(f"  测试结果: 没有可以匹配的触发器。")
+        #     else:
+        #         # info_all.append(f"PYMUD 触发器测试: {'响应模式' if docallback else '测试模式'}")
+        #         info_all.append(t("trigger.test.summary2", line = line))
+        #         info_all.append(
+        #             t(
+        #                 "trigger.test.summary3",
+        #                 triggered = triggered,
+        #                 total = triggered_enabled + triggered_disabled,
+        #             )
+        #         )
+        #         # info_all.append(f"  测试内容: {line}")
+        #         # info_all.append(f"  测试结果: 有{triggered}个触发器可以被正常触发，一共有{triggered_enabled + triggered_disabled}个满足匹配触发要求。")
+        #         info_all.extend(info_enabled)
+        #         info_all.extend(info_disabled)
+
+        #     title = t(
+        #         "trigger.test.title", 
+        #         mode = t("trigger.test.triggered_mode")  if docallback else t("trigger.test.matched_mode"),
+        #     )
+        #     # title = f"触发器测试 - {'响应模式' if docallback else '测试模式'}"
+        #     self.info("\n".join(info_all), title)
+        #     # self.info("PYMUD 触发器测试 完毕")
 
     def handle_plugins(self, code: CodeLine, *args, **kwargs):
         """

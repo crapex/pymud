@@ -8,7 +8,7 @@ const props = defineProps({
   fontSize: { type: Number, default: 14 }, active: { type: Boolean, default: true },
   factory: { type: Function, default: createEditor },
 })
-const emit = defineEmits(['change', 'cursor', 'save'])
+const emit = defineEmits(['change', 'cursor', 'save', 'reload'])
 const parent = ref(null)
 let view
 onMounted(() => {
@@ -17,6 +17,7 @@ onMounted(() => {
     theme: editorTheme, fontSize: props.fontSize,
     onChange: value => emit('change', value), onCursor: value => emit('cursor', value),
     onSave: () => emit('save'),
+    onReload: () => emit('reload'),
   })
 })
 watch(() => [props.path, props.fontSize], () => view?.configure?.(languageFor(props.path).extension, props.fontSize))

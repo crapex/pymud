@@ -67,6 +67,39 @@ export async function fetchSessionTriggers(name, ids) {
   }
 }
 
+/**
+ * 触发器测试：POST /api/v1/session/{name}/trigger_test。
+ * body = { mode: 'show'|'test'|'echo', text }；成功时信封 data 为 null ——
+ * 命中结果不走 HTTP 响应，走 WebSocket 的 session_view 推送。
+ *
+ * 失败**不吞异常**（与 fetchSessionParams 的「吞掉返回 null」不同）：错误要冒给
+ * 浮窗组件，由它提示用户。会话名为空直接返回 null，不发请求。
+ */
+export async function triggerSessionTest(name, mode, text) {
+  if (!name) return null
+  return await fetchJSON(`/api/v1/session/${encodeURIComponent(name)}/trigger_test`, {
+    method: 'POST',
+    body: { mode, text },
+  })
+}
+
+/**
+ * 正则匹配测试：POST /api/v1/pymud/regex_test。
+ * body = { pattern, text, ignore_case }；返回 { matched, error, matched_text, start, end, groups }。
+ *
+ * 判定**在后端做**（Python re）：前端 JS 的 RegExp 与 Python re 硬性不兼容
+ * ——(?P<name>...) 命名组与 (?i)/(?s)/(?m) 内联标志在 JS 里直接抛语法错误，
+ * 而 (?i) 在 MUD 触发器里是常用写法。
+ *
+ * 失败**不吞异常**（同 triggerSessionTest）：错误冒给浮窗组件提示用户。
+ */
+export async function regexTest(pattern, text, ignoreCase = false) {
+  return await fetchJSON('/api/v1/pymud/regex_test', {
+    method: 'POST',
+    body: { pattern, text, ignore_case: !!ignoreCase },
+  })
+}
+
 export async function fetchPresetSessions() {
   try {
     const data = await fetchJSON('/api/v1/pymud/preset/sessions')

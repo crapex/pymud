@@ -8,7 +8,6 @@ from datetime import datetime
 from socket import socket
 from ipaddress import ip_address, IPv4Address, IPv6Address, AddressValueError
 from asyncio import BaseTransport, Protocol, Transport
-from uvloop.loop import TCPTransport
 from typing import Optional, Tuple, cast, runtime_checkable
 from typing import Protocol as CheckingProtocol
 import zlib
@@ -268,11 +267,12 @@ class MudClientProtocol(Protocol):
                     if onebyte == ord("\n"):
                         # 对MXP协商的判断（北侠的MXP不是通过TELNET协商来试下，而是通过字符串形式实现）
                         if self._server_linebuffer.startswith(b"\x1b[1z<SUPPORT>"):
-                            if self.context.server.MXP:
-                                self._transport.write(b"\x1b[1z<SUPPORTS>")
-                                self.log.info(t("mxp.enabled"))
-                            else:    
-                                self._transport.write(b"\x1b[0z")
+                            if not self.context.server.MXP:
+                                self._transport.write(b"\x1b[1z<SUPPORTS>\n")
+                                self.log.info(t("mxp.not.supported"))
+                            else:
+                                self._transport.write(b"\x1b[1z<SUPPORTS +b +i +u +s +c +color +font +send +a +expire +br +p +nobr>\n")
+                                self.log.info(t("mxp.supported"))
                             # 清空此行缓存
                             self._server_linebuffer.clear()
                             continue

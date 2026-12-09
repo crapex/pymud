@@ -190,5 +190,6 @@
   "trigger.test.wildcards": "  Captured: %(wildcards)s",
   "var.autoload.fail": "Failed to auto-load the saved variables from %(file)s, error: %(ex)s",
   "var.autoload.success": "Successfully auto-loaded the saved variables from %(file)s.",
-  "variable": "variable"
+  "variable": "variable",
+  "pymud.trigger.test.mode.invalid": "Invalid trigger test mode %(mode)s, supported: show/test/echo"
 }

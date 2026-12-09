@@ -493,7 +493,8 @@ async function copyANSI() {
   const text = raws.join('')
   const ok = await writeClipboard(text)
   if (!ok) return { ok: false, reason: 'clipboard' }
-  return { ok: true, chars: text.length, messages: raws.length }
+  // 带出内容：触发器测试窗口要预填「最近一次复制的内容」，只能从这里取。
+  return { ok: true, chars: text.length, messages: raws.length, text }
 }
 
 async function copyText() {
@@ -502,7 +503,8 @@ async function copyText() {
   const text = term.getSelection()
   const ok = await writeClipboard(text)
   if (!ok) return { ok: false, reason: 'clipboard' }
-  return { ok: true, chars: text.length }
+  // 同上：带出内容供触发器测试窗口预填。
+  return { ok: true, chars: text.length, text }
 }
 
 const api = {

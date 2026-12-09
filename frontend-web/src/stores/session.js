@@ -280,6 +280,11 @@ export const useSessionStore = defineStore('session', {
       const target = this.ensureSession(id)
       if (target) target.statusContent = content || null
     },
+    /** 写当前会话的可走方向（session.directions 点键）。 */
+    setDirections(id, directions) {
+      const target = this.ensureSession(id)
+      if (target) target.directions = Array.isArray(directions) ? directions : []
+    },
     /**
      * 写会话概览（session.overview 扁平 dict，全局概览表的数据源）。
      *

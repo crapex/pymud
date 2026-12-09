@@ -192,5 +192,6 @@
   "trigger.test.keepEval.disabled": "      %(start)s该触发器未开启keepEval, 会阻止后续触发器。%(end)s",
   "trigger.test.summary3": "  测试结果: 有%(triggered)s个触发器可以被正常触发，一共有%(total)s个满足匹配触发要求。",
   "trigger.test.wildcards": "  捕获：%(wildcards)s",
-  "variable": "变量"
+  "variable": "变量",
+  "pymud.trigger.test.mode.invalid": "触发器测试模式 %(mode)s 无效，仅支持 show/test/echo"
 }

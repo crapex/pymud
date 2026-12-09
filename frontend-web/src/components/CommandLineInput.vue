@@ -1,7 +1,7 @@
 <script setup>
 // 左下命令行输入：回车把裸命令经 mud.session.command.send 发给后端。
 // ↑↓ 永远翻历史；Tab/行尾→/数字1-9 触发补全或面板选项。
-import { ref, useTemplateRef, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { ref, computed, useTemplateRef, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useSessionStore } from '../stores/session.js'
 import { usePanesStore } from '../stores/panes.js'
 import { useMudSocket } from '../composables/useMudSocket.js'
@@ -22,9 +22,20 @@ const completeItems = ref([])
 const showComplete = ref(false)
 const showHistoryPanel = ref(false)
 const historyPanelItems = ref([])
+// ESC 收起候选框后的锁定：本次输入期间不再自动弹出（只有点 ^ 或清空输入框才解除）。
+// 不锁的话，用户 ESC 收起后接着打的下一个字符又会触发 watch(text) → 候选框重新弹出 → 数字键又被吃掉。
+const completeDismissed = ref(false)
 
 let completeTimer = null
 let completeSeq = 0
+
+// 候选面板最多显示 9 条：数字键只能选 1-9，且每条都要有数字徽标。
+// 后端 /complete 仍返回全部（预测项 + 全部历史匹配项），截断只发生在显示层。
+const MAX_COMPLETE_ITEMS = 9
+const visibleCompleteItems = computed(() => completeItems.value.slice(0, MAX_COMPLETE_ITEMS))
+
+// ^ 按钮有两种角色：输入框为空 → 命令历史；有文本 → 补全候选。
+const historyButtonLabel = computed(() => (String(text.value ?? '') === '' ? '命令历史' : '补全候选'))
 
 // 点某个分栏的 xterm → 请求把焦点交回命令行（序号变化 = 一次新请求）。
 // 只有这一条路径抢焦点 —— 顶部下拉框切会话时用户正在用下拉框，别打断。
@@ -70,6 +81,7 @@ function scheduleComplete() {
   if (!sid || value === '') {
     completeItems.value = []
     showComplete.value = false
+    completeDismissed.value = false // 空命令行 = 新一轮输入，解除锁定
     return
   }
   const seq = ++completeSeq
@@ -80,7 +92,8 @@ function scheduleComplete() {
     if (store.activeSessionId !== sid || String(text.value ?? '') !== value) return
     const items = Array.isArray(data?.items) ? data.items : []
     completeItems.value = items
-    showComplete.value = items.length > 0 && !showHistoryPanel.value
+    // 锁定期间照样刷新数据（点 ^ 能立即显示），只是不自动弹出
+    showComplete.value = items.length > 0 && !showHistoryPanel.value && !completeDismissed.value
   }, 150)
 }
 
@@ -179,6 +192,38 @@ async function openHistoryPanel() {
   showHistoryPanel.value = true
 }
 
+/**
+ * 打开补全候选面板（^ 按钮的第二种角色）。
+ * 先用已有数据立即显示；没有数据再请求一次 —— 避免点一下还要等一次网络往返。
+ */
+async function openCompletePanel() {
+  const sid = store.activeSessionId
+  const value = String(text.value ?? '')
+  if (!sid || value === '') return
+  completeDismissed.value = false // 点 ^ 即解除「本次输入不再自动弹出」的锁定
+  if (completeItems.value.length) {
+    showHistoryPanel.value = false
+    showComplete.value = true
+    return
+  }
+  const data = await fetchComplete(sid, value)
+  // 请求期间输入可能变了 / 会话可能切了 → 丢弃过期结果
+  if (store.activeSessionId !== sid || String(text.value ?? '') !== value) return
+  const items = Array.isArray(data?.items) ? data.items : []
+  completeItems.value = items
+  showHistoryPanel.value = false
+  showComplete.value = items.length > 0
+}
+
+/** ^ 按钮：输入框为空 → 命令历史面板；有文本 → 补全候选面板（两个面板互斥）。 */
+function onTogglePanel() {
+  if (String(text.value ?? '') === '') {
+    openHistoryPanel()
+    return
+  }
+  openCompletePanel()
+}
+
 function onHistoryItemClick(item) {
   if (!item) return
   text.value = historyText(item)
@@ -267,9 +312,17 @@ function onKeydown(e) {
   }
   if (key === 'Escape') {
     // handler 挂在输入框上 → 只在输入框有焦点时触发，不抢弹窗/对话框的 ESC。
-    // 一次性清空输入（面板开着就一并关掉），焦点留在输入框。
+    // 两段式：有面板 → 只收起面板（并锁定本次输入不再自动弹出）；无面板 → 清空输入。
+    // 有面板时不清内容是关键：否则用户没法「ESC 收起候选框 → 接着把数字打完」。
     e.preventDefault?.()
-    closePanels()
+    if (isPanelOpen()) {
+      // 只有收起的是候选面板才锁定：历史面板开着时输入框本来就是空的，
+      // 锁上会让用户接下来打的第一个字符弹不出候选。
+      const wasComplete = showComplete.value
+      closePanels()
+      if (wasComplete) completeDismissed.value = true
+      return
+    }
     setText('')
     return
   }
@@ -279,7 +332,8 @@ function onKeydown(e) {
       const item = historyPanelItems.value[idx]
       if (item) { e.preventDefault?.(); onHistoryItemClick(item) }
     } else if (showComplete.value) {
-      const item = completeItems.value[idx]
+      // 用显示列表（最多 9 条）而不是完整列表，否则会选中看不见的第 10 条以后
+      const item = visibleCompleteItems.value[idx]
       if (item) { e.preventDefault?.(); applyCompletion(item) }
     }
   }
@@ -316,9 +370,24 @@ defineExpose({ setText, selectText, focus })
       @update:model-value="onPick"
     >
       <!-- 第一行空行 = 未订阅；activeSessionId 为 null 时初始就停在这一行 -->
-      
+
       <el-option label="" value="" />
-      <el-option v-for="s in store.sessions" :key="s.id" :label="s.label" :value="s.id" />
+      <!--
+        会话项后面带一个连接状态圆点，语义与主菜单「订阅会话」下的圆点一致
+        （MenuBar.vue 的 menu-subscribe-dot）：已连接绿、未连接灰。
+        用 el-option 的默认插槽渲染 —— 收起态显示的仍是 label（Element Plus
+        的 currentLabel 取 props.label，与插槽内容无关）。
+      -->
+      <el-option v-for="s in store.sessions" :key="s.id" :label="s.label" :value="s.id">
+        <span class="flex items-center justify-between gap-2">
+          <span>{{ s.label }}</span>
+          <span
+            class="inline-block h-2 w-2 rounded-full"
+            :class="s.connected ? 'bg-[#4ec9b0]' : 'bg-[#6e7681]'"
+            data-testid="session-select-dot"
+          />
+        </span>
+      </el-option>
     </el-select>
 
     <div class="relative min-w-0 flex-1">
@@ -334,10 +403,20 @@ defineExpose({ setText, selectText, focus })
           <button
             type="button"
             data-testid="history-button"
-            title="命令历史"
-            class="cursor-pointer px-1 text-[12px] text-[#969696] hover:text-[#cccccc]"
-            @click.stop="openHistoryPanel"
-          >^</button>
+            :title="historyButtonLabel"
+            :aria-label="historyButtonLabel"
+            class="inline-flex cursor-pointer items-center px-1 text-[12px] text-[#969696] hover:text-[#cccccc]"
+            @click.stop="onTogglePanel"
+          >
+            <!--
+              chevron-up：面板是向上弹出的（bottom-full），与会话下拉框的 chevron-down
+              形成上下对称，语义也更准确。rotate-180 把 Element Plus 的 chevron-down
+              路径翻转成 chevron-up（纯装饰图形，aria-hidden，名字由 title/aria-label 给）。
+            -->
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="14" height="14" class="rotate-180" aria-hidden="true">
+              <path fill="currentColor" d="M831.872 340.864 512 652.672 192.128 340.864a30.59 30.59 0 0 0-42.752 0 29.12 29.12 0 0 0 0 41.6L489.664 714.24a32 32 0 0 0 44.672 0l340.288-331.712a29.12 29.12 0 0 0 0-41.728 30.59 30.59 0 0 0-42.752 0z"></path>
+            </svg>
+          </button>
         </template>
 
       </el-input>
@@ -348,14 +427,14 @@ defineExpose({ setText, selectText, focus })
         class="absolute bottom-full left-0 z-30 mb-1 max-h-64 min-w-64 overflow-y-auto border border-[#3c3c3c] bg-[#252526] py-1 shadow-lg"
       >
         <button
-          v-for="(item, idx) in completeItems"
+          v-for="(item, idx) in visibleCompleteItems"
           :key="idx"
           type="button"
           class="flex w-full items-center gap-2 px-3 py-1 text-left text-[12px] text-[#cccccc] hover:bg-[#04395e]"
           @click.stop="onCompleteItemClick(item)"
         >
-          <span v-if="idx < 9" class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded bg-[#3c3c3c] text-[10px] text-[#9cdcfe]">{{ idx + 1 }}</span>
-          <span v-else class="inline-flex h-4 w-4 shrink-0"></span>
+          <!-- 最多 9 条，所以 idx 恒 < 9，每条都有数字徽标（1-9 可直接选） -->
+          <span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded bg-[#3c3c3c] text-[10px] text-[#9cdcfe]">{{ idx + 1 }}</span>
           <span class="truncate">{{ item.display ?? item.text }}</span>
           <!-- 只有来自历史的条目可删；点 x 只删这一条，stopPropagation 不触发「选中该项」 -->
           <button

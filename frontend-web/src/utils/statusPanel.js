@@ -3,7 +3,7 @@
 // 只做协议语义，不碰 DOM / Vue：
 // - §5.5 绑定解析（{"$bind": "key"}）；
 // - §8 progress 渲染算法（档位 / 填充量 / 阈值 / 三值形态）；
-// - §6 + §12 八类 widget 的视图模型（颜色一律给 CSS 变量，组件不写死色值）。
+// - §6 + §12 七类 widget 的视图模型（颜色一律给 CSS 变量，组件不写死色值）。
 //
 // 组件（LinkedSessionStatus.vue）只负责把这里的模型画出来 ——
 // 算法单独可测，别的平台也能照同一套算法实现。
@@ -15,6 +15,7 @@ export const STATUS_PROTOCOL_VERSION = 1
 // ── 主题变量（§12.2）────────────────────────────────────────────
 // 规范常量是 #AARRGGBB，CSS 是 #RRGGBBAA；全不透明时两者等价（§12.2 末尾）。
 export const TONE_COLORS = {
+  default: 'var(--pymud-tone-default)',
   muted: 'var(--pymud-tone-muted)',
   success: 'var(--pymud-tone-success)',
   warning: 'var(--pymud-tone-warning)',
@@ -51,16 +52,16 @@ export const HEIGHT_PX = { compact: 4, normal: 8, large: 12 }
  */
 export const DEFAULT_PROGRESS_WIDTH = 120
 
-/** URL scheme 白名单（§6.8 / §11.1）：前端要再校验一次。 */
+/** URL scheme 白名单（§6.7 / §11.1）：前端要再校验一次。 */
 const ALLOWED_SCHEMES = ['http:', 'https:']
 
 /** 合法的 tone 语义名（§6.2）。 */
 const TONE_NAMES = Object.keys(TONE_COLORS)
 
 /**
- * 允许声明 col 的顶层 widget 类型（§6.1 / §6.12）：break 与 spacer 不用 col。
+ * 允许声明 col 的顶层 widget 类型（§6.1 / §6.11）：break 与 spacer 不用 col。
  */
-const COL_TYPES = new Set(['text', 'progress', 'indicator', 'link', 'button', 'list'])
+const COL_TYPES = new Set(['text', 'progress', 'link', 'button', 'list'])
 
 // ── 基础工具 ───────────────────────────────────────────────────
 
@@ -143,12 +144,15 @@ function resolveText(field, data, scope) {
 }
 
 /**
- * 求值一个可绑定的 tone（§6.2 / §6.3 / §6.5）。
+ * 求值一个可绑定的 tone（§6.2 / §6.3）。
  *
  * 返回语义名：
  * - 未设置 tone（undefined / null）→ null —— 调用方据此决定缺省色
- *   （span 用普通文本色，indicator 激活态用 success）；
+ *   （文本片段用普通文本色）；
  * - 字面量非法 / 绑定缺失 / 绑定结果不是合法语义名 → 'muted'（§5.4 降级）。
+ *
+ * 'default' 是合法语义名（§6.2），原样保留 —— 它表示"刻意不着色"，
+ * 与"未设置 tone"（由所在 widget 决定缺省色）不是一回事。
  *
  * 绑定求值遵守 Item Scope（§5.5）：当前元素属性 → 顶层 Data。
  */
@@ -335,35 +339,7 @@ export function computeText(widget, data, scope) {
   })
 }
 
-// ── indicator widget（§6.5）────────────────────────────────────
-
-/**
- * indicator → 渲染模型；状态不成立且 alwaysShow 缺省 → null（整个 widget 不渲染，不占宽度）。
- */
-export function computeIndicator(widget, data, scope) {
-  const item = isPlainObject(widget) ? widget : {}
-  const bound = isBindObject(item.slot)
-  const resolved = resolveSlot(item.slot, data, scope)
-  const missing = bound && !resolved.ok
-  const active = !missing && resolved.value === true
-  const alwaysShow = item.alwaysShow === true
-  if (!active && !alwaysShow && !missing) return null
-  const label = typeof item.label === 'string' ? item.label : ''
-  // tone 可绑定（§6.5）；缺省时激活态用 success，未激活态恒为 muted。
-  const tone = resolveTone(item.tone, data, scope)
-  return {
-    active,
-    placeholder: missing,
-    color: active ? toneColor(tone === null ? 'success' : tone) : TONE_COLORS.muted,
-    label,
-    // 可点击时挂链接对象（§6.5 的 link 字段）。
-    action: computeLinkAction(item.link, data, scope),
-    // 无 label 时必须有 aria-label（颜色不能是唯一信息载体，§12.8）。
-    ariaLabel: label || (typeof item.id === 'string' && item.id ? item.id : '状态指示'),
-  }
-}
-
-// ── link / button 的动作（§6.8 / §9）───────────────────────────
+// ── link / button 的动作（§6.7 / §9）───────────────────────────
 
 /** URL scheme 白名单（前端再校验一次，§11.1）。 */
 export function isAllowedUrl(url) {
@@ -380,7 +356,7 @@ export function isAllowedUrl(url) {
 /**
  * Link Object → 动作；未知 kind / 缺字段 / 非法 URL → null（渲染为不可点击，保留外观）。
  *
- * `command` 支持绑定（§6.8）：绑定按 §5.5 求值（子项模板内先查当前元素属性）。
+ * `command` 支持绑定（§6.7）：绑定按 §5.5 求值（子项模板内先查当前元素属性）。
  * `url` **只接受字面量**：绑定对象不是字面量 → null。
  */
 export function computeLinkAction(link, data, scope) {
@@ -403,7 +379,7 @@ export function computeLinkAction(link, data, scope) {
 // ── widget 列表（§6 / §12.7）───────────────────────────────────
 
 /**
- * spacer 的宽度（§6.11）：单位是标准字符宽，允许小数。
+ * spacer 的宽度（§6.10）：单位是标准字符宽，允许小数。
  *
  * 字面量或绑定都必须是非负有限数；缺失 / 非法 → 缺省 1；0 保留为 0（不占宽度）。
  */
@@ -442,10 +418,6 @@ function buildWidget(widget, key, data, scope) {
       ...computeProgress(widget, data, scope),
     }
   }
-  if (type === 'indicator') {
-    const model = computeIndicator(widget, data, scope)
-    return model ? { type, key, ...model } : null
-  }
   if (type === 'link') {
     const text = resolveText(widget.text, data, scope)
     return {
@@ -466,7 +438,7 @@ function buildWidget(widget, key, data, scope) {
     }
   }
   if (type === 'spacer') {
-    // 纯间隔：不着色、无交互（§6.11）。
+    // 纯间隔：不着色、无交互（§6.10）。
     return { type, key, width: spacerWidth(widget.width, data, scope) }
   }
   // 未知 widget：占位标记，不能静默丢弃（§12.7）。
@@ -475,7 +447,7 @@ function buildWidget(widget, key, data, scope) {
 }
 
 /**
- * list widget → 展开后的视图模型数组（§6.10）。
+ * list widget → 展开后的视图模型数组（§6.9）。
  *
  * items 绑定的值不是数组 / 绑定缺失 → 占位态（渲染 —，不展开子项，§12.6）。
  * 空数组 → 零项（不占空间）。
@@ -497,7 +469,7 @@ function buildList(widget, key, data) {
       const entryKey = typeof entry.id === 'string' && entry.id
         ? `${key}#${index}#${entry.id}`
         : `${key}#${index}#t${tIndex}`
-      // 模板内禁止声明 col（§6.12）—— 子项模板不传 col。
+      // 模板内禁止声明 col（§6.11）—— 子项模板不传 col。
       const model = buildWidget(entry, entryKey, data, element)
       if (model) out.push(model)
     })
@@ -508,9 +480,9 @@ function buildList(widget, key, data) {
 /**
  * layout → 视图模型数组（渲染顺序 = layout 顺序）。
  *
- * - break 产出零元素标记（§6.9），由 splitStatusRows 切成多行；
- * - list 在此就地展开成逐项的 widget（§6.10）——协议层仍是一维序列；
- * - col 透传到视图模型（§6.12）：只有可见 widget 的顶层布局能声明，非法值当作没有。
+ * - break 产出零元素标记（§6.8），由 splitStatusRows 切成多行；
+ * - list 在此就地展开成逐项的 widget（§6.9）——协议层仍是一维序列；
+ * - col 透传到视图模型（§6.11）：只有可见 widget 的顶层布局能声明，非法值当作没有。
  *
  * 未知 type 不静默丢弃：给出 unknown 模型，组件渲染 12px 虚线占位标记（§12.7）。
  */
@@ -527,7 +499,7 @@ export function buildStatusWidgets(layout, data) {
     }
     if (type === 'list') {
       const models = buildList(widget, key, data)
-      // list 自身的 col 落在它的第一个展开项上（§6.12）。
+      // list 自身的 col 落在它的第一个展开项上（§6.11）。
       if (models.length) models[0].col = normalizeCol(widget.col) ?? undefined
       out.push(...models)
       return
@@ -542,7 +514,7 @@ export function buildStatusWidgets(layout, data) {
 }
 
 /**
- * 视图模型数组 → 行数组（§6.9）：break 之后的 widget 另起一行。
+ * 视图模型数组 → 行数组（§6.8）：break 之后的 widget 另起一行。
  *
  * 协议层不引入二维行对象，这里只是客户端的视图切分。
  */

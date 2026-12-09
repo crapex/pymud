@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import logging
 import platform
+import re
 from typing import TYPE_CHECKING, Union, Dict, Optional, Any, get_args
 
 from fastapi import Body, Depends, HTTPException, Response, WebSocket
@@ -24,7 +25,17 @@ from pymud.errorcode import ErrorCode, ErrorMessage
 from pymud.core.helper import Helper
 
 from pymud.models.settings import Settings, MudServerSettingsResponse, MudServerSettings
-from pymud.models.sessions import SessionCreateByConfigModel, SessionCreateByInputModel, SessionCreatePayload, SessionContext, SessionCreateModelBase, SessionStateList
+from pymud.models.sessions import (
+    SessionCreateByConfigModel,
+    SessionCreateByInputModel,
+    SessionCreatePayload,
+    SessionContext,
+    SessionCreateModelBase,
+    SessionStateList,
+    RegexGroup,
+    RegexTestRequest,
+    RegexTestResult,
+)
 
 from pymud.ws.handler import MudWSHandler
 
@@ -33,7 +44,7 @@ if TYPE_CHECKING:
 
 
 # 配置写入禁区：这三段由框架/启动参数托管，不能通过接口改写
-不可写配置段 = ("fastapi", "appinfo", "default")
+NON_WRITABLE_CONFIG_SECTIONS = ("fastapi", "appinfo", "default")
 
 
 def save_settings_to_file(settings: Settings) -> None:
@@ -44,25 +55,25 @@ def save_settings_to_file(settings: Settings) -> None:
     return None
 
 
-def _解析写入目标(settings: Settings, key: str, value: Any) -> tuple[Any, str, Any]:
+def _resolve_write_target(settings: Settings, key: str, value: Any) -> tuple[Any, str, Any]:
     """点号路径定位到 (父对象, 字段名, 校验后的值)，非法路径/类型抛 ValueError。"""
     parts = [part.strip() for part in key.split(".")]
     if not parts or any(not part for part in parts):
         raise ValueError(f"非法配置键: {key}")
-    if parts[0] in 不可写配置段:
+    if parts[0] in NON_WRITABLE_CONFIG_SECTIONS:
         raise ValueError(f"配置段 {parts[0]} 不可修改")
-    首字段 = Settings.model_fields.get(parts[0])
-    if 首字段 is None:
+    first_field = Settings.model_fields.get(parts[0])
+    if first_field is None:
         raise ValueError(f"未知配置键: {key}")
 
     parent: Any = settings
-    annotation: Any = 首字段.annotation
+    annotation: Any = first_field.annotation
     for part in parts[:-1]:
         if isinstance(parent, BaseModel):
-            字段 = type(parent).model_fields.get(part)
-            if 字段 is None:
+            field = type(parent).model_fields.get(part)
+            if field is None:
                 raise ValueError(f"未知配置键: {key}")
-            annotation = 字段.annotation
+            annotation = field.annotation
             parent = getattr(parent, part)
         elif isinstance(parent, dict) and part in parent and get_args(annotation):
             # sessions / proxies 等 dict 的中间层是键，值类型取 Dict[K, V] 的 V
@@ -71,23 +82,41 @@ def _解析写入目标(settings: Settings, key: str, value: Any) -> tuple[Any, 
         else:
             raise ValueError(f"未知配置键: {key}")
 
-    字段名 = parts[-1]
+    field_name = parts[-1]
     if isinstance(parent, BaseModel):
-        字段 = type(parent).model_fields.get(字段名)
-        if 字段 is None:
+        field = type(parent).model_fields.get(field_name)
+        if field is None:
             raise ValueError(f"未知配置键: {key}")
-        annotation = 字段.annotation
-    elif isinstance(parent, dict) and 字段名 in parent and get_args(annotation):
+        annotation = field.annotation
+    elif isinstance(parent, dict) and field_name in parent and get_args(annotation):
         annotation = get_args(annotation)[1]
     else:
         raise ValueError(f"未知配置键: {key}")
 
     # strict=True：bool 字段不接受 "true"/"yes" 这类字符串
     try:
-        校验值 = TypeAdapter(annotation).validate_python(value, strict=True)
+        validated_value = TypeAdapter(annotation).validate_python(value, strict=True)
     except ValidationError as exc:
         raise ValueError(f"配置键 {key} 的值类型不合法: {exc}") from exc
-    return parent, 字段名, 校验值
+    return parent, field_name, validated_value
+
+
+def _regex_groups(m: re.Match) -> list[RegexGroup]:
+    """把一次匹配展开成捕获组列表（组 0 = 整个匹配）。
+
+    未参与匹配的组：``m.group(i)`` 是 None，此时 ``m.span(i)`` 给的是 (-1, -1)
+    —— 那是「不存在」而不是「真实下标」，所以 text/start/end 全部给 None。
+    """
+    名称表 = {序号: 名字 for 名字, 序号 in m.re.groupindex.items()}
+    组表: list[RegexGroup] = []
+    for 序号 in range(m.re.groups + 1):
+        内容 = m.group(序号)
+        if 内容 is None:
+            组表.append(RegexGroup(index=序号, name=名称表.get(序号)))
+            continue
+        起, 止 = m.span(序号)
+        组表.append(RegexGroup(index=序号, name=名称表.get(序号), text=内容, start=起, end=止))
+    return 组表
 
 
 class PyMudProvider(RouterProvider):
@@ -139,15 +168,15 @@ class PyMudProvider(RouterProvider):
             """按点号路径写入配置；fastapi/appinfo/default 段不可修改。"""
             try:
                 # 先全部校验，避免多键写入中途失败留下半套配置
-                待写 = [_解析写入目标(self.settings, key, value) for key, value in payload.items()]
+                pending_writes = [_resolve_write_target(self.settings, key, value) for key, value in payload.items()]
             except ValueError as exc:
                 response.status_code = 400
                 return fail(10001, str(exc))  # 10001：输入校验错误码
 
-            for parent, name, value in 待写:
+            for parent, name, value in pending_writes:
                 setattr(parent, name, value)
             save_settings_to_file(self.settings)
-            return ok({key: item[2] for key, item in zip(payload, 待写)})
+            return ok({key: item[2] for key, item in zip(payload, pending_writes)})
 
         @router.get("/preset/iplist")
         async def get_preset_iplist(incIPv6: bool = False, user: User = Depends(get_current_user)) -> ApiResponse:
@@ -222,6 +251,71 @@ class PyMudProvider(RouterProvider):
             sessions = self.pymud.sessions
             payload = SessionStateList.model_validate([{"name": name, "connected": session.connected} for name, session in sessions.items()])
             return ok(payload)
+
+        @router.post("/reloadscript")
+        async def reload_script(
+            path: str = Body(..., embed=True),
+            user: User = Depends(get_current_user),
+        ) -> ApiResponse:
+            """重新加载脚本：按文件的相对路径找到已加载的脚本模块并重载。
+
+            参数 path：当前编辑的 .py 文件相对于沙箱根目录的路径，带前导 /
+            （与 ModuleInfo.relativeFilename 的格式一致）。
+
+            实现：用 path 查 Session.findModuleByFilePath(path) 找到模块后调用模块重载。
+            """
+            # v0.2 议题：脚本重载实现由用户人工完成
+            reloads = []
+            for session in self.pymud.sessions.values():
+                module = session.findModuleByFilePath(path)
+                if module:
+                    # 找到模块后再调用模块重载
+                    module.reload()
+                    reloads.append(session.name)
+
+            return ok(reloads)
+
+        @router.post("/regex_test", response_model=ApiResponse[RegexTestResult])
+        async def regex_test(
+            req: RegexTestRequest,
+            user: User = Depends(get_current_user),
+        ) -> ApiResponse:
+            """正则匹配测试：辅助用户写触发器用的正则。
+
+            **只判这个正则本身能不能命中手头的文本** —— 不碰触发器、不建会话、
+            不触发回调、不改会话状态、不发 WS，纯同步返回。
+
+            匹配语义与 ``core/objects.py`` 的 ``Trigger.match`` 对齐：
+            ``re.match`` 左端锚定（**不是** search / fullmatch），可选 ``re.I``。
+
+            文本**原样匹配**：ANSI 序列原样参与匹配（不做 getPlainText）——
+            要测纯文本就传纯文本，要测 ANSI 就传 ANSI 且正则里自己写好匹配。
+            不拆行：单行测试，多行由用户自行逐行测。
+
+            正则语法错误回 ``matched=False`` + ``error`` 文本（re.error 原文），
+            不抛 500 —— 正则写错是用户输入问题，不是服务端故障。
+            """
+            flag = re.I if req.ignore_case else 0
+            try:
+                rx = re.compile(req.pattern, flag)
+            except (re.error, OverflowError) as exc:
+                # OverflowError：重复次数过大（a{99999999999}）时 Python 抛的不是 re.error
+                return ok(RegexTestResult(matched=False, error=str(exc)))
+
+            m = rx.match(req.text)
+            if m is None:
+                return ok(RegexTestResult(matched=False))
+
+            begin, end = m.span(0)
+            return ok(
+                RegexTestResult(
+                    matched=True,
+                    matched_text=m.group(0),
+                    start=begin,
+                    end=end,
+                    groups=_regex_groups(m),
+                )
+            )
 
         # 挂载 WS 路由；使用与 REST 相同的 access token 认证契约。
         # 阶段 4 迁移：框架工厂自带 type=sub=access 校验 + 用户存在性校验

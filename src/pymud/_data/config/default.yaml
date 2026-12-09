@@ -26,7 +26,7 @@ fastapi:
   app_name: pymud
   # 对外暴露的 API 版本（FastAPI OpenAPI 元数据）；与 pyproject.toml 的包版本
   # 各自独立管理，详见仓库根 AGENTS.md「版本号管理规范」。
-  api_version: "0.2.39"
+  api_version: "0.2.42"
 
   # 认证 / JWT
   # 一人使用项目；dev 兜底占位值，仍建议按需覆盖。
@@ -90,3 +90,8 @@ client:
         title: 系统消息
       - id: chat
         title: 聊天消息
+    pad:
+      enabled: true
+      max_size: 160
+      right_gap: 12
+      bottom_gap: 8

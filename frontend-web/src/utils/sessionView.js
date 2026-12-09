@@ -3,6 +3,7 @@
 // 新增 kind：在 sessionViewRenderers 加一条注册项即可，classifyEvent 不用改。
 import { renderHelpTopicSegments, renderHelpTopicDetail } from './helpLayout.js'
 import { renderObjList, renderVarList } from './varLayout.js'
+import { renderTriggerTest } from './triggerTestLayout.js'
 
 /**
  * kind → 渲染函数。签名 ``(view, opts) => { text, segments }``：
@@ -33,6 +34,11 @@ export const sessionViewRenderers = {
   // #var / #global 变量列表：列槽 / 展开排版全在前端按本地列数算。
   var_list: (view, opts) => ({
     text: renderVarList(view, opts.cols),
+    segments: null,
+  }),
+  // 触发器测试报告：后端推命中明细，前端按本地列数排版（无链接语义 → 纯文本）。
+  trigger_test: (view, opts) => ({
+    text: renderTriggerTest(view, opts.cols),
     segments: null,
   }),
 }

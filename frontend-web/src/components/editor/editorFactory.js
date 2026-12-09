@@ -4,7 +4,7 @@ import { EditorView, keymap } from '@codemirror/view'
 import { undo, redo, selectAll } from '@codemirror/commands'
 import { openSearchPanel } from '@codemirror/search'
 
-export function createEditor({ parent, doc, language, theme, fontSize, onChange, onCursor, onSave }) {
+export function createEditor({ parent, doc, language, theme, fontSize, onChange, onCursor, onSave, onReload }) {
   const languageConfig = new Compartment()
   const sizeConfig = new Compartment()
   const sizeTheme = size => EditorView.theme({ '&': { fontSize: `${size}px` } })
@@ -14,6 +14,7 @@ export function createEditor({ parent, doc, language, theme, fontSize, onChange,
       keymap.of([
         { key: 'Mod-s', run: () => { onSave(); return true } },
         { key: 'Mod-h', run: openSearchPanel },
+        { key: 'Mod-l', run: () => { onReload?.(); return true } },
       ]),
       basicSetup, theme, languageConfig.of(language || []), sizeConfig.of(sizeTheme(fontSize)),
       EditorState.phrases.of({

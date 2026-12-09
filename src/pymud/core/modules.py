@@ -53,6 +53,7 @@ class ModuleInfo:
             self._module = importlib.reload(self._module)
         else:
             self._module = importlib.import_module(self.name)
+
         self._config = {}
         for attr_name in dir(self._module):
             attr = getattr(self._module, attr_name)
@@ -137,6 +138,16 @@ class ModuleInfo:
         self.session.info(
             t("Module.reload.ok", module=self.name)
         )
+
+    @property
+    def filename(self):
+        "返回模块文件的绝对路径"
+        return self._module.__file__
+
+    @property
+    def relativeFilename(self):
+        "返回模块文件的相对路径"
+        return self._module.__file__.replace(self.session.fastapi.settings.files_root_dir, "")
 
     @property
     def name(self):
