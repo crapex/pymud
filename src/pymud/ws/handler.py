@@ -8,17 +8,13 @@ pymud 特有的装配：帧表（``MudFrameRegistry``）、连接管理器（``a
 """
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from fastapi import WebSocket
 
 from app_framework.websocket.handler import AuthHook, FrameWebSocketHandler
 
 from pymud.ws.dispatcher import MudFrameDispatcher
 from pymud.ws.downstream import MudFramePublisher
-
-if TYPE_CHECKING:
-    from pymud.app import PymudFastAPIApp
+from pymud.ws.ports import WsApp
 
 #: 帧解析失败回送的错误码——复用框架既有 10001（参数/输入校验段，§2.4 错误反馈路径）
 FRAME_INVALID_CODE = 10001
@@ -30,7 +26,7 @@ class MudWSHandler(FrameWebSocketHandler):
     def __init__(
         self,
         websocket: WebSocket,
-        app: "PymudFastAPIApp",
+        app: WsApp,
         authenticate: AuthHook | None = None,
     ) -> None:
         super().__init__(

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pymud"
-version = "0.27.dev+43"
+version = "0.27.dev+58"
 description = "PyMUD, a mudclient written in Python. The 2027 version is using FastAPI backend built on app-framework"
 readme = "README.md"
 requires-python = ">=3.10"

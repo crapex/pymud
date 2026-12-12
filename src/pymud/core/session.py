@@ -30,15 +30,20 @@ from pymud.models.trace import Trace, TraceHistory, ConnectionOpened, Connection
 
 from pymud.core.decorators import exception
 from pymud.extras import DotDict, RingBuffer, SessionBuffer, StringRingBuffer
-from pymud.core.modules import ModuleInfo, Plugin
+from pymud.extras.observable import ObservableDict
+from pymud.core.modules import ModuleInfo, Plugins
 from pymud.core.logger import Logger
+from pymud.core.registry import WatcherRegistry
+from pymud.core.ports import SessionEventPublisher
 from pymud.i18n import t
 
 if TYPE_CHECKING:
-    from pymud.app import PymudFastAPIApp
+    # 只在类型层面引用 MUD 核心对象：core.pymud 运行时反向 import 本模块，
+    # 这里必须走 TYPE_CHECKING，否则形成 core.session ↔ core.pymud 的导入环。
+    from pymud.core.pymud import PyMudApp
 
 from pymud.core import PLAIN_TEXT_REGX
-from pymud.models import SessionContext
+from pymud.models import SessionContext, CompletionPredictorInput
 from pymud.event import EventType, MudEvent
 from pymud.core.objects import (
     Alias,
@@ -52,6 +57,7 @@ from pymud.core.objects import (
     SimpleTrigger,
     Timer,
     Trigger,
+    Watcher,
 )
 from pymud.core.protocol import AsyncSocks5MudClientProtocol, MudClientProtocol, Socks5Proxy
 
@@ -244,15 +250,15 @@ def _status_validate_layout(layout: Any) -> Optional[list[dict[str, Any]]]:
 
 class HttpClient:
     def __init__(self, session: Session):
-        self._session = session
+        self.session = session
         self._exit_stack = AsyncExitStack()
         self._client_session : ClientSession | None = None
 
     async def start(self):
-        if self._session.context.address.proxy:
-            conn = ProxyConnector.from_url(self._session.context.address.proxy)
-        elif self._session.context.address.local_addr:
-            conn = TCPConnector(local_addr=(self._session.context.address.local_addr, 0))
+        if self.session.context.address.proxy:
+            conn = ProxyConnector.from_url(self.session.context.address.proxy)
+        elif self.session.context.address.local_addr:
+            conn = TCPConnector(local_addr=(self.session.context.address.local_addr, 0))
         else:
             conn = None
 
@@ -270,7 +276,7 @@ class HttpClient:
                 content = await response.text()
                 return content
             else:
-                self.warning(t("session.webpage.fetch_failed", url=url, status=response.status))
+                self.session.warning(t("session.webpage.fetch_failed", url=url, status=response.status))
             
             return None
 
@@ -284,7 +290,7 @@ class HttpClient:
                 content = await response.read()
                 return content, filename
             else:
-                self.warning(t("session.webimage.fetch_failed", url=url, status=response.status))
+                self.session.warning(t("session.webimage.fetch_failed", url=url, status=response.status))
 
             return None, filename
 
@@ -331,6 +337,7 @@ class Session:
         "variable",  # 变量
         "alias",  # 别名
         "trigger",  # 触发器
+        "watcher",  # 条件订阅
         "global",  # PyMUD跨session全局变量
         "command",  # 命令
         "task",  # 任务
@@ -359,6 +366,7 @@ class Session:
         "cmd": "command",
         "ti": "timer",
         "tri": "trigger",
+        "wri": "watcher",
         "var": "variable",
         "rep": "repeat",
         "con": "connect",
@@ -378,23 +386,34 @@ class Session:
 
     def __init__(
         self,
-        app: PymudFastAPIApp,
+        application: PyMudApp,
         context: SessionContext,
         loop = None,
+        *,
+        publisher: SessionEventPublisher,
         **kwargs,
     ):
+        """构造会话。
+
+        :param application: MUD 核心对象（``PyMudApp``）——会话通过它访问
+            其它会话与全局状态；**不是** FastAPI 应用容器。
+        :param context: 会话上下文（名称 / 服务器 / 客户端设置）。
+        :param loop: 事件循环；缺省取当前运行中的循环。
+        :param publisher: 下行投递端口（``core/ports.py`` 的 Protocol）——
+            会话事件经它发给客户端。实现由 app 层注入，会话本身不认识 WS。
+        """
         self.pyversion = sysconfig.get_python_version()
         self.loop = loop or asyncio.get_running_loop()
         self.syslog = logging.getLogger("pymud.Session")
 
-        self.fastapi = app
-        self.application = app.pymud
+        self.application = application
+        self._publisher = publisher
         self.context = context
         self.name = context.name
 
         self._transport = None
         self._protocol = None
-        self.state = "INITIALIZED"
+        self._state = "INITIALIZED"
         self._eof = False
         self._uid = 0
         self._ignore = False
@@ -469,7 +488,9 @@ class Session:
                 with open(new_loc_file, "rb") as fp:
                     try:
                         vars = pickle.load(fp)
-                        self._variables.update(vars)
+                        # 静默导入：不发事件、不补历史（此时订阅者还没就位）
+                        with self._variables.quiet():
+                            self._variables.update(vars)
                         self.info(t("var.autoload.success", file = file))
                     except Exception as e:
                         self.warning(t("var.autoload.fail", file = file, ex= e))
@@ -493,7 +514,7 @@ class Session:
     def publishTrace(self, trace: Trace) -> None:
         """把 Trace 翻译成 MudEvent，并广播给该会话的订阅连接。"""
         event = MudEvent(EventType.SESSION_TEXT, trace.payload.model_dump_json(), seq=trace.seq)
-        self.create_task(self.fastapi.ws.publish_event(self.name, event))
+        self.create_task(self._publisher.publish_event(self.name, event))
 
     def publishSessionData(self, key: str, payload: Any) -> None:
         """把结构化会话数据推给该会话的订阅连接。
@@ -501,7 +522,7 @@ class Session:
         SESSION_DATA 不进 TraceHistory、不占 seq、不进终端 —— 只做实时数据传递。
         """
         event = MudEvent(EventType.SESSION_DATA, json.dumps({key: payload}))
-        self.create_task(self.fastapi.ws.publish_event(self.name, event))
+        self.create_task(self._publisher.publish_event(self.name, event))
 
     def publishSessionView(self, payload: dict) -> None:
         """推一次性视图内容：进终端，但不进 TraceHistory、不占 seq、不被补发重放。
@@ -511,7 +532,7 @@ class Session:
         的内容（如 help 主题表）。前端负责排版，后端不排版（后端不知道列数）。
         """
         event = MudEvent(EventType.SESSION_VIEW, json.dumps(payload, ensure_ascii=False))
-        self.create_task(self.fastapi.ws.publish_event(self.name, event))
+        self.create_task(self._publisher.publish_event(self.name, event))
 
     def backfill_events(self, since_seq: int) -> tuple[list[MudEvent], int, int]:
         """按 since_seq 计算订阅补发范围。
@@ -543,6 +564,11 @@ class Session:
     def __del__(self):
         self.clean()
         self.closeLoggers()
+        # 兜底：即使没走 destroy() 也要退订总线，否则会话会被总线引用住
+        try:
+            self.destroy()
+        except Exception:
+            pass
         del self._triggers
         del self._aliases
         del self._commands
@@ -559,12 +585,29 @@ class Session:
         self._commands = DotDict()
         self._timers = DotDict()
         self._gmcp = DotDict()
+        self._watchers = DotDict()
 
-        self._variables = DotDict()
+        # 变量容器：键只允许字符串；真实变化会产出事件（VarChangedEvent），
+        # 并同步驱动条件注册表求值。
+        self._variables = ObservableDict(
+            self.application.event_bus,
+            scope=self.name,
+        )
+
+        # 条件注册表：每个会话一份——天然隔离、latch 分区、随会话销毁消失。
+        self._watcher_registry = WatcherRegistry(
+            self.application.event_bus,
+            scope=self.name,
+        )
+        self._watcher_registry.attach(self._variables)
+        self._variables.bind(registry=self._watcher_registry)
 
         self._tasks = set()
 
-        self._command_history: List[str] = []
+        # 命令历史：RingBuffer 定容 FIFO（满了自动覆盖最旧的，取代旧的 list + pop(0)）。
+        self._command_history: RingBuffer[str] = RingBuffer[str](
+            capacity=max(9, self.context.client.history_records)
+        )
 
     def open(self, local_addr: Optional[str] = None, proxy: Optional[str] = None):
         "创建到远程服务器的连接，同步方式。通过调用异步connect方法实现。"
@@ -657,7 +700,7 @@ class Session:
             timer.enabled = timer.enabled
 
         event = MudEvent(EventType.SESSION_DATA, json.dumps({"session.connected": True}))
-        self.create_task(self.fastapi.ws.publish_event(self.name, event))
+        self.create_task(self._publisher.publish_event(self.name, event))
 
     def disconnect(self):
         "断开到服务器的连接。"
@@ -683,7 +726,7 @@ class Session:
             self.create_task(self.reconnect(wait))
 
         event = MudEvent(EventType.SESSION_DATA, json.dumps({"session.connected": False}))
-        self.create_task(self.fastapi.ws.publish_event(self.name, event))
+        self.create_task(self._publisher.publish_event(self.name, event))
 
     @property
     def connected(self) -> bool:
@@ -725,7 +768,7 @@ class Session:
         )
 
     @property
-    def overview_maker(self):
+    def overview_maker(self) -> Callable[[], Dict[str, Any]]:
         """
         可读写属性，会话概览（会话列表表格）的内容生成器，应为一个返回 dict 的不带额外参数的方法
 
@@ -738,14 +781,22 @@ class Session:
                 self.session.overview_maker = lambda: {"HP": "98/100"}
         """
 
-        return self._exhandlers.get("overview", None)
+        overview = self._exhandlers.get("overview", None)
+        if callable(overview):
+            return overview
 
-    @overview_maker.setter
-    def overview_maker(self, value: Callable[[], dict[str, Any]]):
-        if callable(value):
-            self._exhandlers["overview"] = value
+        return lambda: {}
 
-    def setOverview(self, overview: Callable[[], dict[str, Any]]):
+    @property
+    def completion_predictor(self) -> Callable[[str], CompletionPredictorInput]:
+        completion = self._exhandlers.get("completion", None)
+        if callable(completion):
+            return completion
+
+        return lambda: []
+
+
+    def setOverview(self, overview: Callable[[], Dict[str, Any]]):
         """
         设置会话概览内容生成器。
 
@@ -754,11 +805,20 @@ class Session:
         if callable(overview):
             self._exhandlers["overview"] = overview
 
-    def setCompletionPredictor(self, predictor: Callable[[str], list[str]]):
+    def setCompletionPredictor(self, predictor: Callable[[str], CompletionPredictorInput]):
         """
         设置会话命令补全预测函数。
 
-        :param predictor: 接收当前输入字符串，返回可能的补全列表的函数
+        :param predictor: 接收当前输入字符串，返回补全结果的函数。
+
+            返回形态可以是 ``CompletionResult``（候选 + 行为策略，推荐），
+            也可以是简写的 ``list[str]`` / ``list[dict]`` / ``list[CompletionItem]``。
+
+            约束：**同步函数**、**必须是快速纯函数**（不得做重计算或阻塞 IO）、
+            只拿到**整行输入**（拿不到光标位置，判断命令语义靠首词）。
+
+            ``CompletionResult`` 的三个策略字段是三态（``None`` = 未指定），
+            优先级链：预测函数显式值 > ``Settings.client.frontend.completion`` > 兜底。
         """
         if callable(predictor):
             self._exhandlers["completion"] = predictor
@@ -808,7 +868,7 @@ class Session:
 
         event = MudEvent(type=EventType.APP_MESSAGE, raw_data=json.dumps(data, ensure_ascii=False))
         # 无任何连接时由 MudWSManager 入离线缓冲，首个连接建立时补发
-        self.create_task(self.fastapi.ws.publish_app_message(self.name, event))
+        self.create_task(self._publisher.publish_app_message(self.name, event))
 
     @property
     def event_connected(self):
@@ -920,6 +980,10 @@ class Session:
         """
         本会话内变量的辅助点访问器，可以通过vars+变量名快速访问该变量值
 
+        类型为 ``ObservableDict``（``DotDict`` 的子类）：键只允许字符串，
+        且任何**真实变化**都会产出事件（``VarChangedEvent``）——供条件订阅者
+        判断「这次变化是否满足要求」。
+
         .. code:: Python
 
             # 以下两个获取变量值的方法等价
@@ -931,6 +995,57 @@ class Session:
             session.setVariable('exp', 10000)
         """
         return self._variables
+
+    @property
+    def watcher_registry(self) -> WatcherRegistry:
+        """
+        本会话的条件注册表（只读）。
+
+        每个会话一份：条件只看本会话的变量，天然隔离；latch（去抖记忆）也
+        按会话分区；随会话销毁整体消失，无需额外清理。
+        """
+        return self._watcher_registry
+
+    def watch(
+        self,
+        condition: Any,
+        handler: Callable[..., Any],
+        *,
+        id: Optional[str] = None,
+        group: str = "",
+        enabled: bool = True,
+        policy: Any = None,
+    ) -> Watcher:
+        """
+        程序化订阅一个条件（非装饰器写法）。
+
+        条件成立时调用 ``handler(id, event)``，其中 ``event`` 是
+        ``ConditionMatchedEvent``。
+
+        :param condition: 条件对象（见 ``pymud.extras.conditions``）
+        :param handler: 命中回调
+        :param id: 唯一标识；不指定时自动生成
+        :param group: 分组名
+        :param enabled: 是否启用
+        :param policy: 触发策略；不指定时按条件族自动选
+        :return: 创建的 ``Watcher`` 对象（可 ``reset()`` 反注册）
+
+        示例:
+            .. code:: Python
+
+                from pymud.extras.conditions import Below
+
+                session.watch(Below("hp", 30), lambda id, event: session.info("血量低了"))
+        """
+        return Watcher(
+            self,
+            condition,
+            id=id,
+            group=group,
+            enabled=enabled,
+            policy=policy,
+            onSuccess=handler,
+        )
 
     @property
     def globals(self):
@@ -1163,7 +1278,7 @@ class Session:
         self._eof = True
         if self.connected and self._transport:
             self._transport.write_eof()
-        self.state = "DISCONNECTED"
+        self._state = "DISCONNECTED"
         self.syslog.info(f"服务器断开连接! {self._protocol.__repr__}")
 
     def feed_gmcp(self, name, value) -> None:
@@ -1177,16 +1292,14 @@ class Session:
         当已有GMCPTrigger处理该name的GMCP数据时，则不会再打印此信息。
         """
 
-        nothandle = True
+        # 全部加入Trace，前端是否显示由配置进行控制
+        self._traces.appendServerGMCP(name, value)
+
         if name in self._gmcp.keys():
             gmcp = self._gmcp[name]
             if isinstance(gmcp, GMCPTrigger) and gmcp.enabled:
                 gmcp(value)
-                nothandle = False
-
-        if nothandle:
-            # self.info(f"{name}: {value}", "GMCP")
-            self._traces.appendServerGMCP(name, value)
+     
 
     def feed_msdp(self, name, value) -> None:
         """
@@ -1353,8 +1466,13 @@ class Session:
         self._tasks = set([t for t in self._tasks if not t.done()])
 
     @property
-    def commandHistory(self) -> List[str]:
-        "返回发送到服务器的命令历史。保存的历史命令数量由 self.context.client.'history_records'] 决定。默认为500条。"
+    def commandHistory(self) -> RingBuffer[str]:
+        """返回发送到服务器的命令历史。
+
+        容器是定容 FIFO（``RingBuffer[str]``）：正序为旧→新，``reversed()`` 为新→旧。
+        保留条数由 ``self.context.client.history_records`` 决定。满了自动覆盖最旧的。
+        本函数返回全部返回，具体是否弹出和显示，由路由器和前端负责。
+        """
         return self._command_history
 
     def record_command(self, cmd: str):
@@ -1364,17 +1482,11 @@ class Session:
         """
         if not cmd:
             return
+        
         if self._command_history and self._command_history[-1] == cmd:
             return
 
-        record_count = self.context.client.history_records
-        if record_count:
-            self._command_history.append(cmd)
-
-            if record_count < 0:
-                pass
-            elif len(self._command_history) > record_count:
-                self._command_history.pop(0)
+        self._command_history.append(cmd)
 
     def write(self, data) -> None:
         """
@@ -1889,6 +2001,7 @@ class Session:
             Command,
             Timer,
             GMCPTrigger,
+            Watcher,
         ),
     ):
         """
@@ -1897,13 +2010,13 @@ class Session:
         :param group: 组名，即各对象的 group 属性的值
         :param enabled: 使能/禁用开关。为True时表示使能， False为禁用
         :param subgroup: 是否对子组同时生效，默认为True。子组是指名称在父组名之后的用.xxx命名的组。例如, 组 group1.group2 是 group1 的子组。
-        :param types: 要使能的对象类型，默认为 (Alias, Trigger, Command, Timer, GMCPTrigger)。
+        :param types: 要使能的对象类型，默认为 (Alias, Trigger, Command, Timer, GMCPTrigger, Watcher)。
             可以指定为单个类型，也可以指定为类型列表或元组。
             若指定为单个类型，则只使能该类型的对象。
             若指定为类型列表或元组，则使能该类型列表或元组中的所有类型的对象。
-        :return: 5个整数的列表，依次表示改组内操作的 别名，触发器，命令，定时器，GMCP 的个数
+        :return: 6个整数的列表，依次表示改组内操作的 别名，触发器，命令，定时器，GMCP，条件订阅 的个数
         """
-        counts = [0, 0, 0, 0, 0]
+        counts = [0, 0, 0, 0, 0, 0]
         if (Alias == types) or (isinstance(types, (list, tuple)) and (Alias in types)):
             for ali in self._aliases.values():
                 if isinstance(ali, Alias) and (
@@ -1955,6 +2068,18 @@ class Session:
                     gmcp.enabled = enabled
                     counts[4] += 1
 
+        if (Watcher == types) or (
+            isinstance(types, (list, tuple)) and (Watcher in types)
+        ):
+            for wri in self._watchers.values():
+                if isinstance(wri, Watcher) and (
+                    (wri.group == group)
+                    or (subgroup and wri.group.startswith(group + "."))
+                ):
+                    # Watcher 的 enabled setter 会同步注册表：停用后不求值、不更新 latch
+                    wri.enabled = enabled
+                    counts[5] += 1
+
         return counts
 
     def deleteGroup(
@@ -1967,6 +2092,7 @@ class Session:
             Command,
             Timer,
             GMCPTrigger,
+            Watcher,
         ),
     ):
         """
@@ -1974,13 +2100,13 @@ class Session:
 
         :param group: 组名，即各对象的 group 属性的值
         :param subgroup: 是否对子组同时生效，默认为True。子组是指名称在父组名之后的用.xxx命名的组。例如, 组 group1.group2 是 group1 的子组。
-        :param types: 要删除的对象类型，默认为 (Alias, Trigger, Command, Timer, GMCPTrigger)。
+        :param types: 要删除的对象类型，默认为 (Alias, Trigger, Command, Timer, GMCPTrigger, Watcher)。
             可以指定为单个类型，也可以指定为类型列表或元组。
             若指定为单个类型，则只删除该类型的对象。
             若指定为类型列表或元组，则删除该类型列表或元组中的所有类型的对象。
-        :return: 5个整数的列表，依次表示改组内操作的 别名，触发器，命令，定时器，GMCP 的个数
+        :return: 6个整数的列表，依次表示改组内操作的 别名，触发器，命令，定时器，GMCP，条件订阅 的个数
         """
-        counts = [0, 0, 0, 0, 0]
+        counts = [0, 0, 0, 0, 0, 0]
         if (Alias == types) or (isinstance(types, (list, tuple)) and (Alias in types)):
             ali_ids = [
                 ali.id
@@ -2052,6 +2178,21 @@ class Session:
             self.delGMCPs(gmcp_ids)
             counts[4] = len(gmcp_ids)
 
+        if (Watcher == types) or (
+            isinstance(types, (list, tuple)) and (Watcher in types)
+        ):
+            wri_ids = [
+                wri.id
+                for wri in self._watchers.values()
+                if isinstance(wri, Watcher)
+                and (
+                    (wri.group == group)
+                    or (subgroup and wri.group.startswith(group + "."))
+                )
+            ]
+            self.delWatchers(wri_ids)
+            counts[5] = len(wri_ids)
+
         return counts
 
     def _addObjects(
@@ -2090,6 +2231,8 @@ class Session:
             self._timers[obj.id] = obj
         elif isinstance(obj, GMCPTrigger):
             self._gmcp[obj.id] = obj
+        elif isinstance(obj, Watcher):
+            self._watchers[obj.id] = obj
 
     def addObject(self, obj: BaseObject):
         """
@@ -2137,6 +2280,11 @@ class Session:
         elif cls == GMCPTrigger:
             obj = self._gmcp.pop(id, None)
             if isinstance(obj, BaseObject):
+                obj.reset()
+        elif cls == Watcher:
+            obj = self._watchers.pop(id, None)
+            if isinstance(obj, Watcher):
+                # 反注册条件 + 退订应用级总线（不退订会话会被总线引用住）
                 obj.reset()
 
     def _delObjects(self, ids: Iterable, cls: type):
@@ -2188,6 +2336,8 @@ class Session:
             self._timers.pop(obj.id, None)
         elif isinstance(obj, GMCPTrigger):
             self._gmcp.pop(obj.id, None)
+        elif isinstance(obj, Watcher):
+            self._watchers.pop(obj.id, None)
 
         elif isinstance(obj, (list, tuple, dict)):
             self.delObjects(obj)
@@ -2461,6 +2611,26 @@ class Session:
         """
         for gmcp in gmcp_s:
             self.delGMCP(gmcp)
+
+    def delWatcher(self, wri):
+        """
+        从会话中移除一个条件订阅，可接受 Watcher 对象或其 id。使用方法与 delAlias 类似
+
+        :param wri: 要删除的条件订阅指代，可以为 Watcher 的 id 或者 Watcher 自身
+        """
+        if isinstance(wri, Watcher):
+            self._delObject(wri.id, Watcher)
+        elif isinstance(wri, str) and (wri in self._watchers.keys()):
+            self._delObject(wri, Watcher)
+
+    def delWatchers(self, wri_s: Iterable):
+        """
+        从会话中移除一组条件订阅，可接受 Watcher 对象或其 id 的迭代器。使用方法与 delAliases 类似
+
+        :param wri_s: 要删除的条件订阅指代，可以为 id 或者 Watcher 自身的列表
+        """
+        for wri in wri_s:
+            self.delWatcher(wri)
 
     def replace(self, newstr: str):
         """
@@ -3281,6 +3451,11 @@ class Session:
                     )
 
             else:
+                if type == Watcher:
+                    # 条件订阅需要条件对象，无法从「模式 + 代码」构造 → 明确报错，不静默
+                    self.error(t("msg_watcher_create_unsupported"))
+                    return
+
                 pattern, code = args[0], args[1]
                 if (len(pattern) >= 2) and (pattern[0] == "{") and (pattern[-1] == "}"):
                     pattern = pattern[1:-1]
@@ -3308,6 +3483,29 @@ class Session:
                                     "timer.created", id = ti.id, repr = ti.__repr__()
                                 )
                             )
+
+    def handle_watcher(self, code: CodeLine, *args, **kwargs):
+        r"""
+        嵌入命令 #watcher / #wri 的执行函数，操作条件订阅。该命令可以不带参数、带一个参数或者两个参数。
+        该函数不应该在代码中直接调用。
+
+        使用:
+            - #wri: 显示本会话所有条件订阅
+            - #wri {wri_id}: 显示本会话中id为{wri_id}的条件订阅信息
+            - #wri {wri_id} {on/off/del}: 使能/禁用/删除本会话中id为{wri_id}的条件订阅
+            - #wri [>=]{groupname}: 显示本会话中组名为{groupname}（当为=时）及其子组（当为>时）的所有条件订阅
+            - #wri [>=]{groupname} {on/off/del}: 使能/禁用/删除本会话中组名为groupname（当为=时）及其子组（当为>时）的所有条件订阅
+
+        注意:
+            - 条件订阅**不支持从命令行创建**：它需要条件对象而非「模式 + 代码」。
+              请在脚本里用 ``@watcher(...)`` 装饰器或 ``session.watch(condition, handler)``。
+
+        相关命令:
+            - #alias
+            - #trigger
+            - #timer
+        """
+        self._handle_objs(Watcher, self._watchers, *code.code[2:])
 
     def handle_alias(self, code: CodeLine, *args, **kwargs):
         r"""
@@ -3565,6 +3763,7 @@ class Session:
                         commands=cnts[2],
                         timers=cnts[3],
                         gmcptiggers=cnts[4],
+                        watchers=cnts[5],
                     )
                 )
 
@@ -3590,6 +3789,7 @@ class Session:
                         commands=cnts[2],
                         timers=cnts[3],
                         gmcptiggers=cnts[4],
+                        watchers=cnts[5],
                     )
                 )
 
@@ -3760,6 +3960,28 @@ class Session:
         except asyncio.CancelledError:
             pass
 
+    def destroy(self):
+        """
+        销毁会话的订阅状态：反注册全部条件订阅并清空注册表。
+
+        **必须**在会话销毁时调用：``Watcher`` 订阅的是**应用级**事件总线，
+        不退订会让会话被总线引用住、无法回收。
+
+        注意与 ``clean()`` 的区别：``clean()`` 在**断线重连**时也会被调用，
+        因此**不能**在那里反注册 watcher（否则重连后模块里的条件订阅就失效了）。
+        """
+        watchers = getattr(self, "_watchers", None)
+        if watchers is not None:
+            for wri in list(watchers.values()):
+                if isinstance(wri, Watcher):
+                    wri.reset()
+
+            watchers.clear()
+
+        registry = getattr(self, "_watcher_registry", None)
+        if registry is not None:
+            registry.clear()
+
     def reset(self):
         """
         复位：清除所有异步项和等待对象，卸载所有模块，清除所有会话有关对象。
@@ -3769,12 +3991,17 @@ class Session:
         modules = self._modules.values()
         self.unload_module(modules)
 
+        # 程序化创建的 watcher 不属于任何模块，需显式反注册
+        self.destroy()
+
         self._timers.clear()
         self._commands.clear()
         self._triggers.clear()
         self._gmcp.clear()
         self._aliases.clear()
         self._variables.clear()
+        # 会话复位 = 重新开始：历史一并清空（否则「已稳定 T 秒」会拿旧历史误判）
+        self._variables.reset_history()
         self._tasks.clear()
 
     def load_module(self, module_names):
@@ -3802,7 +4029,7 @@ class Session:
 
         if module_name in self.application.plugins.keys():
             plugin = self.application.plugins[module_name]
-            if isinstance(plugin, Plugin):
+            if isinstance(plugin, Plugins):
                 plugin.onSessionCreate(self)
                 self.info(t("msg_plugin_loaded", module=module_name))
 
@@ -3842,7 +4069,7 @@ class Session:
 
         elif module_name in self.application.plugins.keys():
             plugin = self.application.plugins[module_name]
-            if isinstance(plugin, Plugin):
+            if isinstance(plugin, Plugins):
                 plugin.onSessionDestroy(self)
                 self.info(t("msg_plugin_unloaded", module=module_name))
 
@@ -4116,7 +4343,7 @@ class Session:
 
         self._traces.clear()
         event = MudEvent(EventType.APP_CONTROL, json.dumps({"action": "clear"}))
-        self.create_task(self.fastapi.ws.publish_event(self.name, event))
+        self.create_task(self._publisher.publish_event(self.name, event))
 
     def trigger_test(self, testtype:str, lines: List[str]):
         """

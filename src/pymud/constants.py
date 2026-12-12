@@ -24,8 +24,6 @@ PYMUD_DOCUMENTATION_URL : PYMUD_WEBSITE_TYPE = "https://www.pymud.cn/doc/"
 PYMUD_APP_VERSION: str = importlib.metadata.version("pymud")
 PYMUD_APP_DESCTIPION: str = "a MUD client written in Python"
 PYMUD_APP_RELEASE_DATE: str = "2027-01-01"
-PYMUD_APP_API_VERSION: str = "0.2.1"
-
 
 class PYMUD_APP_INFO(BaseModel):
     appname: PYMUD_APPNAME_TYPE = Field(default = PYMUD_APP_NAME, frozen = True)
@@ -36,7 +34,6 @@ class PYMUD_APP_INFO(BaseModel):
     email: PYMUD_EMAIL_TYPE = Field(default = PYMUD_EMAIL, frozen = True)
     website: PYMUD_WEBSITE_TYPE = Field(default = PYMUD_DOCUMENTATION_URL, frozen = True)
     forum: PYMUD_WEBSITE_TYPE = Field(default = PYMUD_FORUM_URL, frozen = True)
-    api_version: str = Field(default = PYMUD_APP_API_VERSION, frozen = True)
 
 __all__ = [
     "PYMUD_APP_INFO",
@@ -49,5 +46,4 @@ __all__ = [
     "PYMUD_APP_VERSION",
     "PYMUD_APP_DESCTIPION",
     "PYMUD_APP_RELEASE_DATE",
-    PYMUD_APP_API_VERSION
 ]

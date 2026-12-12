@@ -1,7 +1,7 @@
-"""pymud WS 帧协议：14 种帧类型常量 + pydantic 模型（§2.5 硬约束）。
+"""pymud WS 帧协议：15 种帧类型常量 + pydantic 模型（§2.5 硬约束）。
 
 帧 `type` 字段统一用 ``xxx.xxx.xxx`` 点号分段、``mud.`` 前缀（§2.5 v0.1 硬约束）；
-8 种上行（客户端 → 服务端）+ 6 种下行（服务端 → 客户端）。
+8 种上行（客户端 → 服务端）+ 7 种下行（服务端 → 客户端）。
 
 阶段 4 迁移：模型继承框架 ``WebsocketFrame`` / ``ErrorReportFrame`` /
 ``HeartbeatFrame`` 模板并注册进框架 ``FrameRegistry``——框架层不声明任何
@@ -9,7 +9,7 @@
 """
 from __future__ import annotations
 
-from typing import Any, Awaitable, Callable, Literal
+from typing import Any, Awaitable, Callable, Literal, cast
 
 from app_framework.websocket.protocol import (
     ErrorReportFrame as FrameworkErrorReportFrame,
@@ -38,10 +38,11 @@ SESSIONS_CHANGED = "mud.sessions.changed"
 HEARTBEAT = "mud.transport.heartbeat"
 ERROR_REPORT = "mud.error.report"
 SESSION_CLOSE_REQUEST = "mud.session.close.request"
+CONFIG_RELOAD = "mud.app.config.reload"
 
 
 class MudFrame(WebsocketFrame):
-    """WS 帧基类：14 种帧的共同父类。
+    """WS 帧基类：15 种帧的共同父类。
 
     继承框架 ``WebsocketFrame``（``extra="forbid"``——帧来自浏览器，信任边界，
     未知字段一律拒绝而非静默丢弃）。
@@ -186,7 +187,23 @@ class ErrorReportFrame(MudFrame, FrameworkErrorReportFrame):
     type: Literal[ERROR_REPORT] = ERROR_REPORT # pyright: ignore[reportInvalidTypeForm]
 
 
-#: 帧类型 → 帧模型：dispatcher 据此解析与路由（§2.5 的 14 种帧，无遗漏）
+class ConfigReloadFrame(MudFrame):
+    """``mud.app.config.reload``：配置已重载，前端据此重新拉取配置。
+
+    首页终端、编辑器页都读 ``client.*`` / ``styles.*``——配置变更后若不通知，
+    会出现「两个页面配置不一致」。前端收到本帧后重新拉 ``GET /config/schema``。
+
+    ``generation`` 是重载代数（每次重载 +1），前端可据此判断自己拿到的
+    schema 是不是最新的。
+    """
+
+    type: Literal[CONFIG_RELOAD] = CONFIG_RELOAD # pyright: ignore[reportInvalidTypeForm]
+    changed: list[str] = []
+    requires_restart: bool = False
+    generation: int = 0
+
+
+#: 帧类型 → 帧模型：dispatcher 据此解析与路由（§2.5 的 15 种帧，无遗漏）
 FRAME_MODELS: dict[str, type[MudFrame]] = {
     CMD_SEND: CommandSendFrame,
     LINK_CLICK: LinkClickFrame,
@@ -202,6 +219,7 @@ FRAME_MODELS: dict[str, type[MudFrame]] = {
     SESSIONS_CHANGED: SessionsChangedFrame,
     HEARTBEAT: HeartbeatFrame,
     ERROR_REPORT: ErrorReportFrame,
+    CONFIG_RELOAD: ConfigReloadFrame,
 }
 
 #: 阶段 4：框架 FrameRegistry 单一事实源，MudFrameDispatcher 据此解析
@@ -219,4 +237,6 @@ def parse_frame(payload: dict[str, Any]) -> MudFrame:
     未知帧类型抛 ``KeyError``；字段非法抛 pydantic ``ValidationError``——
     两者都是信任边界上的客户端输入错误，由 ``MudWSHandler`` 统一转 ``mud.error.report``。
     """
-    return MUD_FRAME_REGISTRY.parse(payload)
+    # 注册表里只登记 MudFrame 子类；框架签名更宽（WebsocketFrame），
+    # 此处收窄回 MudFrame 不改变运行时行为。
+    return cast(MudFrame, MUD_FRAME_REGISTRY.parse(payload))

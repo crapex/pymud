@@ -60,3 +60,38 @@ def _secret_from_state(request: Request) -> str:
     """从 app.state.settings 读取 jwt_secret。"""
     settings = getattr(request.app.state, "settings", None)
     return getattr(settings, "jwt_secret", "") if settings else ""
+
+
+async def get_current_user_optional(
+    request: Request,
+    session: AsyncSession = Depends(get_db_session),
+) -> User | None:
+    """可选鉴权：缺失 / 无效的 Authorization 头一律返回 ``None``（**不抛 401**）。
+
+    与 :func:`get_current_user` 的区别：
+      - ``get_current_user`` 是**强制**守卫——令牌缺失 / 无效 / 用户不存在一律 401。
+      - 本依赖是**宽松**守卫——用于「凭据或令牌双通道」的端点：调用方可能
+        带着一个已过期的旧令牌（改名后必然失效）却仍想用请求体里的当前凭据
+        完成操作，此时不应被令牌挡在门外。
+
+    参数:
+        request: FastAPI 请求对象（用于读取请求头）。
+        session: 异步数据库会话。
+    返回:
+        User | None: 令牌有效且用户存在时返回该用户，否则返回 None。
+    """
+    auth = request.headers.get("Authorization", "")
+    if not auth.startswith(f"{AUTH_SCHEME} "):
+        return None
+
+    token = auth[len(f"{AUTH_SCHEME} ") :].strip()
+    try:
+        payload = decode_token(token, _secret_from_state(request))
+    except InvalidToken:
+        return None
+
+    username = payload.get("sub")
+    if not username:
+        return None
+
+    return await UserRepository.get_user_by_username(session, username)

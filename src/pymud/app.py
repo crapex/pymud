@@ -16,14 +16,16 @@ from pymud.providers import (
     SessionProvider,
     UserPrefsProvider,
     FontsProvider,
+    SqliteProvider,
 )
 
 from pymud.models import Settings
 from pymud.paths import config_dir, fonts_dir, spa_dist_dir, userscripts_dir
 from pymud.extras import DotDict
 from pymud.core.pymud import PyMudApp
-from pymud.core.modules import Plugin
+from pymud.core.modules import Plugins
 from pymud.core.objects import CodeBlock
+from pymud.core.config_store import ConfigStore
 from pymud.ws.downstream import MudFramePublisher
 from pymud.ws.manager import MudWSManager
 
@@ -46,7 +48,13 @@ class PymudFastAPIApp(FrameworkApp):
     - 持有 per-session 持久化文件目录（data_dir）
     """
 
-    def __init__(self, settings: Settings, **fastapi_kwargs: Any) -> None:
+    def __init__(
+        self,
+        settings: Settings,
+        *,
+        config_store: Optional[ConfigStore] = None,
+        **fastapi_kwargs: Any,
+    ) -> None:
         # WS 连接/订阅/发布统一由运行时管理器承担。
         # 必须在 super().__init__ 之前创建——框架心跳任务要求 manager 与
         # 帧工厂在 lifespan 启动时就绪（interval 走 Settings.ws_heartbeat_interval，
@@ -65,11 +73,20 @@ class PymudFastAPIApp(FrameworkApp):
         )
 
         self.all_settings = settings
+        # 配置读写中枢：持有生效配置、来源快照与落盘目标。
+        # 落盘目标 = 启动时命中的用户配置文件；没有则落在启动目录的 pymud.yaml。
+        # 直接构造应用（不经过 create_app）时退回「无来源、落在当前工作目录」。
+        self.config_store = config_store or ConfigStore.build(
+            settings, None, startup_dir=Path.cwd()
+        )
         # 创建 PyMudApp， 管理所有原MUD对象
-        self.pymud = PyMudApp(self, settings)
+        # publisher 注入：core 层只认 core/ports.py 的 Protocol，
+        # 由 app 层把 WS 实现装配进去——core 不再 import ws。
+        self.pymud = PyMudApp(self, settings, publisher=self.ws)
 
     async def _start_refresh_loop(self, _app: "FrameworkApp") -> None:
         """启动状态刷新循环（lifespan 启动钩子）。"""
+        self.pymud.load_plugins()
         self.pymud.start_refresh_loop()
 
     async def _stop_refresh_loop(self, _app: "FrameworkApp") -> None:
@@ -93,6 +110,7 @@ class PymudFastAPIApp(FrameworkApp):
             PyMudProvider(self, self.all_settings),
             SessionProvider(self, self.all_settings),
             FontsProvider(default_fonts_dir, local_fonts_dir),
+            SqliteProvider(self, self.all_settings),
             # 此处暂时仅挂载已开发完成的Provider，其他 Provider 先占坑（501 Not Implemented）
             # LifecycleProvider 不在此挂载——它由 FrameworkApp 依据
             # fastapi.lifecycle_enabled 自动挂载（见 config/default.yaml）
@@ -154,7 +172,12 @@ def create_app(init_dir: Optional[str] = None) -> PymudFastAPIApp:
             "lifecycle / logs / files 等开关会全部退回关闭状态。",
             _CONFIG_DIR,
         )
-    settings = Settings.load_from_file(default_yaml, user_settings)
+    settings, source = Settings.load_from_file_with_source(default_yaml, user_settings)
+
+    # 配置读写中枢：落盘目标 = 启动时命中的用户配置文件（格式跟随其后缀）；
+    # 没有命中任何用户配置文件则落在**启动目录**的 pymud.yaml（按 yaml 规则写）。
+    # 目标在进程内固定一次，不随写入而改变。
+    config_store = ConfigStore.build(settings, source, startup_dir=Path.cwd())
 
     # files_root_dir 属于用户脚本管理的根目录
     # 当启动目录是一个有效的PyMUD配置目录时，使用启动目录（管理脚本的根目录）
@@ -169,7 +192,7 @@ def create_app(init_dir: Optional[str] = None) -> PymudFastAPIApp:
     settings.fastapi.db_url = f"sqlite+aiosqlite:///{str(settings.fastapi.files_root_dir)}/app.db"
 
     register_python_language()
-    app = PymudFastAPIApp(settings)
+    app = PymudFastAPIApp(settings, config_store=config_store)
     app.register_default_routes()
 
     # isdev = (os.getenv("ENV", "dev") == "dev")

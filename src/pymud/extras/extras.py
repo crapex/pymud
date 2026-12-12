@@ -4,8 +4,7 @@ from wcwidth import wcswidth
 from typing import TYPE_CHECKING, Optional, Tuple
 
 from dataclasses import dataclass
-from pymud.core import PLAIN_TEXT_REGX
-
+from pymud.constants import PLAIN_TEXT_REGX
 
 @dataclass
 class SessionSelectionState:

@@ -22,6 +22,18 @@ export default defineConfig({
     css: true,
     // happy-dom 的 getContext('2d') 返回 null → CanvasAddon 激活即抛错并回退 DOM renderer，
     // 于是所有 XtermView 相关测试都测不到 canvas 路径。全局 stub 一个最小 2D context。
-    setupFiles: ['tests/setup/canvasStub.js'],
+    setupFiles: ['tests/setup/canvasStub.js', 'tests/setup/elementPlus.js'],
+    server: {
+      deps: {
+        // ⚠️ element-plus 必须 inline（2026-12-12 修）。
+        // 默认 external 加载时走 Node 原生 ESM：element-plus 里的
+        // `import AsyncValidator from "async-validator"` 拿到的是 CJS 的 module.exports
+        // （{default: Schema}），不是构造函数 → el-form 校验里的
+        // `new AsyncValidator(...)` 直接抛 TypeError，校验失败被吞成 undefined，
+        // 结果 validate() 永远 resolve true（表单校验在测试里静默失效）。
+        // inline 后由 Vite 转换，interop 正确，校验恢复可用。
+        inline: ['element-plus'],
+      },
+    },
   },
 })

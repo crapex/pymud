@@ -268,7 +268,8 @@ class MudClientProtocol(Protocol):
                         # 对MXP协商的判断（北侠的MXP不是通过TELNET协商来试下，而是通过字符串形式实现）
                         if self._server_linebuffer.startswith(b"\x1b[1z<SUPPORT>"):
                             if not self.context.server.MXP:
-                                self._transport.write(b"\x1b[1z<SUPPORTS>\n")
+                                #self._transport.write(b"\x1b[1z<SUPPORTS>\n")
+                                self._transport.write(b"\n")
                                 self.log.info(t("mxp.not.supported"))
                             else:
                                 self._transport.write(b"\x1b[1z<SUPPORTS +b +i +u +s +c +color +font +send +a +expire +br +p +nobr>\n")
@@ -1384,7 +1385,13 @@ class AsyncSocks5MudClientProtocol(MudClientProtocol):
         self.socks5_handshake_pending = True
 
     def connection_made(self, transport: BaseTransport) -> None:
-        assert isinstance(transport, Transport)
+        # 这里**不能**用 isinstance(transport, asyncio.Transport) 校验：
+        # uvloop 的传输对象是 Cython 类 uvloop.loop.TCPTransport，既不继承
+        # asyncio.Transport 也不继承 asyncio.BaseTransport，只满足鸭子类型 ——
+        # 用名义类断言会在代理连接时直接抛 AssertionError（且发生在 uvloop 的
+        # 回调里，报成 "Exception in callback UVTransport._call_connection_made"）。
+        # 父类 MudClientProtocol.connection_made 用的就是鸭子类型断言，保持一致。
+        assert isinstance(transport, DuckTransport)
         self._transport = transport
 
         # 发送方法协商：声明支持无认证和用户名密码认证
@@ -1629,7 +1636,7 @@ class AsyncSocks5MudClientProtocol(MudClientProtocol):
         if self._transport is None:
             raise ConnectionError(t("socks5.transport.not.ready"))
 
-        transport = cast(Transport, self._transport)
+        transport = cast(BaseTransport, self._transport)
         transport.write(data)
 
     def _abort_proxy(self, ex: Exception) -> None:

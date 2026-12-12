@@ -20,6 +20,13 @@ const draft = ref('')
 
 const completeItems = ref([])
 const showComplete = ref(false)
+// 后端下发的补全行为策略（/complete 的 auto_show / digit_select）。
+// 缺字段按 true 处理——保持既有行为，也兼容老后端。
+const completeAutoShow = ref(true)
+const completeDigitSelect = ref(true)
+// 候选面板是「用户显式打开」的（点 ^ 按钮）还是「打字自动弹出」的。
+// auto_show 只约束后者：显式打开的面板在继续输入时保持打开，不被自动关掉。
+const completeExplicit = ref(false)
 const showHistoryPanel = ref(false)
 const historyPanelItems = ref([])
 // ESC 收起候选框后的锁定：本次输入期间不再自动弹出（只有点 ^ 或清空输入框才解除）。
@@ -31,8 +38,13 @@ let completeSeq = 0
 
 // 候选面板最多显示 9 条：数字键只能选 1-9，且每条都要有数字徽标。
 // 后端 /complete 仍返回全部（预测项 + 全部历史匹配项），截断只发生在显示层。
+// digit_select=false 时数字键不参与选择 → 不再截断，候选全量展示（面板本身可滚动）。
 const MAX_COMPLETE_ITEMS = 9
-const visibleCompleteItems = computed(() => completeItems.value.slice(0, MAX_COMPLETE_ITEMS))
+const visibleCompleteItems = computed(() =>
+  completeDigitSelect.value
+    ? completeItems.value.slice(0, MAX_COMPLETE_ITEMS)
+    : completeItems.value
+)
 
 // ^ 按钮有两种角色：输入框为空 → 命令历史；有文本 → 补全候选。
 const historyButtonLabel = computed(() => (String(text.value ?? '') === '' ? '命令历史' : '补全候选'))
@@ -72,6 +84,7 @@ function resetHistoryNav() {
 function closePanels() {
   showComplete.value = false
   showHistoryPanel.value = false
+  completeExplicit.value = false
 }
 
 function scheduleComplete() {
@@ -82,6 +95,7 @@ function scheduleComplete() {
     completeItems.value = []
     showComplete.value = false
     completeDismissed.value = false // 空命令行 = 新一轮输入，解除锁定
+    completeExplicit.value = false  // 新一轮输入，之前显式打开的面板不再延续
     return
   }
   const seq = ++completeSeq
@@ -92,8 +106,16 @@ function scheduleComplete() {
     if (store.activeSessionId !== sid || String(text.value ?? '') !== value) return
     const items = Array.isArray(data?.items) ? data.items : []
     completeItems.value = items
+    // 行为策略由后端下发；缺字段按 true（保持既有行为，也兼容老后端）。
+    completeAutoShow.value = data?.auto_show !== false
+    completeDigitSelect.value = data?.digit_select !== false
     // 锁定期间照样刷新数据（点 ^ 能立即显示），只是不自动弹出
-    showComplete.value = items.length > 0 && !showHistoryPanel.value && !completeDismissed.value
+    // auto_show 只约束「打字自动弹出」；用户显式打开（点 ^）的面板继续输入时保持打开。
+    showComplete.value =
+      items.length > 0 &&
+      (completeAutoShow.value || completeExplicit.value) &&
+      !showHistoryPanel.value &&
+      !completeDismissed.value
   }, 150)
 }
 
@@ -201,6 +223,7 @@ async function openCompletePanel() {
   const value = String(text.value ?? '')
   if (!sid || value === '') return
   completeDismissed.value = false // 点 ^ 即解除「本次输入不再自动弹出」的锁定
+  completeExplicit.value = true   // 用户显式打开：不受 auto_show 约束，继续输入时保持打开
   if (completeItems.value.length) {
     showHistoryPanel.value = false
     showComplete.value = true
@@ -211,7 +234,10 @@ async function openCompletePanel() {
   if (store.activeSessionId !== sid || String(text.value ?? '') !== value) return
   const items = Array.isArray(data?.items) ? data.items : []
   completeItems.value = items
+  completeAutoShow.value = data?.auto_show !== false
+  completeDigitSelect.value = data?.digit_select !== false
   showHistoryPanel.value = false
+  // 显式打开不受 auto_show 限制——auto_show 只管「打字时自动弹」
   showComplete.value = items.length > 0
 }
 
@@ -236,8 +262,9 @@ function onCompleteItemClick(item) {
   applyCompletion(item)
 }
 
-/** 补完弹层条目是否来自命令历史：预测项（completion_predictor）不在 historyItems 里。 */
+/** 补完弹层条目是否来自命令历史：后端在 source 字段上打标；老数据没有 source 时按文本反查兜底。 */
 function isHistoryItem(item) {
+  if (item?.source) return item.source === 'history'
   const text = String(item?.text ?? '')
   return historyItems.value.some((h) => historyText(h) === text)
 }
@@ -331,11 +358,12 @@ function onKeydown(e) {
     if (showHistoryPanel.value) {
       const item = historyPanelItems.value[idx]
       if (item) { e.preventDefault?.(); onHistoryItemClick(item) }
-    } else if (showComplete.value) {
+    } else if (showComplete.value && completeDigitSelect.value) {
       // 用显示列表（最多 9 条）而不是完整列表，否则会选中看不见的第 10 条以后
       const item = visibleCompleteItems.value[idx]
       if (item) { e.preventDefault?.(); applyCompletion(item) }
     }
+    // digit_select=false → 数字键不参与选择，不 preventDefault，数字正常进输入框
   }
 }
 
@@ -433,8 +461,9 @@ defineExpose({ setText, selectText, focus })
           class="flex w-full items-center gap-2 px-3 py-1 text-left text-[12px] text-[#cccccc] hover:bg-[#04395e]"
           @click.stop="onCompleteItemClick(item)"
         >
-          <!-- 最多 9 条，所以 idx 恒 < 9，每条都有数字徽标（1-9 可直接选） -->
-          <span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded bg-[#3c3c3c] text-[10px] text-[#9cdcfe]">{{ idx + 1 }}</span>
+          <!-- 数字键参与选择时才显示徽标（1-9 可直接选）；否则留同款空位，避免误导 -->
+          <span v-if="completeDigitSelect" class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded bg-[#3c3c3c] text-[10px] text-[#9cdcfe]">{{ idx + 1 }}</span>
+          <span v-else class="inline-block h-4 w-4 shrink-0"></span>
           <span class="truncate">{{ item.display ?? item.text }}</span>
           <!-- 只有来自历史的条目可删；点 x 只删这一条，stopPropagation 不触发「选中该项」 -->
           <button

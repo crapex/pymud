@@ -17,6 +17,7 @@ from typing import Any, List, Tuple, Union
 from pymud.i18n import t
 from pymud.core.decorators import print_exception
 from pymud.extras import ValuedEvent
+from pymud.extras.observable import ConditionMatchedEvent
 
 
 if TYPE_CHECKING:
@@ -1148,3 +1149,158 @@ class SimpleTimer(Timer):
     def __detailed__(self) -> str:
         group = f'group = "{self.group}" ' if self.group else ""
         return f'<{self.__class__.__name__}> id = "{self.id}" {group}enabled = {self.enabled} timeout = {self.timeout} code = "{self._code}"'
+
+
+class Watcher(BaseObject):
+    """
+    条件订阅对象（watcher）。
+
+    把一个**条件**注册到会话的条件注册表上；条件成立时调用回调函数。
+
+    与其它会话对象（别名 / 触发器 / 定时器 / GMCP 触发器）同一套生命周期：
+    随会话创建、随模块卸载反注册、随会话销毁消失。
+
+    回调签名：``onSuccess(id, event)``，其中 ``event`` 是
+    ``ConditionMatchedEvent``——带有命中的条件、引发命中的那次变化、涉及变量的
+    当前值与历史序列。
+
+    :param session: 本对象所属的会话
+    :param condition: 条件对象（见 ``pymud.extras.conditions``）
+    :param args: 兼容与扩展所需
+    :param kwargs: 兼容与扩展所需
+
+    kwargs支持的关键字:
+        :id: 唯一ID。不指定时，默认使用 __abbr__ + UniqueID 来生成
+        :group: 所属的组名。不指定时，默认使用空字符串
+        :enabled: 使能状态。不指定时，默认使用 True
+        :policy: 触发策略。不指定时，按条件族自动选（变化型 EDGE，其余 RISING）
+        :onSuccess: 命中时的回调函数。不指定时，默认使用 self.onSuccess
+    """
+
+    __abbr__ = "wri"
+    "内部缩写代码前缀"
+
+    def __init__(self, session: Session, condition: Any, *args, **kwargs):
+        self.condition = condition
+        self.policy = kwargs.pop("policy", None)
+
+        # id 显式传 None 时回退到自动生成：BaseObject 用 ``kwargs.get("id", 默认值)``，
+        # 对「键存在但值为 None」不回退，会让 ``watcher.id`` 变成 None（注册表按 None
+        # 索引，第二个匿名订阅直接撞「watcher_id 重复」）。与装饰器路径保持一致。
+        if kwargs.get("id", False) is None:
+            kwargs.pop("id", None)
+
+        super().__init__(session, *args, **kwargs)
+
+        self._registry = session.watcher_registry
+        self._registered = self._registry.register(
+            self.condition,
+            watcher_id=self.id,
+            policy=self.policy,
+            group=self.group,
+            enabled=self.enabled,
+        )
+
+        self._subscription = session.application.event_bus.subscribe(
+            ConditionMatchedEvent,
+            self._onMatched,
+        )
+
+    @property
+    def enabled(self):
+        "可读写属性，使能或取消使能本对象"
+        return self._enabled
+
+    @enabled.setter
+    def enabled(self, en: bool):
+        self._enabled = en
+
+        registered = getattr(self, "_registered", None)
+        if registered is not None:
+            # 停用后不求值、也不更新 latch（不会「补触发」一串历史命中）
+            registered.enabled = en
+
+    def onSuccess(self, id, event):
+        "覆盖了基类的默认 onSuccess方法，默认不做任何事"
+        self.log.debug(f"{self} 缺省命中回调函数被执行.")
+
+    def _onMatched(self, event: ConditionMatchedEvent) -> None:
+        """命中事件到达：只处理属于自己的那一条。"""
+        if event.watcher_id != self.id:
+            return
+
+        if not self.enabled:
+            return
+
+        # 命中事实先落 Trace，回调里再产生的 info / client_input 排在它之后
+        self._traceFired(event)
+
+        try:
+            if inspect.iscoroutinefunction(self._onSuccess):
+                self.create_task(self._onSuccess(self.id, event))
+            else:
+                self._onSuccess(self.id, event)
+
+        except Exception as e:
+            print_exception(self.session, e, self._onSuccess)
+
+    def _traceFired(self, event: ConditionMatchedEvent) -> None:
+        """把本次命中写进 Trace（仅 ``client.trace_watchers`` 开启时）。
+
+        只记命中、不记变量变化：变量变化是高频事件，与 MUD 文本共享 ``buffer_lines``
+        容量的 ring buffer 会把终端历史挤掉。命中进 Trace 后自动获得 seq、ring buffer
+        留存、重连补发重放（以及将来的 DB 持久化）。
+        """
+        session = self.session
+        if not getattr(session.context.client, "trace_watchers", False):
+            return
+
+        registered = getattr(self, "_registered", None)
+        policy = registered.policy.value if registered is not None else ""
+
+        trigger = event.trigger
+        session._traces.appendWatcherFired(
+            watcher_id=self.id,
+            group=self.group,
+            condition=repr(event.condition),
+            policy=policy,
+            key=trigger.key,
+            change=trigger.change,
+            direction=trigger.direction,
+            delta=trigger.delta,
+            old_value=trigger.old_value,
+            new_value=trigger.new_value,
+            values=event.values,
+        )
+
+    def reset(self):
+        """复位对象：反注册条件并退订总线。"""
+        super().reset()
+
+        registered = getattr(self, "_registered", None)
+        if registered is not None:
+            self._registry.unregister(self.id)
+            self._registered = None
+
+        subscription = getattr(self, "_subscription", None)
+        if subscription is not None:
+            subscription.unsubscribe()
+            self._subscription = None
+
+    def unload(self):
+        """卸载：与 ``Session._handle_objs`` 的 ``del`` 分支对接。
+
+        ``_handle_objs`` 删除对象时只调 ``__unload__`` / ``unload``（不调 ``reset()``），
+        没有这个方法的话条件会留在注册表、总线订阅也不会退订 —— 会话被总线引用住无法回收。
+        """
+        self.reset()
+
+    def __detailed__(self) -> str:
+        group = f'group = "{self.group}" ' if self.group else ""
+        return (
+            f'<{self.__class__.__name__}> id = "{self.id}" {group}'
+            f"enabled = {self.enabled} condition = {self.condition!r}"
+        )
+
+    def __repr__(self) -> str:
+        return self.__detailed__()

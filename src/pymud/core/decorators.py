@@ -11,6 +11,7 @@ from typing import Any, Callable, List, Optional, Union, TYPE_CHECKING
 from pymud.i18n import t
 if TYPE_CHECKING:
     from pymud.core import Settings
+    from pymud.extras.conditions import Condition, TriggerPolicy
 
 def print_exception(session, e: Exception, func: Optional[Callable[..., Any]] = None):
     """打印异常信息"""
@@ -258,3 +259,54 @@ def gmcp(name: str, group: str = "", enabled: bool = True, *args, **kwargs):
     kwargs.update({"id": name, "group": group, "enabled": enabled})
 
     return PymudDecorator("gmcp", *args, **kwargs)
+
+
+def watcher(
+    condition: "Condition",
+    id: Optional[str] = None,
+    group: str = "",
+    enabled: bool = True,
+    policy: Optional["TriggerPolicy"] = None,
+    *args,
+    **kwargs,
+):
+    """
+    使用装饰器创建一个条件订阅（Watcher）对象。被装饰的函数将在条件成立时调用。
+
+    被装饰的函数，除第一个参数为类实例本身self之外，另外包括id, event两个参数。
+    其中id为Watcher对象的唯一标识符，event为ConditionMatchedEvent对象，
+    带有命中的条件、引发命中的那次变化、涉及变量的当前值与历史序列。
+
+    示例:
+        .. code:: Python
+
+            from pymud.extras.conditions import AllOf, Below
+
+            class MyConfig(IConfig):
+                @watcher(AllOf(Below("hp", 30), Below("mp", 20)))
+                def whenConditionMatched(self, id, event):
+                    self.session.exec_command("use potion")
+
+    :param condition: 条件对象（见 ``pymud.extras.conditions``）。
+    :param id: Watcher对象的唯一标识符，不指定时将自动生成唯一标识符。
+    :param group: Watcher对象所属的组名，默认为空字符串。
+    :param enabled: 是否启用，默认为 True。
+    :param policy: 触发策略，不指定时按条件族自动选（变化型 EDGE，其余 RISING）。
+    :param args: 可变位置参数，用于传递额外的参数。
+    :param kwargs: 可变关键字参数，用于传递额外的键值对参数。
+    :return: PymudDecorator 实例，类型为 "watcher"。
+    """
+    kwargs.update(
+        {
+            "condition": condition,
+            "id": id,
+            "group": group,
+            "enabled": enabled,
+            "policy": policy,
+        }
+    )
+
+    if not id:
+        kwargs.pop("id")
+
+    return PymudDecorator("watcher", *args, **kwargs)

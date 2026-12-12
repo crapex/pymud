@@ -3,10 +3,11 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import TYPE_CHECKING, Protocol
+from typing import Any, Protocol
 
 from pymud.event import EventType, MudEvent
 from pymud.ws.downstream import MudFramePublisher
+from pymud.ws.ports import FrameConnection, WsApp
 from pymud.ws.protocol import (
     BufferClearFrame,
     ClientSettingSetFrame,
@@ -18,20 +19,21 @@ from pymud.ws.protocol import (
     SessionCloseConfirmFrame,
 )
 
-if TYPE_CHECKING:
-    from pymud.app import PymudFastAPIApp
-    from pymud.ws.handler import MudWSHandler
-
 logger = logging.getLogger(__name__)
 
 class UpstreamHandler(Protocol):
-    """单一帧处理器的最小协议。"""
+    """单一帧处理器的最小协议。
+
+    ``frame`` 标注为 ``Any``：各 handler 只处理一种具体帧类型，收窄参数是
+    刻意的（运行时由帧注册表保证分派正确），但 LSP 不允许子类收窄基类形参，
+    故此处放宽为 ``Any`` 而非让每个子类都背一条 override 告警。
+    """
 
     async def handle(
         self,
-        app: "PymudFastAPIApp",
-        frame: object,
-        connection: "MudWSHandler",
+        app: WsApp,
+        frame: Any,
+        connection: FrameConnection,
     ) -> None:
         """处理已校验的单一帧。"""
 
@@ -41,9 +43,9 @@ class SessionCloseConfirmHandler(UpstreamHandler):
 
     async def handle(
         self,
-        app: "PymudFastAPIApp",
+        app: WsApp,
         frame: SessionCloseConfirmFrame,
-        connection: "MudWSHandler",
+        connection: FrameConnection,
     ) -> None:
         del connection
         app.pymud.resolve_close_confirmation(frame.request_id, frame.confirmed)
@@ -54,9 +56,9 @@ class CommandSendHandler(UpstreamHandler):
 
     async def handle(
         self,
-        app: "PymudFastAPIApp",
+        app: WsApp,
         frame: CommandSendFrame,
-        connection: "MudWSHandler",
+        connection: FrameConnection,
     ) -> None:
         """把命令同步交给 PyMudApp；WebSocket 只负责协议转发。"""
         del connection
@@ -73,9 +75,9 @@ class LinkClickHandler(UpstreamHandler):
 
     async def handle(
         self,
-        app: "PymudFastAPIApp",
+        app: WsApp,
         frame: LinkClickFrame,
-        connection: "MudWSHandler",
+        connection: FrameConnection,
     ) -> None:
         """把链接命令按普通输入执行；先记录后执行，顺序与 CommandSendHandler 一致。"""
         del connection
@@ -90,9 +92,9 @@ class CommandInterruptHandler(UpstreamHandler):
 
     async def handle(
         self,
-        app: "PymudFastAPIApp",
+        app: WsApp,
         frame: CommandInterruptFrame,
-        connection: "MudWSHandler",
+        connection: FrameConnection,
     ) -> None:
         """等待中断序列协议落地。"""
         del app, frame, connection
@@ -103,9 +105,9 @@ class ClientSettingSetHandler(UpstreamHandler):
 
     async def handle(
         self,
-        app: "PymudFastAPIApp",
+        app: WsApp,
         frame: ClientSettingSetFrame,
-        connection: "MudWSHandler",
+        connection: FrameConnection,
     ) -> None:
         """等待客户端设置校验与持久化协议落地。"""
         del app, frame, connection
@@ -116,9 +118,9 @@ class BufferClearHandler(UpstreamHandler):
 
     async def handle(
         self,
-        app: "PymudFastAPIApp",
+        app: WsApp,
         frame: BufferClearFrame,
-        connection: "MudWSHandler",
+        connection: FrameConnection,
     ) -> None:
         """等待缓冲区清空范围协议落地。"""
         del app, frame, connection
@@ -129,9 +131,9 @@ class EventSubscribeHandler(UpstreamHandler):
 
     async def handle(
         self,
-        app: "PymudFastAPIApp",
+        app: WsApp,
         frame: EventSubscribeFrame,
-        connection: "MudWSHandler",
+        connection: FrameConnection,
     ) -> None:
         """把连接注册到指定会话的订阅列表，并补发一次该会话的当前状态。"""
         try:
@@ -147,7 +149,7 @@ class EventSubscribeHandler(UpstreamHandler):
 
     @staticmethod
     async def _backfill_traces(
-        app: "PymudFastAPIApp", frame: EventSubscribeFrame, connection: "MudWSHandler"
+        app: WsApp, frame: EventSubscribeFrame, connection: FrameConnection
     ) -> None:
         """按 since_seq 向**该连接**单独补发一次历史 Trace（不广播）。
 
@@ -155,15 +157,17 @@ class EventSubscribeHandler(UpstreamHandler):
         否则终端会一直冻结在「等待补发」状态。
         """
         session_id = frame.session_id
+        # 调用方（handle）已保证 since_seq 非空，此处归一以满足 int 契约
+        since_seq = frame.since_seq if frame.since_seq is not None else 0
         session = app.pymud.sessions.get(session_id)
         try:
             if session is None:
-                events, missing, to_seq = [], 0, frame.since_seq
+                events, missing, to_seq = [], 0, since_seq
             else:
-                events, missing, to_seq = session.backfill_events(frame.since_seq)
+                events, missing, to_seq = session.backfill_events(since_seq)
         except Exception:
             logger.exception("计算会话 %s 的补发范围失败", session_id)
-            events, missing, to_seq = [], 0, frame.since_seq
+            events, missing, to_seq = [], 0, since_seq
         try:
             await connection.send_frame(
                 MudFramePublisher.build_batch(session_id, events, to_seq, missing)
@@ -173,7 +177,7 @@ class EventSubscribeHandler(UpstreamHandler):
 
     @staticmethod
     async def _backfill_status(
-        app: "PymudFastAPIApp", session_id: str, connection: "MudWSHandler"
+        app: WsApp, session_id: str, connection: FrameConnection
     ) -> None:
         """订阅成功后向**该连接**单独补发一次状态窗口当前内容（不广播）。"""
         session = app.pymud.sessions.get(session_id)
@@ -192,7 +196,7 @@ class EventSubscribeHandler(UpstreamHandler):
 
     @staticmethod
     async def _backfill_overview(
-        app: "PymudFastAPIApp", session_id: str, connection: "MudWSHandler"
+        app: WsApp, session_id: str, connection: FrameConnection
     ) -> None:
         """订阅成功后向**该连接**单独补发一次概览（整份 dict，不广播）。"""
         session = app.pymud.sessions.get(session_id)
@@ -215,9 +219,9 @@ class EventUnsubscribeHandler(UpstreamHandler):
 
     async def handle(
         self,
-        app: "PymudFastAPIApp",
+        app: WsApp,
         frame: EventUnsubscribeFrame,
-        connection: "MudWSHandler",
+        connection: FrameConnection,
     ) -> None:
         """从指定会话的订阅列表移除连接。"""
         try:

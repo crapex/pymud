@@ -167,7 +167,7 @@ onMounted(refresh)
 
 <template>
   <div class="flex h-full min-h-0 flex-col bg-[#1e1e1e] text-[13px] text-[#d4d4d4]">
-    <!-- 筛选行 -->
+    <!-- 筛选行（返回出口在最后一行：「返回会话」按钮；日志视图下按 ESC 也能回） -->
     <div
       class="flex flex-wrap items-end gap-3 border-b border-[#3c3c3c] bg-[#252526] px-3 py-2"
       data-testid="filter-bar"

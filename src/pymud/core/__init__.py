@@ -11,7 +11,7 @@ core/session.py 里有 `from pymud.core import PLAIN_TEXT_REGX`（同包回引�
 `core.__init__ → core.session → core.__init__` 的循环导入。
 惰性导出既保住 `from pymud.core import Session` 的用法，又不断开导入环。
 """
-from pymud.core.constants import PYMUD_APP_NAME, PYMUD_APP_VERSION, PYMUD_AUTHOR, PLAIN_TEXT_REGX
+from pymud.constants import PYMUD_APP_NAME, PYMUD_APP_VERSION, PYMUD_AUTHOR, PLAIN_TEXT_REGX
 
 __all__ = [
     "PYMUD_APP_NAME", "PYMUD_APP_VERSION", "PYMUD_AUTHOR", "PLAIN_TEXT_REGX",

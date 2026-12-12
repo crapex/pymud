@@ -1,8 +1,23 @@
 from __future__ import annotations
-from typing import Tuple, Set
+from typing import Tuple, Set, NamedTuple, TYPE_CHECKING
 import socket
 import ipaddress
 import psutil
+
+if TYPE_CHECKING:
+    from pymud.models.settings import NetworkSettings
+
+
+class ProxyEntry(NamedTuple):
+    """代理条目。
+
+    name = ``Settings.network.proxies`` 的**键**（菜单显示名，如「本地socks」）；
+    url  = 同一字典的**值**（实际使用的代理地址，如 ``socks5://127.0.0.1:1080``）。
+    """
+
+    name: str
+    url: str
+
 
 class Helper:
     """
@@ -37,6 +52,7 @@ class Helper:
         return set(ipv4_list), set(ipv6_list)
 
 
+    @staticmethod
     def getIPList2() -> Tuple[Set[str], Set[str]]:
         """返回 (可用出口 IPv4 集合, 可用出口 IPv6 集合)。
 
@@ -64,3 +80,33 @@ class Helper:
                     continue
                 (v4 if a.version == 4 else v6).add(ip)
         return v4, v6
+
+    @staticmethod
+    def getLocalAddrList(network: "NetworkSettings") -> list[str]:
+        """本地出口地址列表（世界菜单 → 角色 → 网络项 的数据源）。
+
+        - ``local_addr == "auto"``：自动探测本机可用地址；``network.ipv6`` 为真才并入 IPv6
+        - ``local_addr == "preset"``：直接采用预设值 ``network.ip_list``（不触发探测）
+
+        返回顺序稳定（自动探测时按地址排序，IPv4 在前）——前端靠列表下标算
+        ``address_index``，次序一变下标就跟着变。
+        """
+        if network.local_addr == "auto":
+            ipv4, ipv6 = Helper.getIPList2()
+            address_list = sorted(ipv4)
+            if network.ipv6:
+                address_list += sorted(ipv6)
+            return address_list
+        return list(network.ip_list)
+
+    @staticmethod
+    def getProxyList(network: "NetworkSettings") -> list[ProxyEntry]:
+        """代理服务器列表（世界菜单 → 角色 → 网络项 的数据源）。
+
+        ``network.proxy`` 为假表示「不显示代理列表」→ 返回空列表；
+        为真时直接采用 ``network.proxies`` 的值（URL），并带上键（显示名）。
+        顺序按配置里的插入序。
+        """
+        if not network.proxy:
+            return []
+        return [ProxyEntry(name=label, url=address) for label, address in network.proxies.items()]

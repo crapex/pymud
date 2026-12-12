@@ -1,7 +1,15 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { createSession, fetchPresetSessions, fetchSessionConnected, fetchSessionParams, fetchSessions } from '../api/sessions.js'
+import {
+  createSession,
+  fetchNetworkLists,
+  fetchPresetServers,
+  fetchPresetSessions,
+  fetchSessionConnected,
+  fetchSessionParams,
+  fetchSessions,
+} from '../api/sessions.js'
 import { restartServer } from '../api/lifecycle.js'
 import { useSessionStore } from '../stores/session.js'
 import { usePanesStore } from '../stores/panes.js'
@@ -28,6 +36,8 @@ import GlobalToolbar from '../components/GlobalToolbar.vue'
 import MainWorkspace from '../components/MainWorkspace.vue'
 import LogPanel from '../components/LogPanel.vue'
 import LoginDialog from '../components/LoginDialog.vue'
+import DefaultAccountDialog from '../components/DefaultAccountDialog.vue'
+import NewSessionDialog from '../components/NewSessionDialog.vue'
 import TriggerTestDialog from '../components/TriggerTestDialog.vue'
 import CommandLineInput from '../components/CommandLineInput.vue'
 import RightSidebar from '../components/RightSidebar.vue'
@@ -66,6 +76,11 @@ setCloseRequestHandler(async (frame) => {
 // 用 view 切换而非新增路由——顶栏菜单与状态栏常驻，不重构布局。
 const activeView = ref('terminal')
 const loginVisible = ref(false)
+// 默认账号重设弹窗：系统菜单「修改用户名/密码」打开。
+// 授权走请求体凭据，因此未登录也能用（不先弹登录框）。
+const accountVisible = ref(false)
+// 创建新会话弹窗：世界菜单「创建新会话...」打开。
+const newSessionVisible = ref(false)
 // 触发器测试浮窗（非模态）：会话菜单「触发器测试」打开，结果由后端经 WS 推回终端。
 const triggerTestVisible = ref(false)
 // 浮窗实例：⌘/Ctrl+/ 需要聚焦它的「测试内容」输入框
@@ -90,46 +105,71 @@ const staticMenus = computed(() => {
   const hasSession = !!store.activeSessionId
   const connected = !!store.eachSession[store.activeSessionId]?.connected
   return [
-    // 世界：动态数据来自 store.presetSessions（pkuxkx / 风云 / ... 一级项 + char 二级项）
+    // 世界：动态数据来自 store.presetSessions（pkuxkx / 风云 / ... 一级项 + char 二级项）。
+    // 「订阅会话」也在这个菜单里（第二个分组），不再是顶级菜单。
     { key: 'world', label: '世界', shortcut: 'W' },
-    // 订阅会话：items 不是静态项，来自服务端会话列表（GET /api/v1/pymud/session）
-    { key: 'subscribe', label: '订阅会话', shortcut: 'S' },
-    // 系统：重启 / 登录 / 视图入口，都依赖登录态或视图状态，统一收在这里分发。
+    // 系统：分「账号」「服务」两组（灰字组标题，不可点）。
     // 日志项做成 toggle：在日志页时它就是唯一的返回入口（否则用户会被困在日志页）。
     {
       key: 'service',
       label: '系统',
       shortcut: 'C',
       items: [
+        { key: 'group_account', label: '账号', group: true },
+        // 后端连接入口（2026-12-12）：未登录 = 登录，已登录 = 切换后端地址。
+        // 两者是同一个 LoginDialog —— 原本「连接到远程」在世界菜单、「登录」在系统菜单，
+        // 指向同一个弹窗；现在合并成一项，放在账号组里语义才对。
+        { key: 'connect-remote', label: isLoggedIn.value ? '切换后端地址' : '连接到远程' },
+        // 已登录才有「退出登录」
+        ...(isLoggedIn.value ? [{ key: 'logout', label: '退出登录' }] : []),
+        // 默认账号重设：调框架 PUT /api/v1/auth/default-account（只对默认账号生效），
+        // 走请求体凭据授权，所以不随登录态 disabled。
+        { key: 'account', label: '修改用户名/密码' },
+        { key: 'group_service', label: '服务', group: true },
         { key: 'restart', label: '重启服务器' },
-        isLoggedIn.value
-          ? { key: 'logout', label: '退出登录' }
-          : { key: 'login', label: '登录' },
         activeView.value === 'logs'
           ? { key: 'terminal', label: '返回会话窗口' }
           : { key: 'logs', label: '服务端日志' },
         { key: 'editor', label: '脚本编辑器' },
+        // 配置页：新标签页打开（与脚本编辑器同款）。
+        { key: 'config', label: '配置' },
+        // 重新加载配置：后端重读用户配置文件 → 合并 → 校验 → 写回内存 → 广播。
+        { key: 'reload_config', label: '重新加载配置' },
       ],
     },
+    // 会话：全是**会话级**动作。原先放在这里的 4 个开关（输入回显 / 触发标记 /
+    // 美化 / 命中调试）写的是全局配置（client.* 与 client.frontend.*），
+    // 对所有会话同时生效 —— 已移到「视图 → 显示」。
     { key: 'session', label: '会话', items: [
       { key: 'connect', label: '连接/重新连接', disabled: !hasSession },
       { key: 'disconnect', label: '断开连接', disabled: !hasSession || !connected },
-      { key: 'echo_input', label: `输入回显：${config.echoInput ? '开' : '关'}` },
-      { key: 'show_trigger_marks', label: `触发标记：${config.showTriggerMarks ? '开' : '关'}` },
-      { key: 'beautify', label: `美化：${config.beautify ? '开' : '关'}` },
+      // 关闭当前会话：发内嵌命令 #close（会话仍连着时后端会回关闭确认请求）
+      { key: 'close', label: '关闭当前会话', disabled: !hasSession },
       { key: 'copy_text', label: '复制文本', shortcut: shortcutLabel('copyText') },
       { key: 'copy_ansi', label: '复制ANSI', shortcut: shortcutLabel('copyAnsi') },
       { key: 'clear_buffer', label: '清空会话缓冲', disabled: !hasSession },
       { key: 'reload', label: '重新加载脚本配置', disabled: !hasSession },
       { key: 'trigger_test', label: '触发器测试', shortcut: shortcutLabel('triggerTest'), disabled: !hasSession },
     ] },
-    // 视图：布局 / 字体 / 字号三个子菜单。字体与勾选都直接读 termFont.js 的全局选择，
-    // 字体列表来自 GET /api/v1/pymud/fonts（失败为 []，子菜单只剩「默认」）。
+    // 视图：显示开关 / 字体 / 字号 / 布局四个子菜单。
     {
       key: 'view',
       label: '视图',
       shortcut: 'V',
       items: [
+        {
+          // 「显示」：5 个**全局**开关。checked → 菜单项右侧打 √。
+          key: 'display',
+          label: '显示',
+          children: [
+            { key: 'echo_input', label: '输入回显', checked: config.echoInput },
+            { key: 'show_trigger_marks', label: '触发标记', checked: config.showTriggerMarks },
+            { key: 'beautify', label: '美化', checked: config.beautify },
+            { key: 'watcher_debug', label: '命中调试', checked: config.watcherDebug },
+            // GMCP 信息：控制后端推送的 GMCP 内容是否显示到终端（默认开）。
+            { key: 'gmcp_info', label: 'GMCP信息', checked: config.gmcpInfo },
+          ],
+        },
         {
           key: 'term_font',
           // 标题用通用的「字体」而不是「终端字体」：这个选择同时作用于
@@ -176,15 +216,56 @@ onMounted(async () => {
   watch(() => config.rightPanels, (list) => panels.initFromConfig(list), { immediate: true })
   window.addEventListener('keydown', onCopyShortcut)
   window.addEventListener('keydown', onTriggerTestShortcut)
-  store.setPresetSessions(await fetchPresetSessions())
+  window.addEventListener('keydown', onLogsEscapeShortcut)
+  void loadWorldData()
   connect()
 })
+
+/**
+ * 日志视图下按 ESC → 切回会话窗口。
+ *
+ * 日志页是整页替换（不是标签页），进去之后终端区就没了，用户容易被困住：
+ * 除了顶栏菜单里的「返回会话窗口」，这里再给一个键盘出口。
+ * 只有在日志视图下才响应（其它视图按 ESC 不该乱切）。
+ */
+function onLogsEscapeShortcut(event) {
+  if (activeView.value !== 'logs') return
+  if (event.key !== 'Escape') return
+  // 确认框（清空全部日志）开着时，ESC 归它 —— 别把用户一起带出日志页
+  if (event.target?.closest?.('.el-message-box')) return
+  activeView.value = 'terminal'
+}
+
+/**
+ * 加载世界菜单的数据：预设会话组 + 网络列表 + 预设服务器。
+ *
+ * **竞态防护**：加载是异步的，await 回来时用户可能已经登出 —— 那时把结果写回
+ * store 就等于「退出登录后还留着旧菜单」。做法是给每次加载领一个代号
+ * （worldLoadSeq）：回来时代号已被覆盖，说明期间发生了新的加载或登出
+ * （登出路径会 worldLoadSeq++ 并清空数据），本次结果直接作废。
+ */
+let worldLoadSeq = 0
+
+async function loadWorldData() {
+  const seq = ++worldLoadSeq
+  const [sessions, lists, servers] = await Promise.all([
+    fetchPresetSessions(),
+    fetchNetworkLists(),
+    fetchPresetServers(),
+  ])
+  // 期间发生了更新的加载或登出 → 本次结果作废
+  if (seq !== worldLoadSeq) return
+  store.setPresetSessions(sessions)
+  store.setNetworkLists(lists)
+  store.setPresetServers(servers)
+}
 
 // 组件卸载时主动断开 WS：避免 useMudSocket 的模块级 socket 单例泄漏到下一次 mount。
 // 登出走 watch 路径（access 变 null → disconnect），不会到这里。
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onCopyShortcut)
   window.removeEventListener('keydown', onTriggerTestShortcut)
+  window.removeEventListener('keydown', onLogsEscapeShortcut)
   setCloseRequestHandler(null)
   disconnect()
 })
@@ -217,12 +298,15 @@ watch(
       // 否则字体子菜单只剩「默认」一项（与 rightPanels / 世界菜单同类问题）。
       void loadTermFontList()
       connect()
-      store.setPresetSessions(await fetchPresetSessions())
+      void loadWorldData()
       await refreshServerSessions()
     } else {
+      // 作废在途的世界菜单加载：它回来时已经登出，写回 store 就是「登出后还留着旧菜单」
+      worldLoadSeq++
       disconnect()
-      store.setPresetSessions({})
-      // 注销后不清 sessions，是为了保留终端标签和回滚内容。
+      // 注销后不清 sessions，是为了保留终端标签和回滚内容；
+      // 但世界菜单的数据来自后端，登出后必须清空。
+      store.clearWorldData()
     }
   }
 )
@@ -339,28 +423,59 @@ function onSubscribePick(sessionId) {
   store.setActive(sessionId, sessionId)
 }
 
-function onSessionPick(e) {
-  // 世界菜单的二级项（server → char）：向后端创建会话，成功后才切到该会话。
-  // group = 上级 server 名，name = 本级 char 名（用于请求）。
-  //
-  // session_id 一律取**后端返回的 name**，不在前端拼 `${group}:${name}`：
-  // 后端 SessionContext(name=name) 的 name 就是权威 id（如 "admin"），而推送端
-  // session.py 用 self.name 作 _subscribers 的 key。前端若拼 "test:admin"，
-  // 订阅会挂到错误 key 上，_subscribers.get("admin") 查不到 → 事件全被丢弃。
-  if (!e || !e.group || !e.name) return
-  createSession(e.group, e.name)
+/**
+ * 建会话并切过去：世界菜单三级（角色）与四级（网络项）共用一条路径。
+ *
+ * session_id 一律取**后端返回的 name**，不在前端拼 `${group}:${name}`：
+ * 后端 SessionContext(name=name) 的 name 就是权威 id（如 "admin"），而推送端
+ * session.py 用 self.name 作 _subscribers 的 key。前端若拼 "test:admin",
+ * 订阅会挂到错误 key 上，_subscribers.get("admin") 查不到 → 事件全被丢弃。
+ */
+function 建会话(group, name, network) {
+  // 点三级（角色）时不带网络参数：调用形态与从前一致（两参），
+  // 点四级（网络项）才把 network 带上。
+  const 请求 = network ? createSession(group, name, network) : createSession(group, name)
+  return 请求
     .then((created) => {
-      const id = (created && created.name) || e.name
-      store.setActive(id, e.name)
-      // 新建会话就是要看它：日志页下也要切回终端
+      const id = (created && created.name) || name
+      store.setActive(id, name)
+      // 新建的会话就是要看它：日志页下也要切回终端
       activeView.value = 'terminal'
       // 新建的会话立刻要在『订阅会话』菜单里带上正确的连接状态点
       refreshServerSessions()
+      return created
     })
     .catch((err) => {
       console.error('创建会话失败：', err)
-      ElMessage.error(err?.message || `创建会话 ${e.group}:${e.name} 失败`)
+      ElMessage.error(err?.message || `创建会话 ${group}:${name} 失败`)
+      // 不再往上抛：调用方不关心返回值，抛出去只会变成 unhandled rejection
+      return null
     })
+}
+
+function onSessionPick(e) {
+  // 世界菜单的三级项（server → char）：向后端创建会话，成功后才切到该会话。
+  // group = 上级 server 名，name = 本级 char 名（用于请求）。
+  if (!e || !e.group || !e.name) return
+  建会话(e.group, e.name, null)
+}
+
+/** 世界菜单的四级项（网络项）：建会话时带上选中的出口地址 / 代理。 */
+function onNetworkPick(e) {
+  if (!e || !e.group || !e.name || !e.network) return
+  建会话(e.group, e.name, e.network)
+}
+
+/**
+ * 「创建新会话…」弹窗建好会话：切到新会话 + 刷新会话列表。
+ * （弹窗自己发请求，这里只处理后置动作。）
+ */
+function onSessionCreated(created) {
+  const id = (created && created.name) || ''
+  if (!id) return
+  store.setActive(id, id)
+  activeView.value = 'terminal'
+  refreshServerSessions()
 }
 
 /**
@@ -372,12 +487,71 @@ function doLogout() {
 }
 
 /**
- * 顶栏静态菜单分发。「系统」和「视图 → 布局」菜单有真实动作；
- * 其余顶级菜单（世界 / 订阅会话）走各自的专用回调。
+ * 默认账号重设成功（系统 → 修改用户名/密码）。
+ * 新令牌已由 DefaultAccountDialog 写回 auth store，access 变化会触发上面那条
+ * watch 重新建连，这里只负责提示。
+ */
+function onAccountReset(data) {
+  ElMessage.success(data?.username ? `默认账号已重设（当前用户名：${data.username}）` : '默认账号已重设')
+}
+
+/**
+ * 视图 → 显示 的 5 个全局开关。
+ *
+ * 它们写的是 client.* / client.frontend.* 全局配置，**对所有会话同时生效**，
+ * 所以放在「视图」而不是「会话」菜单下（原先放在会话菜单里是误导）。
+ * 切换后要重建会话缓冲：已渲染的行要按新开关重画。
+ */
+const 显示开关 = {
+  echo_input: {
+    读: () => config.echoInput,
+    写: (v) => config.setEchoInput(v),
+    错: '更新输入回显设置失败',
+  },
+  show_trigger_marks: {
+    读: () => config.showTriggerMarks,
+    写: (v) => config.setShowTriggerMarks(v),
+    错: '更新触发标记设置失败',
+  },
+  beautify: {
+    读: () => config.beautify,
+    写: (v) => config.setBeautify(v),
+    错: '更新美化设置失败',
+  },
+  watcher_debug: {
+    读: () => config.watcherDebug,
+    写: (v) => config.setWatcherDebug(v),
+    错: '更新命中调试设置失败',
+  },
+  // GMCP 信息：后端推送的 GMCP 内容是否显示到终端（client.gmcp_info，默认开）。
+  gmcp_info: {
+    读: () => config.gmcpInfo,
+    写: (v) => config.setGmcpInfo(v),
+    错: '更新GMCP信息设置失败',
+  },
+}
+
+/** 切换某个显示开关；返回 false 表示这个 item 不是显示开关。 */
+function applyDisplayToggle(item) {
+  const 开关 = 显示开关[item]
+  if (!开关) return false
+  const enabled = !开关.读()
+  开关.写(enabled)
+    .then(() => import('../composables/useMudSocket.js'))
+    .then(({ toLineRecords }) => store.rebuildBuffers(config.frameConfig, toLineRecords))
+    .catch((err) => ElMessage.error(err?.message || 开关.错))
+  return true
+}
+
+/**
+ * 顶栏静态菜单分发。「系统」和「视图」菜单有真实动作；
+ * 其余顶级菜单（世界）走各自的专用回调。
  */
 function onMenuClick({ menu, item }) {
-  if (menu === 'session' && ['connect', 'disconnect', 'reload'].includes(item)) {
-    const command = { connect: '#connect', disconnect: '#disconnect', reload: '#reload' }[item]
+  if (menu === 'session' && ['connect', 'disconnect', 'reload', 'close'].includes(item)) {
+    // 「关闭当前会话」走内嵌命令 #close：会话仍连着时后端会回关闭确认请求，
+    // 前端弹确认框，用户确认后才真正关闭（与命令行敲 #close 完全同一条路径）。
+    const command = { connect: '#connect', disconnect: '#disconnect', reload: '#reload', close: '#close' }[item]
     if (!sendCommand(store.activeSessionId ?? '', command)) {
       ElMessage.warning('WebSocket 未就绪，命令未发送')
     }
@@ -391,36 +565,27 @@ function onMenuClick({ menu, item }) {
     store.clearSessionBuffer(store.activeSessionId)
     return
   }
-  if (menu === 'session' && item === 'echo_input') {
-    const enabled = !config.echoInput
-    config.setEchoInput(enabled)
-      .then(() => import('../composables/useMudSocket.js'))
-      .then(({ toLineRecords }) => store.rebuildBuffers(config.frameConfig, toLineRecords))
-      .catch((err) => ElMessage.error(err?.message || '更新输入回显设置失败'))
-    return
-  }
-  if (menu === 'session' && item === 'show_trigger_marks') {
-    const enabled = !config.showTriggerMarks
-    config.setShowTriggerMarks(enabled)
-      .then(() => import('../composables/useMudSocket.js'))
-      .then(({ toLineRecords }) => store.rebuildBuffers(config.frameConfig, toLineRecords))
-      .catch((err) => ElMessage.error(err?.message || '更新触发标记设置失败'))
-    return
-  }
-  if (menu === 'session' && item === 'beautify') {
-    const enabled = !config.beautify
-    config.setBeautify(enabled)
-      .then(() => import('../composables/useMudSocket.js'))
-      .then(({ toLineRecords }) => store.rebuildBuffers(config.frameConfig, toLineRecords))
-      .catch((err) => ElMessage.error(err?.message || '更新美化设置失败'))
-    return
-  }
   if (menu === 'session' && item === 'trigger_test') {
     triggerTestVisible.value = true
     return
   }
   if (menu === 'service' && item === 'editor') {
     window.open('/editor', '_blank')
+    return
+  }
+  if (menu === 'service' && item === 'config') {
+    window.open('/config', '_blank')
+    return
+  }
+  if (menu === 'service' && item === 'reload_config') {
+    void handleReloadConfig()
+    return
+  }
+  // 视图：显示开关（4 个全局开关）/ 字体 / 字号。
+  // MenuBar emit 的 menu 是**顶级 key**，「显示」是视图的子项 → item 就是子项的 key。
+  // 显示开关必须排在 font:/size: 分支之前 —— 那两个分支结尾有无条件 return，
+  // 放后面就永远轮不到显示开关。
+  if (menu === 'view' && typeof item === 'string' && applyDisplayToggle(item)) {
     return
   }
   // 视图：布局 / 字体 / 字号。MenuBar emit 的 menu 是**顶级 key**，
@@ -473,18 +638,24 @@ function onMenuClick({ menu, item }) {
     }
     return
   }
-  // 世界菜单第一项：与状态栏「点击登录」、系统菜单「登录」共用同一个登录窗。
-  if (menu === 'world' && item === 'connect-remote') {
-    loginVisible.value = true
+  // 世界菜单：创建新会话弹窗（表单按后端 SessionCreateByInputModel）。
+  // 「连接到远程」已移到「系统 → 账号」组（connect-remote）。
+  if (menu === 'world' && item === 'create-session') {
+    newSessionVisible.value = true
     return
   }
   if (menu !== 'service') return
   switch (item) {
-    case 'login':
+    case 'connect-remote':
+      // 未登录 = 登录，已登录 = 切换后端地址 —— 同一个 LoginDialog。
+      // 与状态栏「点击登录」共用同一个窗。
       loginVisible.value = true
       break
     case 'logout':
       doLogout()
+      break
+    case 'account':
+      accountVisible.value = true
       break
     case 'logs':
       activeView.value = 'logs'
@@ -551,6 +722,25 @@ async function openOrFocusTriggerTest() {
 }
 
 /**
+ * 重新加载配置：后端重读用户配置文件 → 合并 → 校验 → 写回内存 → 广播。
+ *
+ * 首页读的是 client.* / styles.*，所以重载后要把首页这份缓存也刷新掉
+ * （store.loadStyles 的一次性 loaded 标志要能被绕过）。
+ */
+async function handleReloadConfig() {
+  if (!isLoggedIn.value) {
+    loginVisible.value = true
+    return
+  }
+  try {
+    await config.reloadConfig()
+    ElMessage.success('配置已重新加载')
+  } catch (err) {
+    ElMessage.error(err?.message || '重新加载配置失败')
+  }
+}
+
+/**
  * 重启服务端。
  * 1) 没登录先弹登录框——restart 端点有 get_current_user 依赖，直接打过去只会 401。
  * 2) 二次确认：这会断开所有 MUD 连接并清空服务端会话。
@@ -587,9 +777,13 @@ async function handleRestart() {
         :presetSessions="store.presetSessions"
         :serverSessions="store.sessions"
         :activeSessionId="store.activeSessionId"
+        :ipList="store.networkLists.ipList"
+        :proxyList="store.networkLists.proxyList"
+        :canCreateSession="isLoggedIn"
         @session-pick="onSessionPick"
         @subscribe-pick="onSubscribePick"
         @refresh-sessions="refreshServerSessions"
+        @network-pick="onNetworkPick"
         @menu-click="onMenuClick"
       />
     </template>
@@ -613,5 +807,13 @@ async function handleRestart() {
   </AppShell>
 
   <LoginDialog v-model="loginVisible" @success="ElMessage.success('登录成功')" />
+  <DefaultAccountDialog v-model="accountVisible" @success="onAccountReset" />
+  <NewSessionDialog
+    v-model="newSessionVisible"
+    :ipList="store.networkLists.ipList"
+    :proxyList="store.networkLists.proxyList"
+    :presetServers="store.presetServers"
+    @created="onSessionCreated"
+  />
   <TriggerTestDialog ref="triggerTestRef" v-model="triggerTestVisible" :session-name="store.activeSessionId || ''" />
 </template>

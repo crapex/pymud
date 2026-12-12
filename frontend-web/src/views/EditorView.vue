@@ -7,9 +7,10 @@ import EditorStatusBar from '../components/editor/EditorStatusBar.vue'
 import FileTree from '../components/editor/FileTree.vue'
 import EditorTabs from '../components/editor/EditorTabs.vue'
 import CodeEditor from '../components/editor/CodeEditor.vue'
+import SqlitePanel from '../components/editor/SqlitePanel.vue'
 import Splitter from '../components/Splitter.vue'
 import { languageFor } from '../components/editor/editorTheme.js'
-import { useEditorStore } from '../stores/editor.js'
+import { useEditorStore, isDbPath } from '../stores/editor.js'
 import { useAuthStore } from '../stores/auth.js'
 import { listFiles, uploadFile } from '../api/files.js'
 import { fetchPref, savePref } from '../api/prefs.js'
@@ -22,7 +23,10 @@ const files = ref([])
 const treeWidth = ref(320)
 const fontSize = ref(14)
 const editors = new Map()
-const language = computed(() => languageFor(store.activePath || '').name)
+const language = computed(() => {
+  if (store.activeTab?.kind === 'sqlite') return 'SQLite'
+  return languageFor(store.activePath || '').name
+})
 let timer
 let widthChanged = false
 let alive = true
@@ -65,6 +69,9 @@ async function promptPath(title, initial = '') {
   if (!validPath(value)) throw new Error('请输入有效的相对路径')
   return value
 }
+function openPath(path) {
+  return run(() => store.open(path))
+}
 async function action(name) {
   await run(async () => {
     switch (name) {
@@ -72,8 +79,9 @@ async function action(name) {
       case 'refresh': return refresh()
       case 'reload': {
         const rel = store.activePath
+        if (!rel || store.activeTab?.kind === 'sqlite') return
         // 只对 .py 生效；非 .py 时菜单项已置灰，这里再兜一层。
-        if (!rel || !rel.toLowerCase().endsWith('.py')) return
+        if (!rel.toLowerCase().endsWith('.py')) return
         // 传相对路径（相对于沙箱根目录），后端用它匹配模块的 relativeFilename；
         // 后端那个值带前导 /，这里补上前导斜杠保持一致。
         await reloadScript(`/${rel.replace(/^\/+/, '')}`)
@@ -90,7 +98,7 @@ async function action(name) {
         return store.open(path)
       }
       case 'rename': {
-        if (!store.activeTab || store.activeTab.busy) return
+        if (!store.activeTab || store.activeTab.busy || store.activeTab.kind === 'sqlite') return
         const path = await promptPath('重命名当前文件', store.activePath)
         if (path === store.activePath) return
         const current = await listFiles()
@@ -99,7 +107,7 @@ async function action(name) {
         return refresh()
       }
       case 'delete':
-        if (!store.activeTab || store.activeTab.busy) return
+        if (!store.activeTab || store.activeTab.busy || store.activeTab.kind === 'sqlite') return
         await ElMessageBox.confirm(`永久删除「${store.activePath}」？未保存的修改也将丢弃。`, '删除文件', { confirmButtonText: '删除', cancelButtonText: '取消', type: 'warning' })
         await store.deleteCurrent()
         return refresh()
@@ -126,7 +134,7 @@ function keydown(event) {
 }
 onBeforeRouteLeave(async () => {
   for (const tab of [...store.tabs]) {
-    if (tab.dirty) {
+    if (tab.dirty && tab.kind !== 'sqlite') {
       const decision = await confirmClose(tab)
       if (decision === 'cancel') return false
       if (decision === 'save') {
@@ -162,20 +170,23 @@ onBeforeUnmount(() => {
 
 <template>
   <main class="flex h-dvh flex-col overflow-hidden bg-[#1e1e1e] text-[#d4d4d4]">
-    <EditorMenuBar :active-path="store.activePath" @action="action" />
+    <EditorMenuBar :active-path="store.activeTab?.kind === 'sqlite' ? '' : store.activePath" @action="action" />
     <div class="flex min-h-0 flex-1">
       <aside class="shrink-0" :style="{ width: `${treeWidth}px` }">
-        <FileTree :files="files" :active-path="store.activePath" @open="path => run(() => store.open(path))" />
+        <FileTree :files="files" :active-path="store.activePath" @open="openPath" />
       </aside>
       <Splitter orientation="v" @delta="resize" />
       <section class="flex min-w-0 flex-1 flex-col" aria-label="文件编辑工作区">
         <EditorTabs :tabs="store.tabs" :active-path="store.activePath" @select="store.select" @close="path => run(() => store.close(path, confirmClose))" />
         <div class="min-h-0 flex-1">
-          <CodeEditor v-for="tab in store.tabs" v-show="tab.path === store.activePath" :key="tab.id" :ref="editor => editor ? editors.set(tab.id, editor) : editors.delete(tab.id)" :path="tab.path" :content="tab.content" :active="tab.path === store.activePath" :font-size="fontSize" @change="content => store.update(tab.path, content)" @cursor="cursor => tab.cursor = cursor" @save="action('save')" @reload="action('reload')" />
+          <template v-for="tab in store.tabs" :key="tab.id">
+            <SqlitePanel v-if="tab.kind === 'sqlite'" v-show="tab.path === store.activePath" :path="tab.path" />
+            <CodeEditor v-else v-show="tab.path === store.activePath" :ref="editor => editor ? editors.set(tab.id, editor) : editors.delete(tab.id)" :path="tab.path" :content="tab.content" :active="tab.path === store.activePath" :font-size="fontSize" @change="content => store.update(tab.path, content)" @cursor="cursor => tab.cursor = cursor" @save="action('save')" @reload="action('reload')" />
+          </template>
           <div v-if="!store.tabs.length" class="flex h-full items-center justify-center text-sm text-[#858585]">从左侧选择文件开始编辑</div>
         </div>
       </section>
     </div>
-    <EditorStatusBar :tab="store.activeTab" :language="language" :cursor="store.activeTab?.cursor" :font-size="fontSize" :logged-in="!!(auth.access || auth.refresh)" />
+    <EditorStatusBar :tab="store.activeTab?.kind === 'sqlite' ? { ...store.activeTab, dirty: false } : store.activeTab" :language="language" :cursor="store.activeTab?.kind === 'sqlite' ? { line: 1, column: 1 } : store.activeTab?.cursor" :font-size="fontSize" :logged-in="!!(auth.access || auth.refresh)" />
   </main>
 </template>

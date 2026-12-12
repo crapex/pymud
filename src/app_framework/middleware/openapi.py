@@ -10,7 +10,11 @@ from fastapi.openapi.utils import get_openapi
 from pydantic import EmailStr
 
 from app_framework.config.settings import Settings
-from app_framework.persistence.schemas import PasswordChange, UserCreate
+from app_framework.persistence.schemas import (
+    DefaultAccountReset,
+    PasswordChange,
+    UserCreate,
+)
 
 # 安全方案名称（全局统一，路由可引用）
 SECURITY_SCHEME_NAME = "BearerAuth"
@@ -57,12 +61,15 @@ def _custom_openapi(app: FastAPI, settings: Settings):
 
         # 显式注册框架核心 Pydantic 模型到 components/schemas。
         # 框架内多个端点用 ``await request.json()`` 手动解析 + model_validate，
-        # 不会被 FastAPI 自动扫描到；这里把 ``UserCreate / PasswordChange``
-        # 显式注册，让 ``openapi_extra`` 里的 ``$ref`` 能解析，且 Swagger UI 上
-        # 出现完整字段描述。
+        # 不会被 FastAPI 自动扫描到；这里把 ``UserCreate / PasswordChange /
+        # DefaultAccountReset`` 显式注册，让 ``openapi_extra`` 里的 ``$ref``
+        # 能解析，且 Swagger UI 上出现完整字段描述。
         components.setdefault("schemas", {}).update({
             "UserCreate": UserCreate.model_json_schema(ref_template="#/components/schemas/{model}"),
             "PasswordChange": PasswordChange.model_json_schema(ref_template="#/components/schemas/{model}"),
+            "DefaultAccountReset": DefaultAccountReset.model_json_schema(
+                ref_template="#/components/schemas/{model}"
+            ),
             "RefreshTokenRequest": {
                 "type": "object",
                 "properties": {

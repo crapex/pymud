@@ -1,10 +1,13 @@
 <script setup>
-// 登录对话框：菜单「服务 → 登录」打开。
-// 手写 overlay（与 MenuBar 的手写下拉同款），不依赖 el-dialog 的 teleport，
-// happy-dom 下可直接断言。
+// 登录对话框：菜单「系统 → 登录」打开。
+//
+// 用标准 element-plus（el-dialog / el-form / el-input / el-checkbox）——
+// 焦点管理、ESC 关闭、遮罩点击关闭、表单校验都交给库，不自己手写 overlay。
+// 不用 append-to-body：内容留在组件树内，测试可直接断言。
+//
 // 成功后 access 只进内存、refresh 进 localStorage——见 stores/auth.js。
 // 远程地址 host 为空 = 本地后端；登录 POST 打到新地址，但仅登录成功才落盘。
-import { ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import { useAuthStore } from '../stores/auth.js'
 import { useSessionStore } from '../stores/session.js'
@@ -28,21 +31,35 @@ const saved = readBackend()
 const host = ref(saved.host)
 const port = ref(saved.port)
 const https = ref(saved.https)
-const username = ref('')
-const password = ref('')
 const error = ref('')
 const loading = ref(false)
+const formRef = ref(null)
+
+// el-form 的校验模型：用户名与密码
+const form = reactive({ username: '', password: '' })
+
+const rules = {
+  username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
+  password: [{ required: true, message: '请输入密码', trigger: 'blur' }],
+}
+
+const visible = computed({
+  get: () => props.modelValue,
+  set: (value) => emit('update:modelValue', value),
+})
 
 function close() {
   emit('update:modelValue', false)
 }
 
 async function submit() {
+  if (loading.value) return
   error.value = ''
-  if (!username.value.trim()) {
-    error.value = '请输入用户名和密码'
-    return
-  }
+  // 表单还没挂上（对话框刚开、el-form 尚未渲染）时不提交
+  if (!formRef.value) return
+  const valid = await formRef.value.validate().catch(() => false)
+  if (!valid) return
+
   const backend = normalizeBackend({ host: host.value, port: port.value, https: https.value })
   const switched = !!(auth.access || auth.refresh) && !sameBackend(backend, readBackend())
   if (switched) {
@@ -60,7 +77,7 @@ async function submit() {
   loading.value = true
   stageBackend(backend) // 登录 POST 本身要打到新地址
   try {
-    await auth.login(username.value.trim(), password.value)
+    await auth.login(form.username.trim(), form.password)
     commitBackend(backend) // 登录成功才落盘
     if (switched) {
       disconnect()
@@ -69,7 +86,7 @@ async function submit() {
       // 这里后写覆盖，保证最终只有一条 socket 且不会停在 closed。
       connect()
     }
-    password.value = ''
+    form.password = ''
     emit('success', { switched })
     emit('update:modelValue', false)
   } catch (e) {
@@ -96,72 +113,65 @@ watch(
 </script>
 
 <template>
-  <div
-    v-if="modelValue"
-    data-testid="login-overlay"
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/60"
-    @click.self="close"
+  <el-dialog
+    v-model="visible"
+    title="连接到后端"
+    :destroy-on-close="true"
+    width="480px"
+    data-testid="login-dialog"
   >
-    <form
+    <el-form
+      ref="formRef"
+      :model="form"
+      :rules="rules"
+      label-width="72px"
       data-testid="login-form"
-      class="w-96 border border-[#3c3c3c] bg-[#252526] p-4 shadow-lg"
       @submit.prevent="submit"
     >
-      <div class="mb-3 text-[13px] text-[#c5c5c5]">登录 pymud</div>
+      <!-- 远程地址：host / 端口 / https 三控件同一行 -->
+      <el-form-item label="远程地址">
+        <div class="flex items-center gap-2" data-testid="login-backend-row">
+          <el-input
+            v-model="host"
+            data-testid="login-backend-host"
+            placeholder="留空 = 本地后端"
+            class="min-w-0 flex-1"
+          />
+          <el-input
+            v-model="port"
+            data-testid="login-backend-port"
+            inputmode="numeric"
+            class="w-20"
+          />
+          <el-checkbox v-model="https" data-testid="login-backend-https">https</el-checkbox>
+        </div>
+      </el-form-item>
 
-      <div class="mb-3 flex items-center gap-2">
-        <label class="shrink-0 text-[12px] text-[#858585]" for="pymud-backend-host">远程地址</label>
-        <input
-          id="pymud-backend-host"
-          v-model="host"
-          data-testid="login-backend-host"
-          type="text"
-          placeholder="留空 = 本地后端"
-          class="min-w-0 flex-1 border border-[#3c3c3c] bg-[#1e1e1e] px-2 py-1 text-[13px] text-[#d4d4d4] focus:border-[#007acc] focus:outline-none"
+      <el-form-item label="用户名" prop="username">
+        <el-input
+          v-model="form.username"
+          data-testid="login-username"
+          autocomplete="username"
+          @keyup.enter="submit"
         />
-        <label class="sr-only" for="pymud-backend-port">端口</label>
-        <input
-          id="pymud-backend-port"
-          v-model="port"
-          data-testid="login-backend-port"
-          type="text"
-          inputmode="numeric"
-          class="w-16 border border-[#3c3c3c] bg-[#1e1e1e] px-2 py-1 text-[13px] text-[#d4d4d4] focus:border-[#007acc] focus:outline-none"
+      </el-form-item>
+
+      <el-form-item label="密码" prop="password">
+        <el-input
+          v-model="form.password"
+          type="password"
+          data-testid="login-password"
+          autocomplete="current-password"
+          @keyup.enter="submit"
         />
-        <input
-          id="pymud-backend-https"
-          v-model="https"
-          data-testid="login-backend-https"
-          type="checkbox"
-          class="h-4 w-4 accent-[#007acc]"
-        />
-        <label class="text-[12px] text-[#858585]" for="pymud-backend-https">https</label>
-      </div>
+      </el-form-item>
+    </el-form>
 
-      <label class="mb-1 block text-[12px] text-[#858585]" for="pymud-username">用户名</label>
-      <input
-        id="pymud-username"
-        v-model="username"
-        data-testid="login-username"
-        type="text"
-        autocomplete="username"
-        class="mb-3 w-full border border-[#3c3c3c] bg-[#1e1e1e] px-2 py-1 text-[13px] text-[#d4d4d4] focus:border-[#007acc] focus:outline-none"
-      />
+    <p v-if="error" data-testid="login-error" class="mt-2 text-[12px] text-[#f14c4c]">
+      {{ error }}
+    </p>
 
-      <label class="mb-1 block text-[12px] text-[#858585]" for="pymud-password">密码</label>
-      <input
-        id="pymud-password"
-        v-model="password"
-        data-testid="login-password"
-        type="password"
-        autocomplete="current-password"
-        class="mb-3 w-full border border-[#3c3c3c] bg-[#1e1e1e] px-2 py-1 text-[13px] text-[#d4d4d4] focus:border-[#007acc] focus:outline-none"
-      />
-
-      <p v-if="error" data-testid="login-error" class="mb-3 text-[12px] text-[#f14c4c]">
-        {{ error }}
-      </p>
-
+    <template #footer>
       <div class="flex justify-end gap-2">
         <button
           type="button"
@@ -172,13 +182,15 @@ watch(
           取消
         </button>
         <button
-          type="submit"
+          type="button"
+          data-testid="login-submit"
           :disabled="loading"
           class="bg-[#0e639c] px-3 py-1 text-[13px] text-white hover:bg-[#1177bb] disabled:opacity-50"
+          @click="submit"
         >
           {{ loading ? '登录中…' : '登录' }}
         </button>
       </div>
-    </form>
-  </div>
+    </template>
+  </el-dialog>
 </template>

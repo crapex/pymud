@@ -23,8 +23,16 @@ from app_framework.websocket.auth import make_ws_auth_hook
 from pymud.i18n import t
 from pymud.errorcode import ErrorCode, ErrorMessage
 from pymud.core.helper import Helper
+from pymud.core.config_store import ConfigError, ConfigStore
 
-from pymud.models.settings import Settings, MudServerSettingsResponse, MudServerSettings
+from pymud.models.settings import (
+    Settings,
+    MudServerSettingsResponse,
+    MudServerSettings,
+    NetworkListsResponse,
+    PresetServerSettings,
+    ProxyInfo,
+)
 from pymud.models.sessions import (
     SessionCreateByConfigModel,
     SessionCreateByInputModel,
@@ -50,7 +58,11 @@ NON_WRITABLE_CONFIG_SECTIONS = ("fastapi", "appinfo", "default")
 def save_settings_to_file(settings: Settings) -> None:
     """把配置写回加载来源的 yaml/cfg 文件。
 
-    本轮只保留接口：内存态已生效，落盘留待后续实现。
+    **遗留通道**——只服务旧的 ``POST /api/v1/pymud/config``（前端「视图→显示」
+    的几个开关），那条路**只改内存、不落盘**。
+
+    配置页（``/config``）走的是 :class:`pymud.core.config_store.ConfigStore`
+    那条新通道：校验 → 落盘 → 生效 → 广播，**真的写回用户配置文件**。
     """
     return None
 
@@ -107,16 +119,16 @@ def _regex_groups(m: re.Match) -> list[RegexGroup]:
     未参与匹配的组：``m.group(i)`` 是 None，此时 ``m.span(i)`` 给的是 (-1, -1)
     —— 那是「不存在」而不是「真实下标」，所以 text/start/end 全部给 None。
     """
-    名称表 = {序号: 名字 for 名字, 序号 in m.re.groupindex.items()}
-    组表: list[RegexGroup] = []
-    for 序号 in range(m.re.groups + 1):
-        内容 = m.group(序号)
-        if 内容 is None:
-            组表.append(RegexGroup(index=序号, name=名称表.get(序号)))
+    name_map = {index: name for name, index in m.re.groupindex.items()}
+    group_list: list[RegexGroup] = []
+    for index in range(m.re.groups + 1):
+        content = m.group(index)
+        if content is None:
+            group_list.append(RegexGroup(index=index, name=name_map.get(index)))
             continue
-        起, 止 = m.span(序号)
-        组表.append(RegexGroup(index=序号, name=名称表.get(序号), text=内容, start=起, end=止))
-    return 组表
+        start, end = m.span(index)
+        group_list.append(RegexGroup(index=index, name=name_map.get(index), text=content, start=start, end=end))
+    return group_list
 
 
 class PyMudProvider(RouterProvider):
@@ -178,18 +190,126 @@ class PyMudProvider(RouterProvider):
             save_settings_to_file(self.settings)
             return ok({key: item[2] for key, item in zip(payload, pending_writes)})
 
-        @router.get("/preset/iplist")
-        async def get_preset_iplist(incIPv6: bool = False, user: User = Depends(get_current_user)) -> ApiResponse:
-            """获取配置中的ip配置有关信息"""
-            iplist = []
-            if self.settings.network.local_addr == "auto":
-                ipv4, ipv6 = Helper.getIPList2()
-                iplist.extend(ipv4)
-                if incIPv6:
-                    iplist.extend(ipv6)
-            else:
-                iplist.extend(self.settings.network.ip_list)
-            return ok(iplist)
+        # ---- 配置页专用端点（``/config`` 页面）----
+        #
+        # 与上面那条旧端点**并存但语义不同**：旧端点只服务前端「视图→显示」的
+        # 几个开关（只改内存）；这里这一组是配置页的读写通道——
+        # 校验 → 落盘 → 生效 → 广播，支持增 / 改 / 删 / 重载。
+
+        @router.get("/config/schema", response_model=ApiResponse[Dict[str, Any]])
+        async def get_config_schema(user: User = Depends(get_current_user)) -> ApiResponse:
+            """返回配置字段元数据树：类型、当前值、默认值、来源、可写性。"""
+            return ok(self.fastapi.config_store.schema())
+
+        @router.get("/config/value", response_model=ApiResponse[Any])
+        async def get_config_value(
+            response: Response,
+            path: str,
+            user: User = Depends(get_current_user),
+        ) -> ApiResponse:
+            """按点号路径读单个值（调试 / 前端校验用）。"""
+            try:
+                value = self.fastapi.config_store.read_value(path)
+            except ConfigError as exc:
+                response.status_code = 400
+                return fail(exc.code, exc.message)
+            return ok(value)
+
+        @router.post("/config/values", response_model=ApiResponse[Dict[str, Any]])
+        async def post_config_values(
+            response: Response,
+            payload: Dict[str, Any] = Body(...),
+            user: User = Depends(get_current_user),
+        ) -> ApiResponse:
+            """批量写入配置（点号路径 → 值）：校验 → 落盘 → 生效 → 广播。
+
+            - 任一项校验失败则**整体拒绝**（不落盘、不改内存）；
+            - 容器（``sessions`` / ``preset_servers``）支持**新增项**；
+            - ``fastapi`` 段的改动要重启才生效，响应里回 ``requires_restart``。
+            """
+            store = self.fastapi.config_store
+            try:
+                result = store.write_values(payload)
+            except ConfigError as exc:
+                response.status_code = 400
+                return fail(exc.code, exc.message)
+            await self.fastapi.ws.publish_config_reload(
+                changed=list(result["applied"].keys()),
+                requires_restart=bool(result["requires_restart"]),
+                generation=store.generation,
+            )
+            return ok(result)
+
+        @router.delete("/config/value", response_model=ApiResponse[Dict[str, Any]])
+        async def delete_config_value(
+            response: Response,
+            path: str,
+            user: User = Depends(get_current_user),
+        ) -> ApiResponse:
+            """删除一个配置项（只作用于用户配置层）。
+
+            被删键若在基线 ``default.yaml`` 里仍存在，内存回落到基线值；
+            基线里也没有则回落到模型默认值。
+            """
+            store = self.fastapi.config_store
+            try:
+                found = store.delete_value(path)
+            except ConfigError as exc:
+                response.status_code = 400
+                return fail(exc.code, exc.message)
+            if not found:
+                response.status_code = 404
+                return fail(
+                    ErrorCode.ERR_CONFIG_ITEM_NOT_FOUND,
+                    t(ErrorMessage.ERR_CONFIG_ITEM_NOT_FOUND, path=path),
+                )
+            await self.fastapi.ws.publish_config_reload(
+                changed=[path], generation=store.generation
+            )
+            return ok({"path": path, "generation": store.generation})
+
+        @router.post("/config/reload", response_model=ApiResponse[Dict[str, Any]])
+        async def post_config_reload(
+            response: Response,
+            user: User = Depends(get_current_user),
+        ) -> ApiResponse:
+            """重新加载配置：重读用户配置文件 → 深合并 → 校验 → 就地写回内存 → 广播。
+
+            校验失败则**整体拒绝**，内存保持原状。
+            """
+            store = self.fastapi.config_store
+            try:
+                result = store.reload()
+            except ConfigError as exc:
+                response.status_code = 400
+                return fail(exc.code, exc.message)
+            await self.fastapi.ws.publish_config_reload(
+                changed=result["changed"], generation=store.generation
+            )
+            return ok(result)
+
+        @router.get("/preset/iplist", response_model=ApiResponse[NetworkListsResponse])
+        async def get_preset_iplist(user: User = Depends(get_current_user)) -> ApiResponse:
+            """世界菜单的网络列表：本地地址 + 代理服务器。
+
+            - 本地地址：``network.local_addr`` 为 ``auto`` 时自动探测（``network.ipv6``
+              决定含不含 IPv6），为 ``preset`` 时直接用 ``network.ip_list``
+            - 代理服务器：``network.proxy`` 为真才有内容（值取 ``network.proxies``，
+              键是菜单显示名）
+            """
+            network = self.settings.network
+            return ok(NetworkListsResponse(
+                ip_list=Helper.getLocalAddrList(network),
+                proxy_list=[
+                    ProxyInfo(name=entry.name, url=entry.url)
+                    for entry in Helper.getProxyList(network)
+                ],
+            ))
+
+        @router.get("/preset/servers", response_model=ApiResponse[Dict[str, PresetServerSettings]])
+        async def get_preset_servers(user: User = Depends(get_current_user)) -> ApiResponse:
+            """预设服务器列表：键 = 显示名（MudServerName），值 = 主机 / 端口 / 编码。"""
+            return ok(self.settings.preset_servers)
 
         @router.get("/about")
         async def get_appinfo() -> ApiResponse:
@@ -231,11 +351,25 @@ class PyMudProvider(RouterProvider):
                 if isinstance(data, SessionCreateByConfigModel):
                     # 从默认加载的配置来创建会话
                     logger.info(f"你选择了 {data.group} 组的 {data.name} 配置来创建会话")
-                    session = self.pymud.create_session_from_config(data.group, data.name)
+                    # 地址参数必须带：世界菜单点四级（网络项）时选中的出口地址 / 代理
+                    # 就靠它落到会话上；点三级（角色）时它是默认值（-1 / None / None）。
+                    addr = SessionCreateModelBase(
+                        address_index=data.address_index,
+                        local_addr=data.local_addr,
+                        proxy=data.proxy,
+                    )
+                    session = self.pymud.create_session_from_config(data.group, data.name, addr)
                     if session:
                         return ok({"name": session.name}, t("pymud.session.create.success", name = session.name))
 
-                    return fail({"group": data.group, "name": data.name}, t("pymud.session.create.invalid.group.or.name", group = data.group, name = data.name))
+                    # 组名/角色名不存在 = 资源不存在（20032），走业务错误码。
+                    # ⚠ fail(code, message, data) 的参数顺序不能写反 —— 写反了
+                    # code 会变成一个 dict，pydantic 校验失败 → 500。
+                    return fail(
+                        ErrorCode.ERR_SESSION_NOT_FOUND,
+                        t("pymud.session.create.invalid.group.or.name", group = data.group, name = data.name),
+                        {"group": data.group, "name": data.name},
+                    )
 
                 elif isinstance(data, SessionCreateByInputModel):
                     # 从输入参数创建会话

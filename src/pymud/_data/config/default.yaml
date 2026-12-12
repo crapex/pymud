@@ -3,7 +3,11 @@
 # 加载顺序见 src/pymud/app.py:159：
 #   Settings.load_from_file(Path("config/default.yaml"), 启动目录下的 pymud.yaml)
 # 本文件只是【兜底基线】；真正生效的是启动目录的 userscripts/pymud.yaml，
-# 后者出现的键会覆盖本文件同名键（一级字典做逐子键合并）。
+# 后者出现的键会覆盖本文件同名键。
+#
+# ⚠ 合并语义（D9，2026-12-12 起）：**递归深合并**——两边都是 dict 就逐层递归，
+#   list / 标量整体替换。所以用户配置里只写 `client.frontend.pad.max_size`
+#   不会冲掉同级的 theme / right_panels。
 #
 # ★ 重要：服务器/框架配置必须放在 `fastapi:` 下。
 #   Settings 是 pydantic BaseModel（extra="ignore"），平铺写在顶层的
@@ -26,7 +30,18 @@ fastapi:
   app_name: pymud
   # 对外暴露的 API 版本（FastAPI OpenAPI 元数据）；与 pyproject.toml 的包版本
   # 各自独立管理，详见仓库根 AGENTS.md「版本号管理规范」。
-  api_version: "0.2.42"
+  # v0.3.1 —— 内部重构：core 与 ws 改为端口注入解耦（对外 API 与 WS 帧格式不变）。
+  # v0.4.0 —— Trace payload 新增 watcher_fired（条件命中可观测）：向下兼容的协议扩展，
+  #           旧客户端按未知 kind 静默忽略；是否产生由 client.trace_watchers 控制（默认关）。
+  # v0.5.0 —— 世界菜单四级化：新增 GET /preset/servers（预设服务器），
+  #           GET /preset/iplist 改为返回 {ip_list, proxy_list}（响应形状变更 → MINOR）。
+  # v0.6.0 —— 新增 client.gmcp_info 设置项（GMCP 信息是否显示，默认开）：
+  #           GET/POST /config 随之多出这一个键，向下兼容。
+  # v0.7.0 —— 新增配置页后端：GET /config/schema、GET /config/value、
+  #           POST /config/values、POST /config/reload、DELETE /config/value。
+  #           配置写入改为**落盘**（写回启动目录的用户配置文件），
+  #           并新增下行帧 mud.app.config.reload（帧数 14 → 15）。
+  api_version: "0.7.0"
 
   # 认证 / JWT
   # 一人使用项目；dev 兜底占位值，仍建议按需覆盖。
@@ -74,17 +89,59 @@ fastapi:
 # 刻意留空：会话地址是环境相关的，每台部署的 MUD 服务器都不同，
 # 应由启动目录的 pymud.yaml 提供。
 #
-# ⚠ 合并语义提醒：load_from_file 对一级字典做【逐子键合并】而非整体替换。
+# ⚠ 合并语义提醒：load_from_file 走**递归深合并**（dict 逐层递归，list 整体替换）。
 #   若在此处预置 sessions.pkuxkx，用户即使从自己的 pymud.yaml 删掉该会话，
 #   仍会从本基线"复活"。故此处必须保持 {}。
 sessions: {}
 
+# 预设服务器：「创建新会话…」弹窗顶部的下拉项（键 = 显示名 / MudServerName）。
+# ⚠ 同 sessions：此处添加的服务为基线，用户是删不掉本基线预置的服务器的。
+#   在启动目录的 pymud.yaml 里这样写：
+#     preset_servers:
+#       pkuxkx:
+#         host: mud.pkuxkx.net
+#         port: 8081
+#         encoding: utf8
+#         encoding_errors: ignore
+preset_servers:
+  北大侠客行:
+    host: mud.pkuxkx.net
+    port: 8081
+    encoding: utf8
+    encoding_errors: ignore
+  清华西游记:
+    host: xyj.thu.cn
+    port: 6666
+    encoding: gbk
+    encoding_errors: ignore
+# ── 网络配置（世界菜单 → 角色 → 网络项 的数据源）──────────────────────
+# local_addr: auto = 自动探测本机可用出口地址；preset = 直接用下面 ip_list
+# ipv6: 自动探测时是否并入 IPv6 地址
+# ip_list: local_addr=preset 时的预设出口地址
+# proxy: 是否显示代理服务器列表（关 → 世界菜单里没有「代理服务器」分组）
+# proxies: 代理预设，键 = 菜单显示名，值 = 实际代理地址（如 socks5://127.0.0.1:1080）
+network:
+  local_addr: auto
+  ipv6: false
+  ip_list: []
+  proxy: false
+  proxies: {}
+
 client:
+  # 条件命中是否写进 Trace（watcher_fired payload）。默认关（opt-in）：
+  # 开启后每次命中占 seq、进 ring buffer、可被补发重放；变量变化仍不进 Trace。
+  # ⚠ 变量值原样记录 —— 敏感值（token / 密码）会进历史。
+  trace_watchers: true
+  # 后端推送的 GMCP 数据是否显示到终端（默认开，可关）。
+  # 前端「视图 → 显示 → GMCP信息」读写的就是这个字段。
+  gmcp_info: true
   # 前端配置
   frontend:
     theme: default
     refresh_interval: 100
     overview_panel: true
+    # 命中调试行是否渲染（默认显示，可关）；与 trace_watchers 独立
+    watcher_debug: true
     right_panels: 
       - id: system
         title: 系统消息
@@ -95,3 +152,14 @@ client:
       max_size: 160
       right_gap: 12
       bottom_gap: 8
+    # 命令补全的默认行为策略。预测函数（Session.setCompletionPredictor）返回的
+    # CompletionResult 可以逐项覆盖这里的取值；预测函数未指定或未注册时用这里的值。
+    #   auto_show      —— 打字时前端自动弹出候选面板
+    #   digit_select   —— 数字键 1-9 被候选占用（false = 数字正常进输入框）
+    #   include_history —— 是否并入历史前缀匹配
+    # 合并语义：load_from_file 走**递归深合并**——用户配置里只写
+    #   completion.auto_show 即可，同级的 theme / pad / right_panels 保留本基线的值。
+    completion:
+      auto_show: true
+      digit_select: true
+      include_history: true

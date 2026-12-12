@@ -6,13 +6,39 @@ from pymud.event import EventType, MudEvent
 from pymud.models import Settings
 
 from pymud.extras import DotDict
-from pymud.core.modules import IConfig, Plugin, PymudMeta, IConfigBase
+from pymud.core.modules import IConfig, Plugins, PymudMeta, IConfigBase
 from pymud.core.session import Session
 from pymud.core.objects import CodeBlock
 from pymud.core.pymud import PyMudApp
 from pymud.core.objects import CodeLine, Alias, Trigger, Timer, Command, GMCPTrigger, SimpleAlias, SimpleTrigger, SimpleTimer, SimpleCommand
 from pymud.core.logger import Logger
-from pymud.core.decorators import exception, print_exception, trigger, timer, alias, gmcp
+from pymud.core.objects import Watcher
+from pymud.extras.conditions import (
+    AllOf,
+    AnyOf,
+    Created,
+    Custom,
+    Predicate,
+    StorePredicate,
+    Above,
+    Below,
+    Between,
+    Changed,
+    ChangedRecently,
+    Condition,
+    ConsecutiveFall,
+    ConsecutiveRise,
+    Decreased,
+    Deleted,
+    Equals,
+    Increased,
+    Not,
+    SetTo,
+    StableFor,
+    TriggerPolicy,
+    Truthy,
+)
+from pymud.core.decorators import exception, print_exception, trigger, timer, alias, gmcp, watcher
 
 # 跨会话 / 事件分发方法（v0.1.x Q6 平移决策）挂 PymudApp 上，随 PymudApp 一并导出：
 #   PymudApp.send_command(session_id, command) / PymudApp.broadcast_event(event)
@@ -24,7 +50,7 @@ __all__ = [
     "PymudFastAPIApp",
     "Settings",
     "IConfig",
-    "Plugin",
+    "Plugins",
     "Session",
     "CodeBlock",
     "PyMudApp",
@@ -47,5 +73,30 @@ __all__ = [
     "timer",
     "alias",
     "gmcp",
+    "watcher",
+    "Watcher",
     "DotDict",
+    "Condition",
+    "TriggerPolicy",
+    "Changed",
+    "Increased",
+    "Decreased",
+    "Deleted",
+    "SetTo",
+    "Equals",
+    "Below",
+    "Above",
+    "Between",
+    "Truthy",
+    "ConsecutiveRise",
+    "ConsecutiveFall",
+    "StableFor",
+    "ChangedRecently",
+    "AllOf",
+    "AnyOf",
+    "Not",
+    "Predicate",
+    "Custom",
+    "StorePredicate",
+    "Created",
 ]

@@ -30,7 +30,7 @@ BACKEND_SRC = FE.parent / "src"      # pymud/src/
 
 sys.path.insert(0, str(BACKEND_SRC))
 from pymud.extras.extras import TextWidthCorrection  # noqa: E402
-from pymud.core.constants import PLAIN_TEXT_REGX  # noqa: E402
+from pymud.constants import PLAIN_TEXT_REGX  # noqa: E402
 
 TABSTOP = 8
 

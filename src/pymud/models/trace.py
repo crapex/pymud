@@ -7,13 +7,15 @@
 
 from collections.abc import Callable
 from functools import cached_property
+import json
 import logging
 import time
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, computed_field
 
-from pymud.core.constants import PLAIN_TEXT_REGX
+from pymud.constants import PLAIN_TEXT_REGX
 from pymud.extras import RingBuffer
+from pymud.extras.observable import MISSING
 
 logger = logging.getLogger(__name__)
 
@@ -110,8 +112,53 @@ class TelnetCommand(TracePayloadBase):
     data: bytes = b""
 
 
+def jsonable(value: Any) -> Any:
+    """把任意变量值转成可 JSON 序列化的形式。
+
+    Trace payload 必须能 ``model_dump_json()``（WS 推送 / 补发重放都依赖它）。
+    变量值**原样记录**，但不可序列化的值（含不可序列化元素的容器）整体降级为
+    ``repr`` —— 命中记录不能因为值奇怪而写不进 Trace。
+    """
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+
+    if value is MISSING:
+        return repr(MISSING)  # "<MISSING>"：原先不存在 / 已被删除
+
+    try:
+        json.dumps(value)
+    except (TypeError, ValueError):
+        return repr(value)
+
+    return value
+
+
+class WatcherFired(TracePayloadBase):
+    """一次**条件命中**的快照（watcher 进 Trace 的唯一 payload）。
+
+    只记命中，不记变量变化：变量变化是高频事件，与 MUD 文本共享 ring buffer 容量
+    会把终端历史挤掉。是否产生由 ``client.trace_watchers`` 控制（默认关）。
+
+    值字段（``old_value`` / ``new_value`` / ``delta`` / ``values``）经 :func:`jsonable`
+    处理：可序列化时原样记录，否则降级为 ``repr``；「不存在」统一表示为 ``"<MISSING>"``。
+    """
+
+    kind: Literal["watcher_fired"] = "watcher_fired"
+    watcher_id: str = Field(..., description = "命中的 watcher id")
+    group: str = Field(default = "", description = "watcher 所属分组（命中时刻的快照）")
+    condition: str = Field(..., description = "条件对象的 repr")
+    policy: str = Field(default = "", description = "触发策略：EDGE / RISING / FALLING / ANY")
+    key: str = Field(..., description = "引发本次命中的变量名")
+    change: str = Field(..., description = "变化性质：set / delete / nested")
+    direction: str = Field(default = "none", description = "数值方向：up / down / none")
+    delta: Any = Field(default = None, description = "数值变化量；不可比较时为 None")
+    old_value: Any = Field(default = None, description = "旧值；原先不存在时为 <MISSING>")
+    new_value: Any = Field(default = None, description = "新值；删除时为 <MISSING>")
+    values: dict[str, Any] = Field(default_factory = dict, description = "条件涉及变量的当前值快照")
+
+
 TracePayload = Annotated[
-    ServerText | ServerGMCP | ServerMSDP | ClientInput | InfoMessage | TelnetCommand,
+    ServerText | ServerGMCP | ServerMSDP | ClientInput | InfoMessage | TelnetCommand | WatcherFired,
     Field(discriminator="kind"),
 ]
 
@@ -189,6 +236,42 @@ class TraceHistory(RingBuffer[Trace]):
 
     def appendClientInput(self, text):
         payload = ClientInput(text = text, submitted = True)
+        trace = self._makeTrace(payload)
+        self._publish(trace)
+        self._appendTrace(trace)
+
+    def appendWatcherFired(
+        self,
+        *,
+        watcher_id: str,
+        group: str,
+        condition: str,
+        policy: str,
+        key: str,
+        change: str,
+        direction: str = "none",
+        delta: Any = None,
+        old_value: Any = None,
+        new_value: Any = None,
+        values: dict[str, Any] | None = None,
+    ):
+        """追加一条条件命中记录（占 seq、进 ring buffer、可被补发重放）。
+
+        值字段经 :func:`jsonable` 处理：可序列化时原样记录，否则降级为 ``repr``。
+        """
+        payload = WatcherFired(
+            watcher_id = watcher_id,
+            group = group,
+            condition = condition,
+            policy = policy,
+            key = key,
+            change = change,
+            direction = direction,
+            delta = jsonable(delta),
+            old_value = jsonable(old_value),
+            new_value = jsonable(new_value),
+            values = {name: jsonable(value) for name, value in (values or {}).items()},
+        )
         trace = self._makeTrace(payload)
         self._publish(trace)
         self._appendTrace(trace)

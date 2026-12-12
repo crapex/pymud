@@ -10,8 +10,9 @@
 启动期装配：
   本模块对外暴露 ``AuthProvider``（``RouterProvider`` 的具体子类），
   业务侧通过 ``FrameworkApp.use_providers(AuthProvider(settings))`` 挂载，
-  默认挂到 ``/api/v1/auth`` 下，提供 ``/register /login /refresh /logout /password``
-  端点（``/register`` 受开关控制，``/password`` 需登录）。
+  默认挂到 ``/api/v1/auth`` 下，提供 ``/register /login /refresh /logout /password
+  /default-account`` 端点（``/register`` 受开关控制，``/password`` 需登录，
+  ``/default-account`` 只对默认账号生效）。
   业务侧可通过继承扩展（典型场景：在保留父类登录端点的同时加业务专属端点；
   例如实现 ``MyAppAuthProvider(AuthProvider)``，把父类端点 include 到
   ``/auth`` 子路径并加新端点），或直接 ``use_providers(AuthProvider())``
@@ -28,7 +29,7 @@ from pydantic import BaseModel, ValidationError
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app_framework.auth.dependencies import get_current_user
+from app_framework.auth.dependencies import get_current_user, get_current_user_optional
 from app_framework.auth.jwt import (
     InvalidToken,
     create_access_token,
@@ -40,8 +41,15 @@ from app_framework.core.router_provider import RouterProvider
 from app_framework.i18n import t
 from app_framework.persistence.engine import get_db_session
 from app_framework.persistence.models import User
-from app_framework.persistence.repositories import UserRepository
-from app_framework.persistence.schemas import PasswordChange, UserCreate
+from app_framework.persistence.repositories import (
+    DefaultAccountRepository,
+    UserRepository,
+)
+from app_framework.persistence.schemas import (
+    DefaultAccountReset,
+    PasswordChange,
+    UserCreate,
+)
 from app_framework.persistence.security import hash_password, verify_password
 from app_framework.response import fail, ok
 
@@ -81,6 +89,8 @@ class AuthProvider(RouterProvider):
       - ``POST /api/v1/auth/refresh``  refresh 轮转（吊销旧 refresh，签发新双令牌）
       - ``POST /api/v1/auth/logout``   吊销当前 refresh_token
       - ``PUT  /api/v1/auth/password`` 修改当前登录用户自己的密码（需 access 令牌）
+      - ``PUT  /api/v1/auth/default-account`` 重设**默认账号**的用户名 / 密码
+        （受 ``settings.create_default_admin`` 控制；只对默认账号生效）
 
     所有响应统一为 ``{code, message, data}`` 信封；密码错误返回 401，
     refresh 缺失/无效/已吊销分别返回对应的 4xxxx 业务码。
@@ -104,6 +114,11 @@ class AuthProvider(RouterProvider):
       必须把 settings 透传给父类构造函数
       （``AuthProvider(settings)``），父类才会关闭该端点。
 
+    默认账号开关：
+      ``settings.create_default_admin`` 为 ``False`` 时**不注册**
+      ``/default-account`` 端点（启动期生效，返回 404，OpenAPI 也不显示）——
+      框架不注入默认账号，自然没有可重设的对象。
+
     业务无关性：
       本类不依赖任何具体业务上下文（与具体业务模块名解耦），是框架的通用
       认证能力。业务名词应出现在业务侧的子类里，而非此处。
@@ -115,6 +130,9 @@ class AuthProvider(RouterProvider):
         self.settings = settings
         # settings 省略（旧的 `AuthProvider()` 调用方式）时视为注册开启，保持向后兼容
         self.register_enabled = getattr(settings, "register_enabled", True)
+        # 默认账号重设端点：仅在框架会注入默认账号时才注册
+        # （create_default_admin 关闭 → 库里根本没有默认账号可重设）
+        self.default_account_enabled = getattr(settings, "create_default_admin", True)
         # 元数据走 super 注入；基类 __init__ 末尾会自动调用 register_endpoints()
         super().__init__(prefix="/api/v1/auth", tags=["auth"])
 
@@ -402,3 +420,121 @@ class AuthProvider(RouterProvider):
             )
             await session.commit()
             return ok(message=t("auth.password_changed"), data={"changed": True})
+
+        # 默认账号重设：只对「默认账号」生效（框架首启注入的那一个运维账号）
+        if self.default_account_enabled:
+
+            @router.put(
+                "/default-account",
+                openapi_extra={
+                    "requestBody": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DefaultAccountReset"
+                                }
+                            }
+                        },
+                        "required": True,
+                    }
+                },
+            )
+            async def reset_default_account(
+                request: Request,
+                session: AsyncSession = Depends(get_db_session),
+                token_user: User | None = Depends(get_current_user_optional),
+            ):
+                """重设**默认账号**的用户名 / 密码（可只改其一，也可一并重设）。
+
+                授权（两条通道，任一即可）：
+                  1. 请求体携带当前凭据 ``current_username`` + ``current_password``；
+                  2. 携带默认账号自己的 access 令牌（``Authorization: Bearer ***``）。
+
+                作用范围：仅默认账号（``default_account`` 标记表指向的用户）——
+                普通注册用户调用返回 403。
+
+                副作用：用户名是 JWT 的 ``sub``，改名后旧 access / refresh 令牌
+                必然失效；本端点吊销旧 refresh 并**换发新双令牌**（响应 data 内）。
+                """
+                try:
+                    # 手动解析并校验：FastAPI 自动校验只会返回 detail，
+                    # 拿不到统一信封的业务码（10001），故在此拦截。
+                    payload = DefaultAccountReset.model_validate(await request.json())
+                except (ValueError, ValidationError):
+                    return AuthProvider._fail(
+                        10001, "auth.default_account_invalid", status=422
+                    )
+
+                target = await DefaultAccountRepository.get_default_user(session)
+                if target is None:
+                    # 从未注入默认账号，或默认账号已被删除（标记悬空）
+                    return AuthProvider._fail(
+                        20002, "auth.default_account_not_found", status=404
+                    )
+
+                # 授权：请求体凭据优先；否则看令牌是否属于默认账号
+                if payload.current_username is not None:
+                    if (
+                        payload.current_username != target.username
+                        or payload.current_password is None
+                        or not self.verify_user(target, payload.current_password)
+                    ):
+                        return AuthProvider._fail(
+                            40100, "auth.invalid_credentials", status=401
+                        )
+                elif token_user is not None:
+                    if token_user.id != target.id:
+                        return AuthProvider._fail(
+                            40105, "auth.default_account_only", status=403
+                        )
+                else:
+                    return AuthProvider._fail(40101, "auth.token_missing", status=401)
+
+                new_username = payload.new_username or target.username
+
+                # 用户名唯一性预检（先查后改，避免脏写后再回滚）
+                if payload.new_username and payload.new_username != target.username:
+                    clash = await UserRepository.get_user_by_username(
+                        session, payload.new_username
+                    )
+                    if clash is not None:
+                        return AuthProvider._fail(20001, "auth.user_exists", status=409)
+
+                try:
+                    if payload.new_username and payload.new_username != target.username:
+                        await UserRepository.update_username(
+                            session, target.id, payload.new_username
+                        )
+                    if payload.new_password:
+                        await UserRepository.update_password_hash(
+                            session, target.id, hash_password(payload.new_password)
+                        )
+                    # 旧 refresh 全部吊销（改名 / 改密后旧会话立即失效）
+                    await UserRepository.revoke_user_refresh_tokens(session, target.id)
+                    await session.commit()
+                except IntegrityError:
+                    # 并发下用户名撞车（预检与写入之间的竞态）
+                    await session.rollback()
+                    return AuthProvider._fail(20001, "auth.user_exists", status=409)
+
+                # 换发新令牌：JWT 的 sub 是用户名，改名后旧令牌必然失效
+                settings = _settings(request)
+                access = create_access_token(settings, subject=new_username)
+                refresh = create_refresh_token(settings, subject=new_username)
+                await UserRepository.create_refresh_token(
+                    session,
+                    target.id,
+                    token=refresh,
+                    expires_at=_refresh_expiry(settings),
+                )
+                await session.commit()
+
+                return ok(
+                    message=t("auth.default_account_reset"),
+                    data={
+                        "username": new_username,
+                        "password_changed": bool(payload.new_password),
+                        ACCESS_KEY: access,
+                        REFRESH_KEY: refresh,
+                    },
+                )

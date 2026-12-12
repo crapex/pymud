@@ -1,6 +1,6 @@
 """pymud WS 协议层公开 API（§2.5）。
 
-- ``protocol``：14 种帧类型常量 + pydantic 模型 + ``parse_frame``
+- ``protocol``：15 种帧类型常量 + pydantic 模型 + ``parse_frame``
 - ``dispatcher``：``MudFrameDispatcher``（按 type 路由）
 - ``handler``：``MudWSHandler``（继承框架 ``WebSocketHandler``）
 - ``upstream`` / ``downstream``：8 上行 handler + 6 下行 emit
@@ -11,6 +11,7 @@ from pymud.ws.dispatcher import MudFrameDispatcher
 from pymud.ws.downstream import MudFramePublisher
 from pymud.ws.handler import MudWSHandler
 from pymud.ws.manager import MudWSManager
+from pymud.ws.ports import MudCore, SessionHandle, WsApp
 from pymud.ws.protocol import (
     BUFFER_CLEAR,
     CMD_INTERRUPT,
@@ -77,6 +78,9 @@ __all__ = [
     "MudFrameSender",
     "MudWSHandler",
     "MudWSManager",
+    "MudCore",
+    "SessionHandle",
+    "WsApp",
     "SessionsChangedFrame",
     "parse_frame",
 ]

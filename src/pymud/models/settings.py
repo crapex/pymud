@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import importlib.metadata
+from dataclasses import dataclass, field
 from typing import Any, Dict, Union, Tuple, Optional, Annotated, List, Literal
 import yaml
 import json
@@ -11,101 +12,192 @@ from pathlib import Path
 from pydantic import BaseModel, Field, BeforeValidator
 from app_framework.config.settings import Settings as FrameworkSettings
 
-
+from pymud.core.config_merge import deep_merge, dig, path_exists
 from pymud.i18n import t
-from pymud.core.constants import PYMUD_APP_NAME, PYMUD_APP_INFO
+from pymud.constants import PYMUD_APP_NAME, PYMUD_APP_INFO
 from pymud.paths import userscripts_dir
+
+
+@dataclass(frozen=True)
+class SettingsSource:
+    """配置加载期的**来源快照**：回答「某个键的值来自哪一层」。
+
+    保留基线（``config/default.yaml``）与用户（启动目录 ``pymud.yaml`` 等）
+    两层的**原始 dict**——判定必须基于「原始 dict 里键是否存在」，
+    而不是比较值：用户显式写了与默认值相同的值时，仍应算「用户配置」。
+
+    来源分档：
+
+    - ``user`` —— 该键存在于用户配置文件
+    - ``baseline`` —— 用户文件没有，但基线 ``default.yaml`` 里有
+    - ``model`` —— 两个文件都没有，取 pydantic 字段默认值
+
+    环境变量层（``APP_*``，只作用于 ``fastapi`` 段）不在这里判定——
+    它依赖运行时的 ``os.environ``，由 :mod:`pymud.core.config_store` 补上。
+    """
+
+    baseline_path: Path
+    user_path: Optional[Path] = None
+    baseline: Dict[str, Any] = field(default_factory=dict)
+    user: Dict[str, Any] = field(default_factory=dict)
+
+    def source_of(self, path: str) -> str:
+        """判定点号路径的来源，返回 ``user`` / ``baseline`` / ``model``。
+
+        容器段（``Dict[str, X]``）按**内部键名**判定：用户文件里写了个空的
+        ``sessions: {}`` 只是占位，不算「配置过」——否则整段会被标成用户配置。
+        """
+        if path_exists(self.user, path):
+            found, value = dig(self.user, path)
+            if isinstance(value, dict) and not value:
+                # 空容器：按没配置过处理
+                found = False
+            if found:
+                return "user"
+        if path_exists(self.baseline, path):
+            return "baseline"
+        return "model"
+
 
 class FastAPISettings(FrameworkSettings):
     # 身份 / 运行环境
 
-    app_name: str = PYMUD_APP_NAME
-    api_version: str = "0.1.0"
-    api_description: str = "PyMUD FastAPI ASGI"
-    default_locale: str = "zh-CN"
+    app_name: str = Field(PYMUD_APP_NAME, description="服务名（OpenAPI 标题与日志前缀）")
+    api_version: str = Field("0.1.0", description="对外暴露的 API 版本（OpenAPI 元数据），与包版本各自独立管理")
+    api_description: str = Field("PyMUD FastAPI ASGI", description="API 描述（OpenAPI 元数据）")
+    default_locale: str = Field("zh-CN", description="默认语言（i18n 回退语言）")
 
     # 监听地址和端口
-    host: str = "0.0.0.0"
-    port: int = 8000
+    host: str = Field("0.0.0.0", description="监听地址；改后需重启")
+    port: int = Field(8000, description="监听端口；改后需重启")
 
     # 认证 / JWT（占位值 ≥32 字节，避免 PyJWT InsecureKeyLengthWarning；生产走 APP_JWT_SECRET）
-    jwt_secret: str = "change-me-in-prod-0123456789abcdef"
+    jwt_secret: str = Field("change-me-in-prod-0123456789abcdef", description="JWT 签名密钥（只写不读）；改后已签发的令牌立即失效")
     # 文件管理：受开关控制，必须开启
-    files_enabled: bool = True
+    files_enabled: bool = Field(True, description="是否开放文件管理端点")
     # 文件管理沙箱根目录（所有操作限制在此目录及子目录内）
     # 注意：默认值必须是 str——pydantic 2.13+ 对 str 字段的 PosixPath 默认值会直接 ValidationError
-    files_root_dir: str = str(userscripts_dir())
+    files_root_dir: str = Field(str(userscripts_dir()), description="文件管理沙箱根目录（只读：启动时按启动目录覆写）")
     # 单文件大小上限（字节），默认 20MB
-    files_max_file_size_bytes: int = 20 * 1024 * 1024
+    files_max_file_size_bytes: int = Field(20 * 1024 * 1024, description="单文件大小上限（字节）")
     # 工作目录总配额（字节），默认 500MB
-    files_quota_bytes: int = 500 * 1024 * 1024
-    menu_endpoint_enabled: bool = True
+    files_quota_bytes: int = Field(500 * 1024 * 1024, description="工作目录总配额（字节）")
+    menu_endpoint_enabled: bool = Field(True, description="是否开放菜单端点")
+
+#: 框架 ``Settings`` 继承来的字段的中文说明。
+#:
+#: 框架侧（app-framework）不归 pymud 管，不能为了加一句 description 就把字段
+#: 在 ``FastAPISettings`` 里重复声明一遍——重复声明会把默认值**钉死**在 pymud
+#: 这一侧，框架改了默认值 pymud 不会跟着动。改成一张说明表：只补文案，不碰默认值。
+FASTAPI_FIELD_DESCRIPTIONS: Dict[str, str] = {
+    "env": "运行环境标识（dev / prod）",
+    "log_level": "日志级别（debug / info / warning / error）",
+    "jwt_access_expire_minutes": "访问令牌有效期（分钟）",
+    "jwt_refresh_expire_days": "刷新令牌有效期（天）",
+    "service_tokens": "服务令牌（机器凭据）列表；只写不读，留空即不改",
+    "cors_allow_origins": "允许的跨域来源列表（生产应收紧）",
+    "register_enabled": "是否开放自助注册端点",
+    "db_url": "主数据库 URL（只读：启动时按启动目录派生）",
+    "create_default_admin": "首次启动是否自动创建默认管理员",
+    "refresh_token_retention_days": "已撤销刷新令牌的保留天数（0 = 不清理）",
+    "refresh_token_cleanup_interval_minutes": "刷新令牌清理任务的执行间隔（分钟）",
+    "ratelimit_enabled": "是否启用接口限流",
+    "ws_heartbeat_interval": "WebSocket 心跳广播间隔（秒），0 = 关闭",
+    "files_extra_text_extensions": "文件管理里额外按文本处理的后缀列表",
+    "lifecycle_enabled": "是否开放进程生命周期端点（重启 / 关闭）",
+    "lifecycle_timeout": "优雅退出等待时长（秒）",
+    "log_db_enabled": "日志是否异步落库",
+    "log_db_url": "日志独立数据库 URL（留空 = 与主库同库）",
+    "log_enabled": "是否开放日志管理端点",
+    "log_retention_days": "日志保留天数（0 = 永不清理）",
+}
+
 
 class StyleSettings(BaseModel):
-    theme: str = "default"
-    INFO_STYLE : str = "\x1b[48;5;22m\x1b[38;5;252m"  # "\x1b[38;2;0;128;255m"
-    WARN_STYLE : str = "\x1b[48;5;220m\x1b[38;5;238m"
-    ERR_STYLE : str = "\x1b[48;5;160m\x1b[38;5;252m"
-    CMD_STYLE : str = "\x1b[48;5;22m\x1b[38;5;252m"
-    CLR_STYLE : str= "\x1b[0m"
-    custom : Dict[str, str] = Field(default_factory=dict)    # 自定义样式
+    theme: str = Field("default", description="主题名")
+    INFO_STYLE : str = Field("\x1b[48;5;22m\x1b[38;5;252m", description="信息行的 ANSI 样式（背景色 / 前景色）")
+    WARN_STYLE : str = Field("\x1b[48;5;220m\x1b[38;5;238m", description="警告行的 ANSI 样式")
+    ERR_STYLE : str = Field("\x1b[48;5;160m\x1b[38;5;252m", description="错误行的 ANSI 样式")
+    CMD_STYLE : str = Field("\x1b[48;5;22m\x1b[38;5;252m", description="命令行回显的 ANSI 样式")
+    CLR_STYLE : str = Field("\x1b[0m", description="样式复位序列")
+    custom : Dict[str, str] = Field(default_factory=dict, description="自定义样式（键 = 样式名，值 = ANSI 序列）")
 
 
 class PanelSettings(BaseModel):
-    id: str
-    title: str
+    id: str = Field(..., description="面板标识（前端内部使用）")
+    title: str = Field(..., description="面板显示标题")
 
 class PadSettings(BaseModel):
     """方向 Pad 的前端显示配置。"""
-    enabled: bool = False      # 是否显示方向 Pad
-    max_size: int = 160        # 最大外圆直径（px）
-    right_gap: int = 12        # 距 xterm 右边界距离（px）
-    bottom_gap: int = 8        # 距 status 窗口上边界距离（px）
+    enabled: bool = Field(False, description="是否显示方向 Pad")
+    max_size: int = Field(160, description="最大外圆直径（px）")
+    right_gap: int = Field(12, description="距终端右边界距离（px）")
+    bottom_gap: int = Field(8, description="距状态栏上边界距离（px）")
+
+
+class CompletionSettings(BaseModel):
+    """命令补全的默认行为策略。
+
+    预测函数（``Session.setCompletionPredictor``）可以通过 ``CompletionResult``
+    覆盖这里的取值；预测函数未指定（字段为 None）或未注册时，用这里的默认值。
+    """
+    auto_show: bool = Field(True, description="前端是否自动弹出候选面板")
+    digit_select: bool = Field(True, description="数字键 1-9 是否被候选占用（关闭 = 数字正常进输入框）")
+    include_history: bool = Field(True, description="补全时是否并入历史前缀匹配")
 
 
 class FrontendSettings(BaseModel):
     """前端配置，包含前端界面相关的设置。"""
-    theme: str = "default"
-    refresh_interval: int = 100  # 状态窗口刷新推送周期（毫秒），0 = 关闭刷新推送
-    overview_panel: bool = True  # 是否显示概览面板
-    right_panels: list[PanelSettings] = Field(default_factory=list)  # 右侧面板配置列表
-    show_trigger_marks: bool = False  # 前端是否显示终端行的「触发标记」
-    pad: PadSettings = Field(default_factory=PadSettings)  # 方向 Pad 显示配置
+    theme: str = Field("default", description="前端主题名")
+    refresh_interval: int = Field(100, description="状态窗口刷新推送周期（毫秒），0 = 关闭刷新推送")
+    overview_panel: bool = Field(True, description="是否显示概览面板")
+    right_panels: list[PanelSettings] = Field(default_factory=list, description="右侧面板配置列表（整体增删改）")
+    show_trigger_marks: bool = Field(False, description="前端是否显示终端行的「触发标记」")
+    watcher_debug: bool = Field(True, description="前端是否把条件命中（watcher_fired）渲染成调试行；默认显示，可关")
+    pad: PadSettings = Field(default_factory=PadSettings, description="方向 Pad 显示配置")
+    completion: CompletionSettings = Field(default_factory=CompletionSettings, description="补全策略默认值")
 
 class ClientSettings(BaseModel):
-    encoding: str = "utf8"
-    encoding_errors: str = "ignore"
-    verbatim: bool = False
-    lazy_mode: bool = False
-    cmd_prefix: str = ""
-    cursor: str = "BLINKING_BEAM"
-    buffer_lines: int = 5000
-    naws_width: int = 150
-    naws_height: int = 40
-    newline: str = "\n"
-    tabstop: int = 8
-    noparser: str = "/"
-    seperator: str = ";"
-    appcmdflag: str = "#"
-    var_eval: str = "@"
-    interval: int = 10
-    auto_connect: bool = True
-    auto_reconnect: bool = False
-    reconnect_wait: int = 15
-    var_autosave: bool = True
-    var_autoload: bool = True
-    remain_last_input: bool = True
-    echo_input: bool = False
-    beautify: bool = True
-    history_records: int = 500
-    history_popup_records: int = 20
-    refresh_interval: int = 100  # 状态窗口刷新推送周期（毫秒），0 = 关闭刷新推送
-    status_divider: bool = True
-    status_display: int = 1
-    status_width: int = 30
-    status_height: int = 6
-    split_ratio: float = 0.5
-    frontend: FrontendSettings = Field(default_factory=FrontendSettings)
+    encoding: str = Field("utf8", description="终端编码")
+    encoding_errors: str = Field("ignore", description="编码转换失效时的处理方式（ignore / replace 等）")
+    verbatim: bool = Field(False, description="是否逐字回显服务端数据（不过滤控制序列）")
+    lazy_mode: bool = Field(False, description="是否启用懒解析模式")
+    cmd_prefix: str = Field("", description="命令前缀（为空表示无前缀）")
+    cursor: str = Field("BLINKING_BEAM", description="光标形状")
+    buffer_lines: int = Field(5000, description="终端回滚缓冲行数")
+    naws_width: int = Field(150, description="NAWS 协商的终端宽度（列）")
+    naws_height: int = Field(40, description="NAWS 协商的终端高度（行）")
+    newline: str = Field("\n", description="换行符")
+    tabstop: int = Field(8, description="制表位宽度")
+    noparser: str = Field("/", description="不解析的前缀（用于原样显示服务器文本）")
+    seperator: str = Field(";", description="命令分隔符")
+    appcmdflag: str = Field("#", description="应用命令前缀（前端拦截并交给后端执行）")
+    var_eval: str = Field("@", description="变量求值前缀")
+    interval: int = Field(10, description="数据推送间隔（毫秒）")
+    auto_connect: bool = Field(True, description="启动后是否自动连接上次会话")
+    auto_reconnect: bool = Field(False, description="断线后是否自动重连")
+    reconnect_wait: int = Field(15, description="自动重连等待时长（秒）")
+    var_autosave: bool = Field(True, description="变量是否自动保存")
+    var_autoload: bool = Field(True, description="启动时是否自动加载变量")
+    remain_last_input: bool = Field(True, description="断线重连后是否保留上次输入")
+    echo_input: bool = Field(False, description="是否回显本地输入")
+    beautify: bool = Field(True, description="是否美化输出（对齐 / 高亮）")
+    # 后端推送的 GMCP 数据（server_gmcp 广播）是否显示到终端。
+    # 与 echo_input 同一套机制（client.* 段的布尔字段，前端「视图 → 显示 → GMCP信息」读写），
+    # 区别是默认**打开**：GMCP 数据默认可见，需要时再关。
+    gmcp_info: bool = Field(True, description="是否显示后端推送的 GMCP 数据")
+    # 条件命中是否写进 Trace（占 seq、进 ring buffer、可被补发重放）。
+    # 默认关（opt-in）：命中事件与 MUD 文本共享 buffer_lines 容量，且变量值原样记录。
+    trace_watchers: bool = Field(True, description="条件命中是否写进 Trace（占用 seq、进环形缓冲、可补发重放）")
+    history_records: int = Field(500, description="命令历史保留条数（环形缓冲容量）：实际容量 = max(9, 本值)")
+    history_popup_records: int = Field(20, description="历史弹窗一次显示的条数")
+    refresh_interval: int = Field(100, description="状态窗口刷新推送周期（毫秒），0 = 关闭刷新推送")
+    status_divider: bool = Field(True, description="是否显示状态栏分隔线")
+    status_display: int = Field(1, description="状态栏显示模式（1 = 单行，2 = 双行）")
+    status_width: int = Field(30, description="状态栏宽度（字符）")
+    status_height: int = Field(6, description="状态栏高度（行）")
+    split_ratio: float = Field(0.5, description="终端与状态栏的分割比例")
+    frontend: FrontendSettings = Field(default_factory=FrontendSettings, description="前端界面配置")
 
 def _padCharinfo(v: Any) -> Any:
     if isinstance(v, (list, tuple)):
@@ -131,23 +223,23 @@ CharInfoResponseType = Annotated[
 ]
 
 class MudServerSettings(BaseModel):
-    host: str = ""                      # 服务器地址
-    port: int = 5555                    # 服务器端口  
-    autologin: str = ""                 # 自动登录命令模板     
-    encoding: str = "utf-8"             # 服务器编码
-    encoding_errors: str = "ignore"     # 编码转换失效时错误处理
-    newline: str = "\n"                 # 服务器端换行符特性
-    SGA: bool = True                    # Supress Go Ahead
-    ECHO: bool = False                  # Echo
-    GMCP: bool = True                   # Generic Mud Communication Protocol
-    MSDP: bool = True                   # Mud Server Data Protocol
-    MSSP: bool = True                   # Mud Server Status Protocol
-    MCCP2: bool = False                 # Mud Compress Communication Protocol V2
-    MCCP3: bool = False                 # Mud Compress Communication Protocol V3
-    MSP: bool = False                   # Mud 音频协议
-    MXP: bool = False                   # Mud 扩展协议
-    default_script: Optional[Union[str,List[str]]] = None       # 默认脚本列表
-    chars: Dict[str, CharInfoType] = Field(default_factory=dict)  # 角色信息字典，值为 (登录名，密码, 自定义加载脚本)
+    host: str = Field("", description="服务器地址")
+    port: int = Field(5555, description="服务器端口")
+    autologin: str = Field("", description="自动登录命令模板")
+    encoding: str = Field("utf-8", description="服务器编码")
+    encoding_errors: str = Field("ignore", description="编码转换失效时的处理方式")
+    newline: str = Field("\n", description="服务器端换行符特性")
+    SGA: bool = Field(True, description="是否启用 SGA（抑制 Go Ahead）")
+    ECHO: bool = Field(False, description="是否启用服务器回显")
+    GMCP: bool = Field(True, description="是否启用 GMCP 协议")
+    MSDP: bool = Field(True, description="是否启用 MSDP 协议")
+    MSSP: bool = Field(True, description="是否启用 MSSP 协议")
+    MCCP2: bool = Field(False, description="是否启用 MCCP2 压缩")
+    MCCP3: bool = Field(False, description="是否启用 MCCP3 压缩")
+    MSP: bool = Field(False, description="是否启用 MSP 音频协议")
+    MXP: bool = Field(False, description="是否启用 MXP 扩展协议")
+    default_script: Optional[Union[str, List[str]]] = Field(None, description="默认加载脚本（单个路径或路径列表）")
+    chars: Dict[str, CharInfoType] = Field(default_factory=dict, description="角色信息字典，值为 (登录名, 密码, 自定义加载脚本)")
 
 class MudServerSettingsResponse(BaseModel):
     host: str                           # 服务器地址
@@ -156,11 +248,40 @@ class MudServerSettingsResponse(BaseModel):
     chars: Dict[str, CharInfoResponseType]        # 精简的角色信息
 
 class NetworkSettings(BaseModel):
-    ipv6: bool = False
-    local_addr: Literal["auto", "preset"] = "auto"
-    ip_list: List[str] = Field(default_factory=list)
-    proxy: bool = False
-    proxies: Dict[str, str] = Field(default_factory=dict)
+    ipv6: bool = Field(False, description="自动探测出口地址时是否并入 IPv6")
+    local_addr: Literal["auto", "preset"] = Field("auto", description="出口地址来源：auto = 自动探测，preset = 用预设列表")
+    ip_list: List[str] = Field(default_factory=list, description="预设出口地址列表（local_addr=preset 时生效）")
+    proxy: bool = Field(False, description="是否显示代理服务器分组")
+    proxies: Dict[str, str] = Field(default_factory=dict, description="代理预设（键 = 显示名，值 = 代理地址）")
+
+
+class ProxyInfo(BaseModel):
+    """代理条目（世界菜单 → 角色 → 网络项 的数据源）。
+
+    name = ``network.proxies`` 的**键**（菜单显示名）；url = 同一字典的**值**（实际代理地址）。
+    """
+
+    name: str = Field(..., description="代理显示名（network.proxies 的键）")
+    url: str = Field(..., description="代理地址（network.proxies 的值）")
+
+
+class NetworkListsResponse(BaseModel):
+    """世界菜单的网络列表：本地地址 + 代理服务器。"""
+
+    ip_list: List[str] = Field(default_factory=list, description="本地出口地址列表")
+    proxy_list: List[ProxyInfo] = Field(default_factory=list, description="代理服务器列表")
+
+
+class PresetServerSettings(BaseModel):
+    """预设服务器（「创建新会话…」弹窗的下拉项）。
+
+    显示名不在这里 —— 它是 ``Settings.preset_servers`` 的**键**（MudServerName）。
+    """
+
+    host: str = Field("", description="服务器域名或 IP")
+    port: int = Field(5555, description="服务器端口")
+    encoding: str = Field("utf-8", description="服务器编码")
+    encoding_errors: str = Field("ignore", description="编码转换失效时错误处理")
 
 
 class Settings(BaseModel):
@@ -168,15 +289,16 @@ class Settings(BaseModel):
     pymud 业务配置，包含与FastAPI服务器相关配置（FastAPISettings）、PyMUD自身配置、对MUD服务器和客户端的默认配置等。
     使用自定义时，MUD服务器配置应该随服务器地址走，客户端配置应随会话走
     """
-    language: str = "zh-CN"
-    fastapi: FastAPISettings = Field(default_factory=FastAPISettings)
-    appinfo: PYMUD_APP_INFO = Field(default_factory=PYMUD_APP_INFO)
-    styles: StyleSettings = Field(default_factory=StyleSettings)
-    sessions: Dict[str, MudServerSettings] = Field(default_factory=dict)
-    auto_chars: list[str] = Field(default_factory=list)
-    client: ClientSettings = Field(default_factory=ClientSettings)
-    network: NetworkSettings = Field(default_factory=NetworkSettings)
-    default: MudServerSettings = Field(default_factory=MudServerSettings)
+    language: str = Field("zh-CN", description="界面语言")
+    fastapi: FastAPISettings = Field(default_factory=FastAPISettings, description="服务器 / 框架配置（改后需重启）")
+    appinfo: PYMUD_APP_INFO = Field(default_factory=PYMUD_APP_INFO, description="应用信息（只读）")
+    styles: StyleSettings = Field(default_factory=StyleSettings, description="终端配色样式")
+    sessions: Dict[str, MudServerSettings] = Field(default_factory=dict, description="已配置的 MUD 服务器（键 = 会话名）")
+    preset_servers: Dict[str, PresetServerSettings] = Field(default_factory=dict, description="预设服务器（键 = 显示名）")
+    auto_chars: list[str] = Field(default_factory=list, description="自动登录的角色名列表")
+    client: ClientSettings = Field(default_factory=ClientSettings, description="客户端行为配置")
+    network: NetworkSettings = Field(default_factory=NetworkSettings, description="网络 / 出口配置")
+    default: MudServerSettings = Field(default_factory=MudServerSettings, description="MUD 服务器默认参数（新建会话的初始值）")
 
     @classmethod
     def _read_file_to_dict(cls, file_path: Union[str, Path]) -> dict[str, Any]:
@@ -199,32 +321,45 @@ class Settings(BaseModel):
         从指定的默认配置文件和用户配置文件加载配置，用户配置文件会覆盖默认配置文件中的相同字段。
         如果用户配置文件不存在，则只加载默认配置文件。
         """
-        # 1. 加载默认配置
-        config_dict = cls._read_file_to_dict(default_path)
+        settings, _source = cls.load_from_file_with_source(default_path, user_path)
+        return settings
 
-        # 2. 加载用户配置并进行合并
-        if user_path:
-            user_dict = cls._read_file_to_dict(user_path)
-                
-            for key, user_value in user_dict.items():
-                # 【核心逻辑修正】
-                # 如果这个一级字段在默认配置里是个字典，且用户传的也是字典，说明是“分段配置”，执行深度合并
-                if key in config_dict and isinstance(config_dict[key], dict) and isinstance(user_value, dict):
-                    for sub_key, sub_value in user_value.items():
-                        config_dict[key][sub_key] = sub_value
-                else:
-                    # 如果默认配置里不是字典（即它是单个字段，如 environment: str）
-                    # 或者默认配置中不存在该字段，则直接整个覆盖
-                    config_dict[key] = user_value
+    @classmethod
+    def load_from_file_with_source(
+        cls,
+        default_path: Union[str, Path],
+        user_path: Optional[Union[str, Path]] = None,
+    ) -> tuple[Settings, "SettingsSource"]:
+        """加载配置并返回**来源快照**。
 
-        config_dict["version"] = importlib.metadata.version("pymud")  # 强制覆盖版本号为当前安装版本
-        
+        返回 ``(生效配置, 来源快照)``。来源快照保存基线 / 用户两层的**原始 dict**，
+        用来回答「这个键的值来自哪一层」——判定基于「键是否存在」而不是值比较，
+        用户显式写了与默认值相同的值时仍算「用户配置」。
+
+        合并语义是**递归深合并**（dict 递归，list / 标量整体替换），
+        与配置页写盘侧「只写叶子键」对称：写一个叶子不会冲掉同级的其它键。
+        """
+        # 1. 加载基线（config/default.yaml）
+        baseline = cls._read_file_to_dict(default_path)
+
+        # 2. 加载用户配置（启动目录的 pymud.yaml 等）并深合并
+        user = cls._read_file_to_dict(user_path) if user_path else {}
+        config_dict = deep_merge(baseline, user)
+
         # 3. 实例化 Pydantic 模型
         try:
             settings = cls(**config_dict)
         except Exception as e:
             logging.getLogger("pymud.settings").exception(t("Config.Invalid", error=str(e)))
             settings = cls()
+            # 回退到全默认后，基线 / 用户两层的内容**一个都没生效**，
+            # 来源快照必须一并清空，否则页面会标出并不存在的「用户配置」。
+            baseline, user = {}, {}
 
-        return settings    
+        return settings, SettingsSource(
+            baseline_path=Path(default_path),
+            user_path=Path(user_path) if user_path else None,
+            baseline=baseline,
+            user=user,
+        )
 

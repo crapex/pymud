@@ -57,6 +57,20 @@ function formatInfoLine(caption, message, styleKey, styles) {
   return `${style}${caption ? `〔${caption}〕` : ''}${message}${clear}\n`
 }
 
+/** watcher 调试行里的变量值：对象走 JSON，其余走 String；缺失显示 ?。 */
+function formatWatcherValue(value) {
+  if (value === undefined) return '?'
+  if (value === null) return 'null'
+  if (typeof value === 'object') {
+    try {
+      return JSON.stringify(value)
+    } catch {
+      return String(value)
+    }
+  }
+  return String(value)
+}
+
 // ── 终端文本渲染 ───────────────────────
 
 // raw_data 现在可能是 TracePayload 的 JSON 字符串，按 payload.kind 分派
@@ -149,6 +163,9 @@ function classifyEvent(e, styles, opts) {
     return record(`${styles.CMD_STYLE || ''}${styles.cmd_prefix || ''}${String(payload.text ?? '')}${styles.CLR_STYLE || ''}\n`)
   }
   if (payload.kind === 'server_gmcp') {
+    // GMCP 信息开关（client.gmcp_info，默认开）：关掉后后端推送的 GMCP 内容不进终端。
+    // 只认「显式 false」——配置里没这个键时按默认（显示）处理。
+    if (styles.gmcp_info === false) return null
     // 后端把 GMCP 数据从 self.info 改成了独立广播，这里沿用旧实现的显示样式：
     // INFO_STYLE + 〔GMCP〕标题 + "name: value"。
     return record(formatInfoLine(
@@ -157,6 +174,18 @@ function classifyEvent(e, styles, opts) {
       'INFO_STYLE',
       styles,
     ))
+  }
+  if (payload.kind === 'watcher_fired') {
+    // 条件命中调试行：默认显示，可关（client.frontend.watcher_debug）。
+    // 后端是否产生该事件由 client.trace_watchers 控制（默认关）——这里是纯渲染开关。
+    if (styles.watcher_debug === false) return null
+    const group = payload.group ? `[${payload.group}] ` : ''
+    const id = String(payload.watcher_id ?? '?')
+    const key = String(payload.key ?? '?')
+    const change = String(payload.change ?? '')
+    const delta = payload.delta === null || payload.delta === undefined ? '' : ` (${payload.delta})`
+    const message = `${group}${id} ${key} ${change} ${formatWatcherValue(payload.old_value)}→${formatWatcherValue(payload.new_value)}${delta}`
+    return record(formatInfoLine('WATCHER', message, 'INFO_STYLE', styles))
   }
   if (payload.kind !== 'server_text') return null // 其它 kind 已识别，暂不进终端
   // display 为 null 表示没有后处理过的文本，回落 raw。换行原样保留。
@@ -617,6 +646,13 @@ export function useMudSocket() {
       }
       if (frame && frame.type === 'mud.session.close.request') {
         handleCloseRequest(frame)
+        return
+      }
+      if (frame && frame.type === 'mud.app.config.reload') {
+        // 配置已重载：首页这份 styles / client 缓存要跟着刷新，
+        // 否则「两个页面配置不一致」（本页显示新的、首页还是旧的）。
+        // 只刷本地缓存——服务端已经重载完了，再 POST 一次会自激成环。
+        void useConfigStore().refreshFromServer().catch(() => {})
         return
       }
       handleFrame(frame, store, useConfigStore().frameConfig)

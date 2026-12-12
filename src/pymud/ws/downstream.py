@@ -4,6 +4,7 @@ from __future__ import annotations
 from pymud.event import MudEvent
 from pymud.models.sessions import SessionStateList
 from pymud.ws.protocol import (
+    ConfigReloadFrame,
     ErrorReportFrame,
     EventBatchFrame,
     EventPublishFrame,
@@ -62,6 +63,17 @@ class MudFramePublisher:
     ) -> ErrorReportFrame:
         """构造协议错误帧。"""
         return ErrorReportFrame(code=code, message=message, details=details)
+
+    @staticmethod
+    def build_config_reload(
+        changed: list[str], requires_restart: bool = False, generation: int = 0
+    ) -> ConfigReloadFrame:
+        """构造配置重载帧——通知各页面重新拉取配置。"""
+        return ConfigReloadFrame(
+            changed=list(changed),
+            requires_restart=requires_restart,
+            generation=generation,
+        )
 
     @staticmethod
     def build(frame: MudFrame) -> MudFrame:

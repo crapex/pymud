@@ -8,10 +8,10 @@
 from __future__ import annotations
 
 from functools import partial
-from typing import TYPE_CHECKING
 
 from app_framework.websocket.dispatcher import FrameDispatcher
 
+from pymud.ws.ports import WsApp
 from pymud.ws.protocol import (
     BUFFER_CLEAR,
     CMD_INTERRUPT,
@@ -34,9 +34,6 @@ from pymud.ws.upstream import (
     SessionCloseConfirmHandler,
 )
 
-if TYPE_CHECKING:
-    from pymud.app import PymudFastAPIApp
-
 #: 上行帧类型 → 处理器类（§2.5 的 8 种上行，无遗漏）
 _UPSTREAM_HANDLERS = {
     CMD_SEND: CommandSendHandler,
@@ -53,11 +50,11 @@ _UPSTREAM_HANDLERS = {
 class MudFrameDispatcher(FrameDispatcher):
     """解析帧并把它交给对应的处理器对象。"""
 
-    def __init__(self, fastapi: "PymudFastAPIApp") -> None:
+    def __init__(self, app: WsApp) -> None:
         super().__init__(MUD_FRAME_REGISTRY)
-        self.fastapi = fastapi
+        self.app = app
         for frame_type, handler_cls in _UPSTREAM_HANDLERS.items():
             handler = handler_cls()
             # partial 把 app 预绑定到 handle(app, frame, connection) 的首位参数，
             # 框架 dispatch 只需调 handler(frame, connection)
-            self.register(frame_type, partial(handler.handle, self.fastapi))
+            self.register(frame_type, partial(handler.handle, self.app))

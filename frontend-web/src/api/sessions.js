@@ -111,13 +111,76 @@ export async function fetchPresetSessions() {
 }
 
 /**
+ * 世界菜单的网络列表：GET /api/v1/pymud/preset/iplist。
+ *
+ * 后端返回 `{ ip_list: [...], proxy_list: [{name, url}] }`，这里归一成
+ * `{ ipList, proxyList }` —— proxy_list 的 name 是显示名（proxies 的键），
+ * url 是实际代理地址（proxies 的值）。
+ *
+ * 失败返回空列表：网络列表只是四级菜单的候选项，拿不到就显示空的分组，
+ * 不该把整个世界菜单清空。
+ */
+export async function fetchNetworkLists() {
+  try {
+    const data = await fetchJSON('/api/v1/pymud/preset/iplist')
+    const ipList = Array.isArray(data?.ip_list) ? data.ip_list.filter((x) => typeof x === 'string') : []
+    const proxyList = Array.isArray(data?.proxy_list)
+      ? data.proxy_list
+          .filter((p) => p && typeof p.name === 'string' && typeof p.url === 'string')
+          .map((p) => ({ name: p.name, url: p.url }))
+      : []
+    return { ipList, proxyList }
+  } catch (e) {
+    console.warn('网络列表不可用：', e?.message || e)
+    return { ipList: [], proxyList: [] }
+  }
+}
+
+/**
+ * 预设服务器列表：GET /api/v1/pymud/preset/servers。
+ *
+ * 后端返回 `{ 显示名: {host, port, encoding, encoding_errors} }`，这里摊平成数组
+ * 并把字典键（显示名 / MudServerName）补成 name 字段，供「创建新会话…」弹窗下拉用。
+ */
+export async function fetchPresetServers() {
+  try {
+    const data = await fetchJSON('/api/v1/pymud/preset/servers')
+    if (!data || typeof data !== 'object') return []
+    return Object.entries(data).map(([name, server]) => ({
+      name,
+      host: server?.host ?? '',
+      port: server?.port ?? 5555,
+      encoding: server?.encoding ?? 'utf-8',
+      encoding_errors: server?.encoding_errors ?? 'ignore',
+    }))
+  } catch (e) {
+    console.warn('预设服务器不可用：', e?.message || e)
+    return []
+  }
+}
+
+/**
  * 按「世界菜单 → server → char」创建会话：POST /api/v1/pymud/session。
  * group = 上级 server 名，name = 本级 char 名（与后端 SessionCreateByConfigModel 同义）。
+ * network 可选：世界菜单点四级（网络项）时带上 {kind, local_addr|proxy, address_index}。
  * 失败不吞异常——由调用方决定是弹提示还是回落，交由 UI 层处理。
  */
-export async function createSession(group, name) {
+export async function createSession(group, name, network = null) {
   return fetchJSON('/api/v1/pymud/session', {
     method: 'POST',
-    body: { group, name },
+    body: network ? { group, name, ...network } : { group, name },
   })
 }
+
+/**
+ * 按输入参数创建会话（「创建新会话…」弹窗）：POST /api/v1/pymud/session。
+ * body 用后端的 SessionCreateByInputModel：name / host / port / encoding /
+ * encoding_error + 地址三项（address_index / local_addr / proxy）。
+ */
+export async function createSessionByInput(payload) {
+  return fetchJSON('/api/v1/pymud/session', {
+    method: 'POST',
+    body: payload,
+  })
+}
+

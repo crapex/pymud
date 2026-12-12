@@ -137,8 +137,9 @@ TRANSLATION = {
         "msg_ignore_off": "不再全局禁用所有触发器使能。",
         "msg_T_plus_incorrect": "#T+使能组使用不正确，正确使用示例: #t+ mygroup \n请使用#help ignore进行查询。",
         "msg_T_minus_incorrect": "#T-禁用组使用不正确，正确使用示例: #t- mygroup \n请使用#help ignore进行查询。",
-        "msg_group_enabled": "组 %(group)s 中的 %(aliases)s 个别名，%(triggers)s 个触发器，%(commands)s 个命令，%(timers)s 个定时器，%(gmcptiggers)s 个GMCP触发器均已使能。",
-        "msg_group_disabled": "组 %(group)s 中的 %(aliases)s 个别名，%(triggers)s 个触发器，%(commands)s 个命令，%(timers)s 个定时器，%(gmcptiggers)s 个GMCP触发器均已禁用。",
+        "msg_group_enabled": "组 %(group)s 中的 %(aliases)s 个别名，%(triggers)s 个触发器，%(commands)s 个命令，%(timers)s 个定时器，%(gmcptiggers)s 个GMCP触发器，%(watchers)s 个条件订阅均已使能。",
+        "msg_group_disabled": "组 %(group)s 中的 %(aliases)s 个别名，%(triggers)s 个触发器，%(commands)s 个命令，%(timers)s 个定时器，%(gmcptiggers)s 个GMCP触发器，%(watchers)s 个条件订阅均已禁用。",
+        "msg_watcher_create_unsupported": "条件订阅无法从命令行创建（它需要条件对象而非「模式 + 代码」）。请在脚本中使用 @watcher(...) 装饰器或 session.watch(condition, handler)。",
         "msg_repeat_invalid": "当前会话没有连接或没有键入过指令, repeat无效",
         "msg_window_title": "来自会话 %(session)s 的消息",
         "msg_module_load_fail": "模块 %(module)s 加载失败，异常为 %(ex)s, 类型为 %(type)s。",
@@ -226,4 +227,10 @@ TRANSLATION = {
         """,
         }
     },
+    "pymud.sqlite.error.request.invalid": "SQLite 请求参数非法",
+    "pymud.sqlite.error.table.not.found": "数据表不存在",
+    "pymud.sqlite.error.database.invalid": "数据库文件不存在或不是有效的 SQLite 数据库",
+    "pymud.sqlite.error.database.readonly": "应用自身数据库为只读，禁止写入",
+    "pymud.sqlite.error.database.busy": "数据库被占用，请稍后重试",
+    "pymud.sqlite.error.filter.invalid": "筛选条件非法",
 }

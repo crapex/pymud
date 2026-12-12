@@ -8,8 +8,10 @@
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 import json
+from itertools import islice
 from typing import TYPE_CHECKING, Annotated, Any, Dict, Optional
 
 from fastapi import Body, Depends, HTTPException, Query
@@ -19,8 +21,14 @@ from app_framework.core.router_provider import RouterProvider
 from app_framework.persistence.models import User
 from app_framework.response import ApiResponse, fail, ok
 
+from pymud.core.completion import (
+    merge_history_items,
+    normalize_predictor_output,
+    resolve_completion_policy,
+)
 from pymud.errorcode import ErrorCode, ErrorMessage
 from pymud.i18n import t
+from pymud.models.completion import CompletionResponse, CompletionResult
 from pymud.models.sessions import SessionParamsResponse, TriggerTestRequest
 from pymud.models.settings import Settings
 
@@ -93,7 +101,9 @@ class SessionProvider(RouterProvider):
                 )
 
             count = session.context.client.history_popup_records if limit is None else limit
-            items = list(reversed(session.commandHistory))[:count] if count > 0 else []
+            # commandHistory 是定容 FIFO（RingBuffer）：reversed() 为新→旧。
+            # 用 islice 只取前 count 条，避免把整份历史物化成 list。
+            items = list(islice(reversed(session.commandHistory), count)) if count > 0 else []
             return ok({"items": items})
 
         @router.post("/{name}/history/remove", response_model=ApiResponse[Dict[str, Any]])
@@ -114,19 +124,31 @@ class SessionProvider(RouterProvider):
                 )
 
             text = str(payload.get("text") or "")
-            # commandHistory 属性直接返回 _command_history 本体，原地切片赋值即生效
+            # commandHistory 是 RingBuffer（定容 FIFO），没有 __setitem__ ——
+            # 用 clear + extend 原地重建（对 list 假身同样成立）。
             history = session.commandHistory
             before = len(history)
-            history[:] = [cmd for cmd in history if cmd != text]
+            kept = [cmd for cmd in history if cmd != text]
+            history.clear()
+            history.extend(kept)
             return ok({"removed": before - len(history)})
 
-        @router.get("/{name}/complete", response_model=ApiResponse[Dict[str, Any]])
+        @router.get(
+            "/{name}/complete",
+            response_model=ApiResponse[CompletionResponse],
+            response_model_exclude_none=True,
+        )
         async def complete_session_command(
             name: str,
             prefix: str = "",
             user: User = Depends(get_current_user),
         ) -> ApiResponse:
-            """命令补全：预测函数优先，历史前缀匹配在后，按 text 去重。"""
+            """命令补全：预测函数优先，历史前缀匹配在后，按 text 去重。
+
+            行为策略（auto_show / digit_select）由预测函数的 ``CompletionResult``
+            决定，缺省回落到 ``Settings.client.frontend.completion``：
+            优先级链 = 预测函数显式值 > Settings > 兜底。
+            """
             session = self.pymud.sessions.get(name)
             if session is None:
                 return fail(
@@ -134,52 +156,44 @@ class SessionProvider(RouterProvider):
                     t(ErrorMessage.ERR_SESSION_NOT_FOUND, session = name),
                 )
 
+            defaults = self.settings.client.frontend.completion
+
             if not prefix:
-                return ok({"items": []})
+                # 空输入没有可补的东西，预测函数不调用；但策略照常下发。
+                return ok(
+                    CompletionResponse(
+                        items=[],
+                        auto_show=defaults.auto_show,
+                        digit_select=defaults.digit_select,
+                    )
+                )
 
-            items: list[Dict[str, Any]] = []
-            seen: set[str] = set()
             predictor = session._exhandlers.get("completion", None)
+            result = CompletionResult()
             if predictor is not None:
-                predicted: list[Dict[str, Any]] = []
-                predicted_seen: set[str] = set()
                 try:
-                    candidates = predictor(prefix)
-                    if not isinstance(candidates, list):
-                        raise TypeError(
-                            f"补全预测函数返回值必须是 list，实际为 {type(candidates).__name__}"
-                        )
-                    for candidate in candidates:
-                        if isinstance(candidate, str):
-                            item: Dict[str, Any] = {"text": candidate, "replace_from": 0}
-                        elif isinstance(candidate, dict) and isinstance(candidate.get("text"), str):
-                            item = {
-                                "text": candidate["text"],
-                                "replace_from": candidate.get("replace_from", 0),
-                            }
-                            if "display" in candidate:
-                                item["display"] = candidate["display"]
-                        else:
-                            logging.getLogger(__name__).warning(
-                                "补全预测函数返回非法条目: %r", candidate
-                            )
-                            continue
-                        if item["text"] in predicted_seen:
-                            continue
-                        predicted_seen.add(item["text"])
-                        predicted.append(item)
+                    # 预测函数是同步的，放线程池执行，避免阻塞事件循环。
+                    raw = await asyncio.to_thread(predictor, prefix)
                 except Exception:
-                    logging.getLogger(__name__).exception("会话 %s 的补全预测函数执行失败", name)
+                    logging.getLogger(__name__).exception(
+                        "会话 %s 的补全预测函数执行失败", name
+                    )
                 else:
-                    seen.update(predicted_seen)
-                    items.extend(predicted)
+                    result = normalize_predictor_output(raw)
 
-            for cmd in reversed(session.commandHistory):
-                if cmd.startswith(prefix) and cmd not in seen:
-                    seen.add(cmd)
-                    items.append({"text": cmd, "replace_from": 0})
+            policy = resolve_completion_policy(result, defaults)
 
-            return ok({"items": items})
+            items = list(result.items)
+            if policy.include_history:
+                items = merge_history_items(items, session.commandHistory, prefix)
+
+            return ok(
+                CompletionResponse(
+                    items=items,
+                    auto_show=policy.auto_show,
+                    digit_select=policy.digit_select,
+                )
+            )
 
         @router.get("/{name}/events")
         async def list_session_events(

@@ -11,7 +11,7 @@ from typing import Any
 from pymud.i18n import t
 from pymud.core.decorators import PymudDecorator, print_exception
 from pymud.extras import DotDict
-from pymud.core.objects import Alias, GMCPTrigger, Timer, Trigger
+from pymud.core.objects import Alias, GMCPTrigger, Timer, Trigger, Watcher
 
 if TYPE_CHECKING:
     from pymud.core.session import Session
@@ -147,7 +147,10 @@ class ModuleInfo:
     @property
     def relativeFilename(self):
         "返回模块文件的相对路径"
-        return self._module.__file__.replace(self.session.fastapi.settings.files_root_dir, "")
+        # 经 MUD 核心对象取配置（会话不再持有 FastAPI 应用容器）
+        return self._module.__file__.replace(
+            self.session.application.settings.fastapi.files_root_dir, ""
+        )
 
     @property
     def name(self):
@@ -223,6 +226,15 @@ class IConfigBase(metaclass=PymudMeta):
                             )
                             self.__inline_objects__[gmcp.id] = gmcp
 
+                        elif deco.type == "watcher":
+                            wri = Watcher(
+                                self.session,
+                                *deco.args,
+                                **deco.kwargs,
+                                onSuccess=func,
+                            )
+                            self.__inline_objects__[wri.id] = wri
+
         try:
             super().__init__(session, *args, **kwargs)  # type: ignore[reportGeneralTypeIssues]
         except TypeError:
@@ -290,7 +302,7 @@ class IConfig(IConfigBase):
         super().__init__(session, *args, **kwargs)
 
 
-class Plugin:
+class Plugins:
     """
     插件管理类。对加载的插件文件进行管理。该类型由PyMudApp进行管理，无需人工创建。
 
@@ -393,5 +405,10 @@ class Plugin:
         self._app_destroy(app)
 
     def __getattr__(self, __name: str) -> Any:
+        if __name == "mod":
+            raise AttributeError
+        
         if hasattr(self.mod, __name):
             return self.mod.__getattribute__(__name)
+
+        return None

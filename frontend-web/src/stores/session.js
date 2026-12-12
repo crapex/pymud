@@ -21,6 +21,10 @@ export const useSessionStore = defineStore('session', {
     knownServerIds: [],
     eachSession: {}, // { [session_id]: { status, lastSeq, bufferLines } }
     presetSessions: {},
+    // 世界菜单的网络列表：{ ipList: string[], proxyList: [{name, url}] }
+    networkLists: { ipList: [], proxyList: [] },
+    // 世界菜单「创建新会话…」弹窗的预设服务器：[{name, host, port, encoding, encoding_errors}]
+    presetServers: [],
     sessionParams: {},
   }),
   getters: {
@@ -60,6 +64,27 @@ export const useSessionStore = defineStore('session', {
     },
     setPresetSessions(dict) {
       this.presetSessions = dict && typeof dict === 'object' ? dict : {}
+    },
+    /** 写世界菜单的网络列表（本地地址 + 代理服务器）。 */
+    setNetworkLists(lists) {
+      this.networkLists = {
+        ipList: Array.isArray(lists?.ipList) ? lists.ipList : [],
+        proxyList: Array.isArray(lists?.proxyList) ? lists.proxyList : [],
+      }
+    },
+    /** 写「创建新会话…」弹窗的预设服务器列表。 */
+    setPresetServers(list) {
+      this.presetServers = Array.isArray(list) ? list : []
+    },
+    /**
+     * 清空世界菜单的全部数据（会话组 + 网络列表 + 预设服务器）。
+     *
+     * 退出登录必须调它：菜单内容来自后端，登出后不该还留在界面上。
+     */
+    clearWorldData() {
+      this.presetSessions = {}
+      this.networkLists = { ipList: [], proxyList: [] }
+      this.presetServers = []
     },
     setSessionParams(name, params) {
       if (!name) return
@@ -126,8 +151,8 @@ export const useSessionStore = defineStore('session', {
       this.serverSessionIds = []
       this.knownServerIds = []
       this.eachSession = {}
-      this.presetSessions = {}
       this.sessionParams = {}
+      this.clearWorldData()
     },
     setWsStatus(status) {
       this.wsStatus = status

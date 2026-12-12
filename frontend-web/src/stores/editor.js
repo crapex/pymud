@@ -2,13 +2,18 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import * as files from '../api/files.js'
 
+export function isDbPath(path) {
+  const lower = String(path || '').toLowerCase()
+  return ['.db', '.sqlite', '.sqlite3'].some(ext => lower.endsWith(ext))
+}
+
 export const useEditorStore = defineStore('editor', () => {
   const rootPath = ref('')
   const rootName = ref('')
   const tabs = ref([])
   const activePath = ref(null)
   const activeTab = computed(() => tabs.value.find(tab => tab.path === activePath.value))
-  const dirty = computed(() => tabs.value.some(tab => tab.dirty))
+  const dirty = computed(() => tabs.value.some(tab => tab.dirty && tab.kind !== 'sqlite'))
   const opening = new Map()
   const locks = new Set()
   let generation = 0
@@ -28,6 +33,7 @@ export const useEditorStore = defineStore('editor', () => {
     if (tabs.value.some(tab => tab.path === path)) activePath.value = path
   }
   async function open(path) {
+    if (isDbPath(path)) return openDatabase(path)
     if (tabs.value.some(tab => tab.path === path)) return select(path)
     if (opening.has(path)) return opening.get(path)
     const version = generation
@@ -37,7 +43,7 @@ export const useEditorStore = defineStore('editor', () => {
       try {
         const { content } = await files.readFile(path)
         if (version !== generation) { await unlock(path); return }
-        tabs.value.push({ id: ++nextId, path, content, savedContent: content, dirty: false, busy: false, cursor: { line: 1, column: 1 } })
+        tabs.value.push({ id: ++nextId, path, content, savedContent: content, dirty: false, busy: false, cursor: { line: 1, column: 1 }, kind: 'text' })
         activePath.value = path
       } catch (error) {
         await unlock(path).catch(() => {})
@@ -47,6 +53,11 @@ export const useEditorStore = defineStore('editor', () => {
     opening.set(path, task)
     try { return await task } finally { opening.delete(path) }
   }
+  async function openDatabase(path) {
+    if (tabs.value.some(tab => tab.path === path)) return select(path)
+    tabs.value.push({ id: ++nextId, path, kind: 'sqlite', dirty: false, busy: false })
+    activePath.value = path
+  }
   async function unlock(path, opts) {
     if (!locks.has(path)) return
     await files.unlockFile(path, ...(opts ? [opts] : []))
@@ -54,13 +65,13 @@ export const useEditorStore = defineStore('editor', () => {
   }
   function update(path, content) {
     const tab = tabs.value.find(tab => tab.path === path)
-    if (!tab) return
+    if (!tab || tab.kind === 'sqlite') return
     tab.content = content
     tab.dirty = tab.content !== tab.savedContent
   }
   async function save(path = activePath.value) {
     const tab = tabs.value.find(tab => tab.path === path)
-    if (!tab || tab.busy) return false
+    if (!tab || tab.busy || tab.kind === 'sqlite') return false
     tab.busy = true
     const content = tab.content
     try {
@@ -81,6 +92,10 @@ export const useEditorStore = defineStore('editor', () => {
   async function close(path, confirm) {
     const tab = tabs.value.find(tab => tab.path === path)
     if (!tab || tab.busy) return false
+    if (tab.kind === 'sqlite') {
+      remove(path)
+      return true
+    }
     if (tab.dirty) {
       const decision = confirm ? await confirm(tab) : 'cancel'
       if (decision === 'cancel') return false
@@ -92,7 +107,7 @@ export const useEditorStore = defineStore('editor', () => {
   }
   async function rename(to) {
     const tab = activeTab.value
-    if (!tab || tab.busy || tab.path === to) return
+    if (!tab || tab.busy || tab.path === to || tab.kind === 'sqlite') return
     if (tabs.value.some(other => other.path === to)) throw new Error('目标文件已打开')
     const from = tab.path
     tab.busy = true
@@ -107,7 +122,7 @@ export const useEditorStore = defineStore('editor', () => {
   }
   async function deleteCurrent() {
     const tab = activeTab.value
-    if (!tab || tab.busy) return
+    if (!tab || tab.busy || tab.kind === 'sqlite') return
     tab.busy = true
     try {
       await files.deleteFile(tab.path)
@@ -124,5 +139,5 @@ export const useEditorStore = defineStore('editor', () => {
     await releaseAll()
     tabs.value = []; activePath.value = null
   }
-  return { rootPath, rootName, loadRoot, tabs, activePath, activeTab, dirty, open, select, update, save, close, rename, deleteCurrent, releaseAll, dispose }
+  return { rootPath, rootName, loadRoot, tabs, activePath, activeTab, dirty, open, openDatabase, select, update, save, close, rename, deleteCurrent, releaseAll, dispose }
 })

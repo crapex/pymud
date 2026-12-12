@@ -10,13 +10,19 @@ from typing import Callable, Optional, TYPE_CHECKING, Dict
 from datetime import datetime
 from uuid import uuid4
 
-from pymud.models.sessions import SessionCreateModelBase
+from pymud.models.sessions import (
+    SessionCreateModelBase,
+    SessionState,
+    SessionStateList,
+)
 
 from pymud.event import EventType, MudEvent
 from pymud.i18n import t
 from pymud.models import Settings, SessionContext, MudServerSettings
 from pymud.extras import DotDict
-from pymud.core.modules import Plugin
+from pymud.extras.eventbus import EventBus
+from pymud.core.modules import Plugins
+from pymud.core.ports import AppEventPublisher
 from pymud.core.session import Session
 from pymud.core.objects import CodeBlock
 
@@ -31,14 +37,31 @@ class PyMudApp:
     #: 无会话时的日志模式开关（``enter_pressed`` 会摸它；老客户端会置 True）
     showLog: bool = False
 
-    def __init__(self, fastapi: PymudFastAPIApp, settings: Settings) -> None:
+    def __init__(
+        self,
+        fastapi: PymudFastAPIApp,
+        settings: Settings,
+        *,
+        publisher: AppEventPublisher,
+    ) -> None:
+        """构造 MUD 核心对象。
+
+        :param fastapi: FastAPI 侧应用容器——只用于少数与运行期生命周期相关
+            的调用（如关停），**不用于**取 WS 实现。
+        :param settings: 全量设置。
+        :param publisher: 下行投递端口（``core/ports.py`` 的 Protocol）——
+            会话状态、关闭确认等下行消息经它发给客户端。
+        """
         self.fastapi = fastapi
         self.settings = settings    # 此处覆盖赋值，以确保类型变量可以传递
+        self._publisher = publisher
         self.log = logging.getLogger(f"pymud.{self.__class__.__name__}")
 
         # 实现原PyMudApp中，与UI无关的业务部分
         self._plugins = DotDict()  # 增加 插件 字典
         self._globals = DotDict()  # 增加所有session使用的全局变量
+        #: 应用级事件总线（进程内）：变量变化事实、条件命中都经它发布
+        self._event_bus = EventBus()
         self._onTimerCallbacks = dict()
         self._refreshCallbacks: Dict[str, Callable] = dict()
         self._refresh_task: Optional[asyncio.Task] = None
@@ -50,12 +73,12 @@ class PyMudApp:
         #: 等待前端答复的关闭确认：request_id → Future，结果为是否确认关闭。
         self._close_confirmations: dict[str, asyncio.Future] = {}
 
-        self.load_plugins()
-
         # 状态窗口刷新是刷新循环的一个具名回调（§2.4）
         self.addRefreshCallback("session_status", self.refresh_session_status)
         # 概览刷新同属刷新循环（同 client.refresh_interval），只是没有 maker 门控
         self.addRefreshCallback("session_overview", self.refresh_session_overview)
+
+        self.load_plugins()
 
     def activate_session(self, name):
         """激活指定会话。"""
@@ -174,12 +197,30 @@ class PyMudApp:
 
     def start_refresh_loop(self) -> None:
         """启动刷新循环（幂等；必须在事件循环内调用）。"""
+        # 启动插件
+        try:
+            for plugins in self._plugins.values():
+                if isinstance(plugins, Plugins):
+                    plugins.onAppInit(self)
+            
+        except Exception as e:
+            self.log.error(t("plugins.start.error", error = repr(e)))
+        
         if self._refresh_task is not None:
             return
         self._refresh_task = self.create_background_task(self._persistent_refresh_tick())
 
     async def stop_refresh_loop(self) -> None:
         """停止刷新循环（幂等）。"""
+        # 停止插件
+        try:
+            for plugins in self._plugins.values():
+                if isinstance(plugins, Plugins):
+                    plugins.onAppDestroy(self)
+            
+        except Exception as e:
+            self.log.error(t("plugins.start.error", error = repr(e)))
+
         task = self._refresh_task
         self._refresh_task = None
         if task is None:
@@ -203,7 +244,7 @@ class PyMudApp:
             try:
                 if not session.has_status_generators:
                     continue
-                if self.fastapi.ws.subscriber_count(session.name) == 0:
+                if self._publisher.subscriber_count(session.name) == 0:
                     continue
                 payload = session.status_update()
                 if payload is None:
@@ -212,7 +253,7 @@ class PyMudApp:
                     EventType.SESSION_DATA,
                     json.dumps({"session.status": payload}),
                 )
-                self.create_task(self.fastapi.ws.publish_event(session.name, event))
+                self.create_task(self._publisher.publish_event(session.name, event))
             except Exception as e:
                 self.log.exception(
                     t(
@@ -233,7 +274,7 @@ class PyMudApp:
         """
         for session in list(self.sessions.values()):
             try:
-                if self.fastapi.ws.subscriber_count(session.name) == 0:
+                if self._publisher.subscriber_count(session.name) == 0:
                     continue
                 payload = session.overview_update()
                 if payload is None:
@@ -242,7 +283,7 @@ class PyMudApp:
                     EventType.SESSION_DATA,
                     json.dumps({"session.overview": payload}),
                 )
-                self.create_task(self.fastapi.ws.publish_event(session.name, event))
+                self.create_task(self._publisher.publish_event(session.name, event))
             except Exception as e:
                 self.log.exception(
                     t(
@@ -252,20 +293,33 @@ class PyMudApp:
                     )
                 )
 
+    def _session_state(self) -> SessionStateList:
+        """构造当前会话状态快照。
+
+        ws 层不认识 core 的 ``Session`` 对象——下行帧只带状态快照，
+        换算留在这里，依赖方向因此固定为 core → 端口 ← ws。
+        """
+        return SessionStateList.model_validate(
+            [
+                SessionState(name=session.name, connected=session.connected)
+                for session in self.sessions.values()
+            ]
+        )
+
     def create_session(self, context: SessionContext) -> "Session":
         if context.name not in self.sessions.keys():
 
-            session = Session(self.fastapi, context)
+            session = Session(self, context, publisher=self._publisher)
             self.sessions[context.name] = session
 
             for plugin in self._plugins.values():
-                if isinstance(plugin, Plugin):
+                if isinstance(plugin, Plugins):
                     plugin.onSessionCreate(session)
 
         else:
             session = self.sessions[context.name]
 
-        self.create_task(self.fastapi.ws.publish_sessions(self.sessions))
+        self.create_task(self._publisher.publish_sessions(self._session_state()))
 
         return session
 
@@ -278,7 +332,7 @@ class PyMudApp:
         self._close_confirmations[request_id] = future
         try:
             try:
-                await self.fastapi.ws.publish_close_request(request_id, action, sessions)
+                await self._publisher.publish_close_request(request_id, action, sessions)
             except Exception:
                 self.log.exception("广播关闭确认请求失败，直接放行")
                 return True
@@ -320,17 +374,19 @@ class PyMudApp:
                             break
 
                 for plugin in self._plugins.values():
-                    if isinstance(plugin, Plugin):
+                    if isinstance(plugin, Plugins):
                         plugin.onSessionDestroy(session)
 
                 name = session.name
                 session.closeLoggers()
                 session.clean()
+                # 退订应用级总线，否则会话会被总线引用住无法回收
+                session.destroy()
                 session = None
                 # self.consoleView.buffer = SessionBuffer()
                 # self.consoleView.buffer = None
                 closesession = self.sessions.pop(name)
-                await self.fastapi.ws.publish_sessions(self.sessions)
+                await self._publisher.publish_sessions(self._session_state())
                 
                 # self.set_status(f"会话 {name} 已关闭")
                 if len(self.sessions.keys()) > 0:
@@ -380,6 +436,8 @@ class PyMudApp:
                     ss.disconnect()
                     # 增加日志记录器处置
                     ss.clean()
+                    # 退订应用级总线，否则会话会被总线引用住无法回收
+                    ss.destroy()
                     ss.closeLoggers()
 
                     # 增加延时等待确保会话关闭
@@ -392,7 +450,7 @@ class PyMudApp:
                             break
 
                     for plugin in self._plugins.values():
-                        if isinstance(plugin, Plugin):
+                        if isinstance(plugin, Plugins):
                             plugin.onSessionDestroy(ss)
 
             # TODO: add shutdown for FastAPIServer, no function for now.
@@ -402,6 +460,14 @@ class PyMudApp:
 
 
     def create_session_from_config(self, group: str, name: str, addr: Optional[SessionCreateModelBase] = None) -> Optional["Session"]:
+        """按预设配置创建会话。
+
+        :param group: 预设组名（``Settings.sessions`` 的键）
+        :param name: 预设的角色名（``Settings.sessions[group].chars`` 的键）
+        :param addr: **地址参数**（出口地址 / 代理）。世界菜单点四级网络项建会话时
+            必须带 —— 选中的 ``local_addr`` / ``proxy`` 就靠它落到会话上；
+            缺省（None）时用默认值（``address_index=-1``、不指定地址、不走代理）。
+        """
         sessions = self.settings.sessions
         if (group in sessions.keys()) and (name in sessions[group].chars.keys()):
             default_scripts = sessions[group].default_script
@@ -611,7 +677,7 @@ class PyMudApp:
             #self.set_status(errmsg)
             logging.exception(errmsg)
 
-    def execute_command(self, text: str, session: str = None):
+    def execute_command(self, text: str, session: Optional[str] = None):
         """ 
         把命令交给指定会话；未知会话不产生异常。
         原来是命令行的回车按键处理。session 为目标会话名，缺省用当前会话。
@@ -689,6 +755,15 @@ class PyMudApp:
         """
         return self._globals
 
+    @property
+    def event_bus(self) -> EventBus:
+        """应用级事件总线（只读）。
+
+        进程内的事件分发通道：会话变量的变化事实（``VarChangedEvent``）与
+        条件命中（``ConditionMatchedEvent``）都经它发布。
+        """
+        return self._event_bus
+
     def get_globals(self, name, default=None):
         """
         获取PYMUD全局变量
@@ -738,8 +813,7 @@ class PyMudApp:
                 if file.endswith(".py"):
                     try:
                         file_path = os.path.join(plugins_dir, file)
-                        file_name = file[:-3]
-                        plugin = Plugin(file_name, file_path)
+                        plugin = Plugins(file, file_path)
                         self._plugins[plugin.name] = plugin
                     except Exception as e:
                         self.log.exception(
@@ -754,15 +828,14 @@ class PyMudApp:
                 if file.endswith(".py"):
                     try:
                         file_path = os.path.join(plugins_dir, file)
-                        file_name = file[:-3]
-                        plugin = Plugin(file_name, file_path)
+                        plugin = Plugins(file, file_path)
                         self._plugins[plugin.name] = plugin
                     except Exception as e:
                         self.log.exception(
                             t("plugins.file.load.error", file = file, ex = e)
                         )
 
-    def reload_plugin(self, plugin: Plugin):
+    def reload_plugin(self, plugin: Plugins):
         "重新加载指定插件"
         for session in self.sessions.values():
             plugin.onSessionDestroy(session)

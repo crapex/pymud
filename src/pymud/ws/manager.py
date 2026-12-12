@@ -9,17 +9,13 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections import deque
-from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from app_framework.websocket.manager import ConnectionManager
 
-from pymud.models.sessions import SessionState, SessionStateList
+from pymud.models.sessions import SessionStateList
 from pymud.ws.downstream import MudFramePublisher
 from pymud.ws.protocol import MudEvent
-
-if TYPE_CHECKING:
-    from pymud.core.session import Session
 
 
 logger = logging.getLogger(__name__)
@@ -81,13 +77,20 @@ class MudWSManager(ConnectionManager):
         frame = MudFramePublisher.build_event(session_id, event)
         await self.broadcast_topic(session_id, frame)
 
-    async def publish_sessions(self, sessions: Mapping[str, Session]) -> None:
-        """构造会话状态并广播给所有已注册连接。"""
-        state = SessionStateList.model_validate(
-            [
-                SessionState(name=session.name, connected=session.connected)
-                for session in sessions.values()
-            ]
-        )
+    async def publish_sessions(self, state: SessionStateList) -> None:
+        """广播会话状态快照。
+
+        入参是**状态快照**而不是 core 的 ``Session`` 映射——
+        ws 层不认识 core 的领域对象，换算由 core 侧的 ``_session_state`` 负责。
+        """
         frame = MudFramePublisher.build_sessions(state)
+        await self.broadcast_frame(frame)
+
+    async def publish_config_reload(
+        self, changed: list[str], requires_restart: bool = False, generation: int = 0
+    ) -> None:
+        """广播配置重载帧——各页面据此重新拉取配置，避免页面之间配置不一致。"""
+        frame = MudFramePublisher.build_config_reload(
+            changed=changed, requires_restart=requires_restart, generation=generation
+        )
         await self.broadcast_frame(frame)
