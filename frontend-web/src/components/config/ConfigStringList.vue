@@ -4,53 +4,56 @@
 // 列表**整体**才是可写单位——后端按整块替换落盘，不支持按下标改单项。
 import { ref } from 'vue'
 
+import ConfigFieldControl from './ConfigFieldControl.vue'
+
 const props = defineProps({
   node: { type: Object, required: true },
 })
 const emit = defineEmits(['save'])
 
-const 新值 = ref('')
+const newValue = ref('')
 
-const 当前 = () => (Array.isArray(props.node.value) ? props.node.value : [])
+const current = () => (Array.isArray(props.node.value) ? props.node.value : [])
 
-function 提交(列表) {
-  emit('save', props.node.path, 列表)
+function submit(list) {
+  emit('save', props.node.path, list)
 }
 
-function 改项(序号, 值) {
-  const 列表 = [...当前()]
-  列表[序号] = 值
-  提交(列表)
+function updateItem(index, value) {
+  const list = [...current()]
+  list[index] = value
+  submit(list)
 }
 
-function 删项(序号) {
-  const 列表 = [...当前()]
-  列表.splice(序号, 1)
-  提交(列表)
+function removeItem(index) {
+  const list = [...current()]
+  list.splice(index, 1)
+  submit(list)
 }
 
-function 加项() {
-  const 值 = 新值.value.trim()
-  if (!值) return
-  提交([...当前(), 值])
-  新值.value = ''
+function addItem() {
+  const value = newValue.value.trim()
+  if (!value) return
+  submit([...current(), value])
+  newValue.value = ''
 }
 </script>
 
 <template>
-  <div class="config-list">
-    <div v-for="(项, 序号) in 当前()" :key="序号" class="config-list__row">
-      <el-input
-        :model-value="String(项)"
+  <div class="config-list" :data-path="node.path">
+    <div v-for="(item, index) in current()" :key="index" class="config-list__row">
+      <ConfigFieldControl
+        :field="{ type: 'str', name: String(index) }"
         size="small"
-        @update:model-value="(v) => 改项(序号, v)"
+        :model-value="String(item)"
+        @update:model-value="(v) => updateItem(index, v)"
       />
-      <el-button size="small" text type="danger" @click="删项(序号)">删除</el-button>
+      <el-button size="small" text type="danger" @click="removeItem(index)">删除</el-button>
     </div>
 
     <div class="config-list__row config-list__row--add">
-      <el-input v-model="新值" size="small" placeholder="新值" @keyup.enter="加项" />
-      <el-button size="small" type="primary" :disabled="!新值.trim()" @click="加项">新增</el-button>
+      <el-input v-model="newValue" size="small" placeholder="新值" @keyup.enter="addItem" />
+      <el-button size="small" type="primary" :disabled="!newValue.trim()" @click="addItem">新增</el-button>
     </div>
   </div>
 </template>

@@ -5,6 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "gen:dep-info": "node scripts/gen-dep-info.mjs",
+    "prebuild": "npm run gen:dep-info",
+    "predev": "npm run gen:dep-info",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",

@@ -1,0 +1,167 @@
+{
+  "generated_at": "2026-12-13T11:30:16.798Z",
+  "packages": [
+    {
+      "name": "@codemirror/lang-css",
+      "version": "6.3.1",
+      "license": "MIT",
+      "group": "runtime"
+    },
+    {
+      "name": "@codemirror/lang-html",
+      "version": "6.4.12",
+      "license": "MIT",
+      "group": "runtime"
+    },
+    {
+      "name": "@codemirror/lang-javascript",
+      "version": "6.2.5",
+      "license": "MIT",
+      "group": "runtime"
+    },
+    {
+      "name": "@codemirror/lang-json",
+      "version": "6.0.2",
+      "license": "MIT",
+      "group": "runtime"
+    },
+    {
+      "name": "@codemirror/lang-markdown",
+      "version": "6.5.2",
+      "license": "MIT",
+      "group": "runtime"
+    },
+    {
+      "name": "@codemirror/lang-python",
+      "version": "6.2.1",
+      "license": "MIT",
+      "group": "runtime"
+    },
+    {
+      "name": "@codemirror/lang-sql",
+      "version": "6.10.0",
+      "license": "MIT",
+      "group": "runtime"
+    },
+    {
+      "name": "@codemirror/lang-yaml",
+      "version": "6.1.3",
+      "license": "MIT",
+      "group": "runtime"
+    },
+    {
+      "name": "@codemirror/legacy-modes",
+      "version": "6.5.5",
+      "license": "MIT",
+      "group": "runtime"
+    },
+    {
+      "name": "@xterm/addon-canvas",
+      "version": "0.7.0",
+      "license": "MIT",
+      "group": "runtime"
+    },
+    {
+      "name": "@xterm/addon-fit",
+      "version": "0.10.0",
+      "license": "MIT",
+      "group": "runtime"
+    },
+    {
+      "name": "@xterm/addon-unicode11",
+      "version": "0.9.0",
+      "license": "MIT",
+      "group": "runtime"
+    },
+    {
+      "name": "@xterm/xterm",
+      "version": "5.5.0",
+      "license": "MIT",
+      "group": "runtime"
+    },
+    {
+      "name": "ansi_up",
+      "version": "6.0.6",
+      "license": "MIT",
+      "group": "runtime"
+    },
+    {
+      "name": "autoprefixer",
+      "version": "10.6.1",
+      "license": "MIT",
+      "group": "runtime"
+    },
+    {
+      "name": "codemirror",
+      "version": "6.0.2",
+      "license": "MIT",
+      "group": "runtime"
+    },
+    {
+      "name": "element-plus",
+      "version": "2.14.7",
+      "license": "MIT",
+      "group": "runtime"
+    },
+    {
+      "name": "pinia",
+      "version": "2.3.1",
+      "license": "MIT",
+      "group": "runtime"
+    },
+    {
+      "name": "postcss",
+      "version": "8.5.28",
+      "license": "MIT",
+      "group": "runtime"
+    },
+    {
+      "name": "tailwindcss",
+      "version": "3.4.19",
+      "license": "MIT",
+      "group": "runtime"
+    },
+    {
+      "name": "vue",
+      "version": "3.5.43",
+      "license": "MIT",
+      "group": "runtime"
+    },
+    {
+      "name": "vue-router",
+      "version": "4.6.4",
+      "license": "MIT",
+      "group": "runtime"
+    },
+    {
+      "name": "@vitejs/plugin-vue",
+      "version": "5.2.4",
+      "license": "MIT",
+      "group": "dev"
+    },
+    {
+      "name": "@vue/test-utils",
+      "version": "2.5.1",
+      "license": "MIT",
+      "group": "dev"
+    },
+    {
+      "name": "happy-dom",
+      "version": "15.11.7",
+      "license": "MIT",
+      "group": "dev"
+    },
+    {
+      "name": "vite",
+      "version": "5.4.21",
+      "license": "MIT",
+      "group": "dev"
+    },
+    {
+      "name": "vitest",
+      "version": "2.1.9",
+      "license": "MIT",
+      "group": "dev"
+    }
+  ]
+}

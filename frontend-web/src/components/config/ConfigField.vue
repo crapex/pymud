@@ -1,11 +1,12 @@
 <script setup>
 // 单个标量字段行：标签 + 说明 + 控件 + 来源徽标 + 需重启标记。
 //
-// 只负责**标量**（bool / int / float / str / enum）与密钥；容器类
-// （mapping / list / model）由 ConfigNode 分派到各自的组件。
+// 只负责**标量**（bool / int / float / str / enum / 联合类型）与密钥；
+// 容器类（mapping / list / model / tuple）由 ConfigNode 分派到各自的组件。
 import { computed } from 'vue'
 
-import { SOURCE_LABELS } from './configTree.js'
+import ConfigFieldControl from './ConfigFieldControl.vue'
+import { SOURCE_LABELS, textToUnion, unionToText } from './configTree.js'
 
 const props = defineProps({
   node: { type: Object, required: true },
@@ -13,23 +14,23 @@ const props = defineProps({
 const emit = defineEmits(['save'])
 
 // 来源徽标：user 绿 / baseline 灰 / model 橙 / env 蓝
-const 来源标签 = computed(() => SOURCE_LABELS[props.node.source] || '默认值')
-const 来源类 = computed(() => `is-${props.node.source || 'model'}`)
+const sourceLabel = computed(() => SOURCE_LABELS[props.node.source] || SOURCE_LABELS.model || '默认值')
+const sourceClass = computed(() => `is-${props.node.source || 'model'}`)
 
 // 密钥：后端永不回显明文，value 恒为 null。
 // 留空 = 不修改；用户真要改就输入新值提交。
-const 是密钥 = computed(() => !!props.node.secret)
-const 密钥占位 = computed(() =>
+const isSecret = computed(() => !!props.node.secret)
+const secretPlaceholder = computed(() =>
   props.node.source === 'user' || props.node.source === 'env' ? '已设置（留空则不修改）' : '未设置',
 )
 
-// 本地值：控件的 v-model 落在这里，提交时随事件抛给页面。
-const 本地值 = computed({
-  get: () => (是密钥.value ? '' : props.node.value),
-  set: (v) => emit('save', props.node.path, v),
-})
+// 「字符串或字符串列表」这类联合类型：控件里按文本编辑，提交时再转回值
+const isUnion = computed(() => props.node.type === 'union')
+const controlValue = computed(() => (isUnion.value ? unionToText(props.node.value) : props.node.value ?? ''))
 
-const 枚举选项 = computed(() => props.node.options || [])
+function submit(value) {
+  emit('save', props.node.path, isUnion.value ? textToUnion(value) : value)
+}
 </script>
 
 <template>
@@ -40,7 +41,7 @@ const 枚举选项 = computed(() => props.node.options || [])
         <code class="config-field__name">{{ node.name }}</code>
       </label>
       <span class="config-field__badges">
-        <span class="config-badge" :class="来源类">{{ 来源标签 }}</span>
+        <span class="config-badge" :class="sourceClass">{{ sourceLabel }}</span>
         <span v-if="node.requires_restart" class="config-badge is-restart">需重启</span>
         <span v-if="!node.editable" class="config-badge is-readonly">只读</span>
       </span>
@@ -49,40 +50,14 @@ const 枚举选项 = computed(() => props.node.options || [])
     <p v-if="node.description" class="config-field__desc">{{ node.description }}</p>
 
     <div class="config-field__control">
-      <el-switch
-        v-if="node.type === 'bool'"
-        :model-value="node.value"
+      <ConfigFieldControl
+        :field="node"
+        :model-value="controlValue"
         :disabled="!node.editable"
-        @update:model-value="(v) => emit('save', node.path, v)"
+        :input-id="`cfg-${node.path}`"
+        :placeholder="isSecret ? secretPlaceholder : ''"
+        @update:model-value="(v) => submit(v)"
       />
-      <el-input-number
-        v-else-if="node.type === 'int' || node.type === 'float'"
-        :model-value="node.value"
-        :disabled="!node.editable"
-        :precision="node.type === 'float' ? 2 : undefined"
-        controls-position="right"
-        @update:model-value="(v) => emit('save', node.path, v)"
-      />
-      <el-select
-        v-else-if="node.type === 'enum'"
-        :model-value="node.value"
-        :disabled="!node.editable"
-        @update:model-value="(v) => emit('save', node.path, v)"
-      >
-        <el-option v-for="opt in 枚举选项" :key="String(opt)" :label="String(opt)" :value="opt" />
-      </el-select>
-      <el-input
-        v-else-if="node.type === 'str'"
-        v-model="本地值"
-        :id="`cfg-${node.path}`"
-        :disabled="!node.editable"
-        :type="是密钥 ? 'password' : 'text'"
-        :show-password="是密钥"
-        :placeholder="是密钥 ? 密钥占位 : ''"
-        clearable
-        @change="(v) => emit('save', node.path, v)"
-      />
-      <span v-else class="config-field__unsupported">暂不支持的类型：{{ node.type }}</span>
     </div>
   </div>
 </template>
@@ -160,8 +135,7 @@ const 枚举选项 = computed(() => props.node.options || [])
 .config-field__control :deep(.el-select) {
   width: 220px;
 }
-.config-field__unsupported {
-  font-size: 12px;
-  color: #8c8c8c;
+.config-field__control :deep(.el-textarea) {
+  width: 420px;
 }
 </style>

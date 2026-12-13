@@ -17,11 +17,43 @@ from typing import Any, List, Tuple, Union
 from pymud.i18n import t
 from pymud.core.decorators import print_exception
 from pymud.extras import ValuedEvent
-from pymud.extras.observable import ConditionMatchedEvent
+from pymud.extras.conditions import EvalContext
+from pymud.extras.observable import (
+    MISSING,
+    ConditionMatchedEvent,
+    VarChangedEvent,
+)
 
 
 if TYPE_CHECKING:
     from pymud.core.session import Session
+
+
+class ObjectCancelled(Exception):
+    """等待中的会话对象被删除 / 反注册时抛出（公共基类）。
+
+    等待不会静默挂死：对象没了 → 等待以异常结束。触发器与条件订阅的
+    「对象没了」异常都继承本类，脚本可统一捕获：
+
+    .. code:: Python
+
+        try:
+            await tri
+        except ObjectCancelled:
+            session.info("等待的对象没了")
+    """
+
+
+class TriggerCancelled(ObjectCancelled):
+    """等待中的触发器（Trigger / Alias 等匹配对象）被删除时抛出。"""
+
+
+class WatcherCancelled(ObjectCancelled):
+    """等待中的条件订阅被反注册（``reset()`` / ``unload()``）时抛出。
+
+    等待不会静默挂死：订阅没了 → 等待以本异常结束。
+    """
+
 
 class CodeLine:
     """
@@ -574,6 +606,11 @@ class MatchObject(BaseObject):
         self.lines = []
         # self.event = asyncio.Event()
 
+        #: 正在等待匹配结果的协程数（``matched()`` 内部维护）
+        self._waiters = 0
+        #: 是否已被删除（``unload()``）—— 删除后再等 → 立刻抛异常
+        self._deleted = False
+
         # self.patterns = patterns
         self.patterns = kwargs.pop("patterns", "")
         self._tasks = set()
@@ -733,12 +770,37 @@ class MatchObject(BaseObject):
         匹配函数的异步模式，等待匹配成功之后才返回。返回值 BaseObject.state
 
         异步匹配模式用于 Trigger 的异步模式以及 Command 的匹配中。
+
+        等待期间对象被删除（``unload()``）→ 抛 :class:`TriggerCancelled`，
+        不会静默挂死；已删除的对象再等 → 立刻抛同样的异常。
         """
         # 等待，再复位
+        if self._deleted:
+            raise TriggerCancelled(f"{type(self).__name__} {self.id} 已被删除")
 
-        self.reset()
-        return await self.event.wait()
-        # self.reset()
+        self._waiters += 1
+        try:
+            self.reset()
+            return await self.event.wait()
+        finally:
+            self._waiters -= 1
+
+    def unload(self):
+        """卸载：对象被移出会话时调用。
+
+        结束等待中的协程（抛 :class:`TriggerCancelled`）—— 否则等待会一直挂着。
+
+        两条删除路径都会走到这里：
+
+        - ``Session._delObject``（``delTrigger`` / ``delAlias`` …）
+        - ``Session._handle_objs`` 的 ``del`` 分支（``#tri {id} del`` …）
+        """
+        self._deleted = True
+
+        if self._waiters > 0:
+            self.event.set_exception(
+                TriggerCancelled(f"{type(self).__name__} {self.id} 已被删除")
+            )
 
     def __detailed__(self) -> str:
         group = f'group = "{self.group}" ' if self.group else ""
@@ -817,6 +879,19 @@ class Trigger(MatchObject):
         # return await self._task
 
         return await super().matched()
+
+    def __await__(self):
+        """支持 ``await trigger``（等价于 ``await trigger.triggered()``）。
+
+        .. code:: Python
+
+            # 两种写法完全等价
+            state = await tri
+            state = await tri.triggered()
+
+        等待期间触发器被删除 → 抛 :class:`TriggerCancelled`（不静默挂死）。
+        """
+        return self.triggered().__await__()
 
 
 class SimpleTrigger(Trigger):
@@ -1001,7 +1076,13 @@ class SimpleCommand(Command):
             result = self.NOTSET
             if len(tasks_done) > 0:
                 task = tasks_done[0]
-                _, name, line, wildcards = task.result()
+                try:
+                    _, name, line, wildcards = task.result()
+                except ObjectCancelled:
+                    # 等待期间触发器被删除 → 等不到 → 本轮作废
+                    # （按超时处理，不把异常抛给命令的调用方）
+                    result = self.TIMEOUT
+                    break
                 # success
                 if name in (tri.id for tri in self._succ_tris):
                     result = self.SUCCESS
@@ -1164,6 +1245,18 @@ class Watcher(BaseObject):
     ``ConditionMatchedEvent``——带有命中的条件、引发命中的那次变化、涉及变量的
     当前值与历史序列。
 
+    **可等待**：``await watcher``（等价于 ``await watcher.wait()``）等的是
+    「**条件成立**」——等待时已成立就立即返回，之后某次写入使其成立也返回，
+    **不受触发策略与去抖 latch 约束**。详见 :meth:`wait`。
+
+    **一次性**（``oneShot=True``）：命中（或被等待消费）后**完全注销** ——
+    反注册条件 + 退订总线 + 移出会话清单。适合「一次性等待」：
+
+    .. code:: Python
+
+        # 一次性等待：条件成立后订阅自动消失，不必 try-finally
+        event = await session.watch(Below("hp", 30), oneShot = True)
+
     :param session: 本对象所属的会话
     :param condition: 条件对象（见 ``pymud.extras.conditions``）
     :param args: 兼容与扩展所需
@@ -1175,12 +1268,21 @@ class Watcher(BaseObject):
         :enabled: 使能状态。不指定时，默认使用 True
         :policy: 触发策略。不指定时，按条件族自动选（变化型 EDGE，其余 RISING）
         :onSuccess: 命中时的回调函数。不指定时，默认使用 self.onSuccess
+        :oneShot: 只生效一次。不指定时，默认使用 False。
+            命中（或被等待消费）后自动完全注销 —— 一般用于「一次性等待」，
+            这种场景通常**不需要**回调函数
     """
 
     __abbr__ = "wri"
     "内部缩写代码前缀"
 
-    def __init__(self, session: Session, condition: Any, *args, **kwargs):
+    def __init__(
+        self,
+        session: Session,
+        condition: Any,
+        *args,
+        **kwargs,
+    ):
         self.condition = condition
         self.policy = kwargs.pop("policy", None)
 
@@ -1221,7 +1323,12 @@ class Watcher(BaseObject):
             registered.enabled = en
 
     def onSuccess(self, id, event):
-        "覆盖了基类的默认 onSuccess方法，默认不做任何事"
+        """覆盖了基类的默认 onSuccess方法，默认不做任何事。
+
+        需要「条件成立即执行一段命令」的形态请用 :class:`SimpleWatcher`
+        （与 ``SimpleTrigger`` / ``SimpleAlias`` / ``SimpleTimer`` 一致：
+        code 形态固化在 Simple 变体上，基类只管回调）。
+        """
         self.log.debug(f"{self} 缺省命中回调函数被执行.")
 
     def _onMatched(self, event: ConditionMatchedEvent) -> None:
@@ -1243,6 +1350,139 @@ class Watcher(BaseObject):
 
         except Exception as e:
             print_exception(self.session, e, self._onSuccess)
+
+        # oneShot：本次命中消费掉了唯一的一次机会 → 完全注销
+        self._consumeOnce()
+
+    ## ---------------------------------------------------------------
+    ## 可等待（await）
+    ## ---------------------------------------------------------------
+    def __await__(self):
+        """支持 ``await watcher``（等价于 ``await watcher.wait()``）。
+
+        .. code:: Python
+
+            w = session.watch(Equals("room", "中央广场"))
+            event = await w          # 等到条件成立
+        """
+        return self.wait().__await__()
+
+    async def wait(self, timeout: float | None = None) -> ConditionMatchedEvent:
+        """等待**条件成立**，返回 ``ConditionMatchedEvent``。
+
+        语义（2026-12-13 用户裁定）：
+
+        - 等的是「条件成立」，**不是**「watcher 命中」——
+          **不受触发策略（policy）与去抖 latch 约束**：策略抑制回调时，
+          等待者照样被唤醒；
+        - 等待时条件**已经成立** → **立即返回**（不必等下一次变化）；
+        - 否则等后续某次写入使条件成立 → 返回；
+        - 每次等待相互独立，可以重复 await（同一 watcher 可被多次等待）；
+        - 命中后**保持注册**（不会自动反注册），用完请自行 ``reset()``。
+
+        「已经成立」时返回的事件是合成的快照事件
+        （``trigger.change == "snapshot"``），因为此时并没有引发它的那次变化；
+        正常由写入触发时 ``trigger.change == "set"``（或 ``"delete"``）。
+
+        :param timeout: 超时秒数；``None`` 表示无限等待。
+            也可用 ``asyncio.wait_for(watcher, 30)`` 达到同样效果。
+        :return: 命中的事件（``ConditionMatchedEvent``）
+        :raises WatcherCancelled: 等待期间本订阅被反注册
+        """
+        registered = getattr(self, "_registered", None)
+        if registered is None:
+            raise WatcherCancelled(f"watcher {self.id} 已反注册")
+
+        loop = asyncio.get_running_loop()
+        future = loop.create_future()
+
+        def _onSatisfied(event: ConditionMatchedEvent | None) -> None:
+            if future.done():
+                return
+
+            if event is None:
+                future.set_exception(
+                    WatcherCancelled(f"watcher {self.id} 已反注册")
+                )
+            else:
+                future.set_result(event)
+
+        registered.add_waiter(_onSatisfied)
+
+        try:
+            # 「挂等待者」与「判定当前」之间没有 await 点 → 事件循环不会插入
+            # 一次写入 → 不存在「刚写完就错过」的竞态。
+            if self._satisfiedNow():
+                event = self._snapshotEvent()
+                self._consumeOnce()
+                return event
+
+            if timeout is None:
+                event = await future
+            else:
+                event = await asyncio.wait_for(future, timeout)
+
+            self._consumeOnce()
+            return event
+        finally:
+            registered.remove_waiter(_onSatisfied)
+
+    def _consumeOnce(self) -> None:
+        """oneShot：本次订阅只生效一次 —— 消费掉那一次后**完全注销**。
+
+        命中路径（``_onMatched``）与等待路径（``wait()``）都可能调用它，
+        因此必须幂等 —— ``reset()`` 本身就是幂等的。
+        """
+        if self.oneShot:
+            self.reset()
+
+    def _satisfiedNow(self) -> bool:
+        """当前条件是否已经成立（同步判定，不看变化事件）。"""
+        store = self.session.vars
+        if store is None:
+            return False
+
+        try:
+            return bool(self.condition.evaluate(EvalContext(store)))
+        except Exception:
+            self.log.exception(
+                "条件判定失败: watcher=%s condition=%s", self.id, self.condition
+            )
+            return False
+
+    def _snapshotEvent(self) -> ConditionMatchedEvent:
+        """构造「当前已成立」的快照事件（``change="snapshot"``）。
+
+        等待时条件已经成立 → 没有引发它的那次变化。用合成事件表达「此刻成立」，
+        保证 ``await`` 的返回值类型始终是 ``ConditionMatchedEvent``。
+        """
+        store = self.session.vars
+        scope = self._registry.scope
+        keys = sorted(self.condition.keys)
+        key = keys[0] if keys else ""
+
+        values = {k: store.get(k, MISSING) for k in keys}
+        history = {k: store.history(k) for k in keys}
+
+        trigger = VarChangedEvent(
+            scope,
+            key,
+            values.get(key, MISSING),
+            values.get(key, MISSING),
+            "snapshot",
+            direction="none",
+            delta=None,
+            seq=0,  # 合成事件：不占用会话序号（序号由真实变化产生）
+        )
+
+        return ConditionMatchedEvent(
+            scope,
+            self.id,
+            self.condition,
+            trigger,
+            values,
+            history,
+        )
 
     def _traceFired(self, event: ConditionMatchedEvent) -> None:
         """把本次命中写进 Trace（仅 ``client.trace_watchers`` 开启时）。
@@ -1274,7 +1514,13 @@ class Watcher(BaseObject):
         )
 
     def reset(self):
-        """复位对象：反注册条件并退订总线。"""
+        """复位对象：反注册条件、退订总线，并退出会话清单。
+
+        与 Alias / Trigger 的 ``reset()`` **有意不同**：那两个只清匹配状态，
+        对象仍留在会话清单里（可再次启用、再次匹配）；Watcher 的复位会注销条件
+        并退订总线 —— 对象已**彻底失效**，因此必须同时退出会话清单，
+        否则会留下「已反注册却仍被 ``#watcher`` 列出」的僵尸条目。
+        """
         super().reset()
 
         registered = getattr(self, "_registered", None)
@@ -1286,6 +1532,9 @@ class Watcher(BaseObject):
         if subscription is not None:
             subscription.unsubscribe()
             self._subscription = None
+
+        # 条件已注销、总线已退订 → 对象彻底失效 → 同步移出会话清单（幂等）
+        self.session.removeWatcherEntry(self.id)
 
     def unload(self):
         """卸载：与 ``Session._handle_objs`` 的 ``del`` 分支对接。
@@ -1300,6 +1549,56 @@ class Watcher(BaseObject):
         return (
             f'<{self.__class__.__name__}> id = "{self.id}" {group}'
             f"enabled = {self.enabled} condition = {self.condition!r}"
+        )
+
+    def __repr__(self) -> str:
+        return self.__detailed__()
+
+
+class SimpleWatcher(Watcher):
+    """
+    简单条件订阅 SimpleWatcher 类型，继承自 Watcher, 包含了 Watcher 的全部功能,
+    并使用 CodeBlock 对象创建了 onSuccess 的使用场景。
+
+    与 :class:`SimpleTrigger` 对称：``SimpleTrigger`` 在**匹配成功**时执行 code，
+    ``SimpleWatcher`` 在**条件成立**时执行 code。
+
+    .. code:: Python
+
+        # 气血低于 30 时执行一段命令
+        SimpleWatcher(session, Below("qi", 30), "use huaidan", id = "w_qi_low")
+
+    触发次数受**触发策略**约束（与 Watcher 相同）：状态型条件默认 ``RISING``
+    （只在「由假变真」那一次触发）；需要每次求值都触发请显式传
+    ``policy = TriggerPolicy.ANY``。
+
+    :param session: 本对象所属的会话，同 Watcher
+    :param condition: 条件对象（见 ``pymud.extras.conditions``）
+    :param code: str, 条件成立时执行的代码， 使用 CodeBlock 进行实现
+    """
+
+    def __init__(
+        self,
+        session: Session,
+        condition: Any,
+        code: str,
+        *args,
+        **kwargs,
+    ):
+        self._code = code
+        self._codeblock = CodeBlock(code)
+        super().__init__(session, condition, *args, **kwargs)
+
+    def onSuccess(self, id, event):
+        "覆盖了基类的默认 onSuccess方法，使用 CodeBlock 执行构造函数中传入的 code 参数"
+        self._codeblock.execute(self.session, id=id, event=event)
+
+    def __detailed__(self) -> str:
+        group = f'group = "{self.group}" ' if self.group else ""
+        return (
+            f'<{self.__class__.__name__}> id = "{self.id}" {group}'
+            f"enabled = {self.enabled} condition = {self.condition!r}"
+            f' code = "{self._code}"'
         )
 
     def __repr__(self) -> str:

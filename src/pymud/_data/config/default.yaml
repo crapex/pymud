@@ -41,7 +41,20 @@ fastapi:
   #           POST /config/values、POST /config/reload、DELETE /config/value。
   #           配置写入改为**落盘**（写回启动目录的用户配置文件），
   #           并新增下行帧 mud.app.config.reload（帧数 14 → 15）。
-  api_version: "0.7.0"
+  # v0.8.0 —— 配置页 schema 契约调整：元组型值（角色信息）按位置拆开
+  #           （新增 kind=tuple / fields / item_kind / item_defaults），
+  #           `default` 段（MUD 服务器默认参数）不再出现在 schema 里，
+  #           改由「新增一项」预填；`default.*` 写入 / 删除一律 10038 只读。
+  # v0.9.0 —— 新增 `pymud service` 命令行子命令：把后端注册为系统服务并管理
+  #           生命周期（install / list / status / uninstall / enable / disable /
+  #           start / stop / restart），含 systemd（Linux）与 launchd（macOS）
+  #           两个后端。面向 CLI 的能力扩展，HTTP 接口契约不变。
+  # v0.10.0 —— 配置页第三轮：新增 GET /about/packages（后端声明依赖的
+  #           包名 / 版本 / LICENSE）；schema 契约调整：界面语言（language）
+  #           改为动态枚举下拉（新增 options + type=enum，取值为已注册的
+  #           i18n 语言清单）；`appinfo` 段（应用信息，只读）不再出现在
+  #           schema 里，改由「关于」面板展示（写 / 删仍 10038 只读）。
+  api_version: "0.10.0"
 
   # 认证 / JWT
   # 一人使用项目；dev 兜底占位值，仍建议按需覆盖。

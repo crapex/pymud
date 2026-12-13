@@ -2,9 +2,13 @@
 // 配置页左侧分类栏：按 category 归组，显示每段的字段数量。
 //
 // 数量徽标用「叶子节点数」——段节点本身不算一个字段。
+//
+// 末位是**静态**的「关于」项：它不是配置项（没有可写路径、没有来源语义），
+// 因此不进 schema，由本组件单独渲染。分隔线把它与配置分类隔开——
+// 它是「信息」而不是「设置」，混在一起会让人误以为可改。
 import { computed } from 'vue'
 
-import { groupByCategory, nodeCount } from './configTree.js'
+import { ABOUT_CATEGORY, groupByCategory, nodeCount } from './configTree.js'
 
 const props = defineProps({
   sections: { type: Array, default: () => [] },
@@ -12,35 +16,46 @@ const props = defineProps({
 })
 const emit = defineEmits(['select'])
 
-const 分组 = computed(() => {
-  const 结果 = []
-  for (const [分类, 段列表] of Object.entries(groupByCategory(props.sections))) {
-    结果.push({
-      分类,
-      数量: 段列表.reduce((和, 段) => 和 + nodeCount(段.children || []), 0),
-      段路径: 段列表.map((段) => 段.path),
+const groups = computed(() => {
+  const result = []
+  for (const [category, sectionList] of Object.entries(groupByCategory(props.sections))) {
+    result.push({
+      category,
+      count: sectionList.reduce((sum, section) => sum + nodeCount(section.children || []), 0),
+      paths: sectionList.map((section) => section.path),
     })
   }
-  return 结果
+  return result
 })
 
-function 选中(分类) {
-  emit('select', 分类)
+function select(category) {
+  emit('select', category)
 }
 </script>
 
 <template>
   <nav class="config-sidebar">
     <button
-      v-for="项 in 分组"
-      :key="项.分类"
+      v-for="item in groups"
+      :key="item.category"
       type="button"
       class="config-sidebar__item"
-      :class="{ 'is-active': 项.分类 === activeCategory }"
-      @click="选中(项.分类)"
+      :class="{ 'is-active': item.category === activeCategory }"
+      @click="select(item.category)"
     >
-      <span class="config-sidebar__name">{{ 项.分类 }}</span>
-      <span class="config-sidebar__count">{{ 项.数量 }}</span>
+      <span class="config-sidebar__name">{{ item.category }}</span>
+      <span class="config-sidebar__count">{{ item.count }}</span>
+    </button>
+
+    <hr class="config-sidebar__sep" />
+
+    <button
+      type="button"
+      class="config-sidebar__item config-sidebar__item--about"
+      :class="{ 'is-active': ABOUT_CATEGORY === activeCategory }"
+      @click="select(ABOUT_CATEGORY)"
+    >
+      <span class="config-sidebar__name">关于</span>
     </button>
   </nav>
 </template>
@@ -77,5 +92,10 @@ function 选中(分类) {
 .config-sidebar__count {
   font-size: 11px;
   color: #858585;
+}
+.config-sidebar__sep {
+  margin: 10px 14px;
+  border: 0;
+  border-top: 1px solid #3a3a3a;
 }
 </style>

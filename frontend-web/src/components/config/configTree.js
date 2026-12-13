@@ -2,14 +2,30 @@
 //
 // 这些是页面的「大脑」，与渲染解耦——渲染组件只负责把节点画出来，
 // 过滤、定位、计数都在这里做，便于单测覆盖。
+//
+// 页面**不硬编码任何具体配置项**：字段的类型、默认值、来源、可写性全部
+// 来自后端 schema（GET /config/schema），新增配置项不需要改前端。
 
-/** 来源分档 → 中文标签（与后端 config_store 的来源判定一一对应）。 */
+/**
+ * 来源分档 → 中文标签（与后端 config_store 的来源判定一一对应）。
+ */
 export const SOURCE_LABELS = {
   user: '用户配置',
   baseline: '默认（基线）',
   model: '默认值',
   env: '环境变量',
 }
+
+/**
+ * 「关于」的保留分类键。
+ *
+ * 「关于」不是配置项——它没有可写路径、没有来源语义，因此**不进 schema**，
+ * 由左栏作为静态末位项单独渲染。这个键不会与 schema 里的中文分类名相撞。
+ */
+export const ABOUT_CATEGORY = '__about__'
+
+/** 容器型字段：不能整体填进「新增一项」的表单（值本身是嵌套结构）。 */
+const CONTAINER_TYPES = ['dict', 'list', 'model', 'tuple']
 
 /**
  * 按点号路径找节点。
@@ -19,11 +35,11 @@ export const SOURCE_LABELS = {
  */
 export function findNode(sections, path) {
   if (!Array.isArray(sections) || !path) return null
-  const 栈 = [...sections]
-  while (栈.length) {
-    const 节点 = 栈.shift()
-    if (节点.path === path) return 节点
-    if (Array.isArray(节点.children)) 栈.push(...节点.children)
+  const queue = [...sections]
+  while (queue.length) {
+    const node = queue.shift()
+    if (node.path === path) return node
+    if (Array.isArray(node.children)) queue.push(...node.children)
   }
   return null
 }
@@ -35,20 +51,20 @@ export function findNode(sections, path) {
  * @returns {Array}
  */
 export function flattenNodes(sections) {
-  const 结果 = []
-  const 走 = (nodes) => {
-    for (const 节点 of nodes || []) {
-      const 子 = 节点.children
-      if (Array.isArray(子) && 子.length) {
-        走(子)
-      } else if (节点.kind !== 'model' || 节点.path) {
+  const result = []
+  const walk = (nodes) => {
+    for (const node of nodes || []) {
+      const children = node.children
+      if (Array.isArray(children) && children.length) {
+        walk(children)
+      } else if (node.kind !== 'model' || node.path) {
         // model 且无子节点 = 空模型段，也算一个叶子（避免整段消失）
-        结果.push(节点)
+        result.push(node)
       }
     }
   }
-  走(sections)
-  return 结果
+  walk(sections)
+  return result
 }
 
 /**
@@ -68,10 +84,10 @@ export function nodeCount(sections) {
  */
 export function matchNode(node, keyword) {
   if (!node) return false
-  const 词 = String(keyword || '').trim().toLowerCase()
-  if (!词) return true
-  const 候选 = [node.label, node.name, node.description, node.path]
-  return 候选.some((c) => typeof c === 'string' && c.toLowerCase().includes(词))
+  const word = String(keyword || '').trim().toLowerCase()
+  if (!word) return true
+  const candidates = [node.label, node.name, node.description, node.path]
+  return candidates.some((c) => typeof c === 'string' && c.toLowerCase().includes(word))
 }
 
 /**
@@ -80,13 +96,13 @@ export function matchNode(node, keyword) {
  * @returns {Object<string, Array>}
  */
 export function groupByCategory(sections) {
-  const 分组 = {}
-  for (const 段 of sections || []) {
-    const 分类 = 段.category || '其它'
-    if (!分组[分类]) 分组[分类] = []
-    分组[分类].push(段)
+  const groups = {}
+  for (const section of sections || []) {
+    const category = section.category || '其它'
+    if (!groups[category]) groups[category] = []
+    groups[category].push(section)
   }
-  return 分组
+  return groups
 }
 
 /**
@@ -106,12 +122,12 @@ export function isSecretNode(node) {
  */
 export function filterNode(node, keyword) {
   if (!node) return null
-  const 词 = String(keyword || '').trim()
-  if (!词) return node
-  const 自己命中 = matchNode(node, 词)
-  const 命中子 = (node.children || []).map((c) => filterNode(c, 词)).filter(Boolean)
-  if (!自己命中 && 命中子.length === 0) return null
-  return { ...node, children: 命中子.length ? 命中子 : node.children }
+  const word = String(keyword || '').trim()
+  if (!word) return node
+  const selfMatched = matchNode(node, word)
+  const matchedChildren = (node.children || []).map((c) => filterNode(c, word)).filter(Boolean)
+  if (!selfMatched && matchedChildren.length === 0) return null
+  return { ...node, children: matchedChildren.length ? matchedChildren : node.children }
 }
 
 /**
@@ -121,7 +137,57 @@ export function filterNode(node, keyword) {
  * @returns {Array}
  */
 export function filterSections(sections, keyword) {
-  const 词 = String(keyword || '').trim()
-  if (!词) return sections || []
-  return (sections || []).map((s) => filterNode(s, 词)).filter(Boolean)
+  const word = String(keyword || '').trim()
+  if (!word) return sections || []
+  return (sections || []).map((s) => filterNode(s, word)).filter(Boolean)
+}
+
+/**
+ * 字段是不是容器型（值本身是嵌套结构）。
+ * @param {object} field
+ * @returns {boolean}
+ */
+export function isContainerField(field) {
+  return CONTAINER_TYPES.includes(field?.type)
+}
+
+/**
+ * 取「新增一项」时某字段的初始值。
+ *
+ * 优先用后端给的 ``item_defaults``（如 sessions 新增一项取 default 段的
+ * 新建会话初始值），没有才回落到字段自身的默认值。
+ * @param {object} node 容器节点
+ * @param {object} field 字段描述
+ * @returns {any}
+ */
+export function pickItemDefault(node, field) {
+  const defaults = node?.item_defaults || {}
+  if (Object.prototype.hasOwnProperty.call(defaults, field.name)) return defaults[field.name]
+  return field?.default ?? null
+}
+
+/**
+ * 「字符串或字符串列表」这类联合类型的值 → 文本框内容（每行一项）。
+ * @param {any} value
+ * @returns {string}
+ */
+export function unionToText(value) {
+  if (value === null || value === undefined) return ''
+  if (Array.isArray(value)) return value.join('\n')
+  return String(value)
+}
+
+/**
+ * 文本框内容 → 「字符串或字符串列表」的值：空 → null；多行 → 列表；单行 → 字符串。
+ * @param {string} text
+ * @returns {string|Array<string>|null}
+ */
+export function textToUnion(text) {
+  const raw = String(text ?? '')
+  if (!raw.trim()) return null
+  if (raw.includes('\n')) {
+    const items = raw.split('\n').map((line) => line.trim()).filter(Boolean)
+    return items.length ? items : null
+  }
+  return raw.trim()
 }

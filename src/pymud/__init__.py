@@ -12,7 +12,7 @@ from pymud.core.objects import CodeBlock
 from pymud.core.pymud import PyMudApp
 from pymud.core.objects import CodeLine, Alias, Trigger, Timer, Command, GMCPTrigger, SimpleAlias, SimpleTrigger, SimpleTimer, SimpleCommand
 from pymud.core.logger import Logger
-from pymud.core.objects import Watcher
+from pymud.core.objects import Watcher, WatcherCancelled, ObjectCancelled, TriggerCancelled, SimpleWatcher
 from pymud.extras.conditions import (
     AllOf,
     AnyOf,
@@ -75,6 +75,10 @@ __all__ = [
     "gmcp",
     "watcher",
     "Watcher",
+    "SimpleWatcher",
+    "WatcherCancelled",
+    "ObjectCancelled",
+    "TriggerCancelled",
     "DotDict",
     "Condition",
     "TriggerPolicy",

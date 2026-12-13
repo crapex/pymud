@@ -2,6 +2,9 @@
 node_modules/
 .vite/
 
+# 构建期生成的依赖清单（scripts/gen-dep-info.mjs 产出）——生成物，不入库
+public/dep-info.json
+
 # Temporary / local files
 *.log
 *.local

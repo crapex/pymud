@@ -55,6 +55,7 @@ from pymud.core.objects import (
     SimpleAlias,
     SimpleTimer,
     SimpleTrigger,
+    SimpleWatcher,
     Timer,
     Trigger,
     Watcher,
@@ -1009,12 +1010,14 @@ class Session:
     def watch(
         self,
         condition: Any,
-        handler: Callable[..., Any],
+        handler: Optional[Callable[..., Any]] = None,
         *,
         id: Optional[str] = None,
         group: str = "",
         enabled: bool = True,
         policy: Any = None,
+        code: Optional[str] = None,
+        oneShot: bool = False,
     ) -> Watcher:
         """
         程序化订阅一个条件（非装饰器写法）。
@@ -1022,13 +1025,42 @@ class Session:
         条件成立时调用 ``handler(id, event)``，其中 ``event`` 是
         ``ConditionMatchedEvent``。
 
+        ``handler`` **可以省略** —— 只等不回调的用法（``await watcher``）
+        不需要回调函数。
+
+        也可以改用 ``code`` 形态：``code`` 是一段命令代码（``CodeBlock``），
+        条件成立时直接执行它，不走回调函数。
+
+        ``handler`` 与 ``code`` **互斥** —— 同时给出会抛 ``ValueError``
+        （不静默失效）。
+
         :param condition: 条件对象（见 ``pymud.extras.conditions``）
-        :param handler: 命中回调
+        :param handler: 命中回调；省略则只有等待者，没有回调
         :param id: 唯一标识；不指定时自动生成
         :param group: 分组名
         :param enabled: 是否启用
         :param policy: 触发策略；不指定时按条件族自动选
-        :return: 创建的 ``Watcher`` 对象（可 ``reset()`` 反注册）
+        :param code: 命中时执行的命令代码（CodeBlock）；与 handler 互斥
+        :param oneShot: 只生效一次 —— 命中（或被等待消费）后自动**完全注销**
+        :return: 创建的 ``Watcher`` 对象（可 ``reset()`` 反注册，也可 ``await``）
+
+        **oneShot 的典型用法是「一次性等待」，一般不需要回调函数**：
+
+        .. code:: Python
+
+            from pymud.extras.conditions import Below
+
+            # 一次性等待：条件成立后订阅自动消失，不必 try-finally
+            event = await session.watch(Below("hp", 30), oneShot = True)
+
+        使用限制：
+
+        - 只适合「一次性等待 / 一次性订阅」，**不要**用它做长期订阅；
+        - 同时给 ``handler`` / ``code`` 时，回调在命中时执行**一次**，
+          随后订阅自动注销；协程回调的函数体可能在注销**之后**才运行 →
+          回调里不要再 ``await`` 本订阅；
+        - 等待时条件**已经成立**（快照路径）同样会注销；
+        - ``enabled = False`` 期间不求值 → 不命中 → **不会**注销。
 
         示例:
             .. code:: Python
@@ -1036,16 +1068,37 @@ class Session:
                 from pymud.extras.conditions import Below
 
                 session.watch(Below("hp", 30), lambda id, event: session.info("血量低了"))
+
+                # 只等不回调
+                w = session.watch(Below("hp", 30))
+                await w
+
+                # code 形态：条件成立即执行命令
+                session.watch(Below("hp", 30), code = "use huaidan")
         """
-        return Watcher(
-            self,
-            condition,
-            id=id,
-            group=group,
-            enabled=enabled,
-            policy=policy,
-            onSuccess=handler,
-        )
+        if handler is not None and code is not None:
+            raise ValueError(
+                "session.watch(): handler 与 code 互斥 —— "
+                "回调形态（handler）与命令形态（code）二选一"
+            )
+
+        kwargs: dict[str, Any] = {
+            "id": id,
+            "group": group,
+            "enabled": enabled,
+            "policy": policy,
+            "oneShot": oneShot,
+        }
+
+        if handler is not None:
+            kwargs["onSuccess"] = handler
+
+        # code 形态固化在 Simple 变体上（与 SimpleTrigger / SimpleAlias 同规则）：
+        # 给了 code 就构造 SimpleWatcher，不给就是普通 Watcher。
+        if code is not None:
+            return SimpleWatcher(self, condition, code, **kwargs)
+
+        return Watcher(self, condition, **kwargs)
 
     @property
     def globals(self):
@@ -1114,6 +1167,20 @@ class Session:
     def gmcp(self):
         "本会话的GMCP辅助访问器"
         return self._gmcp
+
+    @property
+    def wris(self):
+        """
+        本会话的条件订阅（watcher）辅助点访问器，可以通过wris+订阅id快速访问
+
+        .. code:: Python
+
+            session.wris.mywatcher.enabled = False
+
+            # 装饰器定义的订阅也能直接 await
+            await session.wris.mywatcher
+        """
+        return self._watchers
 
     def invalidate(self):
         "仅当本会话为前台时，刷新窗口显示"
@@ -1429,10 +1496,17 @@ class Session:
                         await asyncio.sleep(1)
                         self.session.info("show a message after 1 second")
         """
-        if self.pyversion in ["3.7", "3.8", "3.9"]:
-            task = self.loop.create_task(coro)
+        if asyncio.iscoroutine(coro):
+            if self.pyversion in ["3.7", "3.8", "3.9"]:
+                task = self.loop.create_task(coro)
+            else:
+                task = self.loop.create_task(coro, name=name)
         else:
-            task = self.loop.create_task(coro, name=name)
+            # 非协程的**可等待对象**（如 ``await trigger`` 的 Trigger 对象）——
+            # loop.create_task 只收协程，这里用 ensure_future 包成 Task。
+            task = asyncio.ensure_future(coro, loop=self.loop)
+            if name is not None and hasattr(task, "set_name"):
+                task.set_name(name)
 
         task.add_done_callback(self._tasks.discard)
         self._tasks.add(task)
@@ -2262,6 +2336,8 @@ class Session:
             obj = self._aliases.pop(id, None)
             if isinstance(obj, BaseObject):
                 obj.reset()
+                # 结束等待中的协程（await 别名 / 触发器时对象没了 → 抛异常）
+                obj.unload()
         elif cls == Command:
             cmd = self._commands.pop(id, None)
             if isinstance(cmd, Command):
@@ -2273,6 +2349,8 @@ class Session:
             obj = self._triggers.pop(id, None)
             if isinstance(obj, BaseObject):
                 obj.reset()
+                # 结束等待中的协程（await tri 时对象没了 → 抛异常）
+                obj.unload()
         elif cls == Timer:
             timer = self._timers.pop(id, None)
             if isinstance(timer, Timer):
@@ -2289,7 +2367,9 @@ class Session:
 
     def _delObjects(self, ids: Iterable, cls: type):
         "删除多个指定元素"
-        for id in ids:
+        # 快照后再删：删除过程会改动会话清单（Watcher.reset() 会把自己移出
+        # _watchers），边遍历边删会抛「dictionary changed size during iteration」
+        for id in list(ids):
             self._delObject(id, cls)
 
     def delObject(self, obj):
@@ -2323,6 +2403,7 @@ class Session:
             obj.reset()
 
         if isinstance(obj, Alias):
+            obj.unload()
             self._aliases.pop(obj.id, None)
         elif isinstance(obj, Command):
             obj.reset()
@@ -2330,6 +2411,7 @@ class Session:
             obj.__unload__()
             self._commands.pop(obj.id, None)
         elif isinstance(obj, Trigger):
+            obj.unload()
             self._triggers.pop(obj.id, None)
         elif isinstance(obj, Timer):
             obj.enabled = False
@@ -2375,11 +2457,13 @@ class Session:
 
         """
         if isinstance(objs, list) or isinstance(objs, tuple):
-            for item in objs:
+            for item in list(objs):
                 self.delObject(item)
 
         elif isinstance(objs, dict):
-            for key, item in objs.items():
+            # 快照后再删：删除过程会改动会话清单（Watcher.reset() 会把自己移出
+            # _watchers），边遍历边删会抛「dictionary changed size during iteration」
+            for key, item in list(objs.items()):
                 self.delObject(item)
 
         elif isinstance(objs, BaseObject):
@@ -2623,13 +2707,28 @@ class Session:
         elif isinstance(wri, str) and (wri in self._watchers.keys()):
             self._delObject(wri, Watcher)
 
+    def removeWatcherEntry(self, watcher_id: str) -> None:
+        """
+        仅从会话的条件订阅清单中移除条目（**不**反注册条件、**不**退订总线）。
+
+        由 ``Watcher.reset()`` 反向调用 —— 条件注销与清单移除必须同时发生，
+        否则会话里会留下「已反注册却仍被 ``#watcher`` 列出」的僵尸条目。
+
+        幂等：重复调用不会报错，也不会误删别的对象。
+
+        :param watcher_id: 要移出清单的条件订阅 id
+        """
+        self._watchers.pop(watcher_id, None)
+
     def delWatchers(self, wri_s: Iterable):
         """
         从会话中移除一组条件订阅，可接受 Watcher 对象或其 id 的迭代器。使用方法与 delAliases 类似
 
         :param wri_s: 要删除的条件订阅指代，可以为 id 或者 Watcher 自身的列表
         """
-        for wri in wri_s:
+        # 快照后再删：删除过程会改动会话清单（Watcher.reset() 会把自己移出
+        # _watchers），边遍历边删会抛「dictionary changed size during iteration」
+        for wri in list(wri_s):
             self.delWatcher(wri)
 
     def replace(self, newstr: str):
@@ -3443,7 +3542,9 @@ class Session:
                     if hasattr(obj, "unload"):
                         obj.unload()
                     obj.enabled = False
-                    objs.pop(args[0])
+                    # 幂等移除：Watcher.unload() 已经把条目移出清单了，
+                    # 这里再 pop 一次不能抛 KeyError。
+                    objs.pop(args[0], None)
                     self.info(t("object.deleted", obj = obj.__repr__()))
                 else:
                     self.error(

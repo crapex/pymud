@@ -5,46 +5,53 @@
 // 写操作：POST /config/values（单键即时保存）、DELETE /config/value（删一项）、
 //        POST /config/reload（重读文件）。
 //
+// 页面**不硬编码任何具体配置项**——字段、分类、默认值、可写性全部来自 schema，
+// 后续新增 / 删除 / 调整配置项不需要改前端。
+//
 // 保存后后端会广播 mud.app.config.reload，各页面据此刷新——本页收到广播
 // 也重新拉一次 schema，保证「页面上显示的就是生效中的」。
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 
+import ConfigAboutPanel from '../components/config/ConfigAboutPanel.vue'
 import ConfigNode from '../components/config/ConfigNode.vue'
 import ConfigSidebar from '../components/config/ConfigSidebar.vue'
-import { filterSections, groupByCategory } from '../components/config/configTree.js'
+import { ABOUT_CATEGORY, filterSections, groupByCategory } from '../components/config/configTree.js'
 import { useConfigStore } from '../stores/config.js'
 import { restartServer } from '../api/lifecycle.js'
 
 const store = useConfigStore()
 
-const 关键词 = ref('')
-const 当前分类 = ref('')
-const 载入失败 = ref('')
+const keyword = ref('')
+const currentCategory = ref('')
+const loadError = ref('')
 // 改了「需重启」的字段后置位：顶部出现提示条 + 重启按钮
-const 待重启 = ref(false)
+const pendingRestart = ref(false)
 
-const 全部段 = computed(() => store.sections)
-const 过滤后段 = computed(() => filterSections(全部段.value, 关键词.value))
-const 分组 = computed(() => groupByCategory(过滤后段.value))
-const 分类列表 = computed(() => Object.keys(分组.value))
-const 当前段列表 = computed(() => {
-  if (!当前分类.value) return 过滤后段.value
-  return 分组.value[当前分类.value] || []
+const allSections = computed(() => store.sections)
+const filteredSections = computed(() => filterSections(allSections.value, keyword.value))
+const groups = computed(() => groupByCategory(filteredSections.value))
+const categoryList = computed(() => Object.keys(groups.value))
+// 「关于」是只读面板，不参与配置项的搜索过滤
+const showAbout = computed(() => currentCategory.value === ABOUT_CATEGORY)
+const currentSections = computed(() => {
+  if (!currentCategory.value) return filteredSections.value
+  if (showAbout.value) return []
+  return groups.value[currentCategory.value] || []
 })
 
-const 元信息 = computed(() => store.configMeta)
+const meta = computed(() => store.configMeta)
 
-async function 载入() {
-  载入失败.value = ''
+async function load() {
+  loadError.value = ''
   const schema = await store.loadSchema(true)
-  if (!schema) 载入失败.value = '配置加载失败：请确认已登录且后端可达'
+  if (!schema) loadError.value = '配置加载失败：请确认已登录且后端可达'
 }
 
-async function 保存(路径, 值) {
+async function save(path, value) {
   try {
-    await store.saveValue(路径, 值)
-    if (路径.startsWith('fastapi.')) 待重启.value = true
+    await store.saveValue(path, value)
+    if (path.startsWith('fastapi.')) pendingRestart.value = true
   } catch (err) {
     ElMessage.error(err?.message || '保存失败')
     // 失败后重新拉 schema：控件值回滚到后端的生效值
@@ -52,26 +59,26 @@ async function 保存(路径, 值) {
   }
 }
 
-async function 删除(路径) {
+async function remove(path) {
   try {
-    await store.removeValue(路径)
+    await store.removeValue(path)
     ElMessage.success('已删除')
   } catch (err) {
     ElMessage.error(err?.message || '删除失败')
   }
 }
 
-async function 重新加载() {
+async function reload() {
   try {
     await store.reloadConfig()
-    待重启.value = false
+    pendingRestart.value = false
     ElMessage.success('配置已重新加载')
   } catch (err) {
     ElMessage.error(err?.message || '重新加载失败')
   }
 }
 
-async function 重启服务器() {
+async function restart() {
   try {
     await restartServer()
     ElMessage.success('服务端重启中，正在重连…')
@@ -80,12 +87,19 @@ async function 重启服务器() {
   }
 }
 
-function 选分类(分类) {
-  当前分类.value = 当前分类.value === 分类 ? '' : 分类
+function selectCategory(category) {
+  // 「关于」不是配置分类：再点一次不取消（它没有「全部配置项」那个视图）
+  if (category === ABOUT_CATEGORY) {
+    currentCategory.value = ABOUT_CATEGORY
+    // 搜索框只对配置项有意义——进「关于」时清掉，避免留下看不见的过滤条件
+    keyword.value = ''
+    return
+  }
+  currentCategory.value = currentCategory.value === category ? '' : category
 }
 
 onMounted(() => {
-  void 载入()
+  void load()
 })
 </script>
 
@@ -94,41 +108,45 @@ onMounted(() => {
     <header class="config-view__top">
       <h1 class="config-view__title">PyMUD 设置</h1>
       <el-input
-        v-model="关键词"
+        v-model="keyword"
         class="config-view__search"
         placeholder="搜索配置项（名称 / 说明 / 路径）"
         clearable
       />
-      <el-button @click="重新加载">重新加载</el-button>
+      <el-button @click="reload">重新加载</el-button>
     </header>
 
-    <div v-if="待重启" class="config-view__notice">
+    <div v-if="pendingRestart" class="config-view__notice">
       <span>服务器段的改动需要重启后生效。</span>
-      <el-button size="small" type="warning" @click="重启服务器">重启服务器</el-button>
+      <el-button size="small" type="warning" @click="restart">重启服务器</el-button>
     </div>
 
-    <div v-if="载入失败" class="config-view__error">{{ 载入失败 }}</div>
+    <div v-if="loadError" class="config-view__error">{{ loadError }}</div>
 
     <div class="config-view__body">
       <ConfigSidebar
-        :sections="全部段"
-        :active-category="当前分类"
-        @select="选分类"
+        :sections="allSections"
+        :active-category="currentCategory"
+        @select="selectCategory"
       />
 
       <main class="config-view__main">
-        <p v-if="元信息 && 元信息.write_path" class="config-view__meta">
-          配置文件：<code>{{ 元信息.write_path }}</code>
+        <p v-if="meta && meta.write_path" class="config-view__meta">
+          配置文件：<code>{{ meta.write_path }}</code>
           <span class="config-view__meta-sep">·</span>
-          格式：{{ 元信息.write_format }}
+          格式：{{ meta.write_format }}
         </p>
 
-        <section v-for="段 in 当前段列表" :key="段.path" class="config-view__section">
-          <h2 class="config-view__section-title">{{ 段.label || 段.name }}</h2>
-          <ConfigNode :node="段" @save="保存" @remove="删除" />
-        </section>
+        <ConfigAboutPanel v-if="showAbout" />
 
-        <p v-if="!当前段列表.length" class="config-view__empty">没有匹配的配置项</p>
+        <template v-else>
+          <section v-for="section in currentSections" :key="section.path" class="config-view__section">
+            <h2 class="config-view__section-title">{{ section.label || section.name }}</h2>
+            <ConfigNode :node="section" :with-title="false" @save="save" @remove="remove" />
+          </section>
+
+          <p v-if="!currentSections.length" class="config-view__empty">没有匹配的配置项</p>
+        </template>
       </main>
     </div>
   </div>

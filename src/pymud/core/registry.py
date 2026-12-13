@@ -27,7 +27,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import Any, Callable
 
 from pymud.extras.conditions import Condition, EvalContext, TriggerPolicy
 from pymud.extras.eventbus import EventBus
@@ -69,11 +69,51 @@ class RegisteredWatcher:
         self.enabled = enabled
         #: 上次求值结果（「由假变真」的去抖记忆）
         self.latch = False
+        #: 等待者（``Watcher.wait()`` 内部登记）：等「条件成立」而非等「命中」
+        self._waiters: list[Callable[[ConditionMatchedEvent | None], None]] = []
 
     @property
     def keys(self) -> frozenset[str]:
         """条件依赖的变量名。"""
         return self.condition.keys
+
+    @property
+    def has_waiters(self) -> bool:
+        """是否有等待者在等这个条件成立。"""
+        return bool(self._waiters)
+
+    def add_waiter(
+        self, waiter: Callable[[ConditionMatchedEvent | None], None]
+    ) -> None:
+        """登记一个等待者。
+
+        等待者收到 ``ConditionMatchedEvent`` 表示「条件已成立」；
+        收到 ``None`` 表示「本注册项已被反注册」。
+
+        :param waiter: 等待者回调（同步）
+        """
+        self._waiters.append(waiter)
+
+    def remove_waiter(self, waiter: Callable[[ConditionMatchedEvent | None], None]) -> None:
+        """注销一个等待者。"""
+        try:
+            self._waiters.remove(waiter)
+        except ValueError:
+            pass
+
+    def notify_waiters(self, event: ConditionMatchedEvent | None) -> None:
+        """通知全部等待者并清空（等待是一次性的）。
+
+        :param event: 条件成立时传入命中的事件；``None`` 表示「已反注册」
+        """
+        waiters = list(self._waiters)
+        self._waiters.clear()
+
+        for waiter in waiters:
+            try:
+                waiter(event)
+            except Exception:
+                logger.exception("等待者回调失败: watcher=%s", self.id)
 
     def __repr__(self) -> str:
         return (
@@ -173,6 +213,9 @@ class WatcherRegistry:
         if registered is None:
             return
 
+        # 等待者以「已反注册」结束——否则会永久挂起
+        registered.notify_waiters(None)
+
         if getattr(registered.condition, "is_wildcard", False):
             if registered in self._wildcards:
                 self._wildcards.remove(registered)
@@ -252,10 +295,21 @@ class WatcherRegistry:
                 )
                 continue
 
-            if not self._should_trigger(registered, result):
+            # 触发策略只管「回调要不要触发」，latch 只管「去抖」——
+            # 两者都不影响等待者：条件**成立**即唤醒。
+            triggered = self._should_trigger(registered, result)
+
+            has_waiters = result and registered.has_waiters
+            if not triggered and not has_waiters:
                 continue
 
-            matched.append(self._build_event(registered, event, store))
+            built = self._build_event(registered, event, store)
+
+            if has_waiters:
+                registered.notify_waiters(built)
+
+            if triggered:
+                matched.append(built)
 
         for item in matched:
             if self._bus is not None:

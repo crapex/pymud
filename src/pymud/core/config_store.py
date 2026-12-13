@@ -21,16 +21,24 @@ import os
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from types import UnionType
-from typing import Any, Dict, List, Literal, Optional, Tuple, Union, get_args, get_origin
+from typing import Any, Callable, Dict, List, Literal, Optional, Tuple, Union, get_args, get_origin
 
 from pydantic import BaseModel, TypeAdapter, ValidationError
 from pydantic_core import PydanticUndefined
 from pydantic.fields import FieldInfo
 
+from app_framework.i18n import get_supported_locales
+
 from pymud.core.config_merge import deep_merge, dig
 from pymud.core.config_writer import delete_values as _persist_delete_many
 from pymud.core.config_writer import write_values as _persist_write_many
-from pymud.models.settings import FASTAPI_FIELD_DESCRIPTIONS, Settings, SettingsSource
+from pymud.models.settings import (
+    FASTAPI_FIELD_DESCRIPTIONS,
+    TUPLE_FIELD_LABELS,
+    TUPLE_SECRET_POSITIONS,
+    Settings,
+    SettingsSource,
+)
 
 __all__ = ["ConfigError", "ConfigStore"]
 
@@ -42,8 +50,21 @@ ERR_READONLY = 10038
 ERR_CONFIG_FILE = 20037
 
 
-#: 只读的顶层段：``appinfo`` 的字段是 frozen，物理上不可写。
-READ_ONLY_SECTIONS = frozenset({"appinfo"})
+#: 只读的顶层段：
+#:
+#: - ``appinfo`` —— 字段是 frozen，物理上不可写；
+#: - ``default`` —— 「MUD 服务器默认参数」是**代码内置**的新建会话初始值，
+#:   页面既不显示也不改；它的值改由「新增一项」预填（见 :data:`ITEM_DEFAULTS_PROVIDER`）。
+READ_ONLY_SECTIONS = frozenset({"appinfo", "default"})
+
+#: **不在页面上显示**的顶层段（与「只读」是两回事：只读是能看不能改，
+#: 这里是不给看——它的值只作为「新增一项」的初始值来源）。
+#:
+#: - ``default`` —— 「MUD 服务器默认参数」是代码内置的新建会话初始值，
+#:   页面既不显示也不改；它的值改由「新增一项」预填（见 :data:`ITEM_DEFAULTS_PROVIDER`）。
+#: - ``appinfo`` —— 「应用信息」是只读的常量信息，改由「关于」面板展示
+#:   （见 ``providers/pymud.py`` 的 ``GET /about``），配置页不再重复显示。
+HIDDEN_SECTIONS = frozenset({"default", "appinfo"})
 
 #: 只读的叶子路径：启动时 ``create_app`` 会按启动目录**覆写**这两个值，
 #: 用户改它们没有意义（下次启动就被改回去）。
@@ -51,6 +72,27 @@ READ_ONLY_PATHS = frozenset({"fastapi.db_url", "fastapi.files_root_dir"})
 
 #: 密钥字段：**只写不读**——回显会泄露，留空 = 不修改。
 SECRET_PATHS = frozenset({"fastapi.jwt_secret", "fastapi.service_tokens"})
+
+#: 「新增一项」的初始值来源（键 = 容器段路径，值 = 提供初始值的段名）。
+#:
+#: ``sessions``（已配置的 MUD 服务器）新增一项时，各字段的初始值取自
+#: ``default`` 段（MUD 服务器默认参数 = 新建会话的初始值）。
+ITEM_DEFAULTS_PROVIDER = {"sessions": "default"}
+
+#: **动态枚举**路径表：点号路径 → 选项提供函数。
+#:
+#: 适用于「取值集合在运行时才确定」的字段——它们没法用 ``Literal[...]`` 声明
+#: （那会把可选值钉死在类型里）。典型例子是 ``language``（界面语言）：
+#: 它的合法取值来自 **已注册的 i18n 语言清单**，新增一个语言文件就自动多一项。
+#:
+#: 命中路径的节点会被补上 ``options``，展示 ``type`` 改为 ``enum``——
+#: 前端复用既有的 ``el-select`` 分支即可，**不需要改前端**。
+#:
+#: 注意：这只约束 **UI**。写入校验仍按 pydantic 注解（``language`` 是 ``str``），
+#: 下拉框不收紧 API 契约。
+DYNAMIC_ENUM_PATHS: Dict[str, Callable[[], List[str]]] = {
+    "language": lambda: list(get_supported_locales()),
+}
 
 #: 顶层段 → 页面分类（前端按段渲染左栏）。
 SECTION_CATEGORY = {
@@ -110,7 +152,10 @@ def _type_name(annotation: Any) -> str:
     if origin is not None:
         if origin is Literal:
             return "enum"
-        if origin in (list, List, tuple, Tuple):
+        if origin is tuple:
+            # 元组型值（角色信息 = 登录名 / 密码 / 脚本）——按位置拆开展示
+            return "tuple"
+        if origin in (list, List):
             return "list"
         if origin in (dict, Dict):
             return "dict"
@@ -127,6 +172,15 @@ def _type_name(annotation: Any) -> str:
     if isinstance(annotation, type) and issubclass(annotation, BaseModel):
         return "model"
     return "str"
+
+
+def _tuple_args(annotation: Any) -> Optional[Tuple[Any, ...]]:
+    """元组型注解的**位置类型**；不是元组返回 ``None``。"""
+    annotation, _nullable = _split_optional(annotation)
+    annotation = _strip_annotated(annotation)
+    if get_origin(annotation) is tuple:
+        return get_args(annotation)
+    return None
 
 
 def _dict_value_type(annotation: Any) -> Any:
@@ -153,8 +207,49 @@ def _enum_options(annotation: Any) -> Optional[List[Any]]:
 
 
 def _kind_of(type_name: str) -> str:
-    """类型名 → 页面用的「种类」（scalar / list / mapping / model）。"""
-    return {"dict": "mapping", "list": "list", "model": "model"}.get(type_name, "scalar")
+    """类型名 → 页面用的「种类」（scalar / list / mapping / model / tuple）。"""
+    return {
+        "dict": "mapping",
+        "list": "list",
+        "model": "model",
+        "tuple": "tuple",
+    }.get(type_name, "scalar")
+
+
+def _tuple_field_name(path: str, *, item: bool = False) -> str:
+    """元组值所属的配置字段名。
+
+    - 容器路径（``sessions.X.chars``）→ 末段就是字段名；
+    - 容器项路径（``sessions.X.chars.hero``）→ 倒数第二段是字段名。
+    """
+    if not item:
+        return path.rsplit(".", 1)[-1] if "." in path else path
+    父路径 = path.rsplit(".", 1)[0] if "." in path else ""
+    return 父路径.rsplit(".", 1)[-1] if 父路径 else ""
+
+
+def _item_kind_of(value_type: Any) -> str:
+    """容器项的种类：``model`` / ``tuple`` / ``scalar``——前端据此选编辑器。"""
+    if value_type is None:
+        return "scalar"
+    if _tuple_args(value_type) is not None:
+        return "tuple"
+    if isinstance(value_type, type) and issubclass(value_type, BaseModel):
+        return "model"
+    return "scalar"
+
+
+def _tuple_positions(annotation: Any) -> List[Tuple[int, Any]]:
+    """元组注解的 ``(位置下标, 位置类型)`` 列表。
+
+    变长元组（``Tuple[str, ...]``）按**单位置**处理——页面上给一个输入框。
+    """
+    args = _tuple_args(annotation) or ()
+    if not args:
+        return []
+    if len(args) == 2 and args[1] is Ellipsis:
+        return [(0, args[0])]
+    return list(enumerate(args))
 
 
 def _mask_chars(chars: Dict[str, Any]) -> Dict[str, Any]:
@@ -167,13 +262,19 @@ def _mask_chars(chars: Dict[str, Any]) -> Dict[str, Any]:
     result: Dict[str, Any] = {}
     for name, entry in chars.items():
         if isinstance(entry, (list, tuple)):
-            masked = list(entry)
-            if len(masked) >= 2:
-                masked[1] = None
-            result[name] = masked
+            result[name] = _mask_tuple(entry)
         else:
             result[name] = entry
     return result
+
+
+def _mask_tuple(entry: Any) -> List[Any]:
+    """抹掉元组型值里的「只写不读」位置（角色信息的密码位）。"""
+    masked = list(entry)
+    for index in TUPLE_SECRET_POSITIONS.get("chars", ()):
+        if index < len(masked):
+            masked[index] = None
+    return masked
 
 
 def _is_char_entry_path(path: str) -> bool:
@@ -195,10 +296,7 @@ def _mask_secrets(data: Any, prefix: str = "") -> Any:
     if isinstance(data, (list, tuple)):
         # 角色项本身：``[登录名, 密码, 脚本]`` → 抹掉密码位
         if _is_char_entry_path(prefix):
-            masked = list(data)
-            if len(masked) >= 2:
-                masked[1] = None
-            return masked
+            return _mask_tuple(data)
         return list(data)
     if not isinstance(data, dict):
         return data
@@ -366,7 +464,8 @@ class ConfigStore:
         """返回字段元数据树：每个节点带类型、当前值、默认值、来源与可写性。"""
         return {
             "sections": [self._build_section(path, getattr(self.settings, path))
-                         for path in Settings.model_fields],
+                         for path in Settings.model_fields
+                         if path not in HIDDEN_SECTIONS],
             "meta": {
                 "write_path": str(self.write_path),
                 "write_format": self.write_format,
@@ -427,16 +526,43 @@ class ConfigStore:
             node["children"] = self._build_model_children(path, value)
         elif type_name == "dict" and isinstance(value, dict):
             node["children"] = self._build_container_children(path, value, annotation)
-            item_fields = self._model_field_descriptors(_dict_value_type(annotation))
-            if item_fields:
+            value_type = _dict_value_type(annotation)
+            item_kind = _item_kind_of(value_type)
+            node["item_kind"] = item_kind
+            if item_kind == "model":
                 # 「新增一项」要按值模型的字段清单渲染表单
-                node["item_fields"] = item_fields
+                node["item_fields"] = self._model_field_descriptors(value_type)
+            elif item_kind == "tuple":
+                # 元组型容器（角色信息）：按位置渲染表单
+                node["item_fields"] = self._tuple_field_descriptors(path, value_type)
+            node["item_defaults"] = self._item_defaults(path, value_type)
         elif type_name == "list" and isinstance(value, (list, tuple)):
             node["items"] = self._build_list_items(path, value, annotation)
+        elif type_name == "tuple" and isinstance(value, (list, tuple)):
+            # 用**掩码后**的值拆位置——密码位在页面上是空的
+            node["fields"] = self._build_tuple_fields(path, annotation, node["value"])
         options = _enum_options(annotation)
         if options:
             node["options"] = options
+        # 动态枚举：取值集合在运行时才确定（如界面语言 = 已注册的 i18n 语言）
+        if path in DYNAMIC_ENUM_PATHS:
+            node["options"] = self._dynamic_options(path, node.get("value"))
+            node["type"] = "enum"
         return node
+
+    def _dynamic_options(self, path: str, current_value: Any) -> List[str]:
+        """动态枚举字段的选项列表。
+
+        除了提供函数给出的选项，还要**兜住当前值**：用户配置里可能留着
+        一个已经不被支持的旧值（或手写值）——不把它放进选项，下拉框会显示空白，
+        用户看不出当前是什么。
+        """
+        provider = DYNAMIC_ENUM_PATHS[path]
+        options = [str(item) for item in provider()]
+        current = current_value if isinstance(current_value, str) else ""
+        if current and current not in options:
+            options.append(current)
+        return options
 
     def _default_value(self, field_info: Optional[FieldInfo]) -> Any:
         if field_info is None:
@@ -456,12 +582,65 @@ class ConfigStore:
         children: List[Dict[str, Any]] = []
         for key, item in container.items():
             child_path = f"{path}.{key}"
-            if isinstance(item, BaseModel):
-                node = self._build_node(child_path, str(key), item, annotation=value_type)
-            else:
-                node = self._build_node(child_path, str(key), item)
-            children.append(node)
+            # 值类型要带上：``Dict[str, Tuple[...]]``（角色信息）必须按位置拆开，
+            # 否则只能看到一整个数组。
+            children.append(self._build_node(child_path, str(key), item, annotation=value_type))
         return children
+
+    def _tuple_field_descriptors(self, path: str, annotation: Any, *, item: bool = False) -> List[Dict[str, Any]]:
+        """元组型值的**位置字段清单**（角色信息 = 登录名 / 密码 / 脚本）。
+
+        「新增一项」要按这个清单渲染表单——和模型型容器用 ``item_fields`` 一个路子。
+        """
+        field_name = _tuple_field_name(path, item=item)
+        labels = TUPLE_FIELD_LABELS.get(field_name, {})
+        secrets = TUPLE_SECRET_POSITIONS.get(field_name, ())
+        fields: List[Dict[str, Any]] = []
+        for index, arg in _tuple_positions(annotation):
+            descriptor: Dict[str, Any] = {
+                "name": str(index),
+                "label": labels.get(index) or f"第 {index + 1} 项",
+                "type": _type_name(arg),
+                "optional": _split_optional(arg)[1],
+                "secret": index in secrets,
+                "default": None,
+            }
+            options = _enum_options(arg)
+            if options:
+                descriptor["options"] = options
+            fields.append(descriptor)
+        return fields
+
+    def _build_tuple_fields(self, path: str, annotation: Any, value: Any) -> List[Dict[str, Any]]:
+        """元组型值的**位置字段**（带当前值）——值已掩码，密码位是空的。"""
+        descriptors = self._tuple_field_descriptors(path, annotation, item=True)
+        values = value if isinstance(value, list) else []
+        for descriptor in descriptors:
+            index = int(descriptor["name"])
+            descriptor["value"] = values[index] if index < len(values) else None
+        return descriptors
+
+    def _item_defaults(self, path: str, value_type: Any) -> Dict[str, Any]:
+        """「新增一项」时各字段的**初始值**。
+
+        模型型容器优先取「默认参数段」的值（``sessions`` 新增一项 → 取 ``default``
+        段，即新建会话的初始值），没覆盖到的字段回落到模型默认值。
+        """
+        if not (isinstance(value_type, type) and issubclass(value_type, BaseModel)):
+            return {}
+        values: Dict[str, Any] = {}
+        provider = ITEM_DEFAULTS_PROVIDER.get(path)
+        if provider:
+            source = getattr(self.settings, provider, None)
+            if isinstance(source, BaseModel):
+                dump = source.model_dump(mode="json")
+                for name in value_type.model_fields:
+                    if name in dump:
+                        values[name] = dump[name]
+        for name, field_info in value_type.model_fields.items():
+            if name not in values:
+                values[name] = self._default_value(field_info)
+        return _mask_secrets(values, path)
 
     def _model_field_descriptors(self, model_type: Any) -> List[Dict[str, Any]]:
         """容器值模型的**字段清单**（不含值）。
@@ -601,12 +780,21 @@ class ConfigStore:
         value_type = _dict_value_type(annotation)
         if value_type is not None and isinstance(value, dict):
             # 整段字典：按键逐个写（保住每一项里的注释，也避免写进未知键）
-            persist_items = [
-                (f"{path}.{key}", _to_json(self._validate(value_type, item, f"{path}.{key}")))
-                for key, item in value.items()
-                if not (isinstance(value_type, type) and issubclass(value_type, BaseModel))
-                or key in value_type.model_fields
-            ]
+            existing_container = getattr(owner, label, None)
+            known_keys = (
+                set(value_type.model_fields)
+                if isinstance(value_type, type) and issubclass(value_type, BaseModel)
+                else None
+            )
+            persist_items = []
+            for key, item in value.items():
+                if known_keys is not None and key not in known_keys:
+                    continue
+                child_path = f"{path}.{key}"
+                if isinstance(existing_container, dict):
+                    # 元组型容器项（角色信息）：密码位留空 = 保留原值
+                    item = self._merge_tuple_secrets(existing_container, key, item, child_path)
+                persist_items.append((child_path, _to_json(self._validate(value_type, item, child_path))))
         else:
             persist_items = [(path, _to_json(validated))]
         return _WriteTarget(
@@ -644,7 +832,8 @@ class ConfigStore:
                 if known is None or child_key in known
             ]
         else:
-            validated = self._validate(value_type, value, path)
+            merged_value = self._merge_tuple_secrets(owner, key, value, path)
+            validated = self._validate(value_type, merged_value, path)
             persist_items = [(path, _to_json(validated))]
         return _WriteTarget(
             path=path,
@@ -655,6 +844,34 @@ class ConfigStore:
             requires_restart=False,
             persist_items=persist_items,
         )
+
+    def _merge_tuple_secrets(
+        self,
+        container: Dict[str, Any],
+        key: str,
+        value: Any,
+        path: str,
+    ) -> Any:
+        """元组型容器项的「只写不读」位置：提交空值 = **保留原值**。
+
+        角色信息 = ``(登录名, 密码, 脚本)``：密码位页面永远回显为空，
+        用户改登录名时会把密码位一起提交——留空必须表示「不改」，
+        而不是把密码抹成空串。
+        """
+        field_name = _tuple_field_name(path, item=True)
+        secrets = TUPLE_SECRET_POSITIONS.get(field_name, ())
+        if not secrets or not isinstance(value, (list, tuple)):
+            return value
+        existing = container.get(key) if isinstance(container, dict) else None
+        if not isinstance(existing, (list, tuple)):
+            return value
+        merged = list(value)
+        for index in secrets:
+            if index >= len(merged):
+                continue
+            if merged[index] in ("", None) and index < len(existing) and existing[index] not in ("", None):
+                merged[index] = existing[index]
+        return merged
 
     def _validate(self, annotation: Any, value: Any, path: str) -> Any:
         try:

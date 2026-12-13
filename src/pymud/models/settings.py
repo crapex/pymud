@@ -222,6 +222,22 @@ CharInfoResponseType = Annotated[
     BeforeValidator(_extract_first)
 ]
 
+#: 元组型配置项的**位置说明**（键 = 配置字段名，值 = 位置下标 → 标题）。
+#:
+#: 角色信息 ``chars`` 的值是 ``(登录名, 密码, 脚本)`` 三元组——配置页要按位置
+#: 拆成三个独立字段展示，不能整体塞进一个输入框。
+TUPLE_FIELD_LABELS: Dict[str, Dict[int, str]] = {
+    "chars": {0: "登录名", 1: "密码", 2: "自定义加载脚本"},
+}
+
+#: 元组型配置项里「**只写不读**」的位置（键 = 配置字段名，值为位置下标）。
+#:
+#: 密码位与 ``fastapi.jwt_secret`` 同一套约定：页面永不回显明文，
+#: 提交空值表示「不修改」而不是「清空」。
+TUPLE_SECRET_POSITIONS: Dict[str, Tuple[int, ...]] = {
+    "chars": (1,),
+}
+
 class MudServerSettings(BaseModel):
     host: str = Field("", description="服务器地址")
     port: int = Field(5555, description="服务器端口")

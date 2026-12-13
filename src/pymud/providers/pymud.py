@@ -24,6 +24,7 @@ from pymud.i18n import t
 from pymud.errorcode import ErrorCode, ErrorMessage
 from pymud.core.helper import Helper
 from pymud.core.config_store import ConfigError, ConfigStore
+from pymud.core.dep_info import collect_python_dependencies
 
 from pymud.models.settings import (
     Settings,
@@ -330,6 +331,16 @@ class PyMudProvider(RouterProvider):
             payload["python"]   = platform.python_version()
 
             return ok(payload)
+
+        @router.get("/about/packages")
+        async def get_about_packages(user: User = Depends(get_current_user)) -> ApiResponse:
+            """本项目**声明过的** Python 依赖：包名 / 版本 / LICENSE。
+
+            分 ``runtime``（运行时依赖）与 ``dev``（``extra == "dev"``）两组。
+            只列 pyproject 明确声明的依赖，不列全部已安装包——
+            详见 ``core/dep_info.py`` 的口径说明。
+            """
+            return ok(collect_python_dependencies())
 
         @router.post("/session")
         async def create_session(payload: SessionCreatePayload, user: User = Depends(get_current_user)) -> ApiResponse:
