@@ -8,8 +8,8 @@ from app_framework.i18n import (
     register_messages_dir,
     t,
 )
-from pymud.i18n.messages.i18n_chs import TRANSLATION as TRANSLATION_ZH_CN
-from pymud.i18n.messages.i18n_eng import TRANSLATION as TRANSLATION_EN_US
+# from pymud.i18n.messages.i18n_chs import TRANSLATION as TRANSLATION_ZH_CN
+# from pymud.i18n.messages.i18n_eng import TRANSLATION as TRANSLATION_EN_US
 
 
 # def i18n_ListAvailableLanguages():
@@ -80,8 +80,8 @@ from pymud.i18n.messages.i18n_eng import TRANSLATION as TRANSLATION_EN_US
 def register_python_language():
     """加载默认语言包（框架内置 zh-CN）"""
     register_messages_dir(Path(__file__).parent / "messages")
-    register_messages("zh-CN", TRANSLATION_ZH_CN["text"])
-    register_messages("en-US", TRANSLATION_EN_US["text"])
+    # register_messages("zh-CN", TRANSLATION_ZH_CN["text"])
+    # register_messages("en-US", TRANSLATION_EN_US["text"])
 
 
 __ALL__ = [

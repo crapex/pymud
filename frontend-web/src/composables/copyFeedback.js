@@ -15,7 +15,7 @@ export async function copyWithFeedback(kind, api) {
   }
   const result = kind === 'ansi' ? await api.copyANSI() : await api.copyText()
   if (result?.reason === 'no-selection') {
-    ElMessage.warning?.('请先在终端中选中内容')
+    ElMessage.warning?.('请先选中内容（终端或上半屏历史）')
     return
   }
   if (result?.reason === 'clipboard') {
@@ -25,18 +25,18 @@ export async function copyWithFeedback(kind, api) {
   if (kind === 'ansi') {
     if (result?.chars > 0) {
       ElMessage.success(`已复制 ${result.chars} 个字符（${result.messages} 条消息）`)
-      记录复制('ansi', result.text)
+      recordCopy('ansi', result.text)
     } else {
       ElMessage.info?.('所选内容没有可复制的原始数据')
     }
   } else {
     ElMessage.success(`已复制 ${result?.chars ?? 0} 个字符`)
-    记录复制('text', result?.text)
+    recordCopy('text', result?.text)
   }
 }
 
 /** 把复制内容写进 clipboard store（pinia 未激活时静默跳过）。 */
-function 记录复制(kind, text) {
+function recordCopy(kind, text) {
   const content = String(text ?? '')
   if (!content) return
   try {

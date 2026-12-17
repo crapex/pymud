@@ -11,10 +11,13 @@ from __future__ import annotations
 import asyncio
 import logging
 import json
+import re
+import sqlite3
+from datetime import datetime, timezone
 from itertools import islice
 from typing import TYPE_CHECKING, Annotated, Any, Dict, Optional
 
-from fastapi import Body, Depends, HTTPException, Query
+from fastapi import Body, Depends, Query, Response
 
 from app_framework.auth.dependencies import get_current_user
 from app_framework.core.router_provider import RouterProvider
@@ -29,11 +32,91 @@ from pymud.core.completion import (
 from pymud.errorcode import ErrorCode, ErrorMessage
 from pymud.i18n import t
 from pymud.models.completion import CompletionResponse, CompletionResult
+from pymud.models.persistence import EventsResponse
 from pymud.models.sessions import SessionParamsResponse, TriggerTestRequest
 from pymud.models.settings import Settings
+from pymud.persistence.export import EXPORT_FORMATS, render_export
+from pymud.persistence.paths import find_session_db, sessions_root
+from pymud.persistence.store import (
+    clear_events,
+    compact_session_db,
+    delete_events,
+    fetch_events_for_export,
+    query_events,
+)
 
 if TYPE_CHECKING:
     from pymud.app import PymudFastAPIApp
+
+
+#: 会话事件回查允许的 payload.kind 全集（与 ``models/trace.py`` 的 TracePayload 对齐）
+_PERSISTENCE_KINDS = {
+    "server_text",
+    "server_gmcp",
+    "server_msdp",
+    "server_mssp",
+    "client_input",
+    "info",
+    "telnet_command",
+    "watcher_fired",
+    "connection_opened",
+    "connection_closed",
+}
+
+#: 回查分页上限（超过按上限截断）
+_MAX_EVENTS_LIMIT = 5000
+
+
+class _PersistenceQueryError(ValueError):
+    """查询参数解析失败（映射为 23801）。"""
+
+
+def _parse_int(text: Optional[str], field: str) -> Optional[int]:
+    if text is None or text == "":
+        return None
+    try:
+        return int(text)
+    except (TypeError, ValueError) as exc:
+        raise _PersistenceQueryError(f"{field} 必须是整数") from exc
+
+
+def _parse_iso_ns(text: Optional[str], field: str) -> Optional[int]:
+    if text is None or text == "":
+        return None
+    raw = text.strip()
+    if raw.endswith("Z"):
+        raw = raw[:-1] + "+00:00"
+    try:
+        dt = datetime.fromisoformat(raw)
+    except ValueError as exc:
+        raise _PersistenceQueryError(f"{field} 必须是 ISO8601 时间串") from exc
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return int(dt.timestamp() * 1_000_000_000)
+
+
+def _parse_kinds(text: Optional[str]) -> Optional[list[str]]:
+    if text is None or text.strip() == "":
+        return None
+    kinds = [part.strip() for part in text.split(",")]
+    if any(not k for k in kinds) or any(k not in _PERSISTENCE_KINDS for k in kinds):
+        raise _PersistenceQueryError("kind 不在允许范围内")
+    return kinds
+
+
+def _parse_query(text: Optional[str]) -> Optional[str]:
+    """搜索词：空串视为未传（空串匹配全部等于没筛选）。"""
+    if text is None or text == "":
+        return None
+    return text
+
+
+def _parse_query_mode(text: Optional[str]) -> str:
+    if text is None or text == "":
+        return "raw"
+    if text not in ("raw", "text"):
+        raise _PersistenceQueryError("q_mode 必须是 raw 或 text")
+    return text
 
 
 class SessionProvider(RouterProvider):
@@ -85,6 +168,22 @@ class SessionProvider(RouterProvider):
                 )
 
             return ok(session.connected)
+
+        @router.delete("/{name}", response_model=ApiResponse[Dict[str, Any]])
+        async def delete_session(name: str, user: User = Depends(get_current_user)) -> ApiResponse:
+            """关闭并销毁会话。
+
+            与 WS 的 ``#close``（``mud.session.close.request`` → ``confirm``）走同一条收尾路径
+            （断开连接、插件销毁回调、关闭日志 / 持久化、从注册表移除并广播 ``mud.sessions.changed``）；
+            REST 调用是显式操作，不再弹确认框。
+            """
+            closed = await self.pymud.close_session_now(name)
+            if not closed:
+                return fail(
+                    ErrorCode.ERR_SESSION_NOT_FOUND,
+                    t(ErrorMessage.ERR_SESSION_NOT_FOUND, session = name),
+                )
+            return ok({"name": name})
 
         @router.get("/{name}/history", response_model=ApiResponse[Dict[str, Any]])
         async def get_session_history(
@@ -195,21 +294,336 @@ class SessionProvider(RouterProvider):
                 )
             )
 
-        @router.get("/{name}/events")
+        def _resolve_events_db(name: str):
+            """按会话名解析会话库路径；返回 ``(db_path, session_known)``。"""
+            cfg = self.settings.persistence
+            db_path = None
+            if cfg.enabled:
+                root = sessions_root(self.settings.fastapi.files_root_dir, cfg.dir)
+                db_path = find_session_db(root, name)
+            return db_path, name in self.pymud.sessions
+
+        def _parse_event_filters(
+            *,
+            since_seq: str | None,
+            until_seq: str | None,
+            since: str | None,
+            until: str | None,
+            kind: str | None,
+            q: str | None,
+            q_mode: str | None,
+        ) -> dict[str, Any]:
+            """解析并校验事件查询的公共筛选参数；非法抛 ``_PersistenceQueryError``。"""
+            return {
+                "since_seq": _parse_int(since_seq, "since_seq"),
+                "until_seq": _parse_int(until_seq, "until_seq"),
+                "since_ns": _parse_iso_ns(since, "since"),
+                "until_ns": _parse_iso_ns(until, "until"),
+                "kinds": _parse_kinds(kind),
+                "query": _parse_query(q),
+                "query_mode": _parse_query_mode(q_mode),
+            }
+
+        @router.get("/{name}/events", response_model=ApiResponse[EventsResponse])
         async def list_session_events(
             name: str,
+            since_seq: str | None = None,
+            until_seq: str | None = None,
             since: str | None = None,
             until: str | None = None,
-            type: str | None = None,
+            kind: str | None = None,
+            q: str | None = None,
+            q_mode: str | None = None,
+            limit: int = 500,
+            offset: int = 0,
+            order: str = "asc",
             user: User = Depends(get_current_user),
-        ) -> None:
-            """按时间窗 + 事件类型回查该会话的 DB 事件日志。
+        ) -> ApiResponse:
+            """按序号 / 时间窗 / kind / 全文检索回查该会话的持久化事件日志（分页）。"""
+            db_path, session_known = _resolve_events_db(name)
 
-            TODO v0.2 议题 #2：since/until 的时间格式（ISO 串 vs seq）未定——
-            当前按 ISO 时间串占位；type 复用 EventType 三值。
-            """
-            # TODO v0.2 议题 #10：分页 / 上限策略（与「重连 last-seen-seq 增量同步」共享语义）
-            raise HTTPException(status_code=501, detail="TODO v0.2 议题 #2 / #10")
+            if db_path is None:
+                if not session_known:
+                    return fail(
+                        ErrorCode.ERR_SESSION_NOT_FOUND,
+                        t(ErrorMessage.ERR_SESSION_NOT_FOUND, session=name),
+                    )
+                return ok(
+                    EventsResponse(
+                        persistence=False,
+                        items=[],
+                        total=0,
+                        limit=limit,
+                        offset=offset,
+                        has_more=False,
+                    )
+                )
+
+            # 参数校验（非法一律 23801）
+            try:
+                filters = _parse_event_filters(
+                    since_seq=since_seq,
+                    until_seq=until_seq,
+                    since=since,
+                    until=until,
+                    kind=kind,
+                    q=q,
+                    q_mode=q_mode,
+                )
+                if limit < 1 or offset < 0:
+                    raise _PersistenceQueryError("limit / offset 非法")
+                if order not in ("asc", "desc"):
+                    raise _PersistenceQueryError("order 非法")
+            except _PersistenceQueryError:
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_QUERY_INVALID,
+                    t(ErrorMessage.ERR_PERSISTENCE_QUERY_INVALID),
+                )
+
+            effective_limit = min(limit, _MAX_EVENTS_LIMIT)
+            try:
+                items, total = await asyncio.to_thread(
+                    query_events,
+                    db_path,
+                    **filters,
+                    limit=effective_limit,
+                    offset=offset,
+                    order=order,
+                )
+            except sqlite3.Error:
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_DB_UNREADABLE,
+                    t(ErrorMessage.ERR_PERSISTENCE_DB_UNREADABLE),
+                )
+            except Exception:  # noqa: BLE001 - 兜底不泄露内部异常
+                logging.getLogger(__name__).exception(
+                    "会话事件回查失败（会话 %s，库 %s）", name, db_path
+                )
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_UNKNOWN,
+                    t(ErrorMessage.ERR_PERSISTENCE_UNKNOWN),
+                )
+
+            return ok(
+                EventsResponse(
+                    persistence=True,
+                    items=items,
+                    total=total,
+                    limit=effective_limit,
+                    offset=offset,
+                    has_more=(offset + len(items) < total),
+                )
+            )
+
+        def _has_event_filters(filters: dict[str, Any]) -> bool:
+            """删除端点要求至少一个筛选条件，否则等于误删整库。"""
+            return (
+                filters.get("since_seq") is not None
+                or filters.get("until_seq") is not None
+                or filters.get("since_ns") is not None
+                or filters.get("until_ns") is not None
+                or bool(filters.get("kinds"))
+                or bool(filters.get("query"))
+            )
+
+        @router.delete("/{name}/events", response_model=ApiResponse[Dict[str, Any]])
+        async def delete_session_events(
+            name: str,
+            since_seq: str | None = None,
+            until_seq: str | None = None,
+            since: str | None = None,
+            until: str | None = None,
+            kind: str | None = None,
+            q: str | None = None,
+            q_mode: str | None = None,
+            user: User = Depends(get_current_user),
+        ) -> ApiResponse:
+            """按筛选条件删除该会话的持久化事件；要求至少一个筛选条件。"""
+            db_path, session_known = _resolve_events_db(name)
+            if db_path is None:
+                if not session_known:
+                    return fail(
+                        ErrorCode.ERR_SESSION_NOT_FOUND,
+                        t(ErrorMessage.ERR_SESSION_NOT_FOUND, session=name),
+                    )
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_DB_NOT_FOUND,
+                    t(ErrorMessage.ERR_PERSISTENCE_DB_NOT_FOUND, session=name),
+                )
+            try:
+                filters = _parse_event_filters(
+                    since_seq=since_seq,
+                    until_seq=until_seq,
+                    since=since,
+                    until=until,
+                    kind=kind,
+                    q=q,
+                    q_mode=q_mode,
+                )
+                if not _has_event_filters(filters):
+                    raise _PersistenceQueryError("删除必须至少给出一个筛选条件")
+            except _PersistenceQueryError:
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_QUERY_INVALID,
+                    t(ErrorMessage.ERR_PERSISTENCE_QUERY_INVALID),
+                )
+            try:
+                deleted = await asyncio.to_thread(delete_events, db_path, **filters)
+            except sqlite3.Error:
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_DB_UNREADABLE,
+                    t(ErrorMessage.ERR_PERSISTENCE_DB_UNREADABLE),
+                )
+            except Exception:  # noqa: BLE001 - 兜底不泄露内部异常
+                logging.getLogger(__name__).exception(
+                    "会话事件删除失败（会话 %s，库 %s）", name, db_path
+                )
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_UNKNOWN,
+                    t(ErrorMessage.ERR_PERSISTENCE_UNKNOWN),
+                )
+            return ok({"deleted": deleted})
+
+        @router.delete("/{name}/events/all", response_model=ApiResponse[Dict[str, Any]])
+        async def clear_session_events(
+            name: str,
+            user: User = Depends(get_current_user),
+        ) -> ApiResponse:
+            """清空该会话的持久化事件（traces 表全部行）。"""
+            db_path, session_known = _resolve_events_db(name)
+            if db_path is None:
+                if not session_known:
+                    return fail(
+                        ErrorCode.ERR_SESSION_NOT_FOUND,
+                        t(ErrorMessage.ERR_SESSION_NOT_FOUND, session=name),
+                    )
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_DB_NOT_FOUND,
+                    t(ErrorMessage.ERR_PERSISTENCE_DB_NOT_FOUND, session=name),
+                )
+            try:
+                deleted = await asyncio.to_thread(clear_events, db_path)
+            except sqlite3.Error:
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_DB_UNREADABLE,
+                    t(ErrorMessage.ERR_PERSISTENCE_DB_UNREADABLE),
+                )
+            except Exception:  # noqa: BLE001
+                logging.getLogger(__name__).exception(
+                    "会话事件清空失败（会话 %s，库 %s）", name, db_path
+                )
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_UNKNOWN,
+                    t(ErrorMessage.ERR_PERSISTENCE_UNKNOWN),
+                )
+            return ok({"deleted": deleted})
+
+        @router.post("/{name}/events/compact", response_model=ApiResponse[Dict[str, Any]])
+        async def compact_session_events(
+            name: str,
+            user: User = Depends(get_current_user),
+        ) -> ApiResponse:
+            """回收该会话库的磁盘空间（checkpoint + VACUUM）。"""
+            db_path, session_known = _resolve_events_db(name)
+            if db_path is None:
+                if not session_known:
+                    return fail(
+                        ErrorCode.ERR_SESSION_NOT_FOUND,
+                        t(ErrorMessage.ERR_SESSION_NOT_FOUND, session=name),
+                    )
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_DB_NOT_FOUND,
+                    t(ErrorMessage.ERR_PERSISTENCE_DB_NOT_FOUND, session=name),
+                )
+            try:
+                result = await asyncio.to_thread(compact_session_db, db_path)
+            except sqlite3.Error:
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_DB_UNREADABLE,
+                    t(ErrorMessage.ERR_PERSISTENCE_DB_UNREADABLE),
+                )
+            except Exception:  # noqa: BLE001
+                logging.getLogger(__name__).exception(
+                    "会话库空间回收失败（会话 %s，库 %s）", name, db_path
+                )
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_UNKNOWN,
+                    t(ErrorMessage.ERR_PERSISTENCE_UNKNOWN),
+                )
+            return ok(result)
+
+        @router.get("/{name}/events/export")
+        async def export_session_events(
+            name: str,
+            format: str = "json",
+            since_seq: str | None = None,
+            until_seq: str | None = None,
+            since: str | None = None,
+            until: str | None = None,
+            kind: str | None = None,
+            q: str | None = None,
+            q_mode: str | None = None,
+            user: User = Depends(get_current_user),
+        ) -> Response:
+            """按当前筛选条件全量导出事件（ansi / txt / json）；错误走 JSON 信封。"""
+            if format not in EXPORT_FORMATS:
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_QUERY_INVALID,
+                    t(ErrorMessage.ERR_PERSISTENCE_QUERY_INVALID),
+                )
+            db_path, session_known = _resolve_events_db(name)
+            if db_path is None:
+                if not session_known:
+                    return fail(
+                        ErrorCode.ERR_SESSION_NOT_FOUND,
+                        t(ErrorMessage.ERR_SESSION_NOT_FOUND, session=name),
+                    )
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_DB_NOT_FOUND,
+                    t(ErrorMessage.ERR_PERSISTENCE_DB_NOT_FOUND, session=name),
+                )
+            try:
+                filters = _parse_event_filters(
+                    since_seq=since_seq,
+                    until_seq=until_seq,
+                    since=since,
+                    until=until,
+                    kind=kind,
+                    q=q,
+                    q_mode=q_mode,
+                )
+            except _PersistenceQueryError:
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_QUERY_INVALID,
+                    t(ErrorMessage.ERR_PERSISTENCE_QUERY_INVALID),
+                )
+            try:
+                items = await asyncio.to_thread(
+                    fetch_events_for_export, db_path, **filters
+                )
+            except sqlite3.Error:
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_DB_UNREADABLE,
+                    t(ErrorMessage.ERR_PERSISTENCE_DB_UNREADABLE),
+                )
+            except Exception:  # noqa: BLE001 - 兜底不泄露内部异常
+                logging.getLogger(__name__).exception(
+                    "会话事件导出失败（会话 %s，库 %s）", name, db_path
+                )
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_UNKNOWN,
+                    t(ErrorMessage.ERR_PERSISTENCE_UNKNOWN),
+                )
+            content, media_type, ext = render_export(items, format)
+            safe = re.sub(r"[^A-Za-z0-9._-]+", "_", name).strip("._-") or "session"
+            filename = f"{safe}-events.{ext}"
+            return Response(
+                content=content,
+                media_type=media_type,
+                headers={
+                    "Content-Disposition": f'attachment; filename="{filename}"'
+                },
+            )
 
         @router.get("/{name}/scripts", response_model = ApiResponse[list[str]])
         async def list_session_scripts(
@@ -224,7 +638,7 @@ class SessionProvider(RouterProvider):
                     t(ErrorMessage.ERR_SESSION_NOT_FOUND, session = name),
                 )
 
-            return ok(json.dumps(list(session._modules.keys())))
+            return ok(list(session._modules.keys()))
             
 
         @router.post("/{name}/scripts/{script_name}/reload")

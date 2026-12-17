@@ -23,6 +23,7 @@ from pymud.providers.sessions import SessionProvider
 from pymud.providers.userprefs import UserPrefsProvider
 from pymud.providers.fonts import FontsProvider
 from pymud.providers.sqlite import SqliteProvider
+from pymud.providers.styles import StylesProvider
 
 __all__ = [
     "PyMudProvider",
@@ -30,4 +31,5 @@ __all__ = [
     "UserPrefsProvider",
     "FontsProvider",
     "SqliteProvider",
+    "StylesProvider",
 ]

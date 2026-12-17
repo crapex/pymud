@@ -10,7 +10,7 @@ body {
 }
 
 /*
- * 状态面板主题变量层（docs/status-panel.md §12.2）。
+ * 状态面板主题变量层（docs/design/status-panel.md §12.2）。
  *
  * 状态面板相关颜色集中在这里，组件只引用变量、不写死色值 —— 同一处定义、整体可换肤。
  * 规范常量用 #AARRGGBB（alpha 在前），CSS 用 #RRGGBBAA（alpha 在后）；
@@ -38,3 +38,30 @@ body {
   --pymud-progress-track-border: #3c3c3c;
   --pymud-focus-ring: #007acc;
 }
+
+/*
+ * 触发器提示框（实时终端 / 回放终端共用）。
+ *
+ * 2026-12-16 从 XtermView.vue 的 scoped 样式提到全局：回放页也要显示同一份
+ * 触发器详情（id / 分组 / 模式 / 捕获），scoped 样式跨组件用不了。
+ */
+.trigger-tip {
+  position: absolute;
+  z-index: 20;
+  max-width: 380px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  padding: 8px 10px;
+  border: 1px solid #3c3c3c;
+  background: #252526;
+  color: #d4d4d4;
+  box-shadow: 0 4px 12px #0008;
+  font-size: 12px;
+  user-select: none;
+  pointer-events: auto;
+}
+.trigger-tip-title { padding-bottom: 5px; border-bottom: 1px solid #3c3c3c; }
+.trigger-tip-trigger { padding: 5px 0; }
+.trigger-tip-trigger + .trigger-tip-trigger { border-top: 1px solid #3c3c3c; }
+.trigger-tip-id { margin-bottom: 3px; }
+.trigger-tip-field { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 6px; }

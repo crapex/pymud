@@ -19,5 +19,26 @@ const app = createApp(App)
 app.use(createPinia())
 app.use(ElementPlus)
 app.use(router)
-useAuthStore().initFromStorage()
-app.mount('#app')
+
+const auth = useAuthStore()
+auth.initFromStorage()
+
+// 刷新页面后本地只有 refresh、内存里没有 access：挂载前先静默换回 access。
+// 否则 Home.onMounted 的 config / fonts / preset 一批请求会同时 401、同时刷新；
+// 后端 refresh 严格轮转（用一次即吊销旧牌），并发刷新会互相吊销，
+// 失败分支再把登录态清掉 —— 表现就是「刷新页面 / 聊天途中忽然退出登录」。
+// 最多等 3 秒：后端不可达时不能让整页卡在启动阶段。bootstrap 是 single-flight，
+// 即使超时后请求先到，也会复用同一次刷新而不是再发一次。
+const BOOTSTRAP_TIMEOUT_MS = 3000
+
+async function bootstrapAuth() {
+  if (auth.access || !auth.refresh) return
+  await Promise.race([
+    auth.bootstrap(),
+    new Promise((resolve) => setTimeout(resolve, BOOTSTRAP_TIMEOUT_MS)),
+  ])
+}
+
+bootstrapAuth()
+  .catch((error) => console.warn('登录态静默续期失败：', error))
+  .finally(() => app.mount('#app'))

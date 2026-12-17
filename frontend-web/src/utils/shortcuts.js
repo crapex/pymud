@@ -12,8 +12,8 @@
 export function isMac() {
   try {
     if (typeof navigator === 'undefined' || !navigator) return false
-    const 平台 = navigator.userAgentData?.platform
-    if (typeof 平台 === 'string' && 平台) return /^mac/i.test(平台)
+    const platform = navigator.userAgentData?.platform
+    if (typeof platform === 'string' && platform) return /^mac/i.test(platform)
     if (typeof navigator.platform === 'string' && /^Mac/i.test(navigator.platform)) return true
     if (typeof navigator.userAgent === 'string' && /Mac|iPhone|iPad|iPod/i.test(navigator.userAgent)) return true
     return false
@@ -31,13 +31,14 @@ export const SHORTCUTS = [
   { id: 'find', key: 'f', mod: 'mod', label: '查找' },
   { id: 'replace', key: 'h', mod: 'mod', label: '替换' },
   { id: 'triggerTest', key: '/', mod: 'mod', label: '触发器测试' },
+  { id: 'splitCollapse', key: 'z', mod: 'mod', label: '取消分屏' },
 ]
 
-const 按Id = new Map(SHORTCUTS.map((项) => [项.id, 项]))
+const byId = new Map(SHORTCUTS.map((item) => [item.id, item]))
 
 /** 按 id 查表；查不到返回 null（不抛）。 */
 export function shortcut(id) {
-  return 按Id.get(id) || null
+  return byId.get(id) || null
 }
 
 /**
@@ -45,10 +46,10 @@ export function shortcut(id) {
  * 查不到 id 返回 null，由调用方决定怎么显示。
  */
 export function shortcutLabel(id) {
-  const 项 = shortcut(id)
-  if (!项) return null
-  const 键 = 项.key.toUpperCase()
-  return isMac() ? `⌘${键}` : `Ctrl+${键}`
+  const item = shortcut(id)
+  if (!item) return null
+  const key = item.key.toUpperCase()
+  return isMac() ? `⌘${key}` : `Ctrl+${key}`
 }
 
 /**
@@ -56,10 +57,10 @@ export function shortcutLabel(id) {
  * mac 上必须 metaKey、其它平台必须 ctrlKey；带 Alt 一律不命中，shift 不影响。
  */
 export function matchesShortcut(event, id) {
-  const 项 = shortcut(id)
-  if (!项 || !event) return false
-  const 键 = typeof event.key === 'string' ? event.key.toLowerCase() : ''
-  if (!键 || 键 !== 项.key) return false
+  const item = shortcut(id)
+  if (!item || !event) return false
+  const key = typeof event.key === 'string' ? event.key.toLowerCase() : ''
+  if (!key || key !== item.key) return false
   if (event.altKey) return false
   return isMac() ? !!event.metaKey && !event.ctrlKey : !!event.ctrlKey && !event.metaKey
 }

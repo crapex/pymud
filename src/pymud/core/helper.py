@@ -1,11 +1,73 @@
 from __future__ import annotations
-from typing import Tuple, Set, NamedTuple, TYPE_CHECKING
+from typing import Tuple, Set, NamedTuple, Optional, TYPE_CHECKING
 import socket
 import ipaddress
 import psutil
 
+from pymud.i18n import t
+
 if TYPE_CHECKING:
     from pymud.models.settings import NetworkSettings
+
+
+class AddressSelection(NamedTuple):
+    """地址选择的结果：出口地址 / 代理 / 序号。
+
+    - ``address_index``：出口地址在预设列表里的**下标**（0 基；-1 = 未指定），
+      与前端 REST 建会话的约定一致；
+    - ``local_addr``：真正要绑定的出口地址；
+    - ``proxy``：代理地址（与 ``local_addr`` 互斥）。
+    """
+
+    address_index: int = -1
+    local_addr: Optional[str] = None
+    proxy: Optional[str] = None
+
+
+class AddressSelectorError(Exception):
+    """地址选择参数非法。
+
+    ``kind`` 是错误种类（``ip_preset`` / ``proxy_preset`` / ``ip_address`` /
+    ``invalid``），由调用方映射成各自的 i18n 文案——``#session`` 与
+    ``#connect`` 的措辞不同，但判定逻辑是同一套。
+    """
+
+    def __init__(self, kind: str, value: str = "") -> None:
+        super().__init__(f"{kind}: {value}")
+        self.kind = kind
+        self.value = value
+
+
+#: 地址选择错误 → i18n 文案 key（``#session`` 与 ``#connect`` 各有一套措辞）。
+ADDRESS_ERROR_MESSAGES: dict[str, dict[str, str]] = {
+    "#session": {
+        "ip_preset": "session.command.error.invalid.ip.preset",
+        "proxy_preset": "session.command.error.invalid.proxy.preset",
+        "ip_address": "session.command.error.invalid.ip.address",
+        "invalid": "session.command.error",
+    },
+    "#connect": {
+        "ip_preset": "ip.preset.invalid",
+        "proxy_preset": "proxy.preset.invalid",
+        "ip_address": "ip.addess.invalid",
+        "invalid": "connection.param.invalid",
+    },
+}
+
+
+def address_error_message(style: str, exc: AddressSelectorError) -> str:
+    """把地址选择错误翻译成用户能看的文案。
+
+    :param style: ``"#session"`` 或 ``"#connect"``
+    :param exc: 解析器抛出的错误
+    """
+    table = ADDRESS_ERROR_MESSAGES.get(style, ADDRESS_ERROR_MESSAGES["#session"])
+    key = table.get(exc.kind, table["invalid"])
+    if exc.kind == "ip_address":
+        return t(key, address=exc.value)
+    if exc.kind == "invalid":
+        return t(key)
+    return t(key, preset=exc.value)
 
 
 class ProxyEntry(NamedTuple):
@@ -110,3 +172,58 @@ class Helper:
         if not network.proxy:
             return []
         return [ProxyEntry(name=label, url=address) for label, address in network.proxies.items()]
+
+    @staticmethod
+    def parseAddressSelector(selector: str, network: "NetworkSettings") -> AddressSelection:
+        """解析地址选择串（``#session`` / ``#connect`` 共用）。
+
+        支持的写法：
+
+        - ``#0`` —— 不指定出口（直连本机默认网络）；
+        - ``#N`` —— 第 N 个本地 IP 预设（**1 基**，与 ``#connect`` 文档一致），
+          预设列表 = :meth:`getLocalAddrList`（世界菜单看到的那一份）；
+        - ``@名称`` —— 代理预设（``network.proxies`` 的键 = 显示名）；
+        - ``socks5://…``（或其它 ``scheme://``）—— 代理地址直写；
+        - 裸 IP —— 出口地址直写。
+
+        参数非法时抛 :class:`AddressSelectorError`（**不**建会话、不连网）。
+        """
+        text = str(selector or "").strip()
+        if not text:
+            raise AddressSelectorError("invalid")
+
+        if text.startswith("#"):
+            index_text = text[1:]
+            try:
+                index = int(index_text)
+            except ValueError:
+                raise AddressSelectorError("ip_preset", index_text) from None
+            if index == 0:
+                # 不指定出口：直连本机默认网络
+                return AddressSelection()
+            if index < 0:
+                raise AddressSelectorError("ip_preset", index_text)
+            address_list = Helper.getLocalAddrList(network)
+            if index > len(address_list):
+                raise AddressSelectorError("ip_preset", index_text)
+            return AddressSelection(
+                address_index=index - 1,
+                local_addr=address_list[index - 1],
+            )
+
+        if text.startswith("@"):
+            key = text[1:]
+            proxy = network.proxies.get(key)
+            if proxy is None:
+                raise AddressSelectorError("proxy_preset", key)
+            return AddressSelection(proxy=proxy)
+
+        if "://" in text:
+            # 代理地址直写（socks5:// / http:// …）
+            return AddressSelection(proxy=text)
+
+        try:
+            address = str(ipaddress.ip_address(text))
+        except ValueError:
+            raise AddressSelectorError("ip_address", text) from None
+        return AddressSelection(local_addr=address)

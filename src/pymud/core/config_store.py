@@ -32,6 +32,7 @@ from app_framework.i18n import get_supported_locales
 from pymud.core.config_merge import deep_merge, dig
 from pymud.core.config_writer import delete_values as _persist_delete_many
 from pymud.core.config_writer import write_values as _persist_write_many
+from pymud.errorcode import ErrorCode
 from pymud.models.settings import (
     FASTAPI_FIELD_DESCRIPTIONS,
     TUPLE_FIELD_LABELS,
@@ -43,11 +44,11 @@ from pymud.models.settings import (
 __all__ = ["ConfigError", "ConfigStore"]
 
 
-# ── 错误码（与仓库根 docs/error-code-spec.md 的 MUD 域对齐）──────────────
-ERR_PATH_INVALID = 10036
-ERR_VALUE_INVALID = 10037
-ERR_READONLY = 10038
-ERR_CONFIG_FILE = 20037
+# ── 错误码（统一从 pymud.errorcode 引用，禁止在本模块重复定义）──────────
+ERR_PATH_INVALID = ErrorCode.ERR_CONFIG_PATH_INVALID
+ERR_VALUE_INVALID = ErrorCode.ERR_CONFIG_VALUE_INVALID
+ERR_READONLY = ErrorCode.ERR_CONFIG_ITEM_READONLY
+ERR_CONFIG_FILE = ErrorCode.ERR_CONFIG_FILE_INVALID
 
 
 #: 只读的顶层段：
@@ -79,6 +80,25 @@ SECRET_PATHS = frozenset({"fastapi.jwt_secret", "fastapi.service_tokens"})
 #: ``default`` 段（MUD 服务器默认参数 = 新建会话的初始值）。
 ITEM_DEFAULTS_PROVIDER = {"sessions": "default"}
 
+#: 「新增一项」时**必填**的字段（键 = 容器段路径，值 = 字段名列表）。
+#:
+#: 缺了它们这一项就没有意义——MUD 服务器至少要知道连哪台机器、哪个端口。
+#: 页面据此标必填并在提交前拦一道；**其余字段留空 = 不写进配置文件**，
+#: 加载时由 pydantic 补模型默认值（见 :meth:`ConfigStore._container_item_target`）。
+REQUIRED_ITEM_FIELDS: Dict[str, List[str]] = {
+    "sessions": ["host", "port"],
+    "preset_servers": ["host", "port"],
+}
+
+#: 终端主题预设名列表（动态枚举的取值来源）。
+#:
+#: 放在 :data:`DYNAMIC_ENUM_PATHS` 的说明注释**之前**：那段注释讲的是
+#: 「动态枚举路径表」这个机制本身，插在中间会让注释与它描述的对象脱节。
+def _theme_options() -> List[str]:
+    from pymud.core.terminal_themes import THEME_PRESETS
+    return list(THEME_PRESETS.keys())
+
+
 #: **动态枚举**路径表：点号路径 → 选项提供函数。
 #:
 #: 适用于「取值集合在运行时才确定」的字段——它们没法用 ``Literal[...]`` 声明
@@ -92,6 +112,31 @@ ITEM_DEFAULTS_PROVIDER = {"sessions": "default"}
 #: 下拉框不收紧 API 契约。
 DYNAMIC_ENUM_PATHS: Dict[str, Callable[[], List[str]]] = {
     "language": lambda: list(get_supported_locales()),
+    "styles.theme": _theme_options,
+}
+
+#: 需要**颜色选择器**控件的字段（点号路径集合）。
+#:
+#: 这些字段的值是 ANSI 转义序列（形如 ``\x1b[48;5;22m\x1b[38;5;252m``，
+#: 即「背景色 + 前景色」的 256 色索引），页面上不该让用户手敲转义码——
+#: 后端在这里声明「这个字段用颜色控件」，前端按 ``widget`` 选控件
+#: （见 ``docs/design/config-page-design.md`` §4.2 的类型→控件映射表）。
+#:
+#: ``styles.CLR_STYLE`` 是**复位序列**（``\x1b[0m``），不是颜色 → 不在此列。
+COLOR_WIDGET_PATHS = frozenset({
+    "styles.INFO_STYLE",
+    "styles.WARN_STYLE",
+    "styles.ERR_STYLE",
+    "styles.CMD_STYLE",
+})
+
+#: 特殊控件声明（点号路径 → widget 名）。前端只认 widget，不认具体字段名。
+WIDGET_PATHS = {
+    "styles.theme": "terminal_theme",
+    "styles.theme_custom.colors": "color_map",
+    "styles.theme_custom.foreground": "color",
+    "styles.theme_custom.background": "color",
+    "styles.blink_style": "multi_select",
 }
 
 #: 顶层段 → 页面分类（前端按段渲染左栏）。
@@ -106,6 +151,7 @@ SECTION_CATEGORY = {
     "preset_servers": "会话服务器",
     "default": "会话服务器",
     "auto_chars": "会话服务器",
+    "persistence": "持久化",
 }
 
 
@@ -224,8 +270,8 @@ def _tuple_field_name(path: str, *, item: bool = False) -> str:
     """
     if not item:
         return path.rsplit(".", 1)[-1] if "." in path else path
-    父路径 = path.rsplit(".", 1)[0] if "." in path else ""
-    return 父路径.rsplit(".", 1)[-1] if 父路径 else ""
+    parent_path = path.rsplit(".", 1)[0] if "." in path else ""
+    return parent_path.rsplit(".", 1)[-1] if parent_path else ""
 
 
 def _item_kind_of(value_type: Any) -> str:
@@ -536,6 +582,8 @@ class ConfigStore:
                 # 元组型容器（角色信息）：按位置渲染表单
                 node["item_fields"] = self._tuple_field_descriptors(path, value_type)
             node["item_defaults"] = self._item_defaults(path, value_type)
+            # 「新增一项」时必填的字段（页面据此标必填并拦提交）
+            node["item_required"] = list(REQUIRED_ITEM_FIELDS.get(path, []))
         elif type_name == "list" and isinstance(value, (list, tuple)):
             node["items"] = self._build_list_items(path, value, annotation)
         elif type_name == "tuple" and isinstance(value, (list, tuple)):
@@ -548,6 +596,18 @@ class ConfigStore:
         if path in DYNAMIC_ENUM_PATHS:
             node["options"] = self._dynamic_options(path, node.get("value"))
             node["type"] = "enum"
+        # 特殊控件声明（如 ANSI 样式字段 → 颜色选择器）
+        if path in COLOR_WIDGET_PATHS:
+            node["widget"] = "ansi_color"
+        if path in WIDGET_PATHS:
+            node["widget"] = WIDGET_PATHS[path]
+        # list[Literal[...]]：把元素枚举选项外露给前端 multi_select
+        if type_name == "list":
+            item_annotation = get_args(_strip_annotated(_split_optional(annotation)[0]))
+            item_ann = item_annotation[0] if item_annotation else None
+            item_options = _enum_options(item_ann) if item_ann is not None else None
+            if item_options:
+                node["options"] = item_options
         return node
 
     def _dynamic_options(self, path: str, current_value: Any) -> List[str]:
@@ -813,10 +873,16 @@ class ConfigStore:
         - **已存在**：把传入的 dict 与现有项**合并**（部分更新不丢同名字段），
           落盘时按传入的键**逐个写**，不冲掉用户写在同一项里的注释；
         - **不存在**：整项写入，落盘时也逐键写（写盘器会补出缺失的父链）。
+
+        **只写用户填了的字段**：提交体里没有的键不落盘——加载时由 pydantic
+        补模型默认值（配置页的「新增一项」允许留空，留空即「用默认值」）。
+        新增项若一个字段都没填，落盘成**空块**（``sessions.x: {}``）——
+        否则文件里没有这个键，重启后该项直接消失。
         """
         if isinstance(value, dict):
             merged_value = value
-            if key in owner and isinstance(owner[key], BaseModel):
+            is_new = key not in owner
+            if not is_new and isinstance(owner[key], BaseModel):
                 merged_value = deep_merge(owner[key].model_dump(mode="json"), value)
             validated = self._validate(value_type, merged_value, path)
             # 只落盘模型认识的键——模型是 extra="ignore"，未知键在内存里会被丢掉，
@@ -831,6 +897,9 @@ class ConfigStore:
                 for child_key, child_value in value.items()
                 if known is None or child_key in known
             ]
+            if is_new and not persist_items:
+                # 一项都没填：留个空块，保证这一项在文件里存在
+                persist_items = [(path, {})]
         else:
             merged_value = self._merge_tuple_secrets(owner, key, value, path)
             validated = self._validate(value_type, merged_value, path)
@@ -991,7 +1060,7 @@ class ConfigStore:
         """重读配置文件 → 深合并 → 校验 → **就地**写回生效配置。
 
         返回变更的路径列表。配置文件读失败或校验失败时抛
-        :class:`ConfigError`（``20037``），内存保持原状。
+        :class:`ConfigError`（``23505``），内存保持原状。
         """
         user_path = self.source.user_path if self.source is not None else None
         user_dict: Dict[str, Any] = {}

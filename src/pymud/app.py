@@ -17,10 +17,12 @@ from pymud.providers import (
     UserPrefsProvider,
     FontsProvider,
     SqliteProvider,
+    StylesProvider,
 )
 
-from pymud.models import Settings
+from pymud.models import Settings, SessionContext
 from pymud.paths import config_dir, fonts_dir, spa_dist_dir, userscripts_dir
+from pymud.persistence import SessionSink, session_db_path, sessions_root
 from pymud.extras import DotDict
 from pymud.core.pymud import PyMudApp
 from pymud.core.modules import Plugins
@@ -82,7 +84,27 @@ class PymudFastAPIApp(FrameworkApp):
         # 创建 PyMudApp， 管理所有原MUD对象
         # publisher 注入：core 层只认 core/ports.py 的 Protocol，
         # 由 app 层把 WS 实现装配进去——core 不再 import ws。
-        self.pymud = PyMudApp(self, settings, publisher=self.ws)
+        self.pymud = PyMudApp(
+            self,
+            settings,
+            publisher=self.ws,
+            persistence_factory=self._build_session_persistence,
+        )
+
+    def _build_session_persistence(self, context: SessionContext) -> Optional[SessionSink]:
+        """为新建会话构造持久化端口（配置实时读取：改配置后下次建会话生效）。"""
+        settings = self.all_settings
+        cfg = settings.persistence
+        if not cfg.enabled:
+            return None
+        root = sessions_root(settings.fastapi.files_root_dir, cfg.dir)
+        db_path = session_db_path(root, context.name)
+        return SessionSink(
+            db_path=db_path,
+            session_name=context.name,
+            settings=cfg,
+            password=context.password,
+        )
 
     async def _start_refresh_loop(self, _app: "FrameworkApp") -> None:
         """启动状态刷新循环（lifespan 启动钩子）。"""
@@ -91,6 +113,7 @@ class PymudFastAPIApp(FrameworkApp):
 
     async def _stop_refresh_loop(self, _app: "FrameworkApp") -> None:
         """停止状态刷新循环（lifespan 关闭钩子）。"""
+        await self.pymud.close_all_persistence()
         await self.pymud.stop_refresh_loop()
 
     def register_default_routes(self) -> None:
@@ -111,6 +134,7 @@ class PymudFastAPIApp(FrameworkApp):
             SessionProvider(self, self.all_settings),
             FontsProvider(default_fonts_dir, local_fonts_dir),
             SqliteProvider(self, self.all_settings),
+            StylesProvider(),
             # 此处暂时仅挂载已开发完成的Provider，其他 Provider 先占坑（501 Not Implemented）
             # LifecycleProvider 不在此挂载——它由 FrameworkApp 依据
             # fastapi.lifecycle_enabled 自动挂载（见 config/default.yaml）

@@ -36,11 +36,11 @@ from app_framework.logs.store import (
 from app_framework.persistence.engine import session_scope
 from app_framework.response import fail, ok
 
-# 日志管理域业务码（见 docs/error-code-spec.md「日志管理域」段）
-LOG_DELETE_NO_FILTER = 10050    # 删除条件缺失（400）
-LOG_DB_NOT_READY = 30050         # 日志库未就绪（503）
-LOG_COMPACT_FAILED = 30051       # 瘦身失败（500）
-LOG_COMPACT_UNSUPPORTED = 30052  # 数据库不支持瘦身（501）
+# 日志管理功能业务码（框架功能 202xx，见 docs/error-code-spec.md）
+LOG_DELETE_NO_FILTER = 20201    # 删除条件缺失（400）
+LOG_DB_NOT_READY = 20202         # 日志库未就绪（503）
+LOG_COMPACT_FAILED = 20203       # 瘦身失败（500）
+LOG_COMPACT_UNSUPPORTED = 20204  # 数据库不支持瘦身（501）
 
 
 class LogsProvider(RouterProvider):
@@ -113,7 +113,7 @@ class LogsProvider(RouterProvider):
             """按筛选条件删除日志行，返回被删除行数。
 
             筛选参数与查询端点完全一致（同一份条件构造逻辑）。**必须至少
-            给出一个条件**——否则会清掉整库，直接返回 10050 / HTTP 400。
+            给出一个条件**——否则会清掉整库，直接返回 20201 / HTTP 400。
             """
             engine = get_log_engine()
             if engine is None:

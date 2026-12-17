@@ -354,6 +354,9 @@ function onKeydown(e) {
     return
   }
   if (/^[1-9]$/.test(key) && isPanelOpen()) {
+    // 只让主键盘 Digit1-9 选候选；小键盘数字留给按键绑定（keyBindings）使用。
+    const code = e.code || ''
+    if (!/^Digit[1-9]$/.test(code)) return
     const idx = Number(key) - 1
     if (showHistoryPanel.value) {
       const item = historyPanelItems.value[idx]

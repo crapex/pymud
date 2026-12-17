@@ -19,6 +19,33 @@
 
 language: zh-CN
 
+# 终端/输出样式（终端主题 + BLINK 映射 + 系统行 ANSI 样式）
+styles:
+  theme: default
+  theme_custom:
+    colors:
+      black: "#2e3436"
+      red: "#cc0000"
+      green: "#4e9a06"
+      yellow: "#c4a000"
+      blue: "#3465a4"
+      magenta: "#75507b"
+      cyan: "#06989a"
+      white: "#d3d7cf"
+      brightBlack: "#555753"
+      brightRed: "#ef2929"
+      brightGreen: "#8ae234"
+      brightYellow: "#fce94f"
+      brightBlue: "#729fcf"
+      brightMagenta: "#ad7fa8"
+      brightCyan: "#34e2e2"
+      brightWhite: "#eeeeec"
+    foreground: "#d4d4d4"
+    background: "#1e1e1e"
+  blink_style:
+    - italic
+    - double_underline
+
 # ── 框架 / 服务器侧配置 ────────────────────────────────────────────────
 fastapi:
   # 身份 / 运行环境
@@ -32,7 +59,7 @@ fastapi:
   # 各自独立管理，详见仓库根 AGENTS.md「版本号管理规范」。
   # v0.3.1 —— 内部重构：core 与 ws 改为端口注入解耦（对外 API 与 WS 帧格式不变）。
   # v0.4.0 —— Trace payload 新增 watcher_fired（条件命中可观测）：向下兼容的协议扩展，
-  #           旧客户端按未知 kind 静默忽略；是否产生由 client.trace_watchers 控制（默认关）。
+  #           旧客户端按未知 kind 静默忽略；是否产生由 client.trace_watchers 控制（默认开）。
   # v0.5.0 —— 世界菜单四级化：新增 GET /preset/servers（预设服务器），
   #           GET /preset/iplist 改为返回 {ip_list, proxy_list}（响应形状变更 → MINOR）。
   # v0.6.0 —— 新增 client.gmcp_info 设置项（GMCP 信息是否显示，默认开）：
@@ -54,7 +81,67 @@ fastapi:
   #           改为动态枚举下拉（新增 options + type=enum，取值为已注册的
   #           i18n 语言清单）；`appinfo` 段（应用信息，只读）不再出现在
   #           schema 里，改由「关于」面板展示（写 / 删仍 10038 只读）。
-  api_version: "0.10.0"
+  # v0.11.0 —— 终端分屏滚动（pymud/docs/design/terminal-split.md）：schema 新增
+  #           client.scroll_mode（continuous / split）与 client.buffer_lines；
+  #           client.split_ratio 的语义与描述改写为「上半屏占终端区域的比例」
+  #           （原「终端与状态栏分割比」无消费方）。无新增端点 = MINOR。
+  # v0.12.0 —— 会话数据持久化（pymud/docs/design/persistence.md）：会话事件回查端点
+  #           GET /api/v1/session/{name}/events 由 501 桩实装（按序号 / 时间窗 /
+  #           kind 分页回查）；新增顶层配置段 persistence.*（SQLite 持久化
+  #           开关与容量策略）与 #persist 命令。向下兼容 = MINOR。
+  # v0.13.0 —— 日志回放（pymud/docs/design/replay.md）：/events 扩展 q + q_mode 全库检索、
+  #           kind 白名单纳入 connection_opened / connection_closed、新增事件导出
+  #           端点 GET /api/v1/session/{name}/events/export 与历史会话库列表端点
+  #           GET /api/v1/pymud/sessions/persisted；新增前端 /replay 页面。
+  #           向下兼容 = MINOR。
+  # v0.15.0 —— 回放页会话库管理：新增 DELETE /api/v1/session/{name}/events、
+  #           DELETE /api/v1/session/{name}/events/all、
+  #           POST /api/v1/session/{name}/events/compact；回放页显示库大小、
+  #           删除筛选结果 / 清空 / 回收空间；回放入口移至「系统」菜单，独立页面标题带前缀。
+  #           向下兼容 = MINOR。
+  # v0.15.1 —— 静态资源 MIME 兜底：Windows 注册表可能把 .js 判成 text/plain，
+  #           浏览器按规范拒绝加载 ES module（页面黑屏）；改为按扩展名强制
+  #           Content-Type（src/pymud/static_mime.py）。向下兼容 = PATCH。
+  # v0.16.0 —— 新增 DELETE /api/v1/session/{name}（关闭会话，与 WS #close 同一收尾路径）；
+  #           GET /api/v1/session/{name}/scripts 返回字符串数组（修正原 JSON 字符串）；
+  #           前端识别 app_control 事件（#clear 清屏生效）。向下兼容 = MINOR。
+  # v0.17.0 —— MUD 协议层实现 MCCP2 / MCCP3 压缩（服务器→客户端解压 / 客户端→服务器压缩）；
+  #           REST / WS 接口契约不变。向下兼容 = MINOR。
+  # v0.17.1 —— 修复三个 MXP 既有缺陷：能力声明与实现对齐、<SUPPORT> 握手行首识别并
+  #           按参数应答、链接段内复位不再整段降级；另新增 MXP 支持评估与分期计划文档。
+  #           REST / WS 接口契约不变。向下兼容 = PATCH。
+  # v0.18.0 —— MSDP / MSSP 协议数据接入 Trace 与前端显示：一条子协商 = 一个组合对象
+  #           = 一条 Trace（kind=server_msdp / server_mssp）；新增 client.msdp_info /
+  #           client.mssp_info 两个显示开关（默认开），前端「视图 → 显示」新增两项；
+  #           回放页新增 server_mssp 的 kind 筛选与显示开关。GET/POST /config 随之
+  #           多出这两个键，向下兼容 = MINOR。
+  # v0.18.1 —— 回放页向前翻页卡在顶端的缺陷修复：/events 的 total 口径（全局 vs
+  #           until_seq 窗口内）不再被前端混用，向上滚动可连续加载更早记录；
+  #           滚动通路改为以浏览器 DOM scroll 事件为准（Firefox + macOS 触控板下
+  #           xterm 的滚动事件转发不可靠，导致到顶不加载）；
+  #           状态条「向上滚动可加载更早记录」改为可点击按钮，加载期间显示「正在加载…」。
+  #           回放页新增向下翻页（跳到旧 seq 后可继续加载更新的记录）；
+  #           已载入窗口上限 5000 条（窗口滑动，内存与重渲染成本有界）。
+  #           回放页触发标记由「右侧浮标」改为行内标记（⚡ 画在行文本里，真正绑定行）
+  #           并支持悬停查看触发器详情。REST / WS 接口契约不变。向下兼容 = PATCH。
+  # v0.19.0 —— 出口选择与配置页交互的三处改动：
+  #           ① 新增 network.multiport 开关（是否支持多出口选择）：关时世界菜单不再
+  #              展开「本地地址 / 代理服务器」三级项（菜单观感），列表与后端 API 不变；
+  #              GET /preset/iplist 响应随之多出 multiport 字段（响应形状变更）。
+  #           ② 配置页「新增一项」允许留空：留空的字段不再写进配置文件（加载时用
+  #              MudServerSettings 的模型默认值），host / port 必填（schema 新增
+  #              item_required 声明）。
+  #           ③ 配置页 schema 新增 widget 声明（styles.* 的 ANSI 序列 → 颜色选择器）。
+  #           另修复 #session / #connect 的地址选择（>>#N 1 基、@代理预设、错误提示）。
+  #           向下兼容 = MINOR。
+  # v0.21.0 —— 键盘按键绑定（client.frontend.keys）：
+  #           新增 Settings 段——keys.bindings（静态绑定表：按键组合 → 命令文本）与
+  #           keys.pad_numpad（小键盘 → 方向 Pad 动态映射的使能开关）。
+  #           GET /config 的 client.frontend 整块随之多出 keys 子树（响应形状变更，
+  #           向下兼容）；前端据此在主窗体绑定 F 键 / 小键盘，命中即经
+  #           mud.session.command.send 上行命令。
+  #           向下兼容 = MINOR。
+  api_version: "0.21.1"
 
   # 认证 / JWT
   # 一人使用项目；dev 兜底占位值，仍建议按需覆盖。
@@ -98,6 +185,30 @@ fastapi:
   log_retention_days: 7
 
 
+# ── 会话数据持久化（SQLite）────────────────────────────────────────────
+# 每会话一个独立库：{files_root_dir}/{dir}/{slug}/session.db（同库承载
+# traces / variables / var_changes）。落在 files_root_dir 沙箱内，可用
+# /api/v1/sqlite 与前端 /editor 直接查看。
+# 语义详见 pymud/docs/design/persistence.md；L1 配置：改动在下次会话创建时生效。
+persistence:
+  enabled: true                 # 总开关（关 = 不建库、不写库）
+  dir: save                     # 相对 fastapi.files_root_dir；也可写绝对路径
+  trace_enabled: false          # TraceHistory 是否落库（默认关，按需开启）
+  store_display: false          # 是否保留 ServerText.display（默认裁掉，由 raw 重算）
+  exclude_kinds: [telnet_command]  # 不落库的 Trace 载荷 kind
+  redact_secrets: true          # ClientInput 里的登录密码替换为 ***
+  variables_enabled: true       # 变量快照落库（替代 pickle 作为主存储）
+  variables_changelog: false    # 变量变更日志（var_changes 表），默认关
+  variables_exclude: []         # 变量名通配黑名单（如 ["*password*"]）
+  queue_size: 10000             # 写入队列容量（满则丢弃新事件并计数）
+  flush_interval: 1.0           # 后台批量刷盘间隔（秒）
+  batch_size: 500               # 单批写入条数上限
+  max_rows: 200000              # traces 行数上限（0 = 不限制）
+  retention_days: 30            # traces / var_changes 保留天数（0 = 不清理）
+  max_bytes: 268435456          # 会话库字节上限（0 = 不限制）
+  prune_interval: 60            # 清理检查间隔（秒）
+
+
 # ── MUD 服务器配置 ────────────────────────────────────────────────────
 # 刻意留空：会话地址是环境相关的，每台部署的 MUD 服务器都不同，
 # 应由启动目录的 pymud.yaml 提供。
@@ -128,12 +239,16 @@ preset_servers:
     encoding: gbk
     encoding_errors: ignore
 # ── 网络配置（世界菜单 → 角色 → 网络项 的数据源）──────────────────────
+# multiport: 是否支持多出口选择（选 IP 或代理）。关 → 世界菜单的「本地地址 /
+#   代理服务器」三级项**不展开**（只有菜单观感上的差别）；「创建新会话…」弹窗
+#   与后端 API 仍然可以选择出口（#session >>#1 / >>@代理 也照常可用）。
 # local_addr: auto = 自动探测本机可用出口地址；preset = 直接用下面 ip_list
 # ipv6: 自动探测时是否并入 IPv6 地址
 # ip_list: local_addr=preset 时的预设出口地址
 # proxy: 是否显示代理服务器列表（关 → 世界菜单里没有「代理服务器」分组）
 # proxies: 代理预设，键 = 菜单显示名，值 = 实际代理地址（如 socks5://127.0.0.1:1080）
 network:
+  multiport: false
   local_addr: auto
   ipv6: false
   ip_list: []
@@ -148,8 +263,22 @@ client:
   # 后端推送的 GMCP 数据是否显示到终端（默认开，可关）。
   # 前端「视图 → 显示 → GMCP信息」读写的就是这个字段。
   gmcp_info: true
+  # 后端推送的 MSDP / MSSP 数据是否显示到终端（默认开，可关，各自独立）。
+  # 前端「视图 → 显示 → MSDP信息 / MSSP信息」读写的就是这两个字段。
+  # 一条 MSDP / MSSP 子协商 = 一个组合对象 = 一条记录（整块 JSON 显示）。
+  msdp_info: true
+  mssp_info: true
+  # 终端回滚缓冲行数。三处同源（pymud/docs/design/terminal-split.md §5.4）：
+  # 服务端 TraceHistory 容量、前端每会话消息缓存上限、xterm scrollback。
+  buffer_lines: 5000
+  # 终端滚动模式：continuous = 连续滚动（现状）；split = 向上滚动时上下分屏，
+  # 下半部锁底跟随最新数据、上半部翻历史（pymud/docs/design/terminal-split.md §4）。
+  scroll_mode: continuous
+  # 上下分屏比例 = 上半屏（历史窗）占终端区域的比例。分隔线可拖动并写回这里。
+  split_ratio: 0.5
   # 前端配置
   frontend:
+    # 主题名（预留字段，暂未实现：前端当前不消费该配置）
     theme: default
     refresh_interval: 100
     overview_panel: true
@@ -165,6 +294,24 @@ client:
       max_size: 160
       right_gap: 12
       bottom_gap: 8
+    # 键盘按键绑定。keys.bindings 是静态绑定表；pad_numpad 是小键盘→方向 Pad 动态映射。
+    # pad_numpad.enabled 是小键盘数字区（Numpad0–Numpad9 × 修饰键）的仲裁者：
+    #   true  → 小键盘数字区归方向盘映射，同键静态绑定被禁用并提示
+    #   false → 方向盘映射不生效，小键盘键位释放给 bindings
+    # 模型默认 pad_numpad.enabled=false（缺配置时不接管键盘），这里置 true 为部署默认。
+    # 键位白名单：F1-F12 + 小键盘区块（Numpad0-9 / Add / Subtract / Multiply / Divide /
+    # Enter / Decimal）。浏览器保留键（F1/F3/F5/F6/F7/F10/F11/F12、Ctrl+F5、Ctrl+Shift+I/J/C、
+    # Alt+Tab 等）会被前端拦下并提示，不生效。
+    keys:
+      bindings:
+        # 预置1条示例绑定；键位刻意避开浏览器保留键（F1/F3 是浏览器帮助/查找下一个, F11/F12 也都被浏览器默认使用）。
+        - keys: F2
+          command: \#help
+          note: 查看帮助
+
+      pad_numpad:
+        enabled: true
+        hub: true
     # 命令补全的默认行为策略。预测函数（Session.setCompletionPredictor）返回的
     # CompletionResult 可以逐项覆盖这里的取值；预测函数未指定或未注册时用这里的值。
     #   auto_show      —— 打字时前端自动弹出候选面板

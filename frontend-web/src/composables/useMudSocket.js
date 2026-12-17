@@ -1,5 +1,5 @@
 // pymud WS 客户端：全局单例连接 + 下行帧 reducer。
-// 协议见 src/pymud/ws/protocol.py（13 种帧，mud.* 前缀）。
+// 协议见 src/pymud/ws/protocol.py（15 种帧，mud.* 前缀）。
 // 其中 mud.session.close.request 由前端弹确认框，走 UI 回调，不进下行 reducer。
 import { ElMessage } from 'element-plus'
 import { useSessionStore } from '../stores/session.js'
@@ -57,8 +57,8 @@ function formatInfoLine(caption, message, styleKey, styles) {
   return `${style}${caption ? `〔${caption}〕` : ''}${message}${clear}\n`
 }
 
-/** watcher 调试行里的变量值：对象走 JSON，其余走 String；缺失显示 ?。 */
-function formatWatcherValue(value) {
+/** 组合对象 / 变量值的统一文本化：对象走 JSON，其余走 String；缺失显示 ?。 */
+function formatJsonValue(value) {
   if (value === undefined) return '?'
   if (value === null) return 'null'
   if (typeof value === 'object') {
@@ -116,6 +116,8 @@ function classifyEvent(e, styles, opts) {
   if (e.type === 'session_data') return null
   // APP_MESSAGE 走右侧面板消息列表，绝不进会话原始事件 / 终端（rebuild 同样靠这里拦）。
   if (e.type === 'app_message') return null
+  // APP_CONTROL 是应用层控制指令（如 {"action":"clear"}），不进终端 / rawEvents。
+  if (e.type === 'app_control') return null
   // session_view 是一次性视图内容：进终端，但不进 trace、不占 seq、不被补发重放。
   // 与 session_text 的区别是「不落历史」——所以补发帧永远不会带回它。
   // 放在通用 JSON 兜底之前：session_view 的畸形载荷要静默忽略，不能当纯文本打进终端。
@@ -175,16 +177,30 @@ function classifyEvent(e, styles, opts) {
       styles,
     ))
   }
+  if (payload.kind === 'server_msdp' || payload.kind === 'server_mssp') {
+    // MSDP / MSSP 的载荷是**组合对象**（data 为整条子协商的全部数据）：
+    // 整块转成 JSON 后按 INFO_STYLE + 〔MSDP〕/〔MSSP〕标题显示。
+    // 显示开关与 GMCP 同机制（client.msdp_info / client.mssp_info，默认开），
+    // 只认「显式 false」——配置里没这个键时按默认（显示）处理。
+    const isMsdp = payload.kind === 'server_msdp'
+    if (styles[isMsdp ? 'msdp_info' : 'mssp_info'] === false) return null
+    return record(formatInfoLine(
+      isMsdp ? 'MSDP' : 'MSSP',
+      formatJsonValue(payload.data ?? {}),
+      'INFO_STYLE',
+      styles,
+    ))
+  }
   if (payload.kind === 'watcher_fired') {
     // 条件命中调试行：默认显示，可关（client.frontend.watcher_debug）。
-    // 后端是否产生该事件由 client.trace_watchers 控制（默认关）——这里是纯渲染开关。
+    // 后端是否产生该事件由 client.trace_watchers 控制（默认开）——这里是纯渲染开关。
     if (styles.watcher_debug === false) return null
     const group = payload.group ? `[${payload.group}] ` : ''
     const id = String(payload.watcher_id ?? '?')
     const key = String(payload.key ?? '?')
     const change = String(payload.change ?? '')
     const delta = payload.delta === null || payload.delta === undefined ? '' : ` (${payload.delta})`
-    const message = `${group}${id} ${key} ${change} ${formatWatcherValue(payload.old_value)}→${formatWatcherValue(payload.new_value)}${delta}`
+    const message = `${group}${id} ${key} ${change} ${formatJsonValue(payload.old_value)}→${formatJsonValue(payload.new_value)}${delta}`
     return record(formatInfoLine('WATCHER', message, 'INFO_STYLE', styles))
   }
   if (payload.kind !== 'server_text') return null // 其它 kind 已识别，暂不进终端
@@ -220,19 +236,40 @@ export function toLines(events, styles = {}, opts = {}) {
 // ── 事件类型分派（帧类型 → 事件类型 → 内容 的第二级）──
 
 /**
- * 按 event.type 分流：app_message 走右侧面板，其余进会话事件流。
+ * 按 event.type 分流：app_message 走右侧面板，app_control 走控制指令，
+ * 其余进会话事件流。
  * 畸形元素（undefined / null，后端不会发）滤掉 —— 塞进 rawEvents 会让 rebuildBuffers 遍历到它时抛错。
  */
 function splitEventTypes(events) {
   const list = Array.isArray(events) ? events : [events]
   const panels = []
+  const controls = []
   const rest = []
   for (const event of list) {
     if (!event) continue
     if (event.type === 'app_message') panels.push(event)
+    else if (event.type === 'app_control') controls.push(event)
     else rest.push(event)
   }
-  return { panels, rest }
+  return { panels, controls, rest }
+}
+
+/**
+ * APP_CONTROL → 应用层控制指令。
+ *
+ * 目前只定义 ``{"action":"clear"}``（后端 #clear / #cls 发布）：
+ * 清空该会话的显示缓冲与原始事件（水位保留，见 store.clearSessionBuffer）。
+ * 不碰 rawEvents、不进终端；未知 action 静默忽略。
+ */
+function handleAppControl(store, sessionId, event) {
+  let payload
+  try {
+    payload = JSON.parse(String(event.raw_data ?? ''))
+  } catch {
+    return
+  }
+  if (!payload || typeof payload !== 'object') return
+  if (payload.action === 'clear') store.clearSessionBuffer(sessionId)
 }
 
 /**
@@ -310,7 +347,7 @@ function applyConnected(store, sessionId, connected) {
 }
 
 /**
- * 点键 session.status → 状态面板内容（docs/status-panel.md §5.2–§5.4）。
+ * 点键 session.status → 状态面板内容（docs/design/status-panel.md §5.2–§5.4）。
  *
  * 载荷 {version?, layout?, data}：
  * - layout 只在「首次 / 布局变了 / 订阅补发」时出现，其余周期只有 data
@@ -414,9 +451,10 @@ function applySessionEvents(store, sessionId, events, styles, keys = SESSION_DAT
  * appendRawEvents 的 ensureSession 因此照旧建出空镜像。
  */
 function applyEvents(store, sessionId, events, styles) {
-  const { panels, rest } = splitEventTypes(events)
+  const { panels, controls, rest } = splitEventTypes(events)
   for (const event of panels) handleAppMessage(event)
-  if (panels.length && !rest.length) return
+  for (const event of controls) handleAppControl(store, sessionId, event)
+  if (!rest.length && (panels.length || controls.length)) return
   // 补发未落地前先排队：补发帧按 seq 覆盖到 to_seq，实时事件才不会重复渲染
   if (store.isBackfillPending(sessionId)) {
     store.queueEvents(sessionId, rest)
@@ -527,10 +565,11 @@ export function applyBackfill(frame, store, styles = {}) {
   // 水位先显式落位（纪元重置时这是唯一能把它调低的地方），再走正常追加
   store.setLastTraceSeq(sid, toSeq)
   if (evts.length) {
-    const { panels, rest } = splitEventTypes(evts)
+    const { panels, controls, rest } = splitEventTypes(evts)
     for (const event of panels) handleAppMessage(event)
+    for (const event of controls) handleAppControl(store, sid, event)
     // 只回填状态类点键（BACKFILL_DATA_KEYS）；session_view 不落历史，补发帧不会带回它
-    applySessionEvents(store, sid, rest, styles, BACKFILL_DATA_KEYS)
+    if (rest.length) applySessionEvents(store, sid, rest, styles, BACKFILL_DATA_KEYS)
   }
 
   // 冲刷 pending 期间排队的实时事件：丢掉补发已覆盖的（seq <= toSeq），纪元重置时全放行
@@ -670,19 +709,25 @@ export function useMudSocket() {
       store.clearAllBackfillState()
       if (manualClose) return
       if (ev?.code === 1008) {
-        // 后端先 accept 再鉴权：1008 是死 token，刷新后重连；失败就退出登录，避免无限重连。
+        // 后端先 accept 再鉴权：1008 = 死 token → 先刷新，成功后立即重连。
+        //
+        // 刷新失败**不再**在这里 clear() 登录态：是否终局由 auth.refreshNow 按
+        // 错误码判定（只有 10208/10209/10210 才清）。网络错误 / 后端重启中只是
+        // 暂时失败，清掉就等于一次断网把人永久踢下线；这里按普通断线的节奏
+        // 重排一次重连，网络恢复后握手会再触发刷新并自动接上。
         void (async () => {
           try {
-            const auth = useAuthStore()
             if (await auth.refreshNow()) {
               connect()
-            } else {
-              auth.clear()
+              return
             }
           } catch (err) {
             console.error('WS 认证失败后刷新 token 失败：', err)
-            useAuthStore().clear()
           }
+          // 终局失败时 refreshNow 已清掉 access：connect() 会因无 token 早退，
+          // 不会形成无限重连；暂时失败则 RECONNECT_MS 后重试握手。
+          clearTimeout(reconnectTimer)
+          reconnectTimer = setTimeout(connect, RECONNECT_MS)
         })()
         return
       }

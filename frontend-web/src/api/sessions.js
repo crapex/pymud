@@ -113,9 +113,10 @@ export async function fetchPresetSessions() {
 /**
  * 世界菜单的网络列表：GET /api/v1/pymud/preset/iplist。
  *
- * 后端返回 `{ ip_list: [...], proxy_list: [{name, url}] }`，这里归一成
- * `{ ipList, proxyList }` —— proxy_list 的 name 是显示名（proxies 的键），
- * url 是实际代理地址（proxies 的值）。
+ * 后端返回 `{ ip_list: [...], proxy_list: [{name, url}], multiport }`，这里归一成
+ * `{ ipList, proxyList, multiport }` —— proxy_list 的 name 是显示名（proxies 的键），
+ * url 是实际代理地址（proxies 的值）；multiport 是**出口选择总开关**
+ * （`Settings.network.multiport`），关时世界菜单不展开「本地地址 / 代理服务器」。
  *
  * 失败返回空列表：网络列表只是四级菜单的候选项，拿不到就显示空的分组，
  * 不该把整个世界菜单清空。
@@ -129,10 +130,12 @@ export async function fetchNetworkLists() {
           .filter((p) => p && typeof p.name === 'string' && typeof p.url === 'string')
           .map((p) => ({ name: p.name, url: p.url }))
       : []
-    return { ipList, proxyList }
+    // 缺字段按「不支持多出口」处理：宁可菜单少一项，也不要在不该出现时展开出口选择。
+    const multiport = data?.multiport === true
+    return { ipList, proxyList, multiport }
   } catch (e) {
     console.warn('网络列表不可用：', e?.message || e)
-    return { ipList: [], proxyList: [] }
+    return { ipList: [], proxyList: [], multiport: false }
   }
 }
 

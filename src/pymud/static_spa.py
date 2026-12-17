@@ -16,7 +16,8 @@ from pathlib import Path
 from fastapi.exception_handlers import http_exception_handler
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import JSONResponse, Response
-from starlette.staticfiles import StaticFiles
+
+from pymud.static_mime import MimeSafeStaticFiles, asset_media_type, patch_mimetypes
 
 if TYPE_CHECKING:
     from pymud.app import PymudFastAPIApp
@@ -45,17 +46,21 @@ _DIST_MISSING_MSG = "前端尚未构建，请先运行 cd frontend-web && npm ru
 # 带 hash 的 assets 文件名就是内容指纹，可长缓存，不受影响。
 _INDEX_CACHE_CONTROL = "no-cache"
 
-class _NoCacheHtmlStaticFiles(StaticFiles):
+class _NoCacheHtmlStaticFiles(MimeSafeStaticFiles):
     """只给 HTML 入口加 ``Cache-Control: no-cache``。
 
     StaticFiles 默认不发 Cache-Control，浏览器会按 Last-Modified 启发式缓存
     index.html —— 而入口 HTML 决定加载哪一版 bundle，缓存住它等于用户看不到新
     构建的界面（2026-10-06 事故）。资源文件（带 hash）保持浏览器默认的长缓存。
+
+    MIME 由父类（``MimeSafeStaticFiles``）按扩展名强制，不依赖系统 MIME 库；
+    HTML 判定同样**按扩展名**做 —— 靠 ``media_type`` 判断的话，在注册表被污染
+    的机器上 media_type 就是 ``text/plain``，缓存策略会静默失效。
     """
 
     def file_response(self, *args, **kwargs) -> Response:
         response = super().file_response(*args, **kwargs)
-        if response.media_type == "text/html":
+        if asset_media_type(args[0]) == "text/html":
             response.headers["Cache-Control"] = _INDEX_CACHE_CONTROL
         return response
 
@@ -83,6 +88,9 @@ def mount_fonts(
     """
     fastapi_app = app.app
     mounted: dict[str, bool] = {}
+    # 字体也走静态挂载：Windows 注册表可能把 .ttf/.woff2 判成 text/plain，
+    # 终端字体会加载失败。这里做一次全局 MIME 兜底（幂等）。
+    patch_mimetypes()
     for source, directory in (("default", default_dir), ("local", local_dir)):
         if not directory.is_dir():
             logger.info(
@@ -95,7 +103,7 @@ def mount_fonts(
 
         fastapi_app.mount(
             f"/fonts/{source}",
-            StaticFiles(directory=directory),
+            MimeSafeStaticFiles(directory=directory),
             name=f"fonts-{source}",
         )
         mounted[source] = True
@@ -131,6 +139,11 @@ def mount_spa(
     """
     # 取封装实例下的原始 FastAPI 应用（FrameworkApp 面向对象封装，mount 在底层）
     fastapi_app = app.app
+
+    # 全局 MIME 兜底：Windows 上 Python 的 mimetypes 会照抄注册表（.js → text/plain），
+    # Starlette 据此发 Content-Type，浏览器会拒绝加载 ES module（黑屏）。
+    # 详见 pymud/static_mime.py 模块文档。幂等，可重复调用。
+    patch_mimetypes()
 
     index_html: Path | None = None
     if dist_dir.is_dir():

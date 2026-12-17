@@ -1,5 +1,5 @@
 // Pad 位置与尺寸计算：实测 body / xterm / status 的视口绝对 rect + 后端配置 → 几何结果。
-// 公式与显示判定链见 docs/direction-pad.md §8.2～§8.4。纯函数，不碰 DOM。
+// 公式与显示判定链见 docs/design/direction-pad.md §8.2～§8.4。纯函数，不碰 DOM。
 import { BASE_H, MIN_D, PAD_LIMITS } from './directionConst.js'
 
 const HIDDEN = { visible: false, diameter: 0, right: 0, bottom: 0 }

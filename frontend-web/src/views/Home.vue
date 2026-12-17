@@ -21,6 +21,7 @@ import { useMudSocket, setCloseRequestHandler } from '../composables/useMudSocke
 import { getTerminal } from '../composables/terminalRegistry.js'
 import { copyWithFeedback } from '../composables/copyFeedback.js'
 import { matchesShortcut, shortcutLabel, isInEditor } from '../utils/shortcuts.js'
+import { useKeyBindings } from '../composables/useKeyBindings.js'
 import {
   TERM_FONT_SIZE_OPTIONS,
   loadTermFontList,
@@ -50,6 +51,7 @@ const layout = useLayoutStore()
 const config = useConfigStore()
 const panels = usePanelsStore()
 const { connect, disconnect, subscribe, unsubscribe, sendCommand, sendCloseConfirm } = useMudSocket()
+useKeyBindings()
 
 const closeRequests = new Set()
 setCloseRequestHandler(async (frame) => {
@@ -135,6 +137,8 @@ const staticMenus = computed(() => {
         { key: 'config', label: '配置' },
         // 重新加载配置：后端重读用户配置文件 → 合并 → 校验 → 写回内存 → 广播。
         { key: 'reload_config', label: '重新加载配置' },
+         // 日志回放：新标签页打开 /replay；与当前是否打开会话无关，只受登录约束。
+        { key: 'replay', label: '日志回放', disabled: !isLoggedIn.value },
       ],
     },
     // 会话：全是**会话级**动作。原先放在这里的 4 个开关（输入回显 / 触发标记 /
@@ -158,7 +162,7 @@ const staticMenus = computed(() => {
       shortcut: 'V',
       items: [
         {
-          // 「显示」：5 个**全局**开关。checked → 菜单项右侧打 √。
+          // 「显示」：7 个**全局**开关。checked → 菜单项右侧打 √。
           key: 'display',
           label: '显示',
           children: [
@@ -168,6 +172,21 @@ const staticMenus = computed(() => {
             { key: 'watcher_debug', label: '命中调试', checked: config.watcherDebug },
             // GMCP 信息：控制后端推送的 GMCP 内容是否显示到终端（默认开）。
             { key: 'gmcp_info', label: 'GMCP信息', checked: config.gmcpInfo },
+            // MSDP / MSSP 信息：与 GMCP 同机制，各自独立（默认开）。
+            { key: 'msdp_info', label: 'MSDP信息', checked: config.msdpInfo },
+            { key: 'mssp_info', label: 'MSSP信息', checked: config.msspInfo },
+          ],
+        },
+        {
+          // 终端主题：与 /config 的 styles.theme 同源，便于快速切换。
+          key: 'theme',
+          label: '主题',
+          children: [
+            ...Object.entries(config.themeCatalog?.themes || { default: { label: '默认（当前配色）' } }).map(([name, item]) => ({
+              key: `theme:${name}`,
+              label: item?.label || name,
+              checked: config.terminalThemeName === name,
+            })),
           ],
         },
         {
@@ -200,6 +219,23 @@ const staticMenus = computed(() => {
         // 布局（2026-11-30 从顶级菜单降级而来）：结构与「终端字体」的 children 同款，
         // 5 个动作条目原样搬入，文案不变。
         { key: 'layout', label: '布局', children: LAYOUT_MENU_ITEMS },
+        {
+          // 「终端滚动」：连续 / 分屏两种模式，互斥单选（checked 打 √）。
+          // 落盘 client.scroll_mode（见 docs/design/terminal-split.md §6.9）。
+          key: 'scroll',
+          label: '终端滚动',
+          children: [
+            { key: 'scroll:continuous', label: '连续滚动', checked: config.scrollMode === 'continuous' },
+            { key: 'scroll:split', label: '分屏滚动', checked: config.scrollMode === 'split' },
+          ],
+        },
+        {
+          // 「取消分屏」：等价于滚轮下滚回到初始锚点的合并动作（docs/design/terminal-split.md §4.3）。
+          // 不做 disabled：未分屏时点了没有副作用，禁用态反而要额外维护响应式状态。
+          key: 'split_collapse',
+          label: '取消分屏',
+          shortcut: shortcutLabel('splitCollapse'),
+        },
       ],
     },
   ]
@@ -211,9 +247,12 @@ onMounted(async () => {
   // 右侧面板集合由 client.frontend.right_panels 决定：配置可能登录后才到达
   // （未登录 GET /config 401），所以跟随 rightPanels 变化建面板；
   // immediate 覆盖「挂载时已登录」，未登录时 rightPanels 为 [] → 右栏空属正常（L1）。
-  void config.loadStyles()
+  // 终端历史缓存上限跟随后端 client.buffer_lines（三处同源，见 docs/design/terminal-split.md §6.8）：
+  // 配置异步到达 → 写入 session store，已挂载的 XtermView 会把新值同步给 xterm scrollback。
+  void config.loadStyles().then(() => store.setBufferLimit(config.bufferLines))
   void loadTermFontList()
   watch(() => config.rightPanels, (list) => panels.initFromConfig(list), { immediate: true })
+  window.addEventListener('keydown', onSplitCollapseShortcut)
   window.addEventListener('keydown', onCopyShortcut)
   window.addEventListener('keydown', onTriggerTestShortcut)
   window.addEventListener('keydown', onLogsEscapeShortcut)
@@ -263,6 +302,7 @@ async function loadWorldData() {
 // 组件卸载时主动断开 WS：避免 useMudSocket 的模块级 socket 单例泄漏到下一次 mount。
 // 登出走 watch 路径（access 变 null → disconnect），不会到这里。
 onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onSplitCollapseShortcut)
   window.removeEventListener('keydown', onCopyShortcut)
   window.removeEventListener('keydown', onTriggerTestShortcut)
   window.removeEventListener('keydown', onLogsEscapeShortcut)
@@ -431,11 +471,11 @@ function onSubscribePick(sessionId) {
  * session.py 用 self.name 作 _subscribers 的 key。前端若拼 "test:admin",
  * 订阅会挂到错误 key 上，_subscribers.get("admin") 查不到 → 事件全被丢弃。
  */
-function 建会话(group, name, network) {
+function openSession(group, name, network) {
   // 点三级（角色）时不带网络参数：调用形态与从前一致（两参），
   // 点四级（网络项）才把 network 带上。
-  const 请求 = network ? createSession(group, name, network) : createSession(group, name)
-  return 请求
+  const pending = network ? createSession(group, name, network) : createSession(group, name)
+  return pending
     .then((created) => {
       const id = (created && created.name) || name
       store.setActive(id, name)
@@ -457,13 +497,13 @@ function onSessionPick(e) {
   // 世界菜单的三级项（server → char）：向后端创建会话，成功后才切到该会话。
   // group = 上级 server 名，name = 本级 char 名（用于请求）。
   if (!e || !e.group || !e.name) return
-  建会话(e.group, e.name, null)
+  openSession(e.group, e.name, null)
 }
 
 /** 世界菜单的四级项（网络项）：建会话时带上选中的出口地址 / 代理。 */
 function onNetworkPick(e) {
   if (!e || !e.group || !e.name || !e.network) return
-  建会话(e.group, e.name, e.network)
+  openSession(e.group, e.name, e.network)
 }
 
 /**
@@ -502,44 +542,55 @@ function onAccountReset(data) {
  * 所以放在「视图」而不是「会话」菜单下（原先放在会话菜单里是误导）。
  * 切换后要重建会话缓冲：已渲染的行要按新开关重画。
  */
-const 显示开关 = {
+const displayToggles = {
   echo_input: {
-    读: () => config.echoInput,
-    写: (v) => config.setEchoInput(v),
-    错: '更新输入回显设置失败',
+    read: () => config.echoInput,
+    write: (v) => config.setEchoInput(v),
+    error: '更新输入回显设置失败',
   },
   show_trigger_marks: {
-    读: () => config.showTriggerMarks,
-    写: (v) => config.setShowTriggerMarks(v),
-    错: '更新触发标记设置失败',
+    read: () => config.showTriggerMarks,
+    write: (v) => config.setShowTriggerMarks(v),
+    error: '更新触发标记设置失败',
   },
   beautify: {
-    读: () => config.beautify,
-    写: (v) => config.setBeautify(v),
-    错: '更新美化设置失败',
+    read: () => config.beautify,
+    write: (v) => config.setBeautify(v),
+    error: '更新美化设置失败',
   },
   watcher_debug: {
-    读: () => config.watcherDebug,
-    写: (v) => config.setWatcherDebug(v),
-    错: '更新命中调试设置失败',
+    read: () => config.watcherDebug,
+    write: (v) => config.setWatcherDebug(v),
+    error: '更新命中调试设置失败',
   },
   // GMCP 信息：后端推送的 GMCP 内容是否显示到终端（client.gmcp_info，默认开）。
   gmcp_info: {
-    读: () => config.gmcpInfo,
-    写: (v) => config.setGmcpInfo(v),
-    错: '更新GMCP信息设置失败',
+    read: () => config.gmcpInfo,
+    write: (v) => config.setGmcpInfo(v),
+    error: '更新GMCP信息设置失败',
+  },
+  // MSDP / MSSP 信息：与 GMCP 同机制，各自独立（client.msdp_info / client.mssp_info，默认开）。
+  msdp_info: {
+    read: () => config.msdpInfo,
+    write: (v) => config.setMsdpInfo(v),
+    error: '更新MSDP信息设置失败',
+  },
+  mssp_info: {
+    read: () => config.msspInfo,
+    write: (v) => config.setMsspInfo(v),
+    error: '更新MSSP信息设置失败',
   },
 }
 
 /** 切换某个显示开关；返回 false 表示这个 item 不是显示开关。 */
 function applyDisplayToggle(item) {
-  const 开关 = 显示开关[item]
-  if (!开关) return false
-  const enabled = !开关.读()
-  开关.写(enabled)
+  const toggle = displayToggles[item]
+  if (!toggle) return false
+  const enabled = !toggle.read()
+  toggle.write(enabled)
     .then(() => import('../composables/useMudSocket.js'))
     .then(({ toLineRecords }) => store.rebuildBuffers(config.frameConfig, toLineRecords))
-    .catch((err) => ElMessage.error(err?.message || 开关.错))
+    .catch((err) => ElMessage.error(err?.message || toggle.error))
   return true
 }
 
@@ -575,6 +626,11 @@ function onMenuClick({ menu, item }) {
   }
   if (menu === 'service' && item === 'config') {
     window.open('/config', '_blank')
+    return
+  }
+  if (menu === 'service' && item === 'replay') {
+    if (!isLoggedIn.value) return
+    window.open('/replay', '_blank')
     return
   }
   if (menu === 'service' && item === 'reload_config') {
@@ -615,6 +671,26 @@ function onMenuClick({ menu, item }) {
         if (pos < panes.panes.length - 1) panes.moveTab(sid, panes.panes[pos + 1].id, -1)
         break
     }
+    return
+  }
+  // 视图：终端滚动模式（连续 / 分屏）。落盘到 client.scroll_mode 并立即生效
+  // （见 docs/design/terminal-split.md §6.9）。必须排在下面「字体 / 字号」分支之前 ——
+  // 那个分支对任意 view 子项都无条件 return，放后面就永远轮不到。
+  // 视图：取消分屏（等价于滚轮下滚回到初始锚点）
+  if (menu === 'view' && item === 'split_collapse') {
+    getTerminal(store.activeSessionId)?.collapseSplit?.()
+    return
+  }
+  if (menu === 'view' && typeof item === 'string' && item.startsWith('theme:')) {
+    const name = item.slice('theme:'.length)
+    config.setTerminalTheme(name).catch((err) => ElMessage.error(err?.message || '更新终端主题失败'))
+    return
+  }
+  if (menu === 'view' && typeof item === 'string' && item.startsWith('scroll:')) {
+    const mode = item.slice('scroll:'.length)
+    config
+      .setScrollMode(mode)
+      .catch((err) => ElMessage.error(err?.message || '更新终端滚动模式失败'))
     return
   }
   // 视图：字体 / 字号。子菜单 emit 的 item 是 font:<下标> / size:<档位>。
@@ -678,11 +754,31 @@ async function runCopy(kind) {
 }
 
 /** ⌘/Ctrl+C 复制文本、⌘/Ctrl+R 复制 ANSI；平台由快捷键表判定，带 Alt 一律忽略。 */
+/**
+ * 取消当前会话的上下分屏（等价于滚轮下滚回初始锚点）。
+ *
+ * 按键只在**真的处于分屏态**时才拦截：没分屏时 Ctrl+Z 仍是终端里的一个按键
+ * （发给 MUD），否则会无声吞掉用户的操作。
+ */
+function onSplitCollapseShortcut(event) {
+  if (!matchesShortcut(event, 'splitCollapse')) return
+  if (isInEditor(event)) return
+  // 对话框里的输入框仍归它自己（弹窗内的撤销不能被抢）
+  if (event.target?.closest?.('.el-dialog, [role="dialog"]')) return
+  const terminal = getTerminal(store.activeSessionId)
+  if (!terminal || typeof terminal.isSplitExpanded !== 'function' || !terminal.isSplitExpanded()) return
+  // 分屏态下**连命令输入框也让路**：点终端后焦点一定在命令行（TerminalPane 会把焦点交回去），
+  // 若继续按「输入框内不抢」的老规则，快捷键实际永远按不响（2026-12-14 实测）。
+  // 只在分屏态才拦，其余时刻输入框的撤销行为不变。
+  event.preventDefault()
+  terminal.collapseSplit?.()
+}
+
 function onCopyShortcut(event) {
-  const 复制ANSI = matchesShortcut(event, 'copyAnsi')
-  const 复制文本 = matchesShortcut(event, 'copyText')
-  if (!复制ANSI && !复制文本) return
-  if (复制ANSI) {
+  const copyAnsiHit = matchesShortcut(event, 'copyAnsi')
+  const copyTextHit = matchesShortcut(event, 'copyText')
+  if (!copyAnsiHit && !copyTextHit) return
+  if (copyAnsiHit) {
     // 浏览器默认会把 Ctrl+R 当刷新，必须无条件拦掉
     event.preventDefault()
     void runCopy('ansi')
@@ -691,6 +787,9 @@ function onCopyShortcut(event) {
   const terminal = getTerminal(store.activeSessionId)
   // 没有选区就不拦：命令输入框里选中文字仍要走浏览器默认复制
   if (!terminal || (typeof terminal.hasSelection === 'function' ? !terminal.hasSelection() : false)) return
+  // 选区在上半屏（分屏历史窗）→ 不拦，交给浏览器原生 copy：HistoryPane 的 @copy 会同时写
+  // text/plain 与 text/html（粘贴到富文本保留颜色），走 runCopy 只剩纯文本。
+  if (typeof terminal.selectionInPane === 'function' && terminal.selectionInPane()) return
   event.preventDefault()
   void runCopy('text')
 }
@@ -779,6 +878,7 @@ async function handleRestart() {
         :activeSessionId="store.activeSessionId"
         :ipList="store.networkLists.ipList"
         :proxyList="store.networkLists.proxyList"
+        :multiport="store.networkLists.multiport"
         :canCreateSession="isLoggedIn"
         @session-pick="onSessionPick"
         @subscribe-pick="onSubscribePick"

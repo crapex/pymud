@@ -17,7 +17,7 @@ import sysconfig
 import time
 import tracemalloc
 from collections import OrderedDict, deque
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Type, Union
 from aiohttp import ClientSession, TCPConnector
@@ -30,11 +30,12 @@ from pymud.models.trace import Trace, TraceHistory, ConnectionOpened, Connection
 
 from pymud.core.decorators import exception
 from pymud.extras import DotDict, RingBuffer, SessionBuffer, StringRingBuffer
-from pymud.extras.observable import ObservableDict
+from pymud.extras.observable import ObservableDict, VarChangedEvent
 from pymud.core.modules import ModuleInfo, Plugins
 from pymud.core.logger import Logger
 from pymud.core.registry import WatcherRegistry
-from pymud.core.ports import SessionEventPublisher
+from pymud.core.ports import SessionEventPublisher, SessionPersistencePort
+from pymud.core.helper import AddressSelectorError, Helper, address_error_message
 from pymud.i18n import t
 
 if TYPE_CHECKING:
@@ -360,6 +361,7 @@ class Session:
         "all",  # 所有会话执行
         "log",  # 记录处置
         "memory",  # 内存使用情况
+        "persist",  # 会话持久化开关
     )
 
     _commands_alias = {
@@ -392,6 +394,7 @@ class Session:
         loop = None,
         *,
         publisher: SessionEventPublisher,
+        persistence: Optional[SessionPersistencePort] = None,
         **kwargs,
     ):
         """构造会话。
@@ -402,6 +405,7 @@ class Session:
         :param loop: 事件循环；缺省取当前运行中的循环。
         :param publisher: 下行投递端口（``core/ports.py`` 的 Protocol）——
             会话事件经它发给客户端。实现由 app 层注入，会话本身不认识 WS。
+        :param persistence: 会话持久化端口（可缺省；缺省 = 不落库）。
         """
         self.pyversion = sysconfig.get_python_version()
         self.loop = loop or asyncio.get_running_loop()
@@ -409,6 +413,8 @@ class Session:
 
         self.application = application
         self._publisher = publisher
+        self._persistence = persistence
+        self._var_change_sub = None
         self.context = context
         self.name = context.name
 
@@ -436,9 +442,10 @@ class Session:
 
         self.last_command = ""
 
-        # TODO: trace 管理
-        # TODO: reload trace index (restore)
-        trace_index_restore = 1
+        # 重启续接：持久化启用时按库内最大 seq 恢复单调递增；未启用保持旧起点 1
+        trace_index_restore = (
+            persistence.max_seq() if persistence is not None else 1
+        )
         self._traces = TraceHistory(context.client.buffer_lines, index_restore=trace_index_restore, publisher=self.publishTrace)
 
         # 扩展调用字典，用于支持脚本/插件注册的扩展功能
@@ -466,35 +473,59 @@ class Session:
         self.host = context.server.host
         self.port = context.server.port
         self.encoding = context.server.encoding
+        # 会话的**有效**网络配置：默认取会话自带的地址参数
+        # （#session 建会话时选的出口地址就在这儿），#connect >>… 会覆盖它。
+        # 这两个属性必须**始终存在**——自动重连直接读它们（见 reconnect）。
+        self.local_address = context.address.local_addr
+        self.proxy = context.address.proxy
 
         self._modules: OrderedDict[str, ModuleInfo] = OrderedDict()
 
         # 将变量加载和脚本加载调整到会话创建时刻
         if context.client.var_autoload:
-            muddir = Path.cwd().joinpath("save")
-            if not muddir.exists() or not muddir.is_dir():
-                muddir.mkdir()
+            loaded_from_db = False
+            if self._persistence is not None:
+                try:
+                    loaded = self._persistence.load_variables()
+                except Exception as e:
+                    self.warning(t("var.autoload.fail", file = "session.db", ex= e))
+                    loaded = {}
+                if loaded:
+                    with self._variables.quiet():
+                        self._variables.update(loaded)
+                    self.info(t("var.autoload.success", file = "session.db"))
+                    loaded_from_db = True
 
-            # 处理老版本当前目录的.mud文件，移动到save目录下
-            file = f"{self.name}.mud"
-            new_loc_file = muddir.joinpath(file)
-            if not os.path.exists(new_loc_file):
-                if os.path.exists(file):
-                    os.rename(file, new_loc_file)
-            else:
-                if os.path.exists(file):
-                    os.remove(file)
+            if not loaded_from_db:
+                muddir = Path.cwd().joinpath("save")
+                if not muddir.exists() or not muddir.is_dir():
+                    muddir.mkdir()
 
-            if os.path.exists(new_loc_file):
-                with open(new_loc_file, "rb") as fp:
-                    try:
-                        vars = pickle.load(fp)
-                        # 静默导入：不发事件、不补历史（此时订阅者还没就位）
-                        with self._variables.quiet():
-                            self._variables.update(vars)
-                        self.info(t("var.autoload.success", file = file))
-                    except Exception as e:
-                        self.warning(t("var.autoload.fail", file = file, ex= e))
+                # 处理老版本当前目录的.mud文件，移动到save目录下
+                file = f"{self.name}.mud"
+                new_loc_file = muddir.joinpath(file)
+                if not os.path.exists(new_loc_file):
+                    if os.path.exists(file):
+                        os.rename(file, new_loc_file)
+                else:
+                    if os.path.exists(file):
+                        os.remove(file)
+
+                if os.path.exists(new_loc_file):
+                    with open(new_loc_file, "rb") as fp:
+                        try:
+                            vars = pickle.load(fp)
+                            # 静默导入：不发事件、不补历史（此时订阅者还没就位）
+                            with self._variables.quiet():
+                                self._variables.update(vars)
+                            self.info(t("var.autoload.success", file = file))
+                            # 一次性迁移：把老 pickle 存档写入 SQLite 快照
+                            if self._persistence is not None:
+                                self._persistence.snapshot_variables(
+                                    self._exportable_variables()
+                                )
+                        except Exception as e:
+                            self.warning(t("var.autoload.fail", file = file, ex= e))
 
         if self._auto_script:
             self.info(t("auto.load.scripts", scripts = self._auto_script))
@@ -505,6 +536,9 @@ class Session:
 
         self.setVariable("id", context.username)
 
+        # 变量变更日志订阅放在构造末尾：构造期的 id / 脚本初始化写入不进日志
+        self._subscribe_persistence_changes()
+
     def findModuleByFilePath(self, filepath: str) -> Optional[ModuleInfo]:
         """从相对路径文件名推断模块对象（相对路径是相对于沙箱根目录的路径，含前导 /）。"""
         for module in self._modules.values():
@@ -514,8 +548,60 @@ class Session:
 
     def publishTrace(self, trace: Trace) -> None:
         """把 Trace 翻译成 MudEvent，并广播给该会话的订阅连接。"""
+        persistence = getattr(self, "_persistence", None)
+        if persistence is not None:
+            try:
+                persistence.record_trace(trace)
+            except Exception:  # noqa: BLE001 - 持久化异常不得影响 WS 实时广播
+                logger.exception("持久化记录 Trace 失败（会话 %s，seq=%s）", self.name, trace.seq)
         event = MudEvent(EventType.SESSION_TEXT, trace.payload.model_dump_json(), seq=trace.seq)
         self.create_task(self._publisher.publish_event(self.name, event))
+
+    def _subscribe_persistence_changes(self) -> None:
+        """订阅应用级事件总线的变量变化事件（供变更日志落库）。"""
+        persistence = getattr(self, "_persistence", None)
+        if persistence is None or getattr(self, "_var_change_sub", None) is not None:
+            return
+        bus = getattr(self.application, "event_bus", None)
+        if bus is None:
+            return
+        try:
+            self._var_change_sub = bus.subscribe(VarChangedEvent, self._on_var_changed)
+        except Exception as exc:  # noqa: BLE001 - 订阅失败不影响会话运行
+            logger.warning("订阅变量变化事件失败（会话 %s）：%r", self.name, exc)
+
+    def _on_var_changed(self, event: VarChangedEvent) -> None:
+        if event.scope != self.name:
+            return
+        persistence = getattr(self, "_persistence", None)
+        if persistence is not None:
+            persistence.record_var_change(event)
+
+    def _exportable_variables(self) -> dict:
+        """可持久化的变量视图：排除 ``_`` 开头与 ``%line`` / ``%raw`` / ``%copy``。"""
+        saved = dict(self._variables)
+        for key in list(saved.keys()):
+            if key.startswith("_"):
+                saved.pop(key)
+        saved.pop("%line", None)
+        saved.pop("%raw", None)
+        saved.pop("%copy", None)
+        return saved
+
+    async def close_persistence(self) -> None:
+        """会话销毁 / 应用关停：写一次变量快照并冲刷关闭持久化端口。"""
+        persistence = getattr(self, "_persistence", None)
+        if persistence is None:
+            return
+        try:
+            if self.context.client.var_autosave:
+                persistence.snapshot_variables(self._exportable_variables())
+        except Exception:  # noqa: BLE001 - 关停期尽力而为
+            logger.exception("关闭会话前写变量快照失败（会话 %s）", self.name)
+        try:
+            await persistence.close()
+        except Exception:  # noqa: BLE001
+            logger.exception("关闭持久化端口失败（会话 %s）", self.name)
 
     def publishSessionData(self, key: str, payload: Any) -> None:
         """把结构化会话数据推给该会话的订阅连接。
@@ -686,6 +772,13 @@ class Session:
     def onConnected(self):
         "当连接到服务器之后执行的操作。包括打印连接时间，执行自定义事件(若设置)等。"
         now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        # 连接事件只进 Trace（回放用），不进终端文本；测试假会话可能没有 _traces。
+        traces = getattr(self, "_traces", None)
+        if traces is not None:
+            traces.appendConnectionOpened(
+                local_addr = getattr(self, "local_address", None),
+                proxy = getattr(self, "proxy", None),
+            )
         self.info(t("session.connected", time = now))
 
         autologin = self.context.server.autologin
@@ -716,6 +809,9 @@ class Session:
 
         self.clean()
         now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        traces = getattr(self, "_traces", None)
+        if traces is not None:
+            traces.appendConnectionClosed(reason = None, clean = True)
         self.info(t("session.disconnected", time = now))
 
         event_disconnected = self._events["disconnected"]
@@ -932,7 +1028,7 @@ class Session:
 
         else:
             if name not in self._loggers.keys():
-                self.warning(t("msg_duplicate_logname", name=name))
+                self.warning(t("log.name.duplicated", name=name))
 
             logger = self.application.loggers[name]
             logger.mode = mode
@@ -1183,7 +1279,7 @@ class Session:
         return self._watchers
 
     def invalidate(self):
-        "仅当本会话为前台时，刷新窗口显示"
+        "仅当本会话为前台时，刷新窗口显示。当前为保留兼容性遗留接口"
         if self == self.application.current_session:
             self.application.invalidate()
 
@@ -1338,7 +1434,7 @@ class Session:
         pass
 
 
-    def feed_eof(self) -> None:
+    def onServerEOF(self) -> None:
         """
         由协议对象调用，处理收到远程 eof 数据，即远程断开连接。 **脚本中无需调用。**
         """
@@ -1348,7 +1444,7 @@ class Session:
         self._state = "DISCONNECTED"
         self.syslog.info(f"服务器断开连接! {self._protocol.__repr__}")
 
-    def feed_gmcp(self, name, value) -> None:
+    def onServerGMCP(self, name, value) -> None:
         """
         由协议对象调用，处理收到远程 GMCP 数据。 **脚本中无需调用。**
 
@@ -1368,26 +1464,33 @@ class Session:
                 gmcp(value)
      
 
-    def feed_msdp(self, name, value) -> None:
+    def onServerMSDP(self, data: Mapping[str, Any]) -> None:
         """
-        由协议对象调用，处理收到远程 MSDP 数据。 **脚本中无需调用。**
+        由协议对象调用，处理收到的一条 MSDP 子协商。 **脚本中无需调用。**
 
-        :param name: 收到的MSDP数据的 name
-        :param value: 收到的MSDP数据的 value
+        :param data: 一条子协商的**全部** VAR/VAL 组合对象（键为变量名，值为文本 / 数组 / 表）
 
-        **注** 由于北大侠客行不支持MSDP，因此该函数体并未实现
+        整包记录成一条 ``server_msdp`` Trace（一条命令 = 一个事件 = 一条 Trace），
+        前端把该组合对象转成 JSON 后整块显示。空组合对象不产生记录。
         """
-        pass
 
-    def feed_mssp(self, name, value) -> None:
+        if not data:
+            return
+        self._traces.appendServerMSDP(data)
+
+    def onServerMSSP(self, data: Mapping[str, Any]) -> None:
         """
-        由协议对象调用，处理收到远程 MSSP 数据。 **脚本中无需调用。**
+        由协议对象调用，处理收到的一条 MSSP 子协商（服务器状态）。 **脚本中无需调用。**
 
-        :param name: 收到的MSSP数据的 name
-        :param value: 收到的MSSP数据的 value
+        :param data: 一条子协商的**全部**状态项组合对象（键为状态名，值为文本）
 
-        **注** 由于北大侠客行不支持MSSP，因此该函数体并未实现
+        整包记录成一条 ``server_mssp`` Trace（一条子协商 = 一个事件 = 一条 Trace）。
+        空组合对象不产生记录。
         """
+
+        if not data:
+            return
+        self._traces.appendServerMSSP(data)
 
     def onServerData(self, data: str) -> None:
         """
@@ -1566,8 +1669,17 @@ class Session:
         """
         向服务器写入数据（RAW格式字节数组/字节串）。 **一般不应在脚本中直接调用。**
 
+        数据交由协议对象发送，由协议层负责MCCP3压缩等线路级处理
+        （MCCP3启用时，服务器只能解开压缩流，命令必须随之压缩）。
+
         :param data: 向传输中写入的数据, 应为 bytes, bytearray, memoryview 类型
         """
+        protocol = getattr(self, "_protocol", None)
+        writer = getattr(protocol, "write", None)
+        if callable(writer):
+            writer(data)
+            return
+
         if self._transport and not self._transport.is_closing():
             self._transport.write(data)
 
@@ -1746,7 +1858,8 @@ class Session:
             ## handle # command codes
             cmd = cl.code[1]
             if cmd == "session":
-                self.application.handle_session(*cl.code[2:])
+                # reporter = 当前会话：#session 的错误提示回到本会话终端
+                self.application.handle_session(*cl.code[2:], reporter=self)
 
             elif cmd.isnumeric():
                 times = 0
@@ -1758,7 +1871,7 @@ class Session:
                 if times > 0:
                     self.create_task(self.handle_num(times, code=cl, *args, **kwargs))
                 else:
-                    self.warning(t("msg_num_positive"))
+                    self.warning(t("num.positive"))
 
             elif cmd in self.application.sessions.keys():
                 name = cmd
@@ -1788,7 +1901,7 @@ class Session:
                         handler(code=cl, *args, **kwargs)
                 else:
                     self.warning(
-                        t("msg_cmd_not_recognized", command=cl.commandText)
+                        t("cmd.not.recognized", command=cl.commandText)
                     )
 
         else:
@@ -1815,7 +1928,8 @@ class Session:
             ## handle # command codes
             cmd = cl.code[1]
             if cmd == "session":
-                self.application.handle_session(*cl.code[2:])
+                # reporter = 当前会话：#session 的错误提示回到本会话终端
+                self.application.handle_session(*cl.code[2:], reporter=self)
 
             elif cmd.isnumeric():
                 times = 0
@@ -1827,7 +1941,7 @@ class Session:
                 if times > 0:
                     await self.handle_num(times, code=cl, *args, **kwargs)
                 else:
-                    self.warning(t("msg_num_positive"))
+                    self.warning(t("num.positive"))
 
             elif cmd in self.application.sessions.keys():
                 name = cmd
@@ -1854,7 +1968,7 @@ class Session:
                         handler(code=cl, *args, **kwargs)
                 else:
                     self.warning(
-                        t("msg_cmd_not_recognized", command=cl.commandText)
+                        t("cmd.not.recognized", command=cl.commandText)
                     )
 
         else:
@@ -2283,7 +2397,7 @@ class Session:
                     if key != item.id:
                         self.warning(
                             t(
-                                "msg_id_not_consistent",
+                                "id.not.consistent",
                                 obj=item,
                                 # 实参名不能用 key：t() 的第一个形参就叫 key，
                                 # 传同名实参会触发 "got multiple values for argument 'key'"
@@ -2750,7 +2864,7 @@ class Session:
 
         :param name: 变量名
         """
-        assert isinstance(name, str), t("msg_shall_be_string", name="name")
+        assert isinstance(name, str), t("object.shall.be.string", name="name")
         if name in self._variables.keys():
             self._variables.pop(name)
 
@@ -2768,7 +2882,7 @@ class Session:
                 session.setVariable("myvar1", "the value")
                 session.vars.myvar1 = "the value"
         """
-        assert isinstance(name, str), t("msg_shall_be_string", name="name")
+        assert isinstance(name, str), t("object.shall.be.string", name="name")
         self._variables[name] = value
 
     def getVariable(self, name: str, default=None):
@@ -2787,7 +2901,7 @@ class Session:
                 myvar = session.vars.myvar1
         """
         """获取一个变量的值. 当name指定的变量不存在时，返回default"""
-        assert isinstance(name, str), t("msg_shall_be_string", name="name")
+        assert isinstance(name, str), t("object.shall.be.string", name="name")
         # return self._variables.get(name, default)
 
         # name在variables的keys中时，直接返回其值，否则尝试进一步处理
@@ -2847,13 +2961,13 @@ class Session:
                 session.setVariables(hp_key, hp_value)
         """
         assert isinstance(names, tuple) or isinstance(names, list), t(
-            "msg_shall_be_list_or_tuple", name="names"
+            "object.shall.be.list.or.tuple", name="names"
         )
         assert isinstance(values, tuple) or isinstance(values, list), t(
-            "msg_shall_be_list_or_tuple", name="values"
+            "object.shall.be.list.or.tuple", name="values"
         )
         assert (len(names) > 0) and (len(values) > 0) and (len(names) == len(values)), (
-            t("msg_names_and_values")
+            t("invalid.names.or.values")
         )
         for index in range(0, len(names)):
             name = names[index]
@@ -2873,9 +2987,9 @@ class Session:
                 qi, jing, neili, jingli = session.getVariables(["qi", "jing", "neili", "jingli"])
         """
         assert isinstance(names, tuple) or isinstance(names, list), t(
-            "msg_shall_be_list_or_tuple", name="names"
+            "object.shall.be.list.or.tuple", name="names"
         )
-        assert len(names) > 0, t("msg_not_null", name="names")
+        assert len(names) > 0, t("object.is.null", name="names")
         values = list()
         for name in names:
             value = self.getVariable(name)
@@ -2907,7 +3021,7 @@ class Session:
 
         :param name: 全局变量的名称
         """
-        assert isinstance(name, str), t("msg_shall_be_string", name="name")
+        assert isinstance(name, str), t("object.shall.be.string", name="name")
         self.application.del_globals(name)
 
     def setGlobal(self, name: str, value):
@@ -2917,7 +3031,7 @@ class Session:
         :param name: 全局变量的名称
         :param value: 全局变量的值
         """
-        assert isinstance(name, str), t("msg_shall_be_string", name="name")
+        assert isinstance(name, str), t("object.shall.be.string", name="name")
         self.application.set_globals(name, value)
 
     def getGlobal(self, name: str, default=None):
@@ -2929,7 +3043,7 @@ class Session:
         :return: 全局变量的值，或者 default
         """
 
-        assert isinstance(name, str), t("msg_shall_be_string", name="name")
+        assert isinstance(name, str), t("object.shall.be.string", name="name")
         return self.application.get_globals(name, default)
 
     ## ###################
@@ -2996,7 +3110,7 @@ class Session:
             elif topic in self._sys_commands:
                 docstring = self._cmds_handler[topic].__doc__
             else:
-                docstring = t("msg_topic_not_found", topic=topic)
+                docstring = t("topic.not.found", topic=topic)
 
             # 只推语义数据（topic 名 + docstring），排版交给前端：
             # 前端按本地终端列数画框线，后端硬编码 LINE_LENGTH 在窄窗口会错位。
@@ -3132,58 +3246,36 @@ class Session:
                     param = param[2:]
 
                 else:
-                    self.error(t("msg_invalid_connect_param"))
+                    self.error(t("connection.param.invalid"))
                     return
 
-                if param.startswith("#"):
-                    param = param[1:]
-                    if param == "0":
-                        if store:
-                            self.local_address = None
-                            self.proxy = None
-                        self.open()
-                    else:
-                        # ip = Settings.get_preset_ip(int(param))
-                        # if ip is None:
-                        #     self.error(t("msg_invalid_ip_preset", preset=param))
-                        #     return
-                        # if store:
-                        #     self.local_address = ip
-                        #     self.proxy = None
-                        # self.open(local_addr = ip)
-                        # TODO: 使用 #x 代理时实现逻辑需修改，此处待完善
-                        pass
+                # 地址选择（与 #session 共用一套解析）：
+                #   #0 = 不指定出口；#N = 第 N 个本地 IP 预设（1 基）；
+                #   @预设 = 代理预设；裸 IP / 代理地址 = 直写。
+                try:
+                    selection = Helper.parseAddressSelector(param, self.application.settings.network)
+                except AddressSelectorError as exc:
+                    self.error(address_error_message("#connect", exc))
+                    return
 
-                elif param.startswith("@"):
-                    param = param[1:]
-                    # proxy = Settings.get_preset_proxy(param)
-                    # if proxy is None:
-                    #     self.error(t("msg_invalid_proxy_preset", preset=param))
-                    #     return
-                    # if store:
-                    #     self.local_address = None
-                    #     self.proxy = proxy
-                    # self.open(proxy = proxy)
-                    # TODO: 使用 @x 代理时实现逻辑需修改，此处待完善
-
-                elif param.startswith("socks5://"):
-                    socks5_proxy = param
+                if selection.local_addr:
                     if store:
+                        self.local_address = selection.local_addr
+                        self.proxy = None
+                    self.open(local_addr=selection.local_addr)
+
+                elif selection.proxy:
+                    if store:
+                        self.proxy = selection.proxy
                         self.local_address = None
-                        self.proxy = socks5_proxy
-                    self.open(proxy = socks5_proxy)
+                    self.open(proxy=selection.proxy)
 
                 else:
-                    from ipaddress import ip_address, AddressValueError
-                    try:
-                        ip = str(ip_address(param))
-                        if store:
-                            self.local_address = ip
-                            self.proxy = None
-                        self.open(local_addr = ip)
-                    except AddressValueError:
-                        self.error(t("msg_invalid_ip_address", address=param))
-                        return
+                    # #0：跳过所有预设，直连本机默认网络
+                    if store:
+                        self.local_address = None
+                        self.proxy = None
+                    self.open()
 
             else:
                 # 不应该有更多参数。
@@ -3203,7 +3295,7 @@ class Session:
                 time_msg += f"{min} {t('Minute')}"
             time_msg += f"{math.ceil(sec)} {t('Second')}"
 
-            self.info(t("msg_connection_duration", time=time_msg))
+            self.info(t("connection.duration", time=time_msg))
 
     def handle_disconnect(self, code: Optional[CodeLine] = None, *args, **kwargs):
         """
@@ -3347,8 +3439,6 @@ class Session:
                     )
                 )
 
-            # else:
-            #    self.warning(t("msg_no_object", name=args[0], type=t("variable")))
 
         elif len(args) == 2:
             val = None
@@ -3360,7 +3450,7 @@ class Session:
             self.setVariable(args[0], val)
             self.info(
                 t(
-                    "msg_object_value_setted",
+                    "object.value.setted",
                     type=t("variable"),
                     name=args[0],
                     value=val.__repr__(),
@@ -3554,7 +3644,7 @@ class Session:
             else:
                 if type == Watcher:
                     # 条件订阅需要条件对象，无法从「模式 + 代码」构造 → 明确报错，不静默
-                    self.error(t("msg_watcher_create_unsupported"))
+                    self.error(t("watcher.create.unsupported"))
                     return
 
                 pattern, code = args[0], args[1]
@@ -3837,12 +3927,12 @@ class Session:
             if cmd in ("ig", "ignore"):
                 self._ignore = not self._ignore
                 if self._ignore:
-                    self.info(t("msg_ignore_on"))
+                    self.info(t("ignore.on"))
                 else:
-                    self.info(t("msg_ignore_off"))
+                    self.info(t("ignore.off"))
             elif cmd == "t+":
                 if code.length <= 2:
-                    self.warning(t("msg_T_plus_incorrect"))
+                    self.warning(t("group.enable.incorrect"))
                     return
 
                 groupname = code.code[2]
@@ -3857,7 +3947,7 @@ class Session:
 
                 self.info(
                     t(
-                        "msg_group_enabled",
+                        "goup.enabled",
                         group=groupname,
                         aliases=cnts[0],
                         triggers=cnts[1],
@@ -3870,7 +3960,7 @@ class Session:
 
             elif cmd == "t-":
                 if code.length <= 2:
-                    self.warning(t("msg_T_minus_incorrect"))
+                    self.warning(t("group.disable.incorrect"))
                     return
 
                 groupname = code.code[2]
@@ -3883,7 +3973,7 @@ class Session:
 
                 self.info(
                     t(
-                        "msg_group_disabled",
+                        "goup.disabled",
                         group=groupname,
                         aliases=cnts[0],
                         triggers=cnts[1],
@@ -3909,7 +3999,7 @@ class Session:
         if self.connected and self.last_command:
             self.exec_command(self.last_command)
         else:
-            self.info(t("msg_repeat_invalid"))
+            self.info(t("repeat.invalid"))
 
     async def handle_num(self, times, code: CodeLine, *args, **kwargs):
         """
@@ -3992,11 +4082,12 @@ class Session:
             - ``#mess %line`` : 使用弹出窗口显示系统变量%line的值
         """
 
-        title = t("msg_window_title", session=self.name)
+        title = t("window.title", session=self.name)
 
         new_cmd_text, new_code = code.expand(self, *args, **kwargs)
         index = new_cmd_text.find(" ")
-        self.application.show_message(title, new_cmd_text[index:], False)
+        #self.application.show_message(title, new_cmd_text[index:], False)
+        # TODO: 此处原来是在终端中生成一个弹出窗口，目前改为前后端分离后，暂未实现
 
     def handle_all(self, code: CodeLine, *args, **kwargs):
         """
@@ -4083,6 +4174,15 @@ class Session:
         if registry is not None:
             registry.clear()
 
+        # 退订应用级总线上的变量变化订阅（否则持久化端口与会话互相引用住）
+        sub = getattr(self, "_var_change_sub", None)
+        if sub is not None:
+            try:
+                sub.unsubscribe()
+            except Exception:  # noqa: BLE001
+                pass
+            self._var_change_sub = None
+
     def reset(self):
         """
         复位：清除所有异步项和等待对象，卸载所有模块，清除所有会话有关对象。
@@ -4104,6 +4204,9 @@ class Session:
         # 会话复位 = 重新开始：历史一并清空（否则「已稳定 T 秒」会拿旧历史误判）
         self._variables.reset_history()
         self._tasks.clear()
+
+        # 复位会 destroy 退订；复位后会话继续存活，重新挂上变量变化订阅
+        self._subscribe_persistence_changes()
 
     def load_module(self, module_names):
         """
@@ -4132,7 +4235,7 @@ class Session:
             plugin = self.application.plugins[module_name]
             if isinstance(plugin, Plugins):
                 plugin.onSessionCreate(self)
-                self.info(t("msg_plugin_loaded", module=module_name))
+                self.info(t("plugins.loaded", module=module_name))
 
         elif module_name not in self._modules.keys():
             self._modules[module_name] = ModuleInfo(module_name, self)
@@ -4172,10 +4275,10 @@ class Session:
             plugin = self.application.plugins[module_name]
             if isinstance(plugin, Plugins):
                 plugin.onSessionDestroy(self)
-                self.info(t("msg_plugin_unloaded", module=module_name))
+                self.info(t("plugins.unloaded", module=module_name))
 
         else:
-            self.warning(t("msg_module_not_loaded", module=module_name))
+            self.warning(t("module.not.loaded", module=module_name))
 
     def reload_module(self, module_names=None):
         """
@@ -4190,7 +4293,7 @@ class Session:
                 if isinstance(module, ModuleInfo):
                     module.reload()
 
-            self.info(t("msg_all_module_reloaded"))
+            self.info(t("module.all.loaded"))
 
         elif isinstance(module_names, (list, tuple)):
             for mod in module_names:
@@ -4200,7 +4303,7 @@ class Session:
                     if isinstance(module, ModuleInfo):
                         module.reload()
                 else:
-                    self.warning(t("msg_module_not_loaded", module=mod))
+                    self.warning(t("module.not.loaded", module=mod))
 
         elif isinstance(module_names, str):
             if module_names in self._modules.keys():
@@ -4208,7 +4311,7 @@ class Session:
                 if isinstance(module, ModuleInfo):
                     module.reload()
             else:
-                self.warning(t("msg_module_not_loaded", module=module_names))
+                self.warning(t("module.not.loaded", module=module_names))
 
     def handle_load(self, code: CodeLine, *args, **kwargs):
         """
@@ -4289,9 +4392,9 @@ class Session:
 
                 elif mod in self.plugins.keys():
                     self.application.reload_plugin(self.plugins[mod])
-                    self.info(t("msg_plugins_reloaded", module=mod))
+                    self.info(t("plugins.reloaded", module=mod))
                 else:
-                    self.warning(t("msg_name_not_found", name=mod))
+                    self.warning(t("module.name.not.found", name=mod))
 
     def handle_unload(self, code: CodeLine, *args, **kwargs):
         """
@@ -4348,7 +4451,7 @@ class Session:
         if len(args) == 0:
             count = len(self._modules.keys())
             if count == 0:
-                self.info(t("msg_no_module"), "MODULES")
+                self.info(t("module.empty"), "MODULES")
             else:
                 self.info(
                     t(
@@ -4365,7 +4468,7 @@ class Session:
                         if module.ismainmodule:
                             self.info(
                                 t(
-                                    "msg_module_configurations",
+                                    "module.configuration",
                                     module=module.name,
                                     configurations=",".join(
                                         module.config.keys()
@@ -4373,10 +4476,10 @@ class Session:
                                 )
                             )
                         else:
-                            self.info(t("msg_submodule_no_config", module=module.name))
+                            self.info(t("module.is.submodule", module=module.name))
 
                 else:
-                    self.info(t("msg_module_not_loaded", module=mod))
+                    self.info(t("module.not.loaded", module=mod))
 
     def handle_reset(self, code: CodeLine, *args, **kwargs):
         """
@@ -4394,6 +4497,34 @@ class Session:
         """
 
         self.reset()
+
+    def handle_persist(self, code: Optional[CodeLine] = None, *args, **kwargs):
+        """
+        嵌入命令 #persist 的执行函数，控制当前会话的持久化写入（运行期开关）。
+
+        使用:
+            - ``#persist`` / ``#persist status`` : 查看当前持久化状态
+            - ``#persist on`` : 开启本会话持久化写入
+            - ``#persist off`` : 关闭本会话持久化写入（关闭期间不落 trace / 变量 / 变更日志）
+        """
+        args_list = list(code.code[2:]) if isinstance(code, CodeLine) else []
+        persistence = getattr(self, "_persistence", None)
+        if persistence is None:
+            self.info(t("persist.unavailable"))
+            return
+        action = args_list[0].lower() if args_list else "status"
+        if action == "on":
+            persistence.set_enabled(True)
+            self.info(t("persist.turned.on"))
+        elif action == "off":
+            persistence.set_enabled(False)
+            self.info(t("persist.turned.off"))
+        elif action == "status":
+            self.info(
+                t("persist.status.on") if persistence.enabled else t("persist.status.off")
+            )
+        else:
+            self.info(t("persist.usage"))
 
     def handle_save(self, code: Optional[CodeLine] = None, *args, **kwargs):
         """
@@ -4420,18 +4551,15 @@ class Session:
 
         file = muddir.joinpath(f"{self.name}.mud")
 
+        saved = self._exportable_variables()
         with open(file, "wb") as fp:
-            saved = dict()
-            saved.update(self._variables)
-            keys = list(saved.keys())
-            for key in keys:
-                if key.startswith("_"):
-                    saved.pop(key)
-            saved.pop("%line", None)
-            saved.pop("%raw", None)
-            saved.pop("%copy", None)
             pickle.dump(saved, fp)
-            self.info(t("msg_variables_saved", file=file))
+            self.info(t("variables.saved", file=file))
+
+        # 同时写 SQLite 变量快照（主存储；pickle 文件保留作兼容 / 回退）
+        persistence = getattr(self, "_persistence", None)
+        if persistence is not None:
+            persistence.snapshot_variables(saved)
 
     def handle_clear(self, code: CodeLine, *args, **kwargs):
         """
@@ -4753,15 +4881,15 @@ class Session:
         if len(args) == 0:
             count = len(self.plugins.keys())
             if count == 0:
-                self.info(t("msg_no_plugins"), "PLUGINS")
+                self.info(t("plugins.empty"), "PLUGINS")
                 # self.info("PYMUD当前并未加载任何插件。", "PLUGINS")
             else:
-                self.info(t("msg_plugins_list", count=count), "PLUGINS")
+                self.info(t("plugins.list", count=count), "PLUGINS")
                 # self.info(f"PYMUD当前已加载 {count} 个插件，分别为：", "PLUGINS")
                 for name, plugin in self.plugins.items():
                     self.info(
                         t(
-                            "msg_plugins_info",
+                            "plugins.info",
                             description=plugin.desc["DESCRIPTION"],
                             version=plugin.desc["VERSION"],
                             author=plugin.desc["AUTHOR"],
@@ -4776,7 +4904,7 @@ class Session:
                 plugin = self.plugins[name]
                 self.info(
                     t(
-                        "msg_plugins_info",
+                        "plugins.info",
                         description=plugin.desc["DESCRIPTION"],
                         version=plugin.desc["VERSION"],
                         author=plugin.desc["AUTHOR"],
@@ -4844,7 +4972,7 @@ class Session:
         try:
             exec(code.commandText[4:])
         except Exception as e:
-            self.error(t("msg_py_exception", error=e))
+            self.error(t("python.exception", error=e))
 
     def _format_trace_location(self, frame):
         path = Path(frame.filename)
@@ -4898,18 +5026,18 @@ class Session:
         if len(args) == 1:
             if args[0] in ("filename", "lineno", "traceback"):
                 self.application._tracemalloc_mode = args[0]  # type: ignore
-                self.info(t("msg_mem_mode", mode=args[0]), "MEMORY")
+                self.info(t("memory.mode", mode=args[0]), "MEMORY")
 
             elif args[0] in ("on", "start"):
                 tracemalloc.start()
                 self.application._tracemalloc = True  # type: ignore
                 self.application._snapshot_base = tracemalloc.take_snapshot()  # type: ignore
-                self.info(t("msg_mem_start"), "MEMORY")
+                self.info(t("memory.start"), "MEMORY")
 
             elif args[0] in ("off", "stop"):
                 tracemalloc.stop()
                 self.application._tracemalloc = False  # type: ignore
-                self.info(t("msg_mem_stop"), "MEMORY")
+                self.info(t("memory.stop"), "MEMORY")
 
             elif args[0] == "diff":
                 if self.application._tracemalloc:  # type: ignore
@@ -4925,7 +5053,7 @@ class Session:
                     # self.application._last_snapshot = snapshot
 
                     increased = [stat for stat in snap_diff if stat.size_diff > 0]
-                    self.info(t("msg_mem_diff"), "MEMORY")
+                    self.info(t("memory.diff"), "MEMORY")
                     for stat in increased[:5]:
                         tb = stat.traceback
                         if tb:
@@ -4954,7 +5082,7 @@ class Session:
                     cumulative = False
                 top_stats = snapshot.statistics(self.application._tracemalloc_mode, cumulative)  # type: ignore
 
-                self.info(t("msg_mem_top"), "MEMORY")
+                self.info(t("memory.top"), "MEMORY")
                 for stat in top_stats[:5]:
                     tb = stat.traceback
                     if tb:
@@ -4972,7 +5100,7 @@ class Session:
                     )
 
             else:
-                self.info(t("msg_mem_not_started"), "MEMORY")
+                self.info(t("memory.not_started"), "MEMORY")
 
     def handle_info(self, code: CodeLine, *args, **kwargs):
         """
@@ -5030,7 +5158,7 @@ class Session:
         :param title: 要显示在前面的标题，不指定时默认为 PYMUD INFO
         :param style: 要输出信息的格式(ANSI)， 默认为 INFO_STYLE, \x1b[32m
         """
-        title = title or t("title_info")
+        title = title or t("info.title")
         style = style or self.application.settings.styles.INFO_STYLE
         self._traces.appendInfoMessage(title, msg, "info")
 
@@ -5042,7 +5170,7 @@ class Session:
         :param title: 要显示在前面的标题，不指定时默认为 PYMUD WARNING
         :param style: 要输出信息的格式(ANSI)， 默认为 WARN_STYLE, \x1b[33m
         """
-        title = title or t("title_warning")
+        title = title or t("warning.title")
         style = style or self.application.settings.styles.WARN_STYLE
         self._traces.appendInfoMessage(title, msg, "warning")
 
@@ -5054,7 +5182,7 @@ class Session:
         :param title: 要显示在前面的标题，不指定时默认为 PYMUD ERROR
         :param style: 要输出信息的格式(ANSI)， 默认为 ERR_STYLE, \x1b[31m
         """
-        title = title or t("title_error")
+        title = title or t("error.title")
         style = style or self.application.settings.styles.ERR_STYLE
         self._traces.appendInfoMessage(title, msg, "error")
 
@@ -5104,7 +5232,7 @@ class Session:
                 session_loggers
             )
 
-            self.info(t("msg_log_title"))
+            self.info(t("logger.title"))
             # self.info("本会话中的记录器情况:")
             for name in session_loggers:
                 logger = self.application.loggers[name]
@@ -5114,7 +5242,7 @@ class Session:
                 # self.info(f"记录器 {logger.name}, 当前状态: {'开启' if logger.enabled else '关闭'}, 文件模式: {logger.mode}, 记录模式: {'ANSI' if logger.raw else '纯文本'}")
 
             if len(app_loggers) > 0:
-                self.info(t("msg_log_title2"))
+                self.info(t("logger.title2"))
                 # self.info("本应用其他会话中的记录器情况:")
                 for name in app_loggers:
                     logger = self.application.loggers[name]
@@ -5154,7 +5282,7 @@ class Session:
                 # self.info(f"{datetime.datetime.now()}: 记录器{name}以{mode_name}文件模式以及{raw_name}记录模式开启。")
                 self.info(
                     t(
-                        "msg_logger_enabled",
+                        "logger.enabled",
                         time=datetime.datetime.now(),
                         logger=name,
                         file_mode=mode_name,
@@ -5166,7 +5294,7 @@ class Session:
                 # self.info(f"{datetime.datetime.now()}: 记录器{name}记录已关闭。")
                 self.info(
                     t(
-                        "msg_logger_disabled",
+                        "logger.disabled",
                         time=datetime.datetime.now(),
                         logger=name,
                     )
@@ -5187,7 +5315,7 @@ class Session:
                         self.application.logFileShown = filepath
                         self.application.showLogInTab()
                     else:
-                        self.warning(t("msg_logfile_not_exists", file=file))
+                        self.warning(t("logger.file.not.exists", file=file))
 
                 else:
                     self.application.show_logSelectDialog()

@@ -1,25 +1,47 @@
 """显示文本中的链接段解析（D5/D10/D14）。
 
-只做链接相关 MXP 子集：<send href> / <url href> / <a href> 解析为链接段，
+只做链接相关 MXP 子集：<send href> / <send> / <url href> / <a href> 解析为链接段，
 其它 MXP 标签原样透传为普通文本。URL 自动识别 http(s):// 非空白串。
 后端产出 segments 是权威；display 由 segments 拼回。
+
+能力表 MXP_SUPPORTED_TAGS 与本模块的解析实现同源 —— 协议层的 <SUPPORT> 应答
+据此生成（声明必须与实现一致，见 docs/design/mxp-plan.md §6.1）。
 """
 from __future__ import annotations
 
 import re
-from typing import Literal
+from typing import Dict, Literal, Tuple
 
 from pydantic import BaseModel, ConfigDict, Field
 
 # 仅允许 http/https（D10，前端再兜一层）
 _ALLOWED_SCHEMES = {"http", "https"}
 
-# MXP 链接子集：send/url/a，大小写不敏感，href 单/双引号均可。
-# 只吃最小形态（href + 文本内容），其余 MXP 标签不匹配，原样留在文本里。
+# MXP 链接子集：send/url/a，大小写不敏感。
+# 只吃最小形态（标签 + 可选 href + 文本内容），其余 MXP 标签不匹配，原样留在文本里。
+# href 单独抽出来，是为了区分三种形态：
+#   <send href="cmd">文字</send>  → 命令 = href
+#   <send>文字</send>            → 命令 = 文字（MXP 规范：不带 href 时发送的就是链接文本）
+#   <a href="url">文字</a>       → 链接 = href；不带 href 的 <a> 不是链接（HTML 语义），按普通文本处理
 _MXP_LINK_RE = re.compile(
-    r"""<(?P<tag>send|url|a)\b[^>]*?\bhref\s*=\s*(?P<q>["'])(?P<href>.*?)(?P=q)[^>]*>(?P<text>.*?)</(?P=tag)>""",
+    r"""<(?P<tag>send|url|a)\b(?P<attrs>[^>]*)>(?P<text>.*?)</(?P=tag)>""",
     re.IGNORECASE | re.DOTALL,
 )
+_MXP_HREF_RE = re.compile(
+    r"""\bhref\s*=\s*(?P<q>["'])(?P<href>.*?)(?P=q)""",
+    re.IGNORECASE | re.DOTALL,
+)
+
+#: MXP 客户端能力表：标签 → 该标签下客户端支持的参数。
+#:
+#: 与本模块的解析实现**同源** —— 声明必须与实现一致：声明多了，服务器就会按声明
+#: 发来客户端解析不了的标签，终端里表现为裸标签噪音（2026-12-15 修复的既有缺陷）。
+#: 协议层的 <SUPPORT> 应答由 build_mxp_supports() 按本表生成。
+MXP_SUPPORTED_TAGS: Dict[str, Tuple[str, ...]] = {
+    "send": ("href",),
+    "url": ("href",),
+    "a": ("href",),
+}
 
 # URL 自动识别：从 http(s):// 起的连续非空白字符，尾部剥常见标点（D10/D14）
 _URL_RE = re.compile(r"https?://[^\s]+", re.IGNORECASE)
@@ -92,9 +114,61 @@ def _safe_segments(segments: list[Segment]) -> list[Segment]:
     return merged
 
 
-def _link_text_is_safe(text: str) -> bool:
-    """链接段内不得出现 ESC[0m（会清掉前端下划线属性）。"""
-    return "\x1b[0m" not in text
+def _split_mxp_args(raw: str) -> list[str]:
+    """拆分 <SUPPORT> 的参数：空格分隔，支持双引号包裹的整串参数（如 "send.*"）。"""
+    args: list[str] = []
+    current: list[str] = []
+    quoted = False
+    for ch in raw:
+        if ch == '"':
+            quoted = not quoted
+            continue
+        if ch.isspace() and not quoted:
+            if current:
+                args.append("".join(current))
+                current = []
+            continue
+        current.append(ch)
+    if current:
+        args.append("".join(current))
+    return args
+
+
+def build_mxp_supports(raw_args: str) -> str:
+    """
+    按 <SUPPORT> 查询生成 <SUPPORTS> 应答内容（不含 <SUPPORTS> 标签本身）。
+
+    - 无参数：列出客户端支持的全部标签（"+send +url +a"）；
+    - 标签参数（send）："+send" / "-send"；
+    - 参数级（send.href）："+send.href" / "-send.href"；
+    - 通配（"send.*"）：列出该标签下客户端支持的参数。
+
+    能力表 MXP_SUPPORTED_TAGS 与本模块的解析实现同源 —— 声明与实现必须一致，
+    否则服务器会按声明发来解析不了的标签（终端里表现为裸标签噪音）。
+    """
+    args = _split_mxp_args(raw_args)
+    if not args:
+        return "".join(f" +{tag}" for tag in MXP_SUPPORTED_TAGS)
+
+    parts: list[str] = []
+    for arg in args:
+        tag = arg.lower()
+        if tag.endswith(".*"):
+            tag = tag[:-2]
+            param_table = MXP_SUPPORTED_TAGS.get(tag)
+            if param_table:
+                parts.extend(f" +{tag}.{p}" for p in param_table)
+            else:
+                parts.append(f" -{tag}")
+            continue
+        if "." in tag:
+            tag_name, param_name = tag.split(".", 1)
+            param_table = MXP_SUPPORTED_TAGS.get(tag_name, ())
+            supported = param_name in param_table
+            parts.append(f" +{tag_name}.{param_name}" if supported else f" -{tag_name}.{param_name}")
+            continue
+        parts.append(f" +{tag}" if tag in MXP_SUPPORTED_TAGS else f" -{tag}")
+    return "".join(parts)
 
 
 def _split_plain_urls(text: str) -> list[Segment]:
@@ -143,18 +217,26 @@ def parse_link_segments(text: str) -> list[Segment] | None:
             segments.extend(plain_segs)
             if any(s.link is not None for s in plain_segs):
                 found_link = True
-        href = m.group("href")
+        tag = m.group("tag").lower()
         inner = m.group("text")
-        link = _make_link_from_href(href)
-        # 链接段内含 reset 则降级为普通文本（前端也兜底，这里先守住）
-        if link is not None and _link_text_is_safe(inner):
+        href_match = _MXP_HREF_RE.search(m.group("attrs"))
+        if href_match is not None:
+            link = _make_link_from_href(href_match.group("href"))
+        elif tag == "send":
+            # <SEND> 不带 href：按 MXP 规范，点击时发送的就是链接文本本身
+            link = _make_link_from_href(inner.strip())
+        else:
+            # <a> / <url> 不带 href 不是链接（HTML 语义），按普通文本处理
+            link = None
+        # 链接段内含 reset 不再降级：前端渲染层在复位后补回下划线属性，
+        # 链接保持可点（2026-12-15 修复的既有缺陷：旧实现整段丢弃链接）。
+        if link is not None:
             segments.append(Segment(text=inner, link=link))
             found_link = True
         else:
-            # 未识别/不安全的 MXP 链接：把原始匹配整体当普通文本透传
+            # 未识别的 MXP 链接：把原始匹配整体当普通文本透传
             # （保留 MXP 标签原貌比静默吞掉更安全；但链接语义不成立）
             # 这里选择保留 inner 文本作为普通文本，避免把标签噪音暴露给终端。
-            # 若 href 非法则不产出链接；若 inner 含 reset 也不产出链接。
             segments.extend(_split_plain_urls(inner))
         pos = m.end()
 

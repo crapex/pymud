@@ -1,6 +1,6 @@
 // 方向常量表：抄自 newpkuxkx/script/common.py 的 DIRS_ABBR（26 项）+ enter/out。
 // 前端不能 import Python，因此本文件是唯一一份前端词表；上游变动时需人工同步。
-// 分解/全称还原规则见 docs/direction-pad.md §2、§4 步骤 1。
+// 分解/全称还原规则见 docs/design/direction-pad.md §2、§4 步骤 1。
 // 纯常量与纯函数：不依赖 Vue / DOM / store，可直接单测。
 
 // 28 项标准方向白名单（26 空间方向 + enter/out）。
@@ -61,7 +61,7 @@ export const LEVEL_ORDER = ['up', 'flat', 'down']
 // 合并环的层角标（单层环不画）。
 export const LEVEL_MARK = { up: '↑', flat: '', down: '↓' }
 
-// 几何常量（docs/direction-pad.md §8.3）。
+// 几何常量（docs/design/direction-pad.md §8.3）。
 export const MIN_D = 72
 export const BASE_H = 22
 export const CAP = 22.5

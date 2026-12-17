@@ -1,4 +1,4 @@
-// 状态面板协议（docs/status-panel.md §5–§12）的纯逻辑层。
+// 状态面板协议（docs/design/status-panel.md §5–§12）的纯逻辑层。
 //
 // 只做协议语义，不碰 DOM / Vue：
 // - §5.5 绑定解析（{"$bind": "key"}）；

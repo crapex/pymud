@@ -235,7 +235,7 @@ class CodeBlock:
             elif ch == "}":
                 brace_count -= 1
                 if brace_count < 0:
-                    raise Exception(t("exception.brace.not.matched", exp = code))
+                    raise Exception(t("expression.brace.not.matched", exp = code))
                 line += ch
             elif ch == ";":
                 if brace_count == 0:
@@ -321,7 +321,7 @@ class CodeBlock:
             elif self.syncmode == "sync":
                 sync = True
             elif self.syncmode == "conflict":
-                session.warning(t("exception.forced.async"))
+                session.warning(t("expression.forced.async"))
                 sync = False
 
         if sync:

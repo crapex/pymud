@@ -15,13 +15,13 @@ import { computed, reactive, ref, watch } from 'vue'
 import { createSessionByInput } from '../api/sessions.js'
 
 // Python 常用编码（codecs）：编码下拉的可选项，也允许手填其它编码名。
-const 常用编码列表 = [
+const commonEncodings = [
   'utf-8', 'utf8', 'gbk', 'gb2312', 'gb18030', 'big5', 'big5hkscs', 'latin-1',
   'shift_jis', 'euc-jp', 'euc-kr', 'koi8-r', 'cp1252', 'ascii',
 ]
 
 // Python 的编码错误处理方式（codecs 的标准 error handler 集合）：固定下拉，不可自填。
-const 编码错误列表 = [
+const encodingErrorModes = [
   'strict', 'ignore', 'replace', 'xmlcharrefreplace',
   'backslashreplace', 'namereplace', 'surrogateescape',
 ]
@@ -266,7 +266,7 @@ const visible = computed({
               data-testid="new-session-encoding"
             >
               <el-option
-                v-for="enc in 常用编码列表"
+                v-for="enc in commonEncodings"
                 :key="enc"
                 :label="enc"
                 :value="enc"
@@ -283,7 +283,7 @@ const visible = computed({
               data-testid="new-session-encoding-error"
             >
               <el-option
-                v-for="err in 编码错误列表"
+                v-for="err in encodingErrorModes"
                 :key="err"
                 :label="err"
                 :value="err"

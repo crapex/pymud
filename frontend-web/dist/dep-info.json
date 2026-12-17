@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-13T11:30:16.798Z",
+  "generated_at": "2026-12-17T13:43:29.100Z",
   "packages": [
     {
       "name": "@codemirror/lang-css",
@@ -64,6 +64,12 @@
     {
       "name": "@xterm/addon-fit",
       "version": "0.10.0",
+      "license": "MIT",
+      "group": "runtime"
+    },
+    {
+      "name": "@xterm/addon-search",
+      "version": "0.15.0",
       "license": "MIT",
       "group": "runtime"
     },

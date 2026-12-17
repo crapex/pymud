@@ -8,7 +8,15 @@
 //
 // 项内的**嵌套容器**（如 sessions.X.chars 角色信息字典）交给 ConfigNode 递归渲染——
 // 否则整个字典会被塞进一个输入框，显示成 [object Object]。
-import { ref } from 'vue'
+//
+// 「新增一项」的提交口径（2026-12-16 用户裁定）：
+//   · **必填项**（后端声明 ``item_required``，如 sessions 的 host / port）没填 → 不提交，
+//     页面提示缺哪几项；
+//   · 其余字段**留空 = 未设置** → 不进提交体 → 不写进配置文件，
+//     加载时由后端补模型默认值；
+//   · 布尔开关没有「空」这个状态 → 按显示值写入。
+import { computed, ref } from 'vue'
+import { ElMessage } from 'element-plus'
 
 import ConfigFieldControl from './ConfigFieldControl.vue'
 import ConfigNode from './ConfigNode.vue'
@@ -26,6 +34,8 @@ const newDraft = ref({})
 const entries = () => props.node.children || []
 // 容器型字段不能整体填进「新增一项」表单——值本身是嵌套结构，建好后再逐个加
 const fieldList = () => (props.node.item_fields || []).filter((field) => !isContainerField(field))
+// 必填字段（后端声明）——前端不硬编码具体配置项
+const itemRequired = computed(() => props.node.item_required || [])
 
 function isOpen(path) {
   return !collapsed.value[path]
@@ -45,18 +55,65 @@ function newDraftValue(field) {
   return value ?? ''
 }
 
+/** 用户是否动过这个字段（动过才有「清空」这回事）。 */
+function isDirty(field) {
+  return Object.prototype.hasOwnProperty.call(newDraft.value, field.name)
+}
+
+/** 值算不算「空」：空 = 未设置（不进提交体）。布尔 false 与数字 0 都算有值。 */
+function isEmptyValue(value) {
+  if (value === null || value === undefined) return true
+  if (typeof value === 'string') return value.trim() === ''
+  if (Array.isArray(value)) return value.length === 0
+  return false
+}
+
+/**
+ * 字段的**提交值**：
+ *   · 没动过 → 用预填值（后端给的默认值）；
+ *   · 动过但清空了 → 空（未设置）；
+ *   · 动过且有值 → 用用户填的值。
+ */
+function submitValue(field) {
+  const prefill = newDraftValue(field)
+  if (!isDirty(field)) {
+    return field.type === 'union' ? textToUnion(prefill) : prefill
+  }
+  const draft = newDraft.value[field.name]
+  if (isEmptyValue(draft)) {
+    // 清空：文本 → 空串，数字 → null，联合类型 → null（都不写盘）
+    return field.type === 'union' ? null : (field.type === 'str' ? '' : null)
+  }
+  return field.type === 'union' ? textToUnion(draft) : draft
+}
+
+function fieldLabel(field) {
+  return field.label || field.name
+}
+
 function addItem() {
   const key = newKey.value.trim()
-  if (!key) return
+  if (!key) {
+    ElMessage.warning('请填写名称')
+    return
+  }
+
+  // 必填校验：缺哪几项就报哪几项
+  const missing = itemRequired.value
+    .map((name) => fieldList().find((field) => field.name === name))
+    .filter((field) => field && isEmptyValue(submitValue(field)))
+  if (missing.length) {
+    ElMessage.warning(`请填写必填项：${missing.map(fieldLabel).join('、')}`)
+    return
+  }
+
   const value = {}
   for (const field of fieldList()) {
-    const draft = newDraft.value[field.name]
-    // 用户清空了的字段回落到默认值（空串对 int / bool 这类字段是非法值）
-    const raw = draft === undefined || draft === null || draft === ''
-      ? pickItemDefault(props.node, field)
-      : draft
+    const final = submitValue(field)
+    // 留空 = 未设置 → 不写进配置文件（加载时用模型默认值）
+    if (isEmptyValue(final)) continue
     // 密钥位（「只写不读」的位置）新增时只能是**空串**——null 过不了类型校验
-    value[field.name] = field.secret ? '' : (field.type === 'union' ? textToUnion(raw) : raw)
+    value[field.name] = field.secret ? '' : final
   }
   emit('save', `${props.node.path}.${key}`, value)
   newKey.value = ''
@@ -95,15 +152,18 @@ function addItem() {
     <div v-if="fieldList().length" class="config-mmap__add" :data-new-form="node.path">
       <div class="config-mmap__add-head">新增一项</div>
       <div class="config-mmap__field" data-new-field="__key">
-        <span class="config-mmap__label">名称</span>
+        <span class="config-mmap__label">名称<span class="config-mmap__required">必填</span></span>
         <el-input v-model="newKey" size="small" placeholder="项名（如服务器名）" />
       </div>
       <div v-for="field in fieldList()" :key="field.name" class="config-mmap__field" :data-new-field="field.name">
-        <span class="config-mmap__label">{{ field.label || field.name }}</span>
+        <span class="config-mmap__label">
+          {{ field.label || field.name }}
+          <span v-if="itemRequired.includes(field.name)" class="config-mmap__required">必填</span>
+        </span>
         <ConfigFieldControl
           :field="field"
           size="small"
-          :model-value="newDraft[field.name] ?? newDraftValue(field)"
+          :model-value="isDirty(field) ? newDraft[field.name] : newDraftValue(field)"
           @update:model-value="(v) => (newDraft = { ...newDraft, [field.name]: v })"
         />
       </div>
@@ -157,6 +217,14 @@ function addItem() {
   flex: 0 0 140px;
   font-size: 12px;
   color: #b5b5b5;
+}
+.config-mmap__required {
+  margin-left: 6px;
+  padding: 0 4px;
+  border: 1px solid #6b5228;
+  border-radius: 3px;
+  color: #e0a458;
+  font-size: 11px;
 }
 .config-mmap__add {
   margin-top: 10px;

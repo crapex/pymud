@@ -66,19 +66,19 @@ class ModuleInfo:
                         if not reload:
                             self.session.info(
                                 t(
-                                    "Configuration.created", module = self.name, config = attr_name
+                                    "configuration.created", module = self.name, config = attr_name
                                 )
                             )
                         else:
                             self.session.info(
                                 t(
-                                    "Configuration.recreated", module = self.name, config = attr_name
+                                    "configuration.recreated", module = self.name, config = attr_name
                                 )
                             )
 
                     except Exception as e:
                         result = False
-                        logging.exception(t("Configuration.create.fail", module=self.name, config=attr_name, error=str(e)))
+                        logging.exception(t("configuration.create.fail", module=self.name, config=attr_name, error=str(e)))
 
         self._ismainmodule = self._config != {}
         return result
@@ -116,11 +116,11 @@ class ModuleInfo:
         "加载模块内容"
         if self._load():
             self.session.info(
-                t("Module.load.ok", module=self.name)
+                t("module.load.ok", module=self.name)
             )
         else:
             self.session.info(
-                t("Module.load.fail", module=self.name)
+                t("module.load.fail", module=self.name)
             )
 
     def unload(self):
@@ -128,7 +128,7 @@ class ModuleInfo:
         self._unload()
         self._loaded = False
         self.session.info(
-            t("Module.unload.ok", module=self.name)
+            t("module.unload.ok", module=self.name)
         )
 
     def reload(self):
@@ -336,7 +336,7 @@ class Plugins:
 
         else:
             logging.exception(
-                t("Plugins.file.not.found", plugin=self._plugin_file, location=self._plugin_loc)
+                t("plugins.file.not.found", plugin=self._plugin_file, location=self._plugin_loc)
             )
 
     def _load_mod_function(self, func_name):

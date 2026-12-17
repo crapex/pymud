@@ -26,6 +26,10 @@ const props = defineProps({
   // 世界菜单三级（网络项）的数据源：本地地址列表 + 代理服务器列表
   ipList: { type: Array, default: () => [] },
   proxyList: { type: Array, default: () => [] },
+  // 是否支持多出口选择（Settings.network.multiport）：关时世界菜单不展开
+  // 「本地地址 / 代理服务器」三级项（菜单观感；弹窗与后端 API 仍可选出口）。
+  // 默认 true —— 没拿到后端配置时保持旧行为（列表为空时本来也不显示）。
+  multiport: { type: Boolean, default: true },
   // 能否创建新会话（= 是否已登录到后端）。false 时「创建新会话...」整项隐藏。
   canCreateSession: { type: Boolean, default: false },
 })
@@ -62,8 +66,11 @@ const worldServers = computed(() => {
   })
 })
 
-// 三级（网络项）有没有内容：两个列表都空时，char 项不显示展开箭头
-const hasNetworkItems = computed(() => props.ipList.length > 0 || props.proxyList.length > 0)
+// 三级（网络项）有没有内容：两个列表都空时，char 项不显示展开箭头；
+// multiport 关掉（不支持多出口选择）时同样不展开——菜单只到「角色」这一层。
+const hasNetworkItems = computed(
+  () => props.multiport && (props.ipList.length > 0 || props.proxyList.length > 0)
+)
 
 const otherMenus = computed(() => props.staticMenus.filter((m) => !SPECIAL_KEYS.has(m.key)))
 

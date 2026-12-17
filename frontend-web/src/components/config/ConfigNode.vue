@@ -15,6 +15,7 @@ import { computed, ref } from 'vue'
 
 import ConfigField from './ConfigField.vue'
 import ConfigKeyValue from './ConfigKeyValue.vue'
+import ConfigColorMap from './ConfigColorMap.vue'
 import ConfigModelList from './ConfigModelList.vue'
 import ConfigModelMap from './ConfigModelMap.vue'
 import ConfigStringList from './ConfigStringList.vue'
@@ -81,6 +82,11 @@ const listIsModel = computed(() => {
       :node="node"
       @save="(p, v) => emit('save', p, v)"
       @remove="(p) => emit('remove', p)"
+    />
+    <ConfigColorMap
+      v-else-if="node.widget === 'color_map'"
+      :node="node"
+      @save="(p, v) => emit('save', p, v)"
     />
     <ConfigKeyValue
       v-else

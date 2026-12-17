@@ -1,6 +1,6 @@
 """依赖清单采集：已安装发行包**声明过的**依赖 + 它们的版本与 LICENSE。
 
-供「关于」面板展示（见 ``docs/config-page-design.md`` §9.5.1）。
+供「关于」面板展示（见 ``docs/design/config-page-design.md`` §9.5.1）。
 
 口径
 ----

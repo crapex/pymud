@@ -138,7 +138,7 @@ class FrameWebSocketHandler(WebSocketHandler):
         dispatcher: FrameDispatcher,
         manager: ConnectionManager | None = None,
         error_frame_factory: ErrorFrameFactory | None = None,
-        invalid_frame_code: int = 10001,
+        invalid_frame_code: int = 10501,
         authenticate: AuthHook | None = None,
     ) -> None:
         """初始化帧处理器。
@@ -148,7 +148,7 @@ class FrameWebSocketHandler(WebSocketHandler):
             dispatcher:         帧分发器（type → 处理器）。
             manager:            可选连接管理器；提供登记/注销生命周期。
             error_frame_factory: 可选错误帧构造器；为 None 时非法帧只记日志。
-            invalid_frame_code: 非法帧回送的错误码（默认 10001 输入校验段）。
+            invalid_frame_code: 非法帧回送的错误码（默认 10501 框架 WS 段）。
             authenticate:       可选鉴权钩子；为 None 时默认放行。
         """
         super().__init__(websocket, authenticate)

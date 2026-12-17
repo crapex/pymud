@@ -297,9 +297,9 @@ const TABS = [
  * 匹配模式不做 ANSI 预览，结果区是用户**唯一**能看到捕获内容的地方 ——
  * 颜色码（\x1b[33m）里的 ESC 不显形的话，用户根本看不出捕获到了什么。
  */
-function 显形(文本) {
-  if (文本 == null) return ''
-  return 文本.split('\x1b').join('␛')
+function renderEsc(value) {
+  if (value == null) return ''
+  return value.split('\x1b').join('␛')
 }
 
 /** 结果区每一行：标签（整个匹配 / 组 N / 组 N (name)）+ 捕获内容。 */
@@ -311,7 +311,7 @@ const resultRows = computed(() => {
     index: g.index,
     label: g.index === 0 ? '整个匹配' : g.name ? `组 ${g.index} (${g.name})` : `组 ${g.index}`,
     // 未参与匹配的组：后端给 null —— 显示「—」
-    text: g.text == null ? '—' : g.text === '' ? '（空串）' : 显形(g.text),
+    text: g.text == null ? '—' : g.text === '' ? '（空串）' : renderEsc(g.text),
   }))
 })
 
@@ -321,14 +321,14 @@ const resultRows = computed(() => {
  * 没有 ANSI 时就是原始文本（此时与输入框内容一致，无需额外渲染）。
  */
 const previewHtml = computed(() => ansiToHtml(text.value))
-const 含Ansi = computed(() => hasAnsi(text.value))
+const containsAnsi = computed(() => hasAnsi(text.value))
 
 function close() {
   emit('update:modelValue', false)
 }
 
 /** 用最近一次复制的内容填充输入框（只在从关闭变打开时做一次）。 */
-function 预填() {
+function prefill() {
   const copied = clipboard.lastCopied
   if (copied) text.value = copied
 }
@@ -336,7 +336,7 @@ function 预填() {
 watch(
   () => props.modelValue,
   (open, wasOpen) => {
-    if (open && !wasOpen) 预填()
+    if (open && !wasOpen) prefill()
   },
   { immediate: true },
 )
@@ -364,9 +364,9 @@ function onTextPaste(event) {
   if (!pasted) return
   event.preventDefault()
   const el = event.target
-  const 起 = el.selectionStart ?? text.value.length
-  const 止 = el.selectionEnd ?? 起
-  text.value = text.value.slice(0, 起) + pasted.replace(/\r\n|\r|\n/g, ' ') + text.value.slice(止)
+  const startPos = el.selectionStart ?? text.value.length
+  const endPos = el.selectionEnd ?? startPos
+  text.value = text.value.slice(0, startPos) + pasted.replace(/\r\n|\r|\n/g, ' ') + text.value.slice(endPos)
 }
 
 /** 命中测试：发给后端跑真实触发器，结果由 WS 推回终端。 */
@@ -504,7 +504,7 @@ function submit() {
           >
             <div class="flex items-baseline justify-between border-b border-[#2d2d2d] px-1.5 py-0.5">
               <span class="text-[11px] text-[#858585]">终端预览</span>
-              <span v-if="含Ansi" class="text-[11px] text-[#3794ff]">含 ANSI，按终端效果显示</span>
+              <span v-if="containsAnsi" class="text-[11px] text-[#3794ff]">含 ANSI，按终端效果显示</span>
             </div>
             <div
               data-testid="trigger-test-preview-body"
@@ -579,7 +579,7 @@ function submit() {
             <!-- 正则语法错误：后端 re.error 原文 -->
             <template v-if="result && result.error">
               <div data-testid="trigger-test-result-error" class="text-[#f14c4c]">⚠ 正则语法错误</div>
-              <div class="mt-1 whitespace-pre-wrap break-words text-[#f48771]">{{ 显形(result.error) }}</div>
+              <div class="mt-1 whitespace-pre-wrap break-words text-[#f48771]">{{ renderEsc(result.error) }}</div>
             </template>
             <!-- 匹配成功：整个匹配 + 各捕获组 -->
             <template v-else-if="result && result.matched">

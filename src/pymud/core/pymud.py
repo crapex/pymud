@@ -22,7 +22,13 @@ from pymud.models import Settings, SessionContext, MudServerSettings
 from pymud.extras import DotDict
 from pymud.extras.eventbus import EventBus
 from pymud.core.modules import Plugins
-from pymud.core.ports import AppEventPublisher
+from pymud.core.ports import AppEventPublisher, SessionPersistencePort
+from pymud.core.helper import (
+    AddressSelection,
+    AddressSelectorError,
+    Helper,
+    address_error_message,
+)
 from pymud.core.session import Session
 from pymud.core.objects import CodeBlock
 
@@ -43,6 +49,7 @@ class PyMudApp:
         settings: Settings,
         *,
         publisher: AppEventPublisher,
+        persistence_factory: Optional[Callable[[SessionContext], Optional[SessionPersistencePort]]] = None,
     ) -> None:
         """构造 MUD 核心对象。
 
@@ -51,10 +58,13 @@ class PyMudApp:
         :param settings: 全量设置。
         :param publisher: 下行投递端口（``core/ports.py`` 的 Protocol）——
             会话状态、关闭确认等下行消息经它发给客户端。
+        :param persistence_factory: 会话持久化端口工厂（app 层注入；
+            缺省 = 所有会话不落库）。
         """
         self.fastapi = fastapi
         self.settings = settings    # 此处覆盖赋值，以确保类型变量可以传递
         self._publisher = publisher
+        self._persistence_factory = persistence_factory
         self.log = logging.getLogger(f"pymud.{self.__class__.__name__}")
 
         # 实现原PyMudApp中，与UI无关的业务部分
@@ -210,6 +220,17 @@ class PyMudApp:
             return
         self._refresh_task = self.create_background_task(self._persistent_refresh_tick())
 
+    async def close_all_persistence(self) -> None:
+        """应用关停：逐会话冲刷并关闭持久化端口（单个失败不影响其余）。"""
+        for session in list(self.sessions.values()):
+            close_persistence = getattr(session, "close_persistence", None)
+            if not callable(close_persistence):
+                continue
+            try:
+                await close_persistence()
+            except Exception:  # noqa: BLE001 - 关停期尽力而为
+                self.log.exception("关闭会话持久化失败（会话 %s）", session.name)
+
     async def stop_refresh_loop(self) -> None:
         """停止刷新循环（幂等）。"""
         # 停止插件
@@ -309,7 +330,19 @@ class PyMudApp:
     def create_session(self, context: SessionContext) -> "Session":
         if context.name not in self.sessions.keys():
 
-            session = Session(self, context, publisher=self._publisher)
+            persistence = None
+            if self._persistence_factory is not None:
+                try:
+                    persistence = self._persistence_factory(context)
+                except Exception:  # noqa: BLE001 - 持久化初始化失败不阻断建会话
+                    self.log.exception(
+                        t("pymud.persistence.error.unknown")
+                        + f" (session={context.name})"
+                    )
+                    persistence = None
+            session = Session(
+                self, context, publisher=self._publisher, persistence=persistence
+            )
             self.sessions[context.name] = session
 
             for plugin in self._plugins.values():
@@ -351,54 +384,71 @@ class PyMudApp:
         future.set_result(confirmed)
         return True
 
+    async def _finalize_close(self, session) -> None:
+        """关闭会话的统一收尾路径（WS #close 与 REST DELETE 共用）。"""
+        if session.connected:
+            session.disconnect()
+
+            # 增加延时等待确保会话关闭
+            wait_time = 0
+            while session.connected:
+                await asyncio.sleep(0.1)
+                wait_time += 1
+                if wait_time > 100:
+                    session.onDisconnected(None)
+                    break
+
+        for plugin in self._plugins.values():
+            if isinstance(plugin, Plugins):
+                plugin.onSessionDestroy(session)
+
+        name = session.name
+        session.closeLoggers()
+        session.clean()
+        # 退订应用级总线，否则会话会被总线引用住无法回收
+        session.destroy()
+        # 冲刷并关闭持久化端口（写最后一次变量快照）
+        close_persistence = getattr(session, "close_persistence", None)
+        if callable(close_persistence):
+            await close_persistence()
+
+        self.sessions.pop(name, None)
+        await self._publisher.publish_sessions(self._session_state())
+
+        # self.set_status(f"会话 {name} 已关闭")
+        if len(self.sessions.keys()) > 0:
+            new_sess = list(self.sessions.keys())[0]
+            self.activate_session(new_sess)
+            # self.set_status(f"当前会话已切换为 {self.current_session.name}")
+        else:
+            self.current_session = None
+
+        import gc
+        gc.collect()
+
+    async def close_session_now(self, name: str) -> bool:
+        """立即关闭指定会话（REST DELETE 用）：不弹确认，收尾与 WS #close 一致。
+
+        :return: 会话存在并已完成关闭返回 True；会话不存在返回 False。
+        """
+        session = self.sessions.get(name)
+        if session is None:
+            return False
+        await self._finalize_close(session)
+        return True
+
     def close_session(self, name=None, prompt=True):
         "关闭当前会话。若当前会话处于连接状态，将弹出对话框以确认。"
 
         async def coroutine(session):
-            if session:
-                if session.connected:
-                    if prompt:
-                        ok = await self.confirm_close([session.name], "close")
-                        if not ok:
-                            session.warning(t("session_close_cancelled", session=session.name))
-                            return
-                    session.disconnect()
-
-                    # 增加延时等待确保会话关闭
-                    wait_time = 0
-                    while session.connected:
-                        await asyncio.sleep(0.1)
-                        wait_time += 1
-                        if wait_time > 100:
-                            session.onDisconnected(None)
-                            break
-
-                for plugin in self._plugins.values():
-                    if isinstance(plugin, Plugins):
-                        plugin.onSessionDestroy(session)
-
-                name = session.name
-                session.closeLoggers()
-                session.clean()
-                # 退订应用级总线，否则会话会被总线引用住无法回收
-                session.destroy()
-                session = None
-                # self.consoleView.buffer = SessionBuffer()
-                # self.consoleView.buffer = None
-                closesession = self.sessions.pop(name)
-                await self._publisher.publish_sessions(self._session_state())
-                
-                # self.set_status(f"会话 {name} 已关闭")
-                if len(self.sessions.keys()) > 0:
-                    new_sess = list(self.sessions.keys())[0]
-                    self.activate_session(new_sess)
-                    # self.set_status(f"当前会话已切换为 {self.current_session.name}")
-                else:
-                    self.current_session = None
-
-                del closesession
-                import gc
-                gc.collect()
+            if not session:
+                return
+            if session.connected and prompt:
+                ok = await self.confirm_close([session.name], "close")
+                if not ok:
+                    session.warning(t("session.close.cancelled", session=session.name))
+                    return
+            await self._finalize_close(session)
 
         if name is None:
             session = self.current_session
@@ -428,7 +478,7 @@ class PyMudApp:
                 if not ok:
                     for ss_name in con_sessions:
                         self.sessions[ss_name].warning(
-                            t("session_exit_cancelled", session=ss_name)
+                            t("session.exit.cancelled", session=ss_name)
                         )
                     return
                 for ss_name in con_sessions:
@@ -559,7 +609,7 @@ class PyMudApp:
 
     #     return handled
 
-    def handle_session(self, *args):
+    def handle_session(self, *args, reporter=None):
         """
         嵌入命令 #session 的执行函数，创建一个远程连接会话。
         该函数不应该在代码中直接调用。
@@ -571,6 +621,14 @@ class PyMudApp:
             - 可以在参数最后增加以 >> 开头的IP预设或代理预设，来指定会话的本地IP地址或代理服务器，使用方法同 #connect 命令。唯一差异是，#session 命令创建的网络配置一定会被保存到会话配置中。
             - #session {group}.{name}
             - 相当于直接点击菜单{group}下的{name}菜单来创建会话. 当该会话已存在时，切换到该会话
+
+        地址选择（>> 之后的部分）：
+            - #0: 不指定出口（直连本机默认网络）
+            - #N: 第 N 个本地 IP 预设（**从 1 开始**，预设列表与世界菜单看到的一致）
+            - @proxy-preset: 代理预设（Settings.network.proxies 的键 = 显示名）
+            - ip-address: 直接指定的出口 IP
+            - proxy-address: 直接指定的代理地址（如 socks5://127.0.0.1:1080）
+            选择串非法时报错并**放弃建会话**——不会静默连到默认出口。
 
         参数:
             :name: 会话名称
@@ -599,83 +657,89 @@ class PyMudApp:
             ``#session pkuxkx.newstart >>socks5://localhost:1080``
                 使用socks5://localhost:1080作为代理服务器，以及快捷配置 pkuxkx.newstart 创建会话。
 
+            ``#session newstart mud.pkuxkx.net 8081 >>#1``
+                用第 1 个本地 IP 预设作为出口地址创建会话。
 
         相关命令:
             - #connect
             - #close
             - #exit
 
+        :param reporter: 错误接收方（有会话时把错误报进终端）；缺省只记日志。
         """
 
-        nothandle = True
-        errmsg = t("session.command.error")
+        params = list(args)
+        address = AddressSelection()
 
-        address_index = -1
-        local_addr = None
-        proxy = None
+        # 地址选择：末段以 >> 开头的一段（#IP-preset | @proxy-preset | ip | proxy）。
+        # 序号是 **1 基**（#1 = 第一个本地 IP 预设，#0 = 不指定出口）。
+        if len(params) > 1 and params[-1].startswith(">>"):
+            selector = params[-1][2:]
+            params = params[:-1]
+            try:
+                address = Helper.parseAddressSelector(selector, self.settings.network)
+            except AddressSelectorError as exc:
+                # 选择串非法 → 报错并**放弃建会话**（不能静默连到默认出口）
+                self._report_error(address_error_message("#session", exc), reporter)
+                return
 
-        if len(args) > 1:
-            param = args[-1]
-
-            if param.startswith(">>"):
-                args = args[:-1]
-                param = param[2:]
-
-                # TODO: 由于逻辑变化，暂时未测试 #session 命令的 >>#IP-preset|@proxy-preset 语法
-                if param.startswith("#"):
-                    param = param[1:]
-
-                    address_index = int(param)
-                    # ip = Settings.get_preset_ip(int(param))
-                    # if ip is None:
-                    #     errmsg = t("session.command.error.invalid.ip.preset", preset=param)
-
-                    # local_addr = ip
-                    
-                elif param.startswith("@"):
-                    param = param[1:]
-                    proxy = self.settings.network.proxies.get(param)
-                    #proxy = Settings.get_preset_proxy(param)
-                    if proxy is None:
-                        errmsg = t("session.command.error.invalid.proxy.preset", preset=param)
-
-                elif param.startswith("socks5://"):
-                    proxy = param
-
-                else:
-                    from ipaddress import ip_address, AddressValueError
-                    try:
-                        ip = str(ip_address(param))
-                        local_addr = ip
-                    except AddressValueError:
-                        errmsg = t("session.command.error.invalid.ip.address", address=param)
-
-        if len(args) == 1:
-            host_session = args[0]
+        if len(params) == 1:
+            host_session = params[0]
             if "." in host_session:
-                group, name = host_session.split(".")
-                # nothandle = not self._quickHandleSession(group, name, local_addr, proxy)
-                session = self.create_session_from_config(group, name, SessionCreateModelBase(local_addr=local_addr, proxy=proxy))
-                nothandle = session is None
+                group, name = host_session.split(".", 1)
+                session = self.create_session_from_config(group, name, SessionCreateModelBase(
+                    address_index=address.address_index,
+                    local_addr=address.local_addr,
+                    proxy=address.proxy,
+                ))
+                if session is None:
+                    self._report_error(t("session.command.error"), reporter)
 
             else:
-                errmsg = t("session.command.error")
+                self._report_error(t("session.command.error"), reporter)
 
-        elif len(args) >= 3:
-            session_name = args[0]
-            session_host = args[1]
-            session_port = int(args[2])
-            if len(args) == 4:
-                session_encoding = args[3]
+        elif len(params) >= 3:
+            session_name = params[0]
+            session_host = params[1]
+            try:
+                session_port = int(params[2])
+            except ValueError:
+                self._report_error(t("session.command.error"), reporter)
+                return
+            if len(params) == 4:
+                session_encoding = params[3]
             else:
                 session_encoding = self.settings.default.encoding
 
-            session = self.create_session_from_param(session_name, session_host, session_port, session_encoding, self.settings.default.encoding_errors, address_index, local_addr, proxy)
-            nothandle = session is None
+            session = self.create_session_from_param(
+                session_name,
+                session_host,
+                session_port,
+                session_encoding,
+                self.settings.default.encoding_errors,
+                address.address_index,
+                address.local_addr,
+                address.proxy,
+            )
+            if session is None:
+                self._report_error(t("session.command.error"), reporter)
 
-        if nothandle:
-            #self.set_status(errmsg)
-            logging.exception(errmsg)
+        else:
+            self._report_error(t("session.command.error"), reporter)
+
+    def _report_error(self, message: str, reporter=None) -> None:
+        """把命令错误报给用户。
+
+        有会话（``reporter``）就进终端——用户能看见自己敲的命令没生效；
+        没有会话就只记日志（应用级命令也可能没有会话上下文）。
+        """
+        if reporter is not None:
+            try:
+                reporter.error(message)
+                return
+            except Exception:  # noqa: BLE001 - 报告失败不能连带崩掉命令
+                logging.getLogger(__name__).exception("报告命令错误失败")
+        logging.warning(message)
 
     def execute_command(self, text: str, session: Optional[str] = None):
         """ 
@@ -692,7 +756,8 @@ class PyMudApp:
         # #session、#exit命令不在意是否有会话
         if cmd_line.startswith("#session"):
             cmd_tuple = cmd_line[1:].split()
-            self.handle_session(*cmd_tuple[1:])
+            # reporter = 命令来自哪个会话：出错的提示要回到那个会话的终端
+            self.handle_session(*cmd_tuple[1:], reporter=target)
 
         elif cmd_line == "#exit":
             self.act_exit()
@@ -739,12 +804,12 @@ class PyMudApp:
                 self.close_session(None, True)
             else:
                 logging.warning(t("command.with.no.session"))
-                #self.set_status(t("msg_no_session"))
+                #self.set_status(t("session.empty"))
 
         # 应该没有需要处理的了，仅提示无会话
         else:
             logging.warning(t("command.with.no.session"))
-            #self.set_status(t("msg_no_session"))
+            #self.set_status(t("session.empty"))
 
 
     @property

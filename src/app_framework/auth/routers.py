@@ -207,11 +207,11 @@ class AuthProvider(RouterProvider):
                 """公开注册：创建普通用户（无守卫，创建的账号不具备任何特权）。"""
                 try:
                     # 手动解析并校验：FastAPI 自动校验只会返回 detail，
-                    # 拿不到统一信封的业务码（10001），故在此拦截。
+                    # 拿不到统一信封的业务码（10216 / 10217 / 10218），故在此拦截。
                     payload = UserCreate.model_validate(await request.json())
                 except (ValueError, ValidationError):
                     return AuthProvider._fail(
-                        10001, "auth.register_invalid", status=422
+                        10216, "auth.register_invalid", status=422
                     )
 
                 try:
@@ -226,7 +226,7 @@ class AuthProvider(RouterProvider):
                     # username UNIQUE 冲突：回滚后返回 409
                     await session.rollback()
                     return AuthProvider._fail(
-                        20001, "auth.user_exists", status=409
+                        10222, "auth.user_exists", status=409
                     )
 
                 return ok(
@@ -279,7 +279,7 @@ class AuthProvider(RouterProvider):
             if user is None or not self.verify_user(user, password):
                 # 认证失败：HTTP 401 + 统一信封（code>0）
                 return AuthProvider._fail(
-                    40100, "auth.invalid_credentials", status=401
+                    10201, "auth.invalid_credentials", status=401
                 )
 
             settings = _settings(request)
@@ -318,26 +318,26 @@ class AuthProvider(RouterProvider):
             body = await request.json()
             old_refresh = body.get(REFRESH_KEY)
             if not old_refresh:
-                return AuthProvider._fail(40001, "auth.refresh_token_missing", status=400)
+                return AuthProvider._fail(10207, "auth.refresh_token_missing", status=400)
 
             settings = _settings(request)
             try:
                 payload = decode_token(old_refresh, settings.jwt_secret)
             except InvalidToken:
-                return AuthProvider._fail(40002, "auth.refresh_token_invalid", status=401)
+                return AuthProvider._fail(10208, "auth.refresh_token_invalid", status=401)
 
             if payload.get("type") != "refresh":
-                return AuthProvider._fail(40003, "auth.token_type_error", status=400)
+                return AuthProvider._fail(10209, "auth.token_type_error", status=400)
 
             # 校验库中是否存在且未吊销
             rt = await UserRepository.get_refresh_token(session, old_refresh)
             if rt is None or rt.revoked:
-                return AuthProvider._fail(40004, "auth.refresh_token_revoked", status=401)
+                return AuthProvider._fail(10210, "auth.refresh_token_revoked", status=401)
 
             username = payload.get("sub")
             user = await UserRepository.get_user_by_username(session, username)
             if user is None:
-                return AuthProvider._fail(40005, "auth.user_not_found", status=401)
+                return AuthProvider._fail(10211, "auth.user_not_found", status=401)
 
             new_access = create_access_token(settings, subject=user.username)
             new_refresh = create_refresh_token(settings, subject=user.username)
@@ -375,12 +375,12 @@ class AuthProvider(RouterProvider):
             body = await request.json()
             old_refresh = body.get(REFRESH_KEY)
             if not old_refresh:
-                return fail(code=40001, message=t("auth.refresh_token_missing"))
+                return fail(code=10207, message=t("auth.refresh_token_missing"))
 
             revoked = await UserRepository.revoke_refresh_token(session, old_refresh)
             await session.commit()
             if not revoked:
-                return AuthProvider._fail(40004, "auth.refresh_token_revoked", status=400)
+                return AuthProvider._fail(10210, "auth.refresh_token_revoked", status=400)
             return ok(data={"logged_out": True})
 
         @router.put(
@@ -404,15 +404,15 @@ class AuthProvider(RouterProvider):
             """修改当前登录用户自己的密码（需携带 access 令牌）。"""
             try:
                 # 手动解析并校验：FastAPI 自动校验只会返回 detail，
-                # 拿不到统一信封的业务码（10001），故在此拦截。
+                # 拿不到统一信封的业务码（10216 / 10217 / 10218），故在此拦截。
                 payload = PasswordChange.model_validate(await request.json())
             except (ValueError, ValidationError):
                 return AuthProvider._fail(
-                    10001, "auth.password_change_invalid", status=422
+                    10217, "auth.password_change_invalid", status=422
                 )
 
             if not self.verify_user(user, payload.old_password):
-                return AuthProvider._fail(40100, "auth.old_password_wrong", status=401)
+                return AuthProvider._fail(10212, "auth.old_password_wrong", status=401)
 
             # 用户行已由 get_current_user 载入同一会话，update_password_hash 必然命中
             await UserRepository.update_password_hash(
@@ -458,18 +458,18 @@ class AuthProvider(RouterProvider):
                 """
                 try:
                     # 手动解析并校验：FastAPI 自动校验只会返回 detail，
-                    # 拿不到统一信封的业务码（10001），故在此拦截。
+                    # 拿不到统一信封的业务码（10216 / 10217 / 10218），故在此拦截。
                     payload = DefaultAccountReset.model_validate(await request.json())
                 except (ValueError, ValidationError):
                     return AuthProvider._fail(
-                        10001, "auth.default_account_invalid", status=422
+                        10218, "auth.default_account_invalid", status=422
                     )
 
                 target = await DefaultAccountRepository.get_default_user(session)
                 if target is None:
                     # 从未注入默认账号，或默认账号已被删除（标记悬空）
                     return AuthProvider._fail(
-                        20002, "auth.default_account_not_found", status=404
+                        10223, "auth.default_account_not_found", status=404
                     )
 
                 # 授权：请求体凭据优先；否则看令牌是否属于默认账号
@@ -480,15 +480,15 @@ class AuthProvider(RouterProvider):
                         or not self.verify_user(target, payload.current_password)
                     ):
                         return AuthProvider._fail(
-                            40100, "auth.invalid_credentials", status=401
+                            10201, "auth.invalid_credentials", status=401
                         )
                 elif token_user is not None:
                     if token_user.id != target.id:
                         return AuthProvider._fail(
-                            40105, "auth.default_account_only", status=403
+                            10213, "auth.default_account_only", status=403
                         )
                 else:
-                    return AuthProvider._fail(40101, "auth.token_missing", status=401)
+                    return AuthProvider._fail(10202, "auth.token_missing", status=401)
 
                 new_username = payload.new_username or target.username
 
@@ -498,7 +498,7 @@ class AuthProvider(RouterProvider):
                         session, payload.new_username
                     )
                     if clash is not None:
-                        return AuthProvider._fail(20001, "auth.user_exists", status=409)
+                        return AuthProvider._fail(10222, "auth.user_exists", status=409)
 
                 try:
                     if payload.new_username and payload.new_username != target.username:
@@ -515,7 +515,7 @@ class AuthProvider(RouterProvider):
                 except IntegrityError:
                     # 并发下用户名撞车（预检与写入之间的竞态）
                     await session.rollback()
-                    return AuthProvider._fail(20001, "auth.user_exists", status=409)
+                    return AuthProvider._fail(10222, "auth.user_exists", status=409)
 
                 # 换发新令牌：JWT 的 sub 是用户名，改名后旧令牌必然失效
                 settings = _settings(request)

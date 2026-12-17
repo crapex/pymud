@@ -1,4 +1,4 @@
-// session_view 的 kind → 渲染函数 注册表（协议 docs/architecture.md §4.5.1 前端分派链）。
+// session_view 的 kind → 渲染函数 注册表（协议 docs/design/architecture.md §4.5.1 前端分派链）。
 // 后端只推语义数据，排版一律在前端按本地终端列数做。
 // 新增 kind：在 sessionViewRenderers 加一条注册项即可，classifyEvent 不用改。
 import { renderHelpTopicSegments, renderHelpTopicDetail } from './helpLayout.js'

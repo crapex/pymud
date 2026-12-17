@@ -5,6 +5,8 @@
 """
 from __future__ import annotations
 
+from app_framework.response.codes import validate_error_code
+
 
 class BusinessError(Exception):
     """业务异常：携带业务码与提示信息。
@@ -20,5 +22,5 @@ class BusinessError(Exception):
             message: 错误描述。
         """
         super().__init__(message)
-        self.code = code
+        self.code = validate_error_code(code)
         self.message = message

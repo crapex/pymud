@@ -11,6 +11,7 @@
 // 换行不在这里处理：ansi_up 保留原始 \n，预览容器用 CSS `white-space: pre-wrap`
 // 显示为真实换行。
 import { AnsiUp } from 'ansi_up'
+import { createBlinkMapper } from './blinkStyle.js'
 
 // ansi_up 只认 OSC 8 超链接序列，普通 OSC（标题设置等）会被漏出 "]" 及其后内容。
 // 预览里这些序列没有意义，进库前先整段剥掉。
@@ -21,6 +22,16 @@ const CONTROL = /[\r\x07\x08\x0c\x0b]/g
 
 const ansiUp = new AnsiUp()
 
+let blinkMapper = createBlinkMapper([], 'dom')
+
+export function setAnsiBlinkStyle(styles) {
+  blinkMapper = createBlinkMapper(styles, 'dom')
+}
+
+export function resetAnsiBlinkState() {
+  blinkMapper.reset?.()
+}
+
 /**
  * ANSI 文本 → HTML 片段。
  *
@@ -30,7 +41,7 @@ const ansiUp = new AnsiUp()
 export function ansiToHtml(text) {
   const src = String(text ?? '')
   if (!src) return ''
-  return ansiUp.ansi_to_html(src.replace(OSC, '').replace(CONTROL, ''))
+  return ansiUp.ansi_to_html(blinkMapper(src.replace(OSC, '').replace(CONTROL, '')))
 }
 
 /** 文本里是否含有 ANSI 序列（决定要不要显示预览区）。 */

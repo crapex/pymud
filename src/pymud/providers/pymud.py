@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import os
 import logging
 import platform
@@ -46,6 +47,9 @@ from pymud.models.sessions import (
     RegexTestResult,
 )
 
+from pymud.models.persistence import PersistedSessionInfo
+from pymud.persistence.paths import sessions_root
+from pymud.persistence.store import list_persisted_sessions as list_session_dbs
 from pymud.ws.handler import MudWSHandler
 
 if TYPE_CHECKING:
@@ -297,6 +301,8 @@ class PyMudProvider(RouterProvider):
               决定含不含 IPv6），为 ``preset`` 时直接用 ``network.ip_list``
             - 代理服务器：``network.proxy`` 为真才有内容（值取 ``network.proxies``，
               键是菜单显示名）
+            - ``multiport``：出口选择总开关（``network.multiport``）——关时前端
+              不展开世界菜单的出口项，但**列表照常下发**（弹窗与 API 仍可选）
             """
             network = self.settings.network
             return ok(NetworkListsResponse(
@@ -305,6 +311,7 @@ class PyMudProvider(RouterProvider):
                     ProxyInfo(name=entry.name, url=entry.url)
                     for entry in Helper.getProxyList(network)
                 ],
+                multiport=network.multiport,
             ))
 
         @router.get("/preset/servers", response_model=ApiResponse[Dict[str, PresetServerSettings]])
@@ -373,7 +380,7 @@ class PyMudProvider(RouterProvider):
                     if session:
                         return ok({"name": session.name}, t("pymud.session.create.success", name = session.name))
 
-                    # 组名/角色名不存在 = 资源不存在（20032），走业务错误码。
+                    # 组名/角色名不存在 = 资源不存在（23102），走业务错误码。
                     # ⚠ fail(code, message, data) 的参数顺序不能写反 —— 写反了
                     # code 会变成一个 dict，pydantic 校验失败 → 500。
                     return fail(
@@ -396,6 +403,23 @@ class PyMudProvider(RouterProvider):
             sessions = self.pymud.sessions
             payload = SessionStateList.model_validate([{"name": name, "connected": session.connected} for name, session in sessions.items()])
             return ok(payload)
+
+        @router.get("/sessions/persisted", response_model=ApiResponse[list[PersistedSessionInfo]])
+        async def list_persisted_sessions(user: User = Depends(get_current_user)) -> ApiResponse:
+            """历史会话库列表：扫描持久化目录下的 session.db（回放页下拉用）。"""
+            cfg = self.settings.persistence
+            if not cfg.enabled:
+                return ok([])
+            root = sessions_root(self.settings.fastapi.files_root_dir, cfg.dir)
+            try:
+                items = await asyncio.to_thread(list_session_dbs, root)
+            except Exception:  # noqa: BLE001 - 兜底不泄露内部异常
+                logging.getLogger(__name__).exception("历史会话库列表读取失败：%s", root)
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_UNKNOWN,
+                    t(ErrorMessage.ERR_PERSISTENCE_UNKNOWN),
+                )
+            return ok([PersistedSessionInfo.model_validate(item) for item in items])
 
         @router.post("/reloadscript")
         async def reload_script(

@@ -13,6 +13,7 @@ from typing import Protocol as CheckingProtocol
 import zlib
 from pymud.i18n import t
 from pymud.core import PYMUD_APP_NAME, PYMUD_APP_VERSION, PYMUD_AUTHOR
+from pymud.core.links import build_mxp_supports
 
 if TYPE_CHECKING:
     from pymud.models.sessions import SessionContext
@@ -94,6 +95,11 @@ MSP = b"Z"
 
 # MUD扩展协议, MUD eXtension Protocol, http://www.zuggsoft.com/zmud/mxp.htm
 MXP = b"["
+
+# MXP 支持查询（<SUPPORT>）的识别。
+# 查询必须位于行首：前面只允许 MXP 行标签（ESC[数字z），正文里的同名文本不算查询。
+_MXP_SUPPORT_QUERY_RE = re.compile(rb"<SUPPORT\b(?P<args>[^>]*)>", re.IGNORECASE)
+_MXP_LINE_TAG_RE = re.compile(rb"(?:\x1b\[\d+z)*")
 
 _cmd_name_str = {
     IAC: "IAC",
@@ -191,6 +197,12 @@ class MudClientProtocol(Protocol):
         self.msdp = dict()  # 存储MSDP协议传来的服务器所有数据
         self.gmcp = dict()  # 存储GMCP协议传来的服务器所有数据
 
+        # MCCP2（服务器->客户端）与MCCP3（客户端->服务器）的压缩流状态
+        self._decompressor: Optional[zlib.decompressobj] = None  # MCCP2解压流
+        self._compressor: Optional[zlib.compressobj] = None  # MCCP3压缩流
+        self._mccp2_active = False  # MCCP2压缩是否已启用
+        self._mccp3_active = False  # MCCP3压缩是否已启用
+
         self._extra.update(kwargs=kwargs)
 
         self.on_connection_made = onConnected  # 连接时的回调
@@ -214,6 +226,9 @@ class MudClientProtocol(Protocol):
         self._bytes_count = 0  # 收到的字节数（不含协商），即写入streamreader的字节数
         self._connected = True
 
+        # 每次连接都是新的数据流，压缩流状态需要重置
+        self._reset_compression()
+
         self.log.info(f"已建立连接到: {self}.")
 
         # 若设置了onConnected回调函数，则调用
@@ -233,6 +248,7 @@ class MudClientProtocol(Protocol):
         self._connected = False
         self._when_disconnected = datetime.now()
         self._state_machine = "normal"  # 状态机标识恢复到 normal,
+        self._reset_compression()  # 连接已断开，压缩流状态一并重置
 
         # 若设置了onDisconnected回调函数，则调用
         callback = self.on_connection_lost
@@ -247,15 +263,53 @@ class MudClientProtocol(Protocol):
         return None
 
     def data_received(self, data: bytes) -> None:
-        self._last_received = datetime.now()
+        """
+        接收服务器数据。
 
-        for onebyte in data:
+        处理流程：
+          1. 未启用MCCP2压缩时，数据原样进入telnet状态机；
+          2. 启用MCCP2压缩后（收到 IAC SB MCCP2 IAC SE），数据先解压，再进入telnet状态机；
+          3. 压缩启动标记与压缩数据可能同处一个TCP包，此时标记之后的剩余数据属于压缩流。
+        """
+        self._last_received = datetime.now()
+        self._bytes_received_count += len(data)
+
+        # 1. 已启用MCCP2压缩：数据先解压，再进入telnet状态机
+        if self._decompressor is not None:
+            plain = self._decompress(data)
+            if plain:
+                self._process_telnet(plain)
+            return
+
+        # 2. 未启用压缩：数据直接进入telnet状态机
+        rest = self._process_telnet(data)
+
+        # 3. 处理途中启用了MCCP2压缩：剩余部分属于压缩流
+        if rest:
+            plain = self._decompress(rest)
+            if plain:
+                self._process_telnet(plain)
+
+    def _process_telnet(self, data: bytes) -> bytes:
+        """
+        telnet状态机逐字节处理数据。
+
+        :param data: 待处理的明文数据
+        :return: 未被处理的剩余数据（处理途中启用了MCCP2压缩时，剩余部分为压缩流数据）
+        """
+        # 本次处理开始前的解压流：若处理途中新建了解压流，说明其间收到MCCP2压缩启动标记
+        decompressor = self._decompressor
+
+        for idx, onebyte in enumerate(data):
+            # 上一个字节是MCCP2压缩启动标记，从本字节起属于压缩流
+            if self._decompressor is not None and self._decompressor is not decompressor:
+                return data[idx:]
+
             byte = bytes(
                 [
                     onebyte,
                 ]
             )
-            self._bytes_received_count += 1
 
             # 状态机为 正常，接下来可能接收到命令包括 IAC 或 正常字符
             if self._state_machine == "normal":
@@ -264,17 +318,11 @@ class MudClientProtocol(Protocol):
                     self.go_ahead()
                 else:  # 否则收到为正常数据，缓存到行，直到遇到回车或者GA/NOP
                     self._server_linebuffer.extend(byte)
+                    self._bytes_count += 1
                     if onebyte == ord("\n"):
-                        # 对MXP协商的判断（北侠的MXP不是通过TELNET协商来试下，而是通过字符串形式实现）
-                        if self._server_linebuffer.startswith(b"\x1b[1z<SUPPORT>"):
-                            if not self.context.server.MXP:
-                                #self._transport.write(b"\x1b[1z<SUPPORTS>\n")
-                                self._transport.write(b"\n")
-                                self.log.info(t("mxp.not.supported"))
-                            else:
-                                self._transport.write(b"\x1b[1z<SUPPORTS +b +i +u +s +c +color +font +send +a +expire +br +p +nobr>\n")
-                                self.log.info(t("mxp.supported"))
-                            # 清空此行缓存
+                        # MXP支持查询（北侠等服务器用文本行发起，不走telnet协商）：
+                        # 该行是协议对话，不进显示。
+                        if self._handle_mxp_support_query(self._server_linebuffer):
                             self._server_linebuffer.clear()
                             continue
                         # 非MXP则交给session处置
@@ -371,6 +419,68 @@ class MudClientProtocol(Protocol):
                 else:
                     self._state_machine = "waitsbdata"
 
+    # MCCP压缩相关方法
+    def _reset_compression(self) -> None:
+        """重置压缩流状态（连接建立 / 断开时调用）。"""
+        self._decompressor = None
+        self._compressor = None
+        self._mccp2_active = False
+        self._mccp3_active = False
+
+    def _decompress(self, data: bytes) -> bytes:
+        """
+        解压MCCP2压缩流数据。
+
+        :param data: 压缩流数据
+        :return: 解压后的明文数据（压缩流正常结束时，其后的普通telnet数据一并返回）
+        """
+        decompressor = self._decompressor
+        if decompressor is None:
+            return b""
+
+        try:
+            plain = decompressor.decompress(data)
+        except zlib.error as ex:
+            # 解压失败：按规范回退为普通telnet连接（发送 IAC DONT MCCP2），连接不断开
+            self.log.error(f"MCCP2压缩流解压失败，降级为普通telnet连接: {ex}")
+            self._decompressor = None
+            self._mccp2_active = False
+            if self._transport:
+                self.write(IAC + DONT + MCCP2)
+            return b""
+
+        if decompressor.eof:
+            # 服务器以Z_FINISH正常结束了压缩流，其后为普通telnet数据
+            plain += decompressor.unused_data
+            self._decompressor = None
+            self._mccp2_active = False
+            self.log.info("MCCP2压缩流已结束，后续数据按普通telnet处理。")
+
+        return plain
+
+    def _stop_mccp2(self) -> None:
+        """结束MCCP2压缩：停用解压流（后续数据按普通telnet处理）。"""
+        self._decompressor = None
+        self._mccp2_active = False
+
+    def _stop_mccp3(self) -> None:
+        """结束MCCP3压缩：收尾压缩流并停用压缩。"""
+        compressor = self._compressor
+        if compressor is None:
+            return
+
+        self._compressor = None
+        self._mccp3_active = False
+
+        try:
+            tail = compressor.flush()
+        except zlib.error as ex:
+            self.log.error(f"MCCP3压缩流收尾失败: {ex}")
+            return
+
+        if tail:
+            self.write(tail)  # 收尾数据不再压缩
+
     # public properties
     @property
     def duration(self):
@@ -397,6 +507,24 @@ class MudClientProtocol(Protocol):
         """关闭当前传输。若处于关闭中或已关闭，则无效"""
         if self._transport and not self._transport.is_closing():
             self._transport.close()
+
+    def write(self, data) -> None:
+        """
+        向服务器发送数据（协议层的唯一出站入口）。
+
+        MCCP3启用时，数据先经zlib压缩再发送；否则原样发送。
+        压缩后以Z_SYNC_FLUSH刷新，保证服务器无需等待后续数据即可解开本次内容。
+
+        :param data: 待发送的数据，应为 bytes, bytearray, memoryview 类型
+        """
+        if not self._transport or self._transport.is_closing():
+            return
+
+        if self._compressor is not None:
+            data = self._compressor.compress(bytes(data))
+            data += self._compressor.flush(zlib.Z_SYNC_FLUSH)
+
+        self._transport.write(data)
 
     def go_ahead(self):
         """将当前字节的完整缓冲内容向消费端推送一次"""
@@ -439,7 +567,7 @@ class MudClientProtocol(Protocol):
             )
             return
 
-        self._transport.write(IAC + ack + option)
+        self.write(IAC + ack + option)
         
         self.log.debug(
             f"使用默认协商处理拒绝了服务器的请求的 IAC {name_command(cmd)} {name_option(option)}, 回复为 IAC {name_command(ack)} {name_option(option)}"
@@ -452,10 +580,10 @@ class MudClientProtocol(Protocol):
         """
         if cmd == WILL:
             if self.context.server.SGA:
-                self._transport.write(IAC + DO + SGA)
+                self.write(IAC + DO + SGA)
                 self.log.debug("发送选项协商, 同意抑制GA信号 IAC DO SGA.")
             else:
-                self._transport.write(IAC + DONT + SGA)
+                self.write(IAC + DONT + SGA)
                 self.log.debug("发送选项协商, 不同意抑制GA信号 IAC DONT SGA.")
 
         else:
@@ -470,10 +598,10 @@ class MudClientProtocol(Protocol):
         """
         if cmd == WILL:
             if self.context.server.ECHO:
-                self._transport.write(IAC + DO + ECHO)
+                self.write(IAC + DO + ECHO)
                 self.log.debug("发送选项协商, 同意ECHO选项协商 IAC DO ECHO.")
             else:
-                self._transport.write(IAC + DONT + ECHO)
+                self.write(IAC + DONT + ECHO)
                 self.log.debug("发送选项协商, 不同意ECHO选项协商 IAC DONT ECHO.")
 
         else:
@@ -488,7 +616,7 @@ class MudClientProtocol(Protocol):
         nohandle = False
         if cmd == WILL:
             # 1. 回复同意CHARSET协商
-            self._transport.write(IAC + DO + CHARSET)
+            self.write(IAC + DO + CHARSET)
             self.log.debug("发送选项协商, 同意CHARSET协商 IAC DO CHARSET.等待子协商")
         elif cmd == WONT:
             nohandle = True
@@ -519,7 +647,7 @@ class MudClientProtocol(Protocol):
                 sbneg.append(ACCEPTED)
                 sbneg.extend(b"UTF-8")
                 sbneg.extend(IAC + SE)
-                self._transport.write(sbneg)
+                self.write(sbneg)
                 self.log.debug(
                     '发送CHARSET子协商，同意UTF-8编码 IAC SB ACCEPTED "UTF-8" IAC SE'
                 )
@@ -542,7 +670,7 @@ class MudClientProtocol(Protocol):
             nohandle = True
         elif cmd == DO:
             # 1. 回复同意MTTS协商
-            self._transport.write(IAC + WILL + TTYPE)
+            self.write(IAC + WILL + TTYPE)
             self._mtts_index = 0
             self.log.debug(
                 "发送选项协商, 同意MTTS(TTYPE)协商 IAC WILL TTYPE.等待子协商"
@@ -575,7 +703,7 @@ class MudClientProtocol(Protocol):
         if (len(data) == 6) and (data[3] == SEND):
             if self._mtts_index == 0:
                 # 第一次收到，回复客户端全名，全大写
-                self._transport.write(
+                self.write(
                     IAC
                     + SB
                     + TTYPE
@@ -592,7 +720,7 @@ class MudClientProtocol(Protocol):
                 # 第二次收到，回复客户端终端类型，此处默认设置为XTERM(使用系统控制台), ANSI（代码已支持），后续功能完善后再更改
                 # VT100 https://tintin.mudhalla.net/info/vt100/
                 # XTERM https://tintin.mudhalla.net/info/xterm/
-                self._transport.write(IAC + SB + TTYPE + IS + b"XTERM" + IAC + SE)
+                self.write(IAC + SB + TTYPE + IS + b"XTERM" + IAC + SE)
                 self._mtts_index += 1
                 self.log.debug('回复第二次MTTS子协商: IAC SB TTYPE IS "XTERM" IAC SE')
             elif self._mtts_index == 2:
@@ -610,7 +738,7 @@ class MudClientProtocol(Protocol):
                 #     512 "MNES"              Client supports the Mud New Environment Standard for information exchange.
                 #    1024 "MSLP"              Client supports the Mud Server Link Protocol for clickable link handling.
                 #    2048 "SSL"               Client supports SSL for data encryption, preferably TLS 1.3 or higher.
-                self._transport.write(IAC + SB + TTYPE + IS + b"MTTS 783" + IAC + SE)
+                self.write(IAC + SB + TTYPE + IS + b"MTTS 783" + IAC + SE)
                 self._mtts_index += 1
                 self.log.debug(
                     '回复第三次MTTS子协商: IAC SB TTYPE IS "MTTS 783" IAC SE'
@@ -641,13 +769,13 @@ class MudClientProtocol(Protocol):
             nohandle = True
         elif cmd == DO:  # 正常情况下，仅处理服务器的 IAC DO NAWS
             # 1. 回复同意NAWS
-            self._transport.write(IAC + WILL + NAWS)
+            self.write(IAC + WILL + NAWS)
             self.log.debug("发送选项协商, 同意NAWS协商 IAC WILL NAWS.")
             # 2. 发送子协商确认尺寸
             width_bytes = self.context.client.naws_width.to_bytes(2, "big")
             height_bytes = self.context.client.naws_height.to_bytes(2, "big")
             sb_cmd = IAC + SB + NAWS + width_bytes + height_bytes + IAC + SE
-            self._transport.write(sb_cmd)
+            self.write(sb_cmd)
             self.log.debug(
                 "发送NAWS选项子协商, 明确窗体尺寸。IAC SB NAWS (width = %d, height = %d) IAC SE"
                 % (self.context.client.naws_width, self.context.client.naws_height)
@@ -674,7 +802,7 @@ class MudClientProtocol(Protocol):
             nohandle = True
         elif cmd == DO:
             # 1. 回复同意MNES
-            self._transport.write(IAC + WILL + MNES)
+            self.write(IAC + WILL + MNES)
             self.log.debug("发送选项协商, 同意MNES协商 IAC WILL MNES. 等待服务器子协商")
         elif cmd == DONT:
             nohandle = True
@@ -705,7 +833,7 @@ class MudClientProtocol(Protocol):
             sbneg.append(VAL)
             sbneg.extend(val.encode(self.context.server.encoding, self.context.server.encoding_errors))
             sbneg.extend(IAC + SE)
-            self._transport.write(sbneg)
+            self.write(sbneg)
             self.log.debug(f"回复MNES请求: {var} = {val}")
 
         IS, SEND = 0, 1
@@ -751,10 +879,10 @@ class MudClientProtocol(Protocol):
         if cmd == WILL:
             # 1. 回复同意GMCP与否
             if self.context.server.GMCP:
-                self._transport.write(IAC + DO + GMCP)
+                self.write(IAC + DO + GMCP)
                 self.log.debug("发送选项协商, 同意GMPC协商 IAC DO GMCP.")
             else:
-                self._transport.write(IAC + DONT + GMCP)
+                self.write(IAC + DONT + GMCP)
                 self.log.debug("发送选项协商, 不同意GMPC协商 IAC DONT GMCP.")
 
             # 2. 发送GMCP子协商，获取MSDP的相关命令？待定后续处理
@@ -800,7 +928,7 @@ class MudClientProtocol(Protocol):
         #     value = value_str
 
         self.log.debug(f"收到GMCP子协商数据: {name} = {value}")
-        self.session.feed_gmcp(name, value)
+        self.session.onServerGMCP(name, value)
 
     def handle_msdp(self, cmd):
         """
@@ -819,13 +947,13 @@ class MudClientProtocol(Protocol):
         if cmd == WILL:
             # 1. 回复同意MSDP与否
             if self.context.server.MSDP:
-                self._transport.write(IAC + DO + MSDP)
+                self.write(IAC + DO + MSDP)
                 self.log.debug("发送选项协商, 同意MSDP协商 IAC DO MSDP.")
                 self.send_msdp_sb(b"LIST", b"LISTS")
                 self.send_msdp_sb(b"LIST", b"REPORTABLE_VARIABLES")
 
             else:
-                self._transport.write(IAC + DONT + MSDP)
+                self.write(IAC + DONT + MSDP)
                 self.log.debug("发送选项协商, 不同意MSDP协商 IAC DONT MSDP.")
 
         elif cmd == WONT:
@@ -853,7 +981,7 @@ class MudClientProtocol(Protocol):
         sbneg.append(MSDP_VAL)
         sbneg.extend(param)
         sbneg.extend(IAC + SE)
-        self._transport.write(sbneg)
+        self.write(sbneg)
         self.log.debug(
             f'发送MSDP子协商查询支持的MSDP命令 IAC SB MSDP MSDP_VAR "{cmd.decode(self.encoding)}" MSDP_VAL "{param.decode(self.encoding)}" IAC SE.'
         )
@@ -877,6 +1005,8 @@ class MudClientProtocol(Protocol):
         table_var_name, table_var_value = bytearray(), bytearray()
 
         state_machine = "wait_var"
+        # 表内成员的状态跨字节延续（不能每轮重置，否则表里的键值全是空）
+        state_machine_table = "not_initialized"
         for idx in range(3, len(data) - 2):
             byte = data[idx]
             if state_machine == "wait_var":  # 下一个字节为类型 MSDP_VAR
@@ -916,18 +1046,30 @@ class MudClientProtocol(Protocol):
                 elif byte in (IAC, MSDP_VAR, MSDP_VAL):  # 正常数据 value 结束
                     current_val = val_in_text.decode(self.encoding)
                     msdp_data[current_var] = current_val  # type: ignore
-                    state_machine = "wait_end"
                     self.log.debug(
                         f"收到文本形式的MSDP子协商数据： {current_var} = '{current_val}'"
                     )  # type: ignore
+                    # 结束 value 的这个字节若是 MSDP_VAR，它本身就是**下一个**变量的
+                    # 开始标记：直接转入收变量名状态，否则该标记被吞掉、后续变量全丢。
+                    if byte == MSDP_VAR:
+                        var_name.clear()
+                        state_machine = "wait_var_name"
+                    else:
+                        state_machine = "wait_end"
                 else:  # value是正常数据
                     val_in_text.append(byte)
+            elif state_machine == "wait_end":
+                # 一个 value 刚结束：等下一个 MSDP_VAR 开始新变量
+                if byte == MSDP_VAR:
+                    var_name.clear()
+                    state_machine = "wait_var_name"
             elif state_machine == "wait_val_in_array":
                 if byte == MSDP_ARRAY_CLOSE:
                     # 最后一个val 已结束
                     val_in_array.append(val_in_text.decode(self.encoding))
                     val_in_text.clear()
-                    msdp_data[current_var] = val_in_array  # type: ignore
+                    # 存副本：val_in_array 会被下一个变量的解析 clear()，共享会连带清空本值
+                    msdp_data[current_var] = list(val_in_array)  # type: ignore
                     state_machine = "wait_end"
                     self.log.debug(
                         f"收到数组形式的MSDP子协商数据： {current_var} = '{val_in_array}'"
@@ -939,13 +1081,13 @@ class MudClientProtocol(Protocol):
                 else:
                     val_in_text.append(byte)
             elif state_machine == "wait_val_in_table":
-                state_machine_table = "not_initialized"
                 if byte == MSDP_TABLE_CLOSE:
                     # 最后一组已结束
                     val_in_table[table_var_name.decode(self.encoding)] = (
                         table_var_value.decode(self.encoding)
                     )
-                    msdp_data[current_var] = val_in_table  # type: ignore
+                    # 存副本：val_in_table 会被下一个变量的解析 clear()，共享会连带清空本值
+                    msdp_data[current_var] = dict(val_in_table)  # type: ignore
                     state_machine = "wait_end"
                     self.log.debug(
                         f"收到表格形式的MSDP子协商数据： {current_var} = '{val_in_table}'"
@@ -972,11 +1114,23 @@ class MudClientProtocol(Protocol):
                             f"MSDP状态机错误: 在状态wait_val_in_table时状态不正确，为{state_machine_table}，收到数据是{byte}"
                         )
 
+        # 最后一个 value 的结束标记就是子协商的结束（IAC SE），循环看不到它：
+        # 循环结束后把仍挂在状态机里的文本值收尾，否则最后一个变量会丢值。
+        if state_machine == "wait_var_value" and current_var is not None:
+            current_val = val_in_text.decode(self.encoding)
+            msdp_data[current_var] = current_val
+            self.log.debug(
+                f"收到文本形式的MSDP子协商数据： {current_var} = '{current_val}'"
+            )
+
         # 更新MSDP_支持的数据到服务器
         self.msdp.update(msdp_data)
         self.log.debug(
             f"MSDP服务器状态子协商处理完毕，共收到{len(msdp_data.keys())}组VAR/VAL数据."
         )
+        # 一条子协商 = 一个组合对象 = 一次回调（不再逐个 VAR 回调）
+        if msdp_data:
+            self.session.onServerMSDP(msdp_data)
 
     def handle_mssp(self, cmd):
         """
@@ -989,11 +1143,11 @@ class MudClientProtocol(Protocol):
         if cmd == WILL:
             # 1. 回复同意MSSP协商
             if self.context.server.MSSP:
-                self._transport.write(IAC + DO + MSSP)
+                self.write(IAC + DO + MSSP)
                 self._mtts_index = 0
                 self.log.debug("发送选项协商, 同意MSSP协商 IAC DO MSSP.等待子协商")
             else:
-                self._transport.write(IAC + DONT + MSSP)
+                self.write(IAC + DONT + MSSP)
                 self.log.debug("发送选项协商, 不同意MSSP协商 IAC DONT MSSP.等待子协商")
         elif cmd == WONT:
             nohandle = True
@@ -1025,7 +1179,6 @@ class MudClientProtocol(Protocol):
                 var_str = var.decode(self.encoding)
                 val_str = val.decode(self.encoding)
                 svrStatus[var_str] = val_str
-                self.session.feed_mssp(var_str, val_str)
                 self.log.debug(f"收到服务器状态(来自MSSP子协商): {var_str} = {val_str}")
 
         svrStatus = dict()  # 使用字典保存服务器发来的状态信息
@@ -1061,29 +1214,32 @@ class MudClientProtocol(Protocol):
         self.log.debug(
             f"MSSP服务器状态子协商处理完毕，共收到{len(svrStatus.keys())}组VAR/VAL数据."
         )
+        # 一条子协商 = 一个组合对象 = 一次回调（不再逐个 VAR 回调）
+        if svrStatus:
+            self.session.onServerMSSP(svrStatus)
 
     def handle_mccp2(self, cmd):
         """
         处理MUD客户端压缩协议的协商V2 https://mudhalla.net/tintin/protocols/mccp/
         server - IAC WILL MCCP2
-        client - IAC DONT MCCP2
-        当前不接收客户端压缩(未实现）
+        client - IAC DO MCCP2
+        server - IAC SB MCCP2 IAC SE   （此后服务器的一切数据都在压缩流内）
         """
         nohandle = False
         if cmd == WILL:
-            # 1. 回复不同意MCCP2协商
+            # 1. 回复同意MCCP2与否
             if self.context.server.MCCP2:
-                self._transport.write(IAC + DO + MCCP2)
+                self.write(IAC + DO + MCCP2)
                 self.log.debug("发送选项协商, 同意MCCP V2协商 IAC DO MCCP2")
             else:
-                self._transport.write(IAC + DONT + MCCP2)
+                self.write(IAC + DONT + MCCP2)
                 self.log.debug("发送选项协商, 不同意MCCP V2协商 IAC DONT MCCP2")
 
-        elif cmd == WONT:
-            nohandle = True
+        elif cmd in (WONT, DONT):
+            # 服务器要求结束（或不再需要）压缩
+            self._stop_mccp2()
+            self.log.debug(f"收到服务器的MCCP V2停压协商 IAC {name_command(cmd)} MCCP2, 已结束压缩流。")
         elif cmd == DO:
-            nohandle = True
-        elif cmd == DONT:
             nohandle = True
         else:
             nohandle = True
@@ -1093,28 +1249,70 @@ class MudClientProtocol(Protocol):
                 f"收到服务器的未处理的MCCP V2协商: IAC {name_command(cmd)} MCCP2"
             )
 
+    def handle_mccp2_sb(self, data: bytes):
+        """
+        处理MCCP2的子协商：压缩启动标记。
+
+        server - IAC SB MCCP2 IAC SE
+        收到此标记后，服务器的一切数据（含telnet协商）都在zlib压缩流内。
+        """
+        if not self.context.server.MCCP2:
+            self.log.warning("收到MCCP2压缩启动标记，但未启用MCCP2选项，予以忽略。")
+            return
+
+        if len(data) != 5 or data[3:-2] != b"":
+            self.log.warning(f"收到不正确的MCCP2压缩启动标记: {data}，将不予处理。")
+            return
+
+        if self._decompressor is not None:
+            self.log.warning("重复收到MCCP2压缩启动标记，将沿用已有的压缩流。")
+            return
+
+        self._decompressor = zlib.decompressobj()
+        self._mccp2_active = True
+        self.log.info("收到MCCP2压缩启动标记，已启用压缩流解压。")
+
     def handle_mccp3(self, cmd):
         """
         处理MUD客户端压缩协议的协商V3 https://mudhalla.net/tintin/protocols/mccp/
         server - IAC WILL MCCP3
-        client - IAC DONT MCCP3
-        当前不接收客户端压缩(未实现）
+        client - IAC DO MCCP3 IAC SB MCCP3 IAC SE   （此后客户端的一切发出数据都被压缩）
+        server - IAC WONT MCCP3   （服务器要求结束压缩）
         """
         nohandle = False
         if cmd == WILL:
-            # 1. 回复不同意MCCP2协商
+            # 1. 回复同意MCCP3与否
             if self.context.server.MCCP3:
-                self._transport.write(IAC + DO + MCCP3)
-                self.log.debug("发送选项协商, 同意MCCP V3协商 IAC DO MCCP3")
+                if self._mccp3_active:
+                    self.log.warning("重复收到MCCP3协商，压缩流已启用，将不予处理。")
+                else:
+                    # 启动标记必须明文发送，其后的发送数据才进入压缩流
+                    self.write(IAC + DO + MCCP3 + IAC + SB + MCCP3 + IAC + SE)
+                    self.log.debug(
+                        "发送选项协商, 同意MCCP V3协商 IAC DO MCCP3 IAC SB MCCP3 IAC SE"
+                    )
+                    self._compressor = zlib.compressobj()
+                    self._mccp3_active = True
             else:
-                self._transport.write(IAC + DONT + MCCP3)
+                self.write(IAC + DONT + MCCP3)
                 self.log.debug("发送选项协商, 不同意MCCP V3协商 IAC DONT MCCP3")
 
         elif cmd == WONT:
-            nohandle = True
-        elif cmd == DO:
-            nohandle = True
+            # 服务器要求结束压缩：先收尾压缩流，再明文回复
+            # （仅在确实压缩过时才回复，避免与服务器来回震荡）
+            ever_compressed = self._mccp3_active
+            self._stop_mccp3()
+            if ever_compressed:
+                self.write(IAC + WONT + MCCP3)
+            self.log.debug("收到服务器的MCCP V3停压协商 IAC WONT MCCP3, 已结束压缩流。")
         elif cmd == DONT:
+            # 服务器不接受客户端压缩：停压即可（同上，仅在确实压缩过时回复）
+            ever_compressed = self._mccp3_active
+            self._stop_mccp3()
+            if ever_compressed:
+                self.write(IAC + WONT + MCCP3)
+            self.log.debug("收到服务器的MCCP V3停压协商 IAC DONT MCCP3, 已结束压缩流。")
+        elif cmd == DO:
             nohandle = True
         else:
             nohandle = True
@@ -1135,10 +1333,10 @@ class MudClientProtocol(Protocol):
         if cmd == WILL:
             # 1. 回复不同意MSP协商
             if self.context.server.MSP:
-                self._transport.write(IAC + DO + MSP)
+                self.write(IAC + DO + MSP)
                 self.log.debug("发送选项协商, 同意MSP协商 IAC DO MSP")
             else:
-                self._transport.write(IAC + DONT + MSP)
+                self.write(IAC + DONT + MSP)
                 self.log.debug("发送选项协商, 不同意MSP协商 IAC DONT MSP")
 
         elif cmd == WONT:
@@ -1159,16 +1357,17 @@ class MudClientProtocol(Protocol):
         """
         处理MUD扩展协议的协商 http://www.zuggsoft.com/zmud/mxp.htm
         server - IAC WILL MXP
-        client - IAC DONT MXP
-        当前不接收MUD扩展协议(未实现）
+        client - IAC DO MXP
+        注：MXP的内容解析本期只做链接子集（见 core/links.py），
+            完整的MXP支持计划见 docs/design/mxp-plan.md。
         """
         nohandle = False
         if cmd == WILL:
             if self.context.server.MXP:
-                self._transport.write(IAC + DO + MXP)
+                self.write(IAC + DO + MXP)
                 self.log.debug("发送选项协商, 同意MXP协商 IAC DO MXP")
             else:
-                self._transport.write(IAC + DONT + MXP)
+                self.write(IAC + DONT + MXP)
                 self.log.debug("发送选项协商, 不同意MXP协商 IAC DONT MXP")
 
         elif cmd == WONT:
@@ -1184,6 +1383,41 @@ class MudClientProtocol(Protocol):
             self.log.warning(
                 f"收到服务器的未处理的MXP协商: IAC {name_command(cmd)} MXP"
             )
+
+    def _handle_mxp_support_query(self, line: bytes) -> bool:
+        """
+        识别并应答 MXP 的 <SUPPORT> 查询。
+
+        服务器用一行文本发起查询（北侠等服务器不走 telnet 子协商）：
+            server - ESC [ 1 z < SUPPORT >                 （问：支持哪些标签）
+            server - ESC [ 1 z < SUPPORT color.fore send > （问：逐个标签/参数）
+        client - ESC [ 1 z < SUPPORTS +send +url +a >
+
+        查询必须位于行首（前面只允许 MXP 行标签 ESC[#z）—— 正文里出现的同名
+        文本不算查询。应答内容由 core/links.py 的能力表生成，**声明与实现同源**。
+
+        :param line: 一整行服务器文本（不含换行）
+        :return: True 表示该行是 MXP 协议对话（已应答，不进显示）
+        """
+        matched = _MXP_SUPPORT_QUERY_RE.search(line)
+        if not matched:
+            return False
+
+        # 查询之前只允许 MXP 行标签，否则视为正文里的普通文本
+        if not _MXP_LINE_TAG_RE.fullmatch(line[: matched.start()]):
+            return False
+
+        if not self.context.server.MXP:
+            # 未启用MXP：维持既有行为，只回一个换行，不宣称支持任何标签
+            self.write(b"\n")
+            self.log.info(t("mxp.not.supported"))
+            return True
+
+        params = matched.group("args").decode(self.encoding, self.encoding_errors)
+        response = build_mxp_supports(params).encode(self.encoding, self.encoding_errors)
+        self.write(b"\x1b[1z<SUPPORTS" + response + b">\n")
+        self.log.info(t("mxp.supported"))
+        return True
 
 class Socks5ProxyError(Exception):
     """
@@ -1418,7 +1652,7 @@ class AsyncSocks5MudClientProtocol(MudClientProtocol):
 
         proxy_exc = exc or self._proxy_error
         if proxy_exc is None:
-            self.session.feed_eof()
+            self.session.onServerEOF()
         else:
             self.session.set_exception(proxy_exc)
 

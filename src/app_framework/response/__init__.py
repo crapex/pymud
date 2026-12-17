@@ -17,10 +17,15 @@ else:
 from typing import Generic, Any
 from pydantic import BaseModel, Field
 
+from app_framework.response.codes import (
+    MAX_ERROR_CODE,
+    MIN_ERROR_CODE,
+    RESERVED_ERROR_CODE,
+    SUCCESS_CODE,
+    validate_error_code,
+)
 from app_framework.response.errors import BusinessError
 
-# 成功约定的业务码
-SUCCESS_CODE = 0
 # 成功响应的默认提示文案
 DEFAULT_SUCCESS_MESSAGE = "success"
 
@@ -32,8 +37,13 @@ class ApiResponse(BaseModel, Generic[T]):
     code 为业务码，message 为提示文案，data 为业务负载。
     """
 
-    # 业务码：0=成功，>0=业务错误
-    code: int = Field(default=SUCCESS_CODE, description="业务码，0 表示成功")
+    # 业务码：0=成功，1..65534=业务错误，65535 保留
+    code: int = Field(
+        default=SUCCESS_CODE,
+        ge=0,
+        le=RESERVED_ERROR_CODE,
+        description="业务码，0 表示成功；1..65534 为业务错误；65535 保留",
+    )
     # 提示信息
     message: str = Field(default=DEFAULT_SUCCESS_MESSAGE, description="提示信息")
     # 业务负载，可空
@@ -62,6 +72,7 @@ def fail(code: int, message: str, data: object | None = None) -> ApiResponse:
     返回:
         ApiResponse: 携带业务错误码的统一响应。
     """
+    validate_error_code(code)
     return ApiResponse(code=code, message=message, data=data)
 
 

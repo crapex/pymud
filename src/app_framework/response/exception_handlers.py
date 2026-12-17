@@ -16,10 +16,10 @@ from app_framework.response import ApiResponse
 from app_framework.response.errors import BusinessError
 from app_framework.i18n import t
 
-# 系统级错误码（非业务错误，用于兜底未捕获异常）
-SYSTEM_ERROR_CODE = 50000
+# 系统级错误码（框架系统兜底模块 109xx，见 docs/error-code-spec.md）
+SYSTEM_ERROR_CODE = 10901
 
-# 参数 / 输入校验错误码（10000 段，见 docs/error-code-spec.md）
+# 参数 / 输入校验错误码（框架通用模块 100xx）
 VALIDATION_ERROR_CODE = 10001
 
 logger = logging.getLogger(__name__)
@@ -87,7 +87,7 @@ def setup_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(BusinessError, _business_error_handler)
     app.add_exception_handler(Exception, _unhandled_exception_handler)
     # RequestValidationError 的 MRO 比 Exception 更具体，会优先命中，
-    # 不会被上面那个兜底 handler 抢走（也就不会被误判成 50000）
+    # 不会被上面那个兜底 handler 抢走（也就不会被误判成 10901）
     app.add_exception_handler(
         RequestValidationError, _validation_error_handler
     )

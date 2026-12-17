@@ -5,7 +5,7 @@
  - 调用 session.info 等产生的 event
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from functools import cached_property
 import json
 import logging
@@ -88,10 +88,24 @@ class ServerGMCP(TracePayloadBase):
     data: bytes | str
 
 class ServerMSDP(TracePayloadBase):
-    "来自服务端的MSDP协议的数据，尚未考虑好使用bytes还是str"
+    """一条 MSDP 子协商（= 一条命令）的全部数据。
+
+    协议层把一次子协商里的**全部** VAR/VAL 合成一个组合对象，这里原样记录：
+    键是变量名，值是解析后的值（文本 / 数组 / 表）。
+    """
+
     kind: Literal["server_msdp"] = "server_msdp"
-    name: str
-    data: bytes | str
+    data: dict[str, Any] = Field(default_factory=dict, description="本次命令的全部 VAR/VAL")
+
+
+class ServerMSSP(TracePayloadBase):
+    """一条 MSSP 子协商（服务器状态）的全部数据。
+
+    与 :class:`ServerMSDP` 同形：一次子协商 = 一个组合对象 = 一条 Trace。
+    """
+
+    kind: Literal["server_mssp"] = "server_mssp"
+    data: dict[str, Any] = Field(default_factory=dict, description="本次子协商的全部状态项")
 
 class ClientInput(TracePayloadBase):
     kind: Literal["client_input"] = "client_input"
@@ -158,7 +172,16 @@ class WatcherFired(TracePayloadBase):
 
 
 TracePayload = Annotated[
-    ServerText | ServerGMCP | ServerMSDP | ClientInput | InfoMessage | TelnetCommand | WatcherFired,
+    ServerText
+    | ServerGMCP
+    | ServerMSDP
+    | ServerMSSP
+    | ClientInput
+    | InfoMessage
+    | TelnetCommand
+    | WatcherFired
+    | ConnectionOpened
+    | ConnectionClosed,
     Field(discriminator="kind"),
 ]
 
@@ -234,6 +257,23 @@ class TraceHistory(RingBuffer[Trace]):
         self._publish(trace)
         self._appendTrace(trace)
 
+    def appendServerMSDP(self, data: Mapping[str, Any]):
+        """追加一条 MSDP 记录：整条子协商的组合对象（一条命令 = 一条 Trace）。
+
+        值经 :func:`jsonable` 处理：可序列化时原样记录，否则降级为 ``repr``。
+        """
+        payload = ServerMSDP(data = {name: jsonable(value) for name, value in (data or {}).items()})
+        trace = self._makeTrace(payload)
+        self._publish(trace)
+        self._appendTrace(trace)
+
+    def appendServerMSSP(self, data: Mapping[str, Any]):
+        """追加一条 MSSP 记录：整条子协商的服务器状态组合对象。"""
+        payload = ServerMSSP(data = {name: jsonable(value) for name, value in (data or {}).items()})
+        trace = self._makeTrace(payload)
+        self._publish(trace)
+        self._appendTrace(trace)
+
     def appendClientInput(self, text):
         payload = ClientInput(text = text, submitted = True)
         trace = self._makeTrace(payload)
@@ -272,6 +312,30 @@ class TraceHistory(RingBuffer[Trace]):
             new_value = jsonable(new_value),
             values = {name: jsonable(value) for name, value in (values or {}).items()},
         )
+        trace = self._makeTrace(payload)
+        self._publish(trace)
+        self._appendTrace(trace)
+
+    def appendConnectionOpened(
+        self,
+        *,
+        local_addr: str | None = None,
+        proxy: str | None = None,
+    ) -> None:
+        """记录一次连接建立（回放时显示为连接行，实时终端不显示）。"""
+        payload = ConnectionOpened(local_addr = local_addr, proxy = proxy)
+        trace = self._makeTrace(payload)
+        self._publish(trace)
+        self._appendTrace(trace)
+
+    def appendConnectionClosed(
+        self,
+        *,
+        reason: str | None = None,
+        clean: bool = False,
+    ) -> None:
+        """记录一次连接断开（回放时显示为断开行，实时终端不显示）。"""
+        payload = ConnectionClosed(reason = reason, clean = clean)
         trace = self._makeTrace(payload)
         self._publish(trace)
         self._appendTrace(trace)

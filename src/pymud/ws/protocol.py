@@ -183,7 +183,8 @@ class ErrorReportFrame(MudFrame, FrameworkErrorReportFrame):
     字段 ``code`` / ``message`` / ``details`` 继承框架模板，本类只收窄 ``type``。
     """
 
-    # TODO v0.2 议题 #1：details 结构 + 错误码段映射（20000-29999 / 30000-39999）待定
+    # TODO v0.2 议题 #1：details 结构 + 错误码段映射待定
+    # （pymud 功能段 23001-23999，细分见 docs/error-code-spec.md）
     type: Literal[ERROR_REPORT] = ERROR_REPORT # pyright: ignore[reportInvalidTypeForm]
 
 

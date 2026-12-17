@@ -23,10 +23,15 @@ Callable[[Trace], None]``）；多方法能力用 Protocol（本模块）。
 """
 from __future__ import annotations
 
-from typing import Protocol, runtime_checkable
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 from pymud.event import MudEvent
 from pymud.models.sessions import SessionStateList
+
+if TYPE_CHECKING:
+    from pymud.extras.observable import VarChangedEvent
+    from pymud.models.trace import Trace
 
 
 @runtime_checkable
@@ -58,4 +63,47 @@ class AppEventPublisher(SessionEventPublisher, Protocol):
 
     def subscriber_count(self, topic: str) -> int:
         """返回指定主题的订阅连接数。"""
+        ...
+
+
+@runtime_checkable
+class SessionPersistencePort(Protocol):
+    """会话数据持久化端口（``Session`` 需要的全部能力）。
+
+    实现由 app 层注入（``pymud.persistence.SessionSink``），core 不认识 SQLite。
+    ``record_*`` / ``snapshot_variables`` 都是同步、零阻塞的入队操作；
+    开关门控（总开关 / trace / variables / changelog）由实现方内部决定。
+    """
+
+    @property
+    def enabled(self) -> bool:
+        """当前是否处于可写状态（总开关 ∧ 运行时开关）。"""
+        ...
+
+    def set_enabled(self, enabled: bool) -> None:
+        """运行时开关（``#persist on/off``）。"""
+        ...
+
+    def record_trace(self, trace: "Trace") -> None:
+        """记录一条 Trace（已按配置裁剪 / 脱敏 / 排除）。"""
+        ...
+
+    def record_var_change(self, event: "VarChangedEvent") -> None:
+        """记录一次变量变化（变更日志开关打开时才写）。"""
+        ...
+
+    def snapshot_variables(self, variables: Mapping[str, Any]) -> None:
+        """整表替换变量快照。"""
+        ...
+
+    def max_seq(self) -> int:
+        """已落库的最大 Trace 序号（重启续接用；空库返回 0）。"""
+        ...
+
+    def load_variables(self) -> dict[str, Any]:
+        """读取变量快照（重启自动加载用；未启用 / 空库返回 {}）。"""
+        ...
+
+    async def close(self) -> None:
+        """冲刷队列并关闭底层连接。"""
         ...

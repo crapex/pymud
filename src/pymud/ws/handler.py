@@ -16,8 +16,8 @@ from pymud.ws.dispatcher import MudFrameDispatcher
 from pymud.ws.downstream import MudFramePublisher
 from pymud.ws.ports import WsApp
 
-#: 帧解析失败回送的错误码——复用框架既有 10001（参数/输入校验段，§2.4 错误反馈路径）
-FRAME_INVALID_CODE = 10001
+#: 帧解析失败回送的错误码——复用框架 WS 段 10501（§2.4 错误反馈路径）
+FRAME_INVALID_CODE = 10501
 
 
 class MudWSHandler(FrameWebSocketHandler):

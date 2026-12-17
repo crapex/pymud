@@ -1,5 +1,5 @@
 <script setup>
-// 状态面板（docs/status-panel.md §5–§12）：按后端下发的 layout + data 渲染 widget 行。
+// 状态面板（docs/design/status-panel.md §5–§12）：按后端下发的 layout + data 渲染 widget 行。
 //
 // 协议要点：
 // - layout 只在「首次 / 布局变了 / 订阅补发」时出现；只收到 data 时只更新绑定值，不重建元素；

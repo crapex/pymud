@@ -3,8 +3,19 @@
 // wsStatus 是传输层状态（connecting / open / closed / error），与 session.status 无关。
 import { defineStore } from 'pinia'
 
-// ponytail: 前端只留最近 2000 行，超出丢最旧；真要做全量回放就找后端 ring buffer 拉历史。
-const MAX_LINES = 2000
+// ponytail: 每会话只留最近 N 行，超出丢最旧；真要做全量回放就找后端 ring buffer 拉历史。
+//
+// N 的权威值是后端 client.buffer_lines（默认 5000），由 Home 启动时调 setBufferLimit
+// 写入 store；配置缺失 / 非法时回落下面这个兜底值。
+// 三处必须同源：服务端 TraceHistory 容量、前端每会话缓存上限、xterm scrollback
+// （见 pymud/docs/design/terminal-split.md §5.4）—— 否则「翻页看得到的历史」会比重连后补回的多。
+const DEFAULT_BUFFER_LIMIT = 5000
+
+/** 上限归一化：只接受正数并向下取整；其余一律回落兜底值。 */
+function normalizeBufferLimit(value) {
+  const n = Number(value)
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : DEFAULT_BUFFER_LIMIT
+}
 
 // 渲染上下文由 composable 在收帧时写入（样式 + renderEvents），
 // 供「终端宽度变化 → 该会话自行重排」使用。放模块级而非 state：函数不适合进 Pinia state，
@@ -21,11 +32,15 @@ export const useSessionStore = defineStore('session', {
     knownServerIds: [],
     eachSession: {}, // { [session_id]: { status, lastSeq, bufferLines } }
     presetSessions: {},
-    // 世界菜单的网络列表：{ ipList: string[], proxyList: [{name, url}] }
-    networkLists: { ipList: [], proxyList: [] },
+    // 世界菜单的网络列表：{ ipList: string[], proxyList: [{name, url}], multiport: bool }
+    // multiport = 「是否支持多出口选择」（Settings.network.multiport）：
+    // 关时世界菜单不展开「本地地址 / 代理服务器」三级项。
+    networkLists: { ipList: [], proxyList: [], multiport: false },
     // 世界菜单「创建新会话…」弹窗的预设服务器：[{name, host, port, encoding, encoding_errors}]
     presetServers: [],
     sessionParams: {},
+    // 每会话历史缓存上限（跟随后端 client.buffer_lines）。见文件头的 DEFAULT_BUFFER_LIMIT。
+    bufferLimit: DEFAULT_BUFFER_LIMIT,
   }),
   getters: {
     activeSession: (state) =>
@@ -38,7 +53,10 @@ export const useSessionStore = defineStore('session', {
     ensureSession(id, label) {
       if (!id) return null
       if (!this.eachSession[id]) {
-        this.eachSession[id] = { status: 'unknown', lastSeq: 0, bufferLines: [], lineSources: [], lineSegments: [], rawEvents: [], renderEpoch: 0, tabstop: 8, cols: 0, droppedLines: 0, statusContent: null, lastTraceSeq: -1, backfillPending: false, backfillQueue: [] }
+        // epochKind 记 renderEpoch 这次推进的**原因**：'clear' = 清空缓冲（换内容，应贴底）、
+        // 'reflow' = 按新列数重排（同内容换排版，应保住用户正在浏览的历史位置）。
+        // 两者都推进 renderEpoch，前端要靠它区分「重建后一律贴底」还是「保留浏览位置」。
+        this.eachSession[id] = { status: 'unknown', lastSeq: 0, bufferLines: [], lineSources: [], lineSegments: [], rawEvents: [], renderEpoch: 0, epochKind: 'clear', tabstop: 8, cols: 0, droppedLines: 0, statusContent: null, lastTraceSeq: -1, backfillPending: false, backfillQueue: [] }
       }
       if (label && !this.sessions.some((s) => s.id === id)) {
         // overview 初始化用 undefined 而非 null：toEqual 忽略 undefined 值的键，
@@ -65,11 +83,18 @@ export const useSessionStore = defineStore('session', {
     setPresetSessions(dict) {
       this.presetSessions = dict && typeof dict === 'object' ? dict : {}
     },
-    /** 写世界菜单的网络列表（本地地址 + 代理服务器）。 */
+    /**
+     * 写世界菜单的网络列表（本地地址 + 代理服务器 + 出口选择总开关）。
+     *
+     * ``multiport`` = ``Settings.network.multiport``：关时世界菜单不展开
+     * 「本地地址 / 代理服务器」三级项（菜单观感）；列表本身照常保留——
+     * 「创建新会话…」弹窗仍可选出口。
+     */
     setNetworkLists(lists) {
       this.networkLists = {
         ipList: Array.isArray(lists?.ipList) ? lists.ipList : [],
         proxyList: Array.isArray(lists?.proxyList) ? lists.proxyList : [],
+        multiport: lists?.multiport === true,
       }
     },
     /** 写「创建新会话…」弹窗的预设服务器列表。 */
@@ -83,7 +108,7 @@ export const useSessionStore = defineStore('session', {
      */
     clearWorldData() {
       this.presetSessions = {}
-      this.networkLists = { ipList: [], proxyList: [] }
+      this.networkLists = { ipList: [], proxyList: [], multiport: false }
       this.presetServers = []
     },
     setSessionParams(name, params) {
@@ -172,14 +197,46 @@ export const useSessionStore = defineStore('session', {
       target.lineSegments.push(...normalizedSegments)
       // 每收到一条事件推进 lastSeq（状态窗口的近似值，与真 seq 无关）
       target.lastSeq += lines.length
-      if (target.bufferLines.length > MAX_LINES) {
-        const excess = target.bufferLines.length - MAX_LINES
+      this.trimSession(target)
+    },
+    /**
+     * 按当前上限裁剪单个会话的平行数组；返回裁掉的 bufferLines 条数。
+     *
+     * bufferLines / lineSources / lineSegments 必须同下标等长 ——
+     * 三者错位会让「复制 ANSI」取到别人的 raw。裁掉的条数要记进 droppedLines：
+     * XtermView 的写游标是绝对计数，不记账就会在到达旧上限后冻结。
+     */
+    trimSession(target) {
+      if (!target) return 0
+      const limit = this.bufferLimit
+      let excess = 0
+      if (target.bufferLines.length > limit) {
+        excess = target.bufferLines.length - limit
         target.bufferLines.splice(0, excess)
         target.lineSources.splice(0, excess)
         target.lineSegments.splice(0, excess)
-        // XtermView 的写游标是绝对计数，靠它把游标回退掉被 splice 掉的条数
         target.droppedLines += excess
       }
+      // rawEvents 是重排的原料，同样不该无限增长；裁掉的条数不进 droppedLines
+      // （droppedLines 只描述「终端里少了多少行」，与重排原料不是一回事）。
+      if (target.rawEvents.length > limit) {
+        target.rawEvents.splice(0, target.rawEvents.length - limit)
+      }
+      return excess
+    },
+    /**
+     * 设置每会话历史缓存上限（跟随后端 client.buffer_lines）。
+     *
+     * 变小要**立即裁剪已有缓存**并记账 —— 否则当前会话会一直停在旧上限，
+     * 直到下次 append 才生效。
+     * @returns {number} 生效后的上限（非法输入回落兜底值）
+     */
+    setBufferLimit(value) {
+      this.bufferLimit = normalizeBufferLimit(value)
+      for (const id of Object.keys(this.eachSession)) {
+        this.trimSession(this.eachSession[id])
+      }
+      return this.bufferLimit
     },
     appendRawEvents(id, events) {
       const target = this.ensureSession(id)
@@ -192,8 +249,8 @@ export const useSessionStore = defineStore('session', {
           target.lastTraceSeq = e.seq
         }
       }
-      if (target.rawEvents.length > MAX_LINES) {
-        target.rawEvents.splice(0, target.rawEvents.length - MAX_LINES)
+      if (target.rawEvents.length > this.bufferLimit) {
+        target.rawEvents.splice(0, target.rawEvents.length - this.bufferLimit)
       }
     },
     clearSessionBuffer(id) {
@@ -205,6 +262,7 @@ export const useSessionStore = defineStore('session', {
       target.rawEvents = []
       target.droppedLines = 0
       target.renderEpoch += 1
+      target.epochKind = 'clear'
       // lastTraceSeq 保留：清空的是显示内容，不是已读水位——
       // 否则下次订阅会把用户刚清掉的历史又灌回来
       return true
@@ -277,15 +335,18 @@ export const useSessionStore = defineStore('session', {
           segments.push(null)
         }
       }
-      const keptLines = lines.slice(-MAX_LINES)
-      const keptSources = sources.slice(-MAX_LINES)
-      const keptSegments = segments.slice(-MAX_LINES)
+      const limit = this.bufferLimit
+      const keptLines = lines.slice(-limit)
+      const keptSources = sources.slice(-limit)
+      const keptSegments = segments.slice(-limit)
       // 与 appendLines 同理：裁剪量要记下来，XtermView 才知道游标该回退多少
       target.droppedLines += Math.max(0, lines.length - keptLines.length)
       target.bufferLines = keptLines
       target.lineSources = keptSources
       target.lineSegments = keptSegments
       target.renderEpoch++
+      // 重排不是「换内容」：前端要保住用户正在浏览的那段历史位置，而不是一律贴底
+      target.epochKind = 'reflow'
     },
     rebuildBuffers(config, renderEvents) {
       this.rememberLayoutContext(config, renderEvents)

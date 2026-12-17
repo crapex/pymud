@@ -7,15 +7,18 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, Union, Tuple, Optional, Annotated, List, Literal
 import yaml
 import json
+import re
 from pathlib import Path
 
-from pydantic import BaseModel, Field, BeforeValidator
+from pydantic import BaseModel, Field, BeforeValidator, field_validator
 from app_framework.config.settings import Settings as FrameworkSettings
 
 from pymud.core.config_merge import deep_merge, dig, path_exists
 from pymud.i18n import t
 from pymud.constants import PYMUD_APP_NAME, PYMUD_APP_INFO
 from pymud.paths import userscripts_dir
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -113,14 +116,97 @@ FASTAPI_FIELD_DESCRIPTIONS: Dict[str, str] = {
 }
 
 
+#: Terminal 16-color slot names, matching xterm ITheme fields 1:1.
+TERMINAL_COLOR_KEYS: Tuple[str, ...] = (
+    "black", "red", "green", "yellow", "blue", "magenta", "cyan", "white",
+    "brightBlack", "brightRed", "brightGreen", "brightYellow",
+    "brightBlue", "brightMagenta", "brightCyan", "brightWhite",
+)
+
+#: Default 16 colors = xterm built-in ANSI palette (Tango).
+#: Using this for the "default" preset keeps current look unchanged.
+DEFAULT_TERMINAL_COLORS: Dict[str, str] = {
+    "black": "#2e3436", "red": "#cc0000", "green": "#4e9a06", "yellow": "#c4a000",
+    "blue": "#3465a4", "magenta": "#75507b", "cyan": "#06989a", "white": "#d3d7cf",
+    "brightBlack": "#555753", "brightRed": "#ef2929", "brightGreen": "#8ae234",
+    "brightYellow": "#fce94f", "brightBlue": "#729fcf", "brightMagenta": "#ad7fa8",
+    "brightCyan": "#34e2e2", "brightWhite": "#eeeeec",
+}
+
+_HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+_DEFAULT_BLINK_STYLE = ["italic", "double_underline"]
+
+
+class ThemeCustomSettings(BaseModel):
+    """自定义主题可调项（16 色 + 默认前景 + 默认背景；不含光标）。"""
+
+    colors: Dict[str, str] = Field(
+        default_factory=lambda: dict(DEFAULT_TERMINAL_COLORS),
+        description="16 色映射（基本色 8 + 亮色 8），键名同 xterm",
+    )
+    foreground: str = Field("#d4d4d4", description="默认前景色（未着色的普通文本）")
+    background: str = Field("#1e1e1e", description="默认背景色")
+
+    @field_validator("colors", mode="before")
+    @classmethod
+    def _normalize_colors(cls, value: Any) -> Dict[str, str]:
+        merged = dict(DEFAULT_TERMINAL_COLORS)
+        if not isinstance(value, dict):
+            return merged
+        for key in TERMINAL_COLOR_KEYS:
+            raw = value.get(key)
+            if isinstance(raw, str) and _HEX_COLOR_RE.match(raw.strip()):
+                merged[key] = raw.strip().lower()
+            elif key in value:
+                logger.warning("theme_custom.colors.%s invalid color %r, fallback to default", key, raw)
+        return merged
+
+    @field_validator("foreground", "background", mode="before")
+    @classmethod
+    def _normalize_color(cls, value: Any, info: Any) -> str:
+        default = "#d4d4d4" if info.field_name == "foreground" else "#1e1e1e"
+        if isinstance(value, str) and _HEX_COLOR_RE.match(value.strip()):
+            return value.strip().lower()
+        if value not in (None, ""):
+            logger.warning("theme_custom.%s invalid color %r, fallback to default", info.field_name, value)
+        return default
+
+
 class StyleSettings(BaseModel):
-    theme: str = Field("default", description="主题名")
-    INFO_STYLE : str = Field("\x1b[48;5;22m\x1b[38;5;252m", description="信息行的 ANSI 样式（背景色 / 前景色）")
-    WARN_STYLE : str = Field("\x1b[48;5;220m\x1b[38;5;238m", description="警告行的 ANSI 样式")
-    ERR_STYLE : str = Field("\x1b[48;5;160m\x1b[38;5;252m", description="错误行的 ANSI 样式")
-    CMD_STYLE : str = Field("\x1b[48;5;22m\x1b[38;5;252m", description="命令行回显的 ANSI 样式")
-    CLR_STYLE : str = Field("\x1b[0m", description="样式复位序列")
-    custom : Dict[str, str] = Field(default_factory=dict, description="自定义样式（键 = 样式名，值 = ANSI 序列）")
+    theme: str = Field("default", description="终端主题名（预设名或 custom）")
+    theme_custom: ThemeCustomSettings = Field(
+        default_factory=ThemeCustomSettings,
+        description="自定义主题配置（theme=custom 时生效）",
+    )
+    blink_style: List[Literal["bold", "italic", "underline", "double_underline"]] = Field(
+        default_factory=lambda: list(_DEFAULT_BLINK_STYLE),
+        description="BLINK 文本的替代显示样式（可多选；空列表表示不映射）",
+    )
+    INFO_STYLE : str = Field("\x1b[48;5;22m\x1b[38;5;252m", description="ANSI style for info lines")
+    WARN_STYLE : str = Field("\x1b[48;5;220m\x1b[38;5;238m", description="ANSI style for warning lines")
+    ERR_STYLE : str = Field("\x1b[48;5;160m\x1b[38;5;252m", description="ANSI style for error lines")
+    CMD_STYLE : str = Field("\x1b[48;5;22m\x1b[38;5;252m", description="ANSI style for command echo")
+    CLR_STYLE : str = Field("\x1b[0m", description="ANSI reset sequence")
+    custom : Dict[str, str] = Field(default_factory=dict, description="Custom styles (name -> ANSI sequence)")
+
+    @field_validator("theme", mode="before")
+    @classmethod
+    def _normalize_theme(cls, value: Any) -> str:
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+        return "default"
+
+    @field_validator("blink_style", mode="before")
+    @classmethod
+    def _normalize_blink_style(cls, value: Any) -> List[str]:
+        allowed = {"bold", "italic", "underline", "double_underline"}
+        if not isinstance(value, list):
+            return list(_DEFAULT_BLINK_STYLE)
+        filtered = [item for item in value if isinstance(item, str) and item in allowed]
+        # Empty list is valid (no mapping). Only fallback when input had invalid values but none valid.
+        if not filtered and any(item not in allowed for item in value):
+            return list(_DEFAULT_BLINK_STYLE)
+        return filtered
 
 
 class PanelSettings(BaseModel):
@@ -133,6 +219,33 @@ class PadSettings(BaseModel):
     max_size: int = Field(160, description="最大外圆直径（px）")
     right_gap: int = Field(12, description="距终端右边界距离（px）")
     bottom_gap: int = Field(8, description="距状态栏上边界距离（px）")
+
+
+class KeyBindingSettings(BaseModel):
+    """一条静态按键绑定。"""
+    keys: str = Field(..., description="按键组合，如 F1 / Shift+F3 / Ctrl+F5 / Alt+Numpad8 / Mod+F12")
+    command: str = Field(..., description="命中后经 mud.session.command.send 上行的命令文本")
+    enabled: bool = Field(True, description="是否启用该绑定")
+    repeat: bool = Field(False, description="长按是否连发（默认只响应首次按下）")
+    note: str = Field("", description="备注（可选，配置页展示用）")
+
+
+class PadNumpadSettings(BaseModel):
+    """小键盘 → 方向 Pad 的动态映射开关。
+
+    ``enabled`` 是**小键盘键位空间的仲裁者**：
+    - ``True``  → 小键盘数字区（``Numpad0``–``Numpad9`` × 修饰键）归方向盘映射；
+                  同键的静态绑定被禁用并提示（「小键盘已用于方向盘映射」）。
+    - ``False`` → 方向盘映射整体不生效；小键盘键位释放，可绑其它用途。
+    """
+    enabled: bool = Field(False, description="是否启用小键盘→方向 Pad 映射（开启后小键盘数字区归方向盘）")
+    hub: bool = Field(True, description="Numpad5 / Numpad0 是否映射轮毂（u / d）")
+
+
+class KeysSettings(BaseModel):
+    """前端按键绑定配置。"""
+    bindings: list[KeyBindingSettings] = Field(default_factory=list, description="静态按键绑定表")
+    pad_numpad: PadNumpadSettings = Field(default_factory=PadNumpadSettings, description="小键盘→方向 Pad 动态映射")
 
 
 class CompletionSettings(BaseModel):
@@ -148,7 +261,7 @@ class CompletionSettings(BaseModel):
 
 class FrontendSettings(BaseModel):
     """前端配置，包含前端界面相关的设置。"""
-    theme: str = Field("default", description="前端主题名")
+    theme: str = Field("default", description="前端主题名（预留，暂未实现）")
     refresh_interval: int = Field(100, description="状态窗口刷新推送周期（毫秒），0 = 关闭刷新推送")
     overview_panel: bool = Field(True, description="是否显示概览面板")
     right_panels: list[PanelSettings] = Field(default_factory=list, description="右侧面板配置列表（整体增删改）")
@@ -156,6 +269,7 @@ class FrontendSettings(BaseModel):
     watcher_debug: bool = Field(True, description="前端是否把条件命中（watcher_fired）渲染成调试行；默认显示，可关")
     pad: PadSettings = Field(default_factory=PadSettings, description="方向 Pad 显示配置")
     completion: CompletionSettings = Field(default_factory=CompletionSettings, description="补全策略默认值")
+    keys: KeysSettings = Field(default_factory=KeysSettings, description="键盘按键绑定配置")
 
 class ClientSettings(BaseModel):
     encoding: str = Field("utf8", description="终端编码")
@@ -186,9 +300,13 @@ class ClientSettings(BaseModel):
     # 与 echo_input 同一套机制（client.* 段的布尔字段，前端「视图 → 显示 → GMCP信息」读写），
     # 区别是默认**打开**：GMCP 数据默认可见，需要时再关。
     gmcp_info: bool = Field(True, description="是否显示后端推送的 GMCP 数据")
+    # 后端推送的 MSDP / MSSP 数据（server_msdp / server_mssp 广播）是否显示到终端。
+    # 与 gmcp_info 同一套机制，默认**打开**；两者各自独立，可单独关掉其中一种。
+    msdp_info: bool = Field(True, description="是否显示后端推送的 MSDP 数据")
+    mssp_info: bool = Field(True, description="是否显示后端推送的 MSSP 数据")
     # 条件命中是否写进 Trace（占 seq、进 ring buffer、可被补发重放）。
-    # 默认关（opt-in）：命中事件与 MUD 文本共享 buffer_lines 容量，且变量值原样记录。
-    trace_watchers: bool = Field(True, description="条件命中是否写进 Trace（占用 seq、进环形缓冲、可补发重放）")
+    # 默认开（以代码为准，2026-12-14 文档已同步）：命中事件与 MUD 文本共享 buffer_lines 容量，且变量值原样记录。
+    trace_watchers: bool = Field(True, description="条件命中是否写进 Trace（默认开；占用 seq、进环形缓冲、可补发重放）")
     history_records: int = Field(500, description="命令历史保留条数（环形缓冲容量）：实际容量 = max(9, 本值)")
     history_popup_records: int = Field(20, description="历史弹窗一次显示的条数")
     refresh_interval: int = Field(100, description="状态窗口刷新推送周期（毫秒），0 = 关闭刷新推送")
@@ -196,7 +314,14 @@ class ClientSettings(BaseModel):
     status_display: int = Field(1, description="状态栏显示模式（1 = 单行，2 = 双行）")
     status_width: int = Field(30, description="状态栏宽度（字符）")
     status_height: int = Field(6, description="状态栏高度（行）")
-    split_ratio: float = Field(0.5, description="终端与状态栏的分割比例")
+    # 语义于 2026-12-14 改写：原来的「终端与状态栏分割比」已无消费方，
+    # 现表示上下分屏时上半屏（历史窗）占终端区域的比例（见 docs/design/terminal-split.md §6.7）。
+    split_ratio: float = Field(0.5, description="终端上下分屏时上半屏（历史窗）占终端区域的比例")
+    # 终端滚动模式：continuous = 单视口连续滚动（现状）；split = 向上滚动时上下分屏，
+    # 下半部锁底跟随最新数据、上半部翻历史（见 docs/design/terminal-split.md §4）。
+    scroll_mode: Literal["continuous", "split"] = Field(
+        "continuous", description="终端滚动模式（continuous = 连续滚动，split = 分屏滚动）"
+    )
     frontend: FrontendSettings = Field(default_factory=FrontendSettings, description="前端界面配置")
 
 def _padCharinfo(v: Any) -> Any:
@@ -250,10 +375,10 @@ class MudServerSettings(BaseModel):
     GMCP: bool = Field(True, description="是否启用 GMCP 协议")
     MSDP: bool = Field(True, description="是否启用 MSDP 协议")
     MSSP: bool = Field(True, description="是否启用 MSSP 协议")
-    MCCP2: bool = Field(False, description="是否启用 MCCP2 压缩")
-    MCCP3: bool = Field(False, description="是否启用 MCCP3 压缩")
-    MSP: bool = Field(False, description="是否启用 MSP 音频协议")
-    MXP: bool = Field(False, description="是否启用 MXP 扩展协议")
+    MCCP2: bool = Field(False, description="是否启用 MCCP2 压缩（服务端数据压缩）")
+    MCCP3: bool = Field(False, description="是否启用 MCCP3 压缩（客户端数据压缩，支持的服务器较少）")
+    MSP: bool = Field(False, description="是否启用 MSP 音频协议（暂未实现）")
+    MXP: bool = Field(False, description="是否启用 MXP 扩展协议（暂未实现）")
     default_script: Optional[Union[str, List[str]]] = Field(None, description="默认加载脚本（单个路径或路径列表）")
     chars: Dict[str, CharInfoType] = Field(default_factory=dict, description="角色信息字典，值为 (登录名, 密码, 自定义加载脚本)")
 
@@ -264,6 +389,7 @@ class MudServerSettingsResponse(BaseModel):
     chars: Dict[str, CharInfoResponseType]        # 精简的角色信息
 
 class NetworkSettings(BaseModel):
+    multiport: bool = Field(default=False, description="是否支持多出口选择")
     ipv6: bool = Field(False, description="自动探测出口地址时是否并入 IPv6")
     local_addr: Literal["auto", "preset"] = Field("auto", description="出口地址来源：auto = 自动探测，preset = 用预设列表")
     ip_list: List[str] = Field(default_factory=list, description="预设出口地址列表（local_addr=preset 时生效）")
@@ -282,10 +408,16 @@ class ProxyInfo(BaseModel):
 
 
 class NetworkListsResponse(BaseModel):
-    """世界菜单的网络列表：本地地址 + 代理服务器。"""
+    """世界菜单的网络列表：本地地址 + 代理服务器。
+
+    ``multiport`` 是**出口选择总开关**（``Settings.network.multiport``）：
+    关时前端不展开「本地地址 / 代理服务器」三级项（菜单观感），但列表本身
+    照常下发——「创建新会话…」弹窗与后端 API 仍允许按需选择出口。
+    """
 
     ip_list: List[str] = Field(default_factory=list, description="本地出口地址列表")
     proxy_list: List[ProxyInfo] = Field(default_factory=list, description="代理服务器列表")
+    multiport: bool = Field(False, description="是否支持多出口选择（关 = 菜单不展开出口项）")
 
 
 class PresetServerSettings(BaseModel):
@@ -298,6 +430,26 @@ class PresetServerSettings(BaseModel):
     port: int = Field(5555, description="服务器端口")
     encoding: str = Field("utf-8", description="服务器编码")
     encoding_errors: str = Field("ignore", description="编码转换失效时错误处理")
+
+
+class PersistenceSettings(BaseModel):
+    """会话数据（TraceHistory + 变量）SQLite 持久化配置（L1：下次会话创建生效）。"""
+    enabled: bool = Field(True, description="持久化总开关（关 = 不建库、不写库）")
+    dir: str = Field("save", description="会话库根目录；相对路径相对 fastapi.files_root_dir，也可写绝对路径")
+    trace_enabled: bool = Field(False, description="是否把 TraceHistory 内容落库")
+    store_display: bool = Field(False, description="是否保留 ServerText.display（默认裁掉，由 raw 重算；trigger 改写 / beautify 结果不留存）")
+    exclude_kinds: List[str] = Field(default_factory=lambda: ["telnet_command"], description="不落库的 Trace 载荷 kind 列表")
+    redact_secrets: bool = Field(True, description="ClientInput 文本里出现登录密码时替换为 ***")
+    variables_enabled: bool = Field(True, description="是否把会话变量快照落库（替代 pickle 作为主存储）")
+    variables_changelog: bool = Field(False, description="是否记录变量变更日志（var_changes 表）")
+    variables_exclude: List[str] = Field(default_factory=list, description="不落库的变量名通配黑名单（如 *password*）")
+    queue_size: int = Field(10000, description="写入队列容量（满则丢弃新事件并计数，不阻塞）")
+    flush_interval: float = Field(1.0, description="后台批量刷盘间隔（秒）")
+    batch_size: int = Field(500, description="单批写入条数上限")
+    max_rows: int = Field(200000, description="traces 表行数上限（0 = 不限制），超出删最旧")
+    retention_days: int = Field(30, description="traces / var_changes 保留天数（0 = 不清理）")
+    max_bytes: int = Field(268435456, description="会话库文件字节上限（0 = 不限制），超出删最旧并 VACUUM")
+    prune_interval: int = Field(60, description="清理检查间隔（秒）")
 
 
 class Settings(BaseModel):
@@ -315,6 +467,7 @@ class Settings(BaseModel):
     client: ClientSettings = Field(default_factory=ClientSettings, description="客户端行为配置")
     network: NetworkSettings = Field(default_factory=NetworkSettings, description="网络 / 出口配置")
     default: MudServerSettings = Field(default_factory=MudServerSettings, description="MUD 服务器默认参数（新建会话的初始值）")
+    persistence: PersistenceSettings = Field(default_factory=PersistenceSettings, description="会话数据持久化（SQLite）")
 
     @classmethod
     def _read_file_to_dict(cls, file_path: Union[str, Path]) -> dict[str, Any]:
@@ -329,7 +482,7 @@ class Settings(BaseModel):
             elif suffix in (".json", ".cfg"):
                 return json.load(f) or {}
             else:
-                raise ValueError(t(f"Config.Unsupported.FileType",  type = suffix))
+                raise ValueError(t(f"config.unsupported.filee",  type = suffix))
         
     @classmethod
     def load_from_file(cls, default_path: Union[str, Path], user_path: Optional[Union[str, Path]] = None) -> Settings:
@@ -366,7 +519,7 @@ class Settings(BaseModel):
         try:
             settings = cls(**config_dict)
         except Exception as e:
-            logging.getLogger("pymud.settings").exception(t("Config.Invalid", error=str(e)))
+            logging.getLogger("pymud.settings").exception(t("config.invalid", error=str(e)))
             settings = cls()
             # 回退到全默认后，基线 / 用户两层的内容**一个都没生效**，
             # 来源快照必须一并清空，否则页面会标出并不存在的「用户配置」。

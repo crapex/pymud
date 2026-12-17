@@ -1,4 +1,4 @@
-// 方向码数组 → 标准 / 非标准两路拆分（docs/direction-pad.md §9.3）。
+// 方向码数组 → 标准 / 非标准两路拆分（docs/design/direction-pad.md §9.3）。
 // 纯函数：不依赖 Vue / DOM / store。
 import { STANDARD_CODE_SET } from './directionConst.js'
 

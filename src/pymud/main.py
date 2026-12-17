@@ -13,7 +13,7 @@ Linux         systemd（系统级 ``/etc/systemd/system``；用户级
               ``~/.config/systemd/user``）
 macOS         launchd（系统级 ``/Library/LaunchDaemons``；用户级
               ``~/Library/LaunchAgents``）
-其它          明确提示「不支持」（方案见 ``docs/service-cli.md``）
+其它          明确提示「不支持」（方案见 ``docs/design/service-cli.md``）
 ============  ====================================================
 
 设计要点：

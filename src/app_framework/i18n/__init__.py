@@ -56,7 +56,7 @@ P2 建议-5：清理 t() 函数内的 `text = text` no-op 语句。
     # 在业务包 i18n 模块里注册一次（传 messages 目录或其父目录都行）
     register_messages_dir(Path(__file__).parent / "messages")
 
-    t("Module.load.ok", locale="zh-CN", module="demo")  # → 模块 demo 加载成功
+    t("module.load.ok", locale="zh-CN", module="demo")  # → 模块 demo 加载成功
 
 **合并优先级**：后注册的目录按 key 覆盖先注册的目录（业务可覆盖框架文案），
 某个目录缺的 key 不会遮蔽其它目录里已有的同名 key。

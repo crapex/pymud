@@ -15,14 +15,33 @@ import { Unicode11Addon } from '@xterm/addon-unicode11'
 import { CanvasAddon } from '@xterm/addon-canvas'
 import { useSessionStore } from '../stores/session.js'
 import { useConfigStore } from '../stores/config.js'
+import { createBlinkMapper } from '../utils/blinkStyle.js'
+import { applyTheme } from '../terminalTheme.js'
 import { fetchSessionTriggers } from '../api/sessions.js'
 import { registerTerminal, unregisterTerminal } from '../composables/terminalRegistry.js'
 import { advance } from '../utils/terminalAdvance.js'
+import { renderSegmentsToTerminal } from '../utils/linkRender.js'
+import {
+  anchorIndexFromRows,
+  createSplitState,
+  enterSplit,
+  moveAnchor,
+  wheelSteps,
+  windowRange,
+} from '../utils/terminalSplit.js'
+import HistoryPane from './HistoryPane.vue'
+import Splitter from './Splitter.vue'
+import { nextFollowState, targetViewportLine } from '../utils/terminalScroll.js'
 import { buildTooltipRows, computeMarkLayout } from '../utils/triggerMarks.js'
 import { writeClipboard } from '../utils/clipboard.js'
 import { copyWithFeedback } from '../composables/copyFeedback.js'
-import { MONO_FONT_FAMILY, MONO_FONT_STACK } from '../fonts.js'
+import { MONO_FONT_STACK } from '../fonts.js'
 import { useMudSocket } from '../composables/useMudSocket.js'
+import {
+  TERMINAL_THEME,
+  remeasureTerminal,
+  waitForMonoFont,
+} from '../composables/useXtermHost.js'
 import {
   TERM_FONT_SIZE_DEFAULT,
   ensureTermFontLoaded,
@@ -47,6 +66,8 @@ const config = useConfigStore()
 const { sendLinkClick } = useMudSocket()
 const root = ref(null)
 const host = ref(null)
+// 上半屏组件实例：复制入口要能从它拿选区（菜单 / Ctrl+R 在分屏态下常常是在上半屏选的字）
+const historyPane = ref(null)
 const markLayer = ref(null)
 const tipEl = ref(null)
 const marks = ref([])
@@ -55,68 +76,44 @@ const menuEl = ref(null)
 const menu = ref({ open: false, x: 0, y: 0 })
 // 是否贴在最底端：悬浮球显隐只认 xterm 视口状态（viewportY vs baseY），不轮询 DOM。
 const atBottom = ref(true)
+// 跟随意图：用户是否希望新内容自动跟随到底部。
+// 与 atBottom（瞬时位置）分开：atBottom 说「现在在哪」，followBottom 说「要不要跟着走」。
+// xterm 内部也有一个类似的私有锁存器（BufferService.isUserScrolling），但应用读不到、
+// 也改不了它 —— 所以这里自己维护一份意图，视口位置由应用层接管（见 reanchorViewport）。
+const followBottom = ref(true)
+// 用户浏览历史时，视口距底部多少行（相对量：底部增长时这段历史整体往上走）
+const historyOffset = ref(0)
+// ── 分屏滚动（docs/design/terminal-split.md）──────────────────────────────
+// 分屏状态：{ expanded, anchorIndex, baseIndex }。anchorIndex 是消息在客户端缓存里的
+// 绝对下标（不是 xterm marker —— marker 会被 reflow 与缓存裁剪破坏，见 §5.3）。
+const split = ref(createSplitState())
+// 滚轮累计量（同一方向累加，方向翻转清零；见 terminalSplit.wheelSteps）
+let wheelCarry = 0
+// 上半屏渲染窗口最多显示多少条消息（只渲染窗口，不是全量 5000 条）
+const HISTORY_WINDOW = 200
+// 一格滚轮的像素阈值：一条消息 = 100px（deltaMode=1 时先按 40px/行换算）
+const WHEEL_STEP_PX = 100
+const WHEEL_LINE_PX = 40
+// 拖动分隔线期间用本地值，松手才落盘（setSplitRatio 会发 PUT）
+const splitRatioLocal = ref(0.5)
+// 必须是响应式：splitRatio 是 computed，拖动期要切到本地值（普通 let 不会触发重算）
+const draggingSplit = ref(false)
 let term = null
 let fit = null
 let ro = null
+let stopScrollbackSync = null
 // xterm 的 viewport（可滚动的那个 DOM 元素）：滚轮只改它的 scrollTop，
 // 必须直接听它的 scroll 事件才能即时同步悬浮球（见 onMounted 里滚动同步段的注释）。
 let viewportEl = null
 // 字体等待期间组件可能被卸载，卸载后不能再建终端（host 已为 null）
 let unmounted = false
 
-// 等自托管等宽字体加载完再构造 Terminal：xterm 首次渲染要量字符格宽，
-// webfont 没到位时量到的是回退字体（比例中文字体），中文会被画到错误的列上。
-//
-// prod 构建里 @font-face 在独立的 CSS 文件中（<link> 排在 script 之后），
-// 可能晚于 JS 执行才注册进 document.fonts —— 那时 fonts.load() 会直接返回空数组，
-// 终端照样量到回退字体。所以先等样式表就位，再等字体真正加载完。
-function whenStylesheetsReady() {
-  const pending = Array.from(document.querySelectorAll('link[rel="stylesheet"]')).filter((l) => !l.sheet)
-  return Promise.all(
-    pending.map(
-      (l) =>
-        new Promise((resolve) => {
-          l.addEventListener('load', resolve, { once: true })
-          l.addEventListener('error', resolve, { once: true })
-        })
-    )
-  )
-}
+// 等等宽字体与重新量格宽已抽到 composables/useXtermHost.js（与回放终端共用）；
+// 这里保留原有包装以维持调用点与组件内 `unmounted` 守卫。
 
-/**
- * 等等宽字体就位。返回 true = 字体确实加载完了；false = 环境不支持 / 失败 / 超时。
- * 永不抛错 —— 字体加载失败就退回系统字体，不该让主窗口挂掉。
- */
-async function waitForMonoFont() {
-  if (typeof document === 'undefined') return false
-  try {
-    await whenStylesheetsReady()
-    // 不支持 FontFaceSet 的环境（如 happy-dom）没有 fonts.load，跳过即可
-    const fonts = document.fonts
-    if (!fonts || typeof fonts.load !== 'function') return false
-    await fonts.load(`${FONT_SIZE}px "${MONO_FONT_FAMILY}"`)
-    return true
-  } catch (e) {
-    return false
-  }
-}
-
-/**
- * 字体姗姗来迟时重新量一次格宽。
- * term.refresh() **不会**清 xterm 的字符测量缓存（clearMeasurements 只在 fontFamily /
- * fontSize 等 option 真正变化时才触发），所以先把 fontFamily 改成别的值再改回来，
- * 逼它触发一次 clearMeasurements，然后再 refresh。
- */
 function remeasure() {
   if (!term || unmounted) return
-  try {
-    const cur = term.options.fontFamily
-    term.options.fontFamily = `${cur}, sans-serif`
-    term.options.fontFamily = cur
-    term.refresh(0, term.rows - 1)
-  } catch (e) {
-    // 终端已销毁时忽略
-  }
+  remeasureTerminal(term)
 }
 
 // bufferLines / lineSources / lineSegments 从 eachSession（map）里取，不是数组
@@ -124,14 +121,175 @@ const lines = computed(() => store.eachSession[props.sessionId]?.bufferLines ?? 
 const sources = computed(() => store.eachSession[props.sessionId]?.lineSources ?? [])
 const segmentsList = computed(() => store.eachSession[props.sessionId]?.lineSegments ?? [])
 
+// 上半屏要渲染的消息窗口：以锚点结尾、最多 HISTORY_WINDOW 条。
+// 只渲染窗口（不是全量缓存），且**不随新数据变化** —— 锚点是绝对下标，
+// 新内容只会追加在它之后，窗口不动（选择因此不会被打断，§6.4）。
+const splitMessages = computed(() => {
+  const st = split.value
+  if (!st.expanded) return []
+  const ls = lines.value
+  const { start, end } = windowRange(st.anchorIndex, ls.length, HISTORY_WINDOW)
+  const out = []
+  for (let i = start; i < end; i++) {
+    out.push({
+      index: i,
+      seq: sources.value[i]?.seq ?? null,
+      text: ls[i] ?? '',
+      segments: segmentsList.value[i] ?? null,
+      raw: sources.value[i]?.raw ?? null,
+    })
+  }
+  return out
+})
+
+// 上半屏高度：拖动分隔线期间用本地值，否则跟配置走
+const splitRatio = computed(() => (draggingSplit.value ? splitRatioLocal.value : config.splitRatio))
+
+/**
+ * 分裂瞬间的初始锚点：视口顶行落在哪条消息上。
+ *
+ * lineMeta 的 marker.line 是 xterm 绝对行号，但 lineMeta 会被 trimMeta 从头部裁掉，
+ * 所以「lineMeta 下标 → 客户端缓存下标」要加上 written - lineMeta.length 的偏移。
+ * marker 只用在这一瞬间；之后锚点是纯下标推进（reflow 不会把它打乱）。
+ */
+function initialAnchorIndex() {
+  if (!term || !lineMeta.length) return -1
+  const absoluteRows = lineMeta.map((m) => m.marker.line)
+  const local = anchorIndexFromRows(absoluteRows, term.buffer.active.viewportY)
+  if (local < 0) return -1
+  const base = written - lineMeta.length
+  return Math.max(0, base + local)
+}
+
+/**
+ * 滚轮：连续模式完全不拦；分屏模式全部由应用层接管（§6.3）。
+ *
+ * 走 xterm 官方的 `attachCustomWheelEventHandler` 而不是自己往 DOM 上挂监听：
+ * `.xterm-viewport` 与 `.xterm-screen` 是**兄弟**节点（前者只是滚动条层），
+ * 真实滚轮事件的目标是 `.xterm-screen`，挂在 viewport 上的捕获监听根本收不到
+ * （2026-12-14 实测：菜单切到分屏后滚轮毫无反应，仍走 xterm 单屏滚动）。
+ * 官方钩子由 xterm 在其 `.xterm` 根元素的 wheel 监听里最先调用，覆盖两个子节点；
+ * 返回 false = 事件已被接管（xterm 不再滚动视口），返回 true = 交还原生。
+ *
+ * @returns {boolean} false = 已接管
+ */
+function onWheel(event) {
+  if (unmounted || !term) return true
+  if (config.scrollMode !== 'split') return true // 连续模式：交给 xterm 原生
+  const raw = Number(event.deltaY) || 0
+  if (!raw) return true
+  const dy = event.deltaMode === 1 ? raw * WHEEL_LINE_PX : raw
+
+  if (!split.value.expanded) {
+    // 未展开 + 向下 → 原生（此时已在底部，向下本来就没动作）
+    if (dy >= 0) return true
+    const initial = initialAnchorIndex()
+    // 视口上方没有历史（锚点在最顶 / 没有 lineMeta）→ 不分裂，交还原生
+    if (initial <= 0) return true
+    event.preventDefault()
+    const { carry } = wheelSteps(dy, wheelCarry, WHEEL_STEP_PX)
+    wheelCarry = carry
+    split.value = enterSplit(initial)
+    return false
+  }
+
+  // 已展开：滚轮全部归上半屏，下半屏保持锁底跟随
+  event.preventDefault()
+  advanceAnchor(dy)
+  return false
+}
+
+/**
+ * 上半屏自身的滚轮：与终端里的滚轮走**同一套**锚点推进。
+ *
+ * 为什么必须单独接：上半屏是 Vue 树里 xterm 的**兄弟**，事件不会冒泡到 `.xterm` 根，
+ * 所以 xterm 的 `attachCustomWheelEventHandler` 收不到它。用户读历史时鼠标就在上半屏，
+ * 下滚本该回到初始锚点并合并 —— 不接就等于「卡在分屏态出不来」（2026-12-14 实测）。
+ */
+function onPaneWheel(event) {
+  if (!split.value.expanded) return
+  event.preventDefault()
+  const raw = Number(event.deltaY) || 0
+  if (!raw) return
+  advanceAnchor(event.deltaMode === 1 ? raw * WHEEL_LINE_PX : raw)
+}
+
+/** 把一次滚轮量折算成锚点推进（两条入口共用：dy < 0 向上 / > 0 向下）。 */
+function advanceAnchor(dy) {
+  const { steps, carry } = wheelSteps(dy, wheelCarry, WHEEL_STEP_PX)
+  wheelCarry = carry
+  if (steps) split.value = moveAnchor(split.value, steps, lines.value.length)
+}
+
+/**
+ * 当前选区是否落在上半屏（分屏态且上半屏里有非折叠选区）。
+ * 复制入口据此分流：上半屏是普通 DOM，xterm 的 `getSelectionPosition()` 看不到它。
+ */
+function paneCopyApi() {
+  return split.value.expanded ? (historyPane.value?.copyApi ?? null) : null
+}
+
+function selectionInPane() {
+  return !!paneCopyApi()?.hasSelection?.()
+}
+
+/** 分屏是否展开（Home 的 Ctrl+Z 只在展开时接管按键）。 */
+function isSplitExpanded() {
+  return !!split.value.expanded
+}
+
+/** 取消分屏：等价于「滚轮下滚回到初始锚点」的合并动作（§4.3）。 */
+function collapseSplit() {
+  if (!split.value.expanded) return
+  split.value = createSplitState()
+  wheelCarry = 0
+}
+
+/** 分隔线拖动：只改本地比例；松手才落盘（高频 PUT 没必要）。 */
+function startSplitResize() {
+  draggingSplit.value = true
+  splitRatioLocal.value = config.splitRatio
+}
+function resizeSplit(delta) {
+  const h = root.value?.getBoundingClientRect?.().height || 0
+  if (!h) return
+  const next = splitRatioLocal.value + delta / h
+  splitRatioLocal.value = Math.min(0.95, Math.max(0.05, next))
+}
+function endSplitResize() {
+  if (!draggingSplit.value) return
+  draggingSplit.value = false
+  config.setSplitRatio(splitRatioLocal.value).catch(() => {})
+}
+
+/** 上半屏里的命令型链接：填进命令行（与终端里的链接同一条路径）。 */
+function onHistoryLink(payload) {
+  if (!payload || payload.kind !== 'command' || !payload.command) return
+  if (!props.sessionId) return
+  // 与终端里的命令型链接走同一条路径（sendLinkClick(sessionId, command)）
+  sendLinkClick(props.sessionId, payload.command)
+}
+
 // 增量写游标：written = 已写入 xterm 的内容块数，writtenSid = 上次写入的会话。
 // 同会话只补写新增块；切会话则 term.reset() 清屏并归零游标，重新写全量。
 // 每块自带行结束符（server_text 原样带、info 由 toLines 补），这里只拼接，不补换行。
 let written = 0
 // reset 已排队等 write 队列排空（见 flush 的 reset 分支）
 let resetPending = false
+let blinkMapper = createBlinkMapper(config.blinkStyle, 'xterm')
+// 重建 buffer 的整个过程（reset → 全量重写）期间为 true。
+// 重建中 xterm 会自动把视口带到底，浏览器随之派发的 scroll 事件若在此刻更新
+// 跟随意图，会把「用户正在浏览历史」误判成「想跟随」—— 重建期间不更新意图。
+let rebuilding = false
 let writtenSid = null
 let writtenEpoch = -1
+// 样式 epoch：BLINK 映射变了 → 已渲染的内容要按新映射重画（内容不变）。
+// 与 renderEpoch 是两条独立的重建触发源：前者换内容/排版，后者只换画法。
+let styleEpoch = 0
+let writtenStyleEpoch = 0
+// 上一次生效的 BLINK 样式（比对用，避免配置重载时无谓重画）。
+// 初值取当前配置：watcher 的 immediate 首跑不算「变化」，否则挂载时会多一次重画。
+let appliedBlinkStyle = Array.isArray(config.blinkStyle) ? [...config.blinkStyle] : []
 // store 从头部 splice 时 written 是绝对计数，必须回退，否则终端到 2000 行就冻结。
 let lastDropped = 0
 // 每条写入内容的行定位：{ seq, raw, marker, endsNL }，marker.line 会随 scrollback 回收自动下移。
@@ -253,8 +411,27 @@ function getTriggerMarks() {
   return marks.value.map(({ seq, id, row, left, top, visible }) => ({ seq, id, row, left, top, visible }))
 }
 
+/**
+ * 绑定 viewport 的 DOM scroll 监听（幂等：绑到同一个元素上时什么都不做）。
+ *
+ * xterm 5.5 的 term.reset() 不会重建 DOM（_setup 只重置 customKeyEventHandler），
+ * 元素始终是同一个；但历史版本的 _setup 确实会重建整个 DOM。一旦重建，旧元素上的
+ * 监听器随之失效 —— 用户的滚轮滚动再也收不到，跟随意图与悬浮球一起失灵。
+ * 这里在每次 reset 之后重新确认一次，成本为零，换来「升级 xterm 也不会静默失灵」。
+ */
+function bindViewportScroll() {
+  const el = term?.element?.querySelector('.xterm-viewport') ?? null
+  if (el === viewportEl) return
+  viewportEl?.removeEventListener('scroll', onViewportScroll)
+  viewportEl = el
+  viewportEl?.addEventListener('scroll', onViewportScroll, { passive: true })
+  // 滚轮**不在这里挂**：改走 term.attachCustomWheelEventHandler(onWheel)，
+  // 原因见 onWheel 的注释（viewport 收不到真实滚轮事件）。
+}
+
 function onViewportScroll() {
   syncAtBottom()
+  updateFollowState()
   updateTriggerMarks()
 }
 
@@ -268,52 +445,8 @@ function trimMeta() {
   }
 }
 
-const ALLOWED_LINK_SCHEMES = new Set(['http:', 'https:', 'pymud:'])
-
-function isAllowedLinkUri(uri) {
-  try {
-    const u = new URL(uri)
-    return ALLOWED_LINK_SCHEMES.has(u.protocol)
-  } catch {
-    return false
-  }
-}
-
-function renderLinkedText(text, link) {
-  // D9：常显下划线（SGR 4/24）+ OSC 8；OSC 8 不进协议，只在终端前端渲染层使用。
-  // link 段文本里若含 ESC[0m 会清掉下划线，兜底降级为普通文本。
-  const body = String(text ?? '')
-  if (!link || body.includes('\x1b[0m')) return body
-  let uri = null
-  if (link.kind === 'url' && typeof link.url === 'string') uri = link.url
-  if (link.kind === 'command' && typeof link.command === 'string') {
-    // 命令型链接：用 pymud:// 自定义 scheme 供 linkHandler 识别（不进协议）。
-    uri = `pymud://command/${encodeURIComponent(link.command)}`
-  }
-  if (!uri || !isAllowedLinkUri(uri)) {
-    if (uri) console.warn('忽略不允许的链接 scheme：', uri)
-    return body
-  }
-  return `\x1b]8;;${uri}\x1b\\\x1b[4m${body}\x1b[24m\x1b]8;;\x1b\\`
-}
-
-function renderSegmentsToTerminal(segments) {
-  if (!Array.isArray(segments) || segments.length === 0) return null
-  let out = ''
-  let hasLink = false
-  for (const seg of segments) {
-    const text = String(seg?.text ?? '')
-    if (!text) continue
-    const link = seg && typeof seg.link === 'object' ? seg.link : null
-    if (link && (link.kind === 'command' || link.kind === 'url')) {
-      hasLink = true
-      out += renderLinkedText(text, link)
-    } else {
-      out += text
-    }
-  }
-  return hasLink ? out : null
-}
+// 链接渲染（OSC 8 + 常显下划线）在 utils/linkRender.js：
+// 纯函数、便于单测；含「链接体内复位后补回下划线」的处理。
 
 // xterm linkHandler.activate：按 URI scheme 分流（D7/D9/D10）。
 // - http/https：本地开新标签，不上行任何帧
@@ -365,22 +498,42 @@ function flush() {
   // （否则会拿旧会话的 written 游标去切新会话的行）。
   if (resetPending) return
   let reset = false
-  if (sid !== writtenSid) {
+  // 两种重建要分开处理：
+  //   switched —— 换会话（换了内容，一律贴底）；
+  //   reflowed —— 同会话按新列数重排（内容没换，用户正在浏览的那段历史要保住）。
+  const switched = sid !== writtenSid
+  if (switched) {
     writtenSid = sid
     reset = true
   }
   const epoch = session?.renderEpoch ?? 0
+  const reflowed = !switched && epoch !== writtenEpoch
+  const contentChanged = epoch !== writtenEpoch
   if (epoch !== writtenEpoch) {
     writtenEpoch = epoch
     reset = true
   }
+  // 样式变化（BLINK 映射改了）→ 内容没变，但要**按新映射重画**已渲染的内容。
+  // 与 renderEpoch 是两条独立的重建触发源：前者换内容/排版，后者只换画法。
+  const styleChanged = styleEpoch !== writtenStyleEpoch
+  if (styleChanged) {
+    writtenStyleEpoch = styleEpoch
+    reset = true
+  }
   if (reset) {
+    // 重排时用户正在翻历史 → 重建后别把他拽回底部（epochKind 区分「清空」与「重排」）。
+    // 纯样式变化（内容没动）同样要保住浏览位置。
+    const pureStyleChange = styleChanged && !contentChanged
+    const keepBrowsing = !followBottom.value && (
+      pureStyleChange || (reflowed && session?.epochKind === 'reflow')
+    )
     // ★ term.reset() 不丢弃 xterm 的 write 队列（实测：reset 后未写完的数据照样落盘）。
     // 重新订阅 backfill 时队列里积着大量未写完数据，切会话立刻 reset 会让它们落进
     // 新会话 → 内容错乱 + ydisp/ybase 错乱（用户实测：点悬浮球回底后切 Tab 跳回首行）。
     // 先用空 write 的 callback 等队列排空，再 reset + 重写全量。
     const sidAtReset = sid
     resetPending = true
+    rebuilding = true
     term.write('', () => {
       resetPending = false
       if (unmounted) return
@@ -393,19 +546,32 @@ function flush() {
         return
       }
       // term.reset() 不会让 marker 自动失效，必须自己 dispose，否则残留旧 line 值
+      blinkMapper.reset?.()
       term.reset()
+      // reset 重建 buffer → 幂等地重新确认一次滚轮监听（见 bindViewportScroll 注释）
+      bindViewportScroll()
       disposeMeta()
       metrics = null
       written = 0
       lastDropped = store.eachSession[sidAtReset]?.droppedLines ?? 0
+      // 换会话 / 清空缓冲 → 上半屏关闭（历史属于会话，不属于 pane）；
+      // 同会话 reflow（改字号 / 改列数）不动上半屏 —— 锚点是消息下标，不依赖 marker；
+      // 纯样式变化（BLINK 映射改了）内容没变 → 上半屏同样保持不动。
+      if (switched || (!pureStyleChange && session?.epochKind !== 'reflow')) split.value = createSplitState()
       nextRow = null
       nextCol = null
       // reset 分支（切会话 / 清 buffer）不触发 onScroll，这里兜底同步悬浮球状态
       syncAtBottom()
       writePending(() => {
         if (unmounted) return
-        // 重建后一律贴底（不再还原原位置），必须等全量重写完成再钉
-        stickToBottom()
+        if (keepBrowsing) {
+          // 重排：视口停在同一段历史上（距底部的行数不变），由 reanchorViewport 定位
+          reanchorViewport()
+        } else {
+          // 换会话 / 清缓冲：重建后一律贴底（不再还原原位置），必须等全量重写完成再钉
+          stickToBottom()
+        }
+        rebuilding = false
       })
     })
     return
@@ -439,10 +605,11 @@ function writePending(onWritten) {
   for (let i = 0; i < newTexts.length; i++) {
     const text = newTexts[i]
     starts.push(predictedRow)
-    // advance() 只能看纯文本（不含 OSC 8）——链接序列超过 30 字符窗口会被误当可见字符。
+    // advance() 只能看纯文本（不含 OSC 8/映射后 ANSI）——链接/BLINK 映射只用于渲染。
     ;[predictedRow, col] = advance(text, predictedRow, col, term.cols, tabstop)
     const linked = renderSegmentsToTerminal(newSegments[i])
-    renderedChunks.push(linked != null ? linked : text)
+    const rendered = linked != null ? linked : text
+    renderedChunks.push(blinkMapper(rendered))
   }
   const batchEndRow = predictedRow
   // 立即推进游标：write 是排队的，下一次 flush 可能在本批回调之前发生
@@ -468,11 +635,21 @@ function writePending(onWritten) {
     if (!metrics) measureMetrics()
     updateTriggerMarks()
     onWritten?.()
+    // 写入完成后把视口拉回它该在的位置：xterm 内部那个「用户在上滚」的锁存器
+    // 不归应用管，视口被拽偏时只能由这里按应用自己的意图纠正（见 reanchorViewport）。
+    reanchorViewport()
   })
 }
 
 /** 选区覆盖的整行，按每条的 [start,end] 取回原始 server_text。 */
 async function copyANSI() {
+  // 上半屏（分屏历史窗）有选区 → 由它按整条消息取 raw（与终端同一粒度）
+  const pane = paneCopyApi()
+  if (pane?.hasSelection?.()) {
+    const r = await pane.copyANSI()
+    if (!r?.ok) return r || { ok: false, reason: 'no-selection' }
+    return { ok: true, chars: r.text.length, messages: r.count, text: r.text }
+  }
   if (!term) return { ok: false, reason: 'no-selection' }
   const pos = term.getSelectionPosition()
   if (!pos) return { ok: false, reason: 'no-selection' }
@@ -498,6 +675,8 @@ async function copyANSI() {
 }
 
 async function copyText() {
+  const pane = paneCopyApi()
+  if (pane?.hasSelection?.()) return pane.copyText()
   if (!term) return { ok: false, reason: 'no-selection' }
   if (!term.getSelectionPosition()) return { ok: false, reason: 'no-selection' }
   const text = term.getSelection()
@@ -510,7 +689,12 @@ async function copyText() {
 const api = {
   copyText,
   copyANSI,
-  hasSelection: () => !!term?.getSelectionPosition(),
+  hasSelection: () => selectionInPane() || !!term?.getSelectionPosition(),
+  // Home 的 Ctrl+C：选区在上半屏时不拦截，交给浏览器原生 copy（HistoryPane 会写 text/html）
+  selectionInPane,
+  // 分屏：Home 的「视图 → 取消分屏」/ Ctrl+Z 从注册表取当前会话的这一个
+  isSplitExpanded,
+  collapseSplit,
   // 测试 / 诊断用：拿到真实终端实例与行定位表
   getTerminal: () => term,
   getLineMeta: () => lineMeta,
@@ -567,35 +751,109 @@ function syncAtBottom() {
   atBottom.value = buf.viewportY >= buf.baseY
 }
 
-// 强制贴底：DOM 与 buffer 两层都要钉住，顺序不能反。
-//
-// 为什么不能只调 term.scrollToBottom()：
-// xterm 的 DOM scrollTop 与 buffer.ydisp 是两套状态。term.reset() 之后 DOM 的
-// scrollTop 还是旧值，而浏览器派发 scroll 事件比 xterm 的 rAF 同步更早，
-// _handleScroll 按 scrollTop 反推 ydisp → scrollTop 偏小就把视图拽回首行
-// （xterm 自己的注释：scrollTop will be corrupt which causes the terminal to
-// scroll the buffer to the top）。切会话没这问题是因为 resize 会同步一次，
-// 重建 buffer 没有这次 resize。
-//
-// 所以：先把 DOM 的 scrollTop 钉到最底（同步，赶在 scroll 事件之前），
-// 再让 buffer 跟上（ydisp = ybase）；随后那个 scroll 事件读到正确的 scrollTop，
-// diff = 0，不会再把视图拽走。
-// 最后一帧再钉一次：xterm 的 _innerRefresh 会在下一个动画帧用 ydisp * 行高
-// 重算 scrollTop，行高还没量好时会算成 0 把视图甩回首行。
-function stickToBottom() {
-  const vp = viewportEl
-  if (vp) vp.scrollTop = vp.scrollHeight
-  term.scrollToBottom()
-  requestAnimationFrame(() => {
-    const el = viewportEl
-    if (el) el.scrollTop = el.scrollHeight
+/**
+ * 同步「跟随意图」：用户是否希望新内容自动跟随到底部。
+ *
+ * 与 atBottom 分开的原因：atBottom 是**瞬时位置**（现在在哪），followBottom 是
+ * **意图**（要不要跟着走）。位置由 xterm 的私有锁存器 BufferService.isUserScrolling
+ * 决定，应用读不到也改不了 —— 只能自己记一份意图，视口位置由应用层接管。
+ *
+ * 推导规则见 utils/terminalScroll.js（纯函数，含重建期与脏值的处理）。
+ */
+function updateFollowState() {
+  if (!term) return
+  const buf = term.buffer.active
+  const next = nextFollowState({
+    rebuilding,
+    viewportY: buf.viewportY,
+    baseY: buf.baseY,
+    current: { follow: followBottom.value, offset: historyOffset.value },
   })
-  syncAtBottom()
+  followBottom.value = next.follow
+  historyOffset.value = next.offset
 }
 
-/** 悬浮球单击：直接到底。 */
+/**
+ * DOM 侧是否真的贴在底部。
+ *
+ * xterm 的 DOM scrollTop 与 buffer 状态是两套状态：viewport 的滚动条位置由
+ * _innerRefresh 用 `ydisp * 行高` 重算，行高还没量好时会算成 0 → 画面停在首行，
+ * 而 buffer 仍认为在底部。
+ *
+ * 量不出布局时（happy-dom / 元素不可见）返回 true —— 判定不出就交给 buffer 状态，
+ * 不让悬浮球凭空出现。
+ */
+function domAtBottom() {
+  const vp = viewportEl
+  if (!vp) return true
+  if (!vp.clientHeight || !vp.scrollHeight) return true
+  return vp.scrollTop + vp.clientHeight >= vp.scrollHeight - 1
+}
+
+/**
+ * 把视口拉回它该在的位置（写入之后调用）。
+ *
+ * xterm 内部那个「用户正在上滚」的锁存器（BufferService.isUserScrolling）不归应用管：
+ * 它被误置时新内容不再跟随底部，应用读不到它的值，只能在视口被拽偏之后按自己的
+ * 意图重新定位：
+ *   - 跟随意图 true  → 视口必须贴着底部（偏离就拉回，等于清掉 xterm 的锁存器）；
+ *   - 跟随意图 false → 视口必须停在用户浏览的那一段（距底部的行数不变）。
+ *
+ * 浏览位置**不可达**时（内容变短了，浏览的那一段已不在新内容里）：退而贴底。
+ * 绝不落到最顶端 —— 那是几千行前的旧内容，用户完全迷失（用户实测：切换
+ * 「视图 → 显示」里的开关后终端跳到最顶端）。
+ */
+function reanchorViewport() {
+  if (!term) return
+  const buf = term.buffer.active
+  // offset（距底部的行数）超出内容高度 → 目标行会被夹到 0（最顶端）→ 改为贴底
+  if (!followBottom.value && historyOffset.value > buf.baseY) {
+    stickToBottom()
+    return
+  }
+  const target = targetViewportLine({
+    follow: followBottom.value,
+    baseY: buf.baseY,
+    offset: historyOffset.value,
+  })
+  if (target === null) return
+  if (buf.viewportY === target) return
+  if (followBottom.value) term.scrollToBottom()
+  else term.scrollToLine(target)
+}
+
+// 强制贴底：**只动 buffer 状态**，DOM 交给 xterm 自己同步。
+//
+// 为什么不能自己写 DOM 的 scrollTop：
+// xterm 只有在自己的 _innerRefresh() 里改 scrollTop 时才会置 _ignoreNextScrollEvent
+// （Viewport.ts:135-140），应用手动赋值不会置这个标志 → 随后的 scroll 事件被
+// Viewport._handleScroll 当成「用户滚动」：按 scrollTop 反推 ydisp，scrollTop 偏小
+// 就把视口拽上去，并把 BufferService.isUserScrolling 置位 —— 之后新内容再也不
+// 跟随底部（用户实测：偶发「新内容上不来」）。
+//
+// 而 xterm 自己的同步是可靠的：reset / 写入 / 尺寸变化都会触发 syncScrollArea →
+// _innerRefresh 用 `ydisp * 行高` 重算 scrollTop，并置 _ignoreNextScrollEvent
+// 保护自己那次赋值不被当成用户滚动。
+//
+// 行高还没量好时 _innerRefresh 会把 scrollTop 算成 0（画面停在首行），所以贴底后
+// 校验一次 DOM：没跟上就下一帧再试（最多几次），等行高就绪后 xterm 自己会纠正。
+function stickToBottom(attempt = 0) {
+  term.scrollToBottom()
+  followBottom.value = true
+  historyOffset.value = 0
+  syncAtBottom()
+  if (attempt >= 3 || domAtBottom()) return
+  requestAnimationFrame(() => {
+    if (unmounted) return
+    stickToBottom(attempt + 1)
+  })
+}
+
+/** 悬浮球单击：直接到底（并把跟随意图恢复成「跟随」）。 */
 function scrollToBottom() {
   if (!term) return
+  followBottom.value = true
+  historyOffset.value = 0
   term.scrollToBottom()
   syncAtBottom()
 }
@@ -607,6 +865,8 @@ function scrollToBottom() {
 function clearTerminal() {
   if (!term) return
   term.reset()
+  // reset 后重新确认一次滚轮监听（幂等，见 bindViewportScroll 注释）
+  bindViewportScroll()
   disposeMeta()
   written = 0
   writtenSid = null
@@ -614,6 +874,9 @@ function clearTerminal() {
   lastDropped = 0
   nextRow = null
   nextCol = null
+  // 清屏后视口是空的，跟随意图回到「跟随」
+  followBottom.value = true
+  historyOffset.value = 0
   syncAtBottom()
 }
 
@@ -622,6 +885,10 @@ watch(
   (sid, old) => {
     if (old) unregisterTerminal(old, api)
     if (sid) registerTerminal(sid, api)
+    // 换会话 → 上半屏立刻收起：历史属于会话，不属于 pane。
+    // 放在 watcher 里而不是只靠 flush 的 reset 分支，是因为新会话可能还没内容可写
+    // （flush 不触发），此时若等 flush 会残留上一个会话的历史窗。
+    if (sid !== old) split.value = createSplitState()
     // 切会话时把当前列数写给新会话的 store 项（immediate 首跑时 term 还没建）
     if (sid && term) store.setTerminalCols(sid, term.cols)
     if (!sid) {
@@ -631,6 +898,9 @@ watch(
       // 订阅即到底：切/打开会话直接滚到最底端。
       // 真正贴底的时机在 flush() 的 reset 分支里 —— scrollToBottom 跑在 term.reset()
       // 之前会被 reset 抵消（reset 把滚动带回第一行），所以那里重写完全量后再贴底。
+      // 换会话 = 换内容：新会话一律跟随最新，不继承上个会话的浏览位置。
+      followBottom.value = true
+      historyOffset.value = 0
       syncAtBottom()
     }
   },
@@ -660,7 +930,10 @@ onMounted(async () => {
     fontFamily: termFontStack(),
     fontSize: termFontSize.value,
     cursorInactiveStyle: 'none',
-    scrollback: 2000,
+    // scrollback 必须与「每会话消息缓存上限」同源（后端 client.buffer_lines）：
+    // 固定值会让连续模式的上翻深度、以及分屏时「视口顶行 → 初始锚点」的定位都对不上
+    // （见 pymud/docs/design/terminal-split.md §6.8）。
+    scrollback: store.bufferLimit,
     // 链接点击分派（D7/D9/D10）：OSC 8 由 xterm 解析命中，activate 里按 scheme 分流。
     linkHandler: {
       allowNonHttpProtocols: true,
@@ -671,12 +944,7 @@ onMounted(async () => {
     convertEol: true,
     // term.unicode 是 proposed API（换 Unicode 宽度表要用），不开这个会直接抛错
     allowProposedApi: true,
-    theme: {
-      background: '#1e1e1e',
-      foreground: '#d4d4d4',
-      cursor: '#d4d4d4',
-      selectionBackground: '#264f78',
-    },
+    theme: { ...(config.terminalTheme || TERMINAL_THEME) },
   })
   // 滚动同步悬浮球的两条入口：
   //  1) term.onScroll —— 程序性滚动与新数据写入（scrollLines / _inputHandler.onScroll）
@@ -698,6 +966,31 @@ onMounted(async () => {
   term.loadAddon(new Unicode11Addon())
   term.unicode.activeVersion = '11'
   term.open(host.value)
+  // 上限跟随后端配置异步到达：xterm 允许运行期改 scrollback（BufferSet 会按新值
+  // 重排/裁剪，见 xterm 源码 browser/services/BufferSet.ts），不必重建终端。
+  // 构造时已按 store.bufferLimit 设过一次，这里只处理「配置晚于挂载到达」。
+  // 见 pymud/docs/design/terminal-split.md §6.8。
+  stopScrollbackSync = watch(
+    () => store.bufferLimit,
+    (limit) => {
+      if (term && term.options.scrollback !== limit) term.options.scrollback = limit
+    },
+  )
+  watch(() => config.blinkStyle, (styles) => {
+    const list = Array.isArray(styles) ? styles : []
+    const changed = appliedBlinkStyle.join('|') !== list.join('|')
+    appliedBlinkStyle = list
+    blinkMapper = createBlinkMapper(list, 'xterm')
+    // 样式真的变了 → 已渲染的内容要按新映射重画（回放终端走 rewrite('reflow')，
+    // 实时终端这里走 styleEpoch → flush() 的 reset + 全量重写）。
+    // 只换样式不换内容：浏览位置与上半屏历史窗都保持不动。
+    if (!changed) return
+    styleEpoch += 1
+    flush()
+  }, { immediate: true, deep: true })
+  watch(() => config.terminalTheme, (theme) => {
+    if (term) applyTheme(term, theme || TERMINAL_THEME)
+  }, { immediate: true, deep: true })
   // 终端列数随窗口/侧边栏/字号变化 → 存进 store，供按宽度排版的内容使用
   term.onResize(({ cols }) => {
     store.setTerminalCols(props.sessionId, cols)
@@ -719,8 +1012,9 @@ onMounted(async () => {
     console.warn('[XtermView] canvas renderer 不可用，回退 DOM renderer：', e?.message || e)
   }
   // 必须在 open() 之后：viewport 这个 DOM 元素是 open() 才创建的，早于它取不到。
-  viewportEl = term.element?.querySelector('.xterm-viewport') ?? null
-  viewportEl?.addEventListener('scroll', onViewportScroll, { passive: true })
+  bindViewportScroll()
+  // 分屏滚轮的唯一入口（官方钩子，见 onWheel 注释）。幂等：重复注册只是覆盖回调。
+  term.attachCustomWheelEventHandler(onWheel)
   fit.fit()
   flush()
   measureMetrics()
@@ -737,8 +1031,9 @@ onMounted(async () => {
   }
   if (typeof ResizeObserver !== 'undefined') {
     ro = new ResizeObserver(() => {
-      // 贴底保持：fit 重算行数后仍在底端就继续贴底
-      const stick = atBottom.value
+      // 贴底保持：用「跟随意图」而不是瞬时位置 —— 用户在翻历史时（位置不在底部，
+      // 但意图仍是跟随之外的浏览）不能因为 resize 被拽回底部。
+      const stick = followBottom.value
       fit.fit()
       measureMetrics()
       if (stick) term.scrollToBottom()
@@ -754,12 +1049,41 @@ watch(() => config.showTriggerMarks, (enabled) => {
   updateTriggerMarks()
 })
 
+// 模式切换 §4.2：
+//   → split：先把视口拉回底部（下半屏恒为实时尾部，否则「锁底跟随」的前提不成立），
+//            用户随后第一次上滚才分裂；
+//   → continuous：上半屏立即收起，滚轮立刻交还 xterm。
+watch(
+  () => config.scrollMode,
+  (mode) => {
+    if (mode !== 'split') {
+      split.value = createSplitState()
+      wheelCarry = 0
+      return
+    }
+    wheelCarry = 0
+    followBottom.value = true
+    historyOffset.value = 0
+    stickToBottom()
+  },
+)
+
+// 配置里的比例变化（别处写入 / 配置页改动）→ 同步本地值（拖动期间不打断）
+watch(
+  () => config.splitRatio,
+  (value) => {
+    if (!draggingSplit.value) splitRatioLocal.value = value
+  },
+  { immediate: true },
+)
+
 // 「视图 → 终端字体 / 终端字号」改的是全局选择：同步进本分栏的 xterm 并重新量格宽。
 // 字体没加载成就不切（量到回退字体会把中文画到错列），保持当前显示。
 watch([termFont, termFontSize], async ([font]) => {
   const usable = font ? await ensureTermFontLoaded(font) : true
   if (!term || unmounted) return
-  const wasAtBottom = atBottom.value
+  // 跟随意图（不是瞬时位置）：用户在翻历史时改字号不能被拽回底部
+  const stick = followBottom.value
   term.options.fontFamily = usable ? termFontStack(font) : MONO_FONT_STACK
   term.options.fontSize = termFontSize.value
   remeasure() // 逼 xterm 清测量缓存并重能量格子（fontSize 变化本身也会触发 measure）
@@ -773,7 +1097,7 @@ watch([termFont, termFontSize], async ([font]) => {
   } catch (e) {
     // 元素还没布局、算不出尺寸：保持原行列即可
   }
-  if (wasAtBottom) term.scrollToBottom()
+  if (stick) term.scrollToBottom()
   syncAtBottom()
   measureMetrics()
 })
@@ -793,6 +1117,8 @@ onBeforeUnmount(() => {
   unmounted = true
   if (props.sessionId) unregisterTerminal(props.sessionId, api)
   if (ro) ro.disconnect()
+  if (stopScrollbackSync) stopScrollbackSync()
+  stopScrollbackSync = null
   window.removeEventListener('resize', measureMetrics)
   // 滚轮的 DOM scroll 监听挂在 viewport 上，term.dispose() 前先摘掉，避免残留引用
   viewportEl?.removeEventListener('scroll', onViewportScroll)
@@ -803,12 +1129,41 @@ onBeforeUnmount(() => {
   }
 })
 
-defineExpose({ copyText, copyANSI, hasSelection: api.hasSelection, getTerminal: () => term, getLineMeta: () => lineMeta, getTriggerMarks })
+defineExpose({
+  copyText,
+  copyANSI,
+  hasSelection: api.hasSelection,
+  getTerminal: () => term,
+  getLineMeta: () => lineMeta,
+  getTriggerMarks,
+  // 供测试与父组件观测 / 操作分屏状态（展开与否、锚点下标、取消分屏）
+  getSplitState: () => split.value,
+  isSplitExpanded,
+  collapseSplit,
+})
 </script>
 
 <template>
-  <div ref="root" class="relative h-full w-full" @contextmenu="onContextMenu">
-    <div ref="host" class="h-full w-full overflow-hidden bg-[#1e1e1e] p-1" />
+  <div ref="root" class="relative flex h-full w-full flex-col" @contextmenu="onContextMenu">
+    <!-- 上半屏（历史窗）：只在分屏态渲染。独立 DOM 读客户端缓存，不是第二个 xterm -->
+    <HistoryPane
+      v-if="split.expanded"
+      ref="historyPane"
+      :messages="splitMessages"
+      :ratio="splitRatio"
+      @link-activate="onHistoryLink"
+      @wheel="onPaneWheel"
+    />
+    <Splitter
+      v-if="split.expanded"
+      orientation="h"
+      @start="startSplitResize"
+      @delta="resizeSplit"
+      @end="endSplitResize"
+    />
+    <!-- 终端区：markLayer / 提示 / 悬浮球都以它为定位基准（不再含上半屏高度） -->
+    <div class="relative min-h-0 flex-1">
+      <div ref="host" class="h-full w-full overflow-hidden bg-[#1e1e1e] p-1" />
     <div ref="markLayer" class="absolute inset-0 pointer-events-none z-10" data-testid="trigger-mark-layer">
       <span
         v-for="mark in marks.filter((item) => item.visible)"
@@ -864,6 +1219,7 @@ defineExpose({ copyText, copyANSI, hasSelection: api.hasSelection, getTerminal: 
         data-testid="xterm-ctx-copy-ansi"
         @click="pickCopy('ansi')"
       >复制ANSI</button>
+      </div>
     </div>
   </div>
 </template>
@@ -882,24 +1238,5 @@ defineExpose({ copyText, copyANSI, hasSelection: api.hasSelection, getTerminal: 
   user-select: none;
   cursor: default;
 }
-.trigger-tip {
-  position: absolute;
-  z-index: 20;
-  max-width: 380px;
-  overflow-y: auto;
-  overflow-wrap: anywhere;
-  padding: 8px 10px;
-  border: 1px solid #3c3c3c;
-  background: #252526;
-  color: #d4d4d4;
-  box-shadow: 0 4px 12px #0008;
-  font-size: 12px;
-  user-select: none;
-  pointer-events: auto;
-}
-.trigger-tip-title { padding-bottom: 5px; border-bottom: 1px solid #3c3c3c; }
-.trigger-tip-trigger { padding: 5px 0; }
-.trigger-tip-trigger + .trigger-tip-trigger { border-top: 1px solid #3c3c3c; }
-.trigger-tip-id { margin-bottom: 3px; }
-.trigger-tip-field { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 6px; }
+/* .trigger-tip* 系列已提到全局 style.css（回放终端共用同一份提示框样式）。 */
 </style>

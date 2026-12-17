@@ -1,5 +1,5 @@
 // 罗盘几何：标准方向数组 → 区域数组（环层 + 角度窗口 + SVG path + 标签坐标）。
-// 算法见 docs/direction-pad.md §3（径向轴 / 角向轴）与 §4 步骤 2～5。
+// 算法见 docs/design/direction-pad.md §3（径向轴 / 角向轴）与 §4 步骤 2～5。
 // 纯函数：不依赖 Vue / DOM / store，几何正确性由单测锁住。
 import {
   BASE_SLOT,

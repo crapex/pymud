@@ -39,15 +39,15 @@ if TYPE_CHECKING:
     from app_framework.files.ws import FilesEventHub
 
 # 文件域业务码（复用现有分段）
-FILE_PARAM_ERROR = 10001        # 参数/路径非法（10000 段）
-FILE_TYPE_REJECTED = 10002      # 非文本类型（10000 段）
-FILE_SIZE_LIMIT = 10003         # 超过单文件上限（10000 段）
-FILE_QUOTA_EXCEEDED = 10004     # 超过目录配额（10000 段）
-FILE_NOT_FOUND = 30001          # 文件不存在（30000 段）
-FILE_LOCKED = 30002             # 文件已被他人锁定（30000 段，409 语义）
-FILE_LOCK_OWNER_ERROR = 30003   # 非锁持有者操作（30000 段）
-FILE_DELETE_ERROR = 30004       # 删除失败（30000 段）
-FILE_RENAME_ERROR = 30005       # 重命名失败（30000 段，409 语义）
+FILE_PARAM_ERROR = 20101        # 路径非法（框架文件功能 201xx）
+FILE_TYPE_REJECTED = 20103      # 非文本类型（框架文件功能 201xx）
+FILE_SIZE_LIMIT = 20104         # 超过单文件上限（框架文件功能 201xx）
+FILE_QUOTA_EXCEEDED = 20105     # 超过目录配额（框架文件功能 201xx）
+FILE_NOT_FOUND = 20102          # 文件不存在（框架文件功能 201xx）
+FILE_LOCKED = 20106             # 文件已被他人锁定（409 语义）
+FILE_LOCK_OWNER_ERROR = 20107   # 非锁持有者操作
+FILE_DELETE_ERROR = 20108       # 删除失败
+FILE_RENAME_ERROR = 20109       # 重命名失败（409 语义）
 
 # 错误类型 -> (业务码, i18n key)
 _ERROR_MAP: dict[type[Exception], tuple[int, str]] = {
@@ -78,8 +78,8 @@ class FilesProvider(RouterProvider):
 
     全部端点经 ``get_current_user`` JWT 守卫保护；错误统一以 ``{code, message, data}``
     信封返回：
-      - 参数/输入类错误 → 10000 段
-      - 资源不存在/锁冲突 → 30000 段（409 语义）
+      - 路径/类型/大小/配额 → 201xx 框架文件功能段
+      - 文件不存在/锁冲突/重命名 → 201xx 框架文件功能段（409 语义）
 
     构造参数：
       - ``settings``: 框架配置（提供沙箱根目录与限额参数）。

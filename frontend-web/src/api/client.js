@@ -67,13 +67,16 @@ async function request(path, opts = {}, multipart = false) {
   }
 
   // 401：refresh 续期后重试原请求一次（retried 防无限递归；重试仍带新的 access）
+  //
+  // 这里**不再**在刷新失败后 clear()：清登录态是终局动作，只能由 refreshNow 按
+  // 「令牌是否被服务端吊销」决定。网络错误 / 后端重启中同样会刷新失败，若在这里
+  // 补一刀 clear()，一次断网就会把可恢复的 refresh 永久删掉（表现为聊天中忽然登出）。
   if (res.status === 401 && auth && !retried) {
     const { useAuthStore } = await import('../stores/auth.js')
     const authStore = useAuthStore()
     if (await authStore.refreshNow()) {
       return request(path, { ...opts, auth, retried: true }, multipart)
     }
-    authStore.clear()
     throw new ApiError(401, parsed || { message: '登录已过期' })
   }
 

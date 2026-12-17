@@ -169,7 +169,11 @@ function onDropBody(e) {
  * 用 activateTab 而不是直接改 sessionStore.activeSessionId —— 后者会绕过分栏状态，
  * 两处状态就不一致了。
  */
-function onXtermClick() {
+function onXtermClick(event) {
+  // 上半屏（分屏历史窗）是普通 DOM 文本列表：点击 / 拖动选择都会冒泡到这里。
+  // 一旦在这里抢焦点（requestCommandFocus）→ 焦点跑到命令行 → 选区立刻消失，
+  // 于是根本复制不了（2026-12-14 实测）。点上半屏只是读历史，不改变焦点归属。
+  if (event?.target?.closest?.('[data-testid="history-pane"]')) return
   if (props.paneId && pane.value?.activeTabId) {
     panes.activateTab(props.paneId, pane.value.activeTabId)
   }
