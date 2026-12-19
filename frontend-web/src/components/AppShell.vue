@@ -5,7 +5,14 @@
 </script>
 
 <template>
-  <div class="grid h-screen w-screen grid-rows-[32px_auto_1fr_24px] overflow-hidden bg-[#1e1e1e] text-[13px] text-[#d4d4d4]">
+  <div
+    class="grid h-screen w-screen grid-rows-[32px_auto_1fr_24px] overflow-hidden bg-[var(--pymud-window-bg)] text-[13px] text-[var(--pymud-ui-fg)]"
+  >
+    <!--
+      背景 / 前景走主题变量（--pymud-window-bg / --pymud-window-fg）：
+      变量由 Home.vue 用 useThemeVars() 挂在本根节点上，主窗体整体跟随终端主题。
+      其余颜色（边框、弱化灰、强调色）保持写死值 —— 本期只投影背景与前景。
+    -->
     <slot name="menu" />
     <slot name="toolbar" />
     <div class="grid min-h-0 grid-cols-[1fr_auto]">

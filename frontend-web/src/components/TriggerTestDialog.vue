@@ -420,7 +420,10 @@ function submit() {
         ? { top: '50%', transform: 'translateY(-50%)' }
         : { top: `${vTop}px`, transform: 'none' }),
       width: `${dialogWidth}px`,
-      background: 'rgba(37, 37, 38, 0.9)',
+      // 浮窗底色跟随终端主题（半透明 + 背景模糊，保留浮窗手感）：
+      // color-mix 让「主题背景」与原来的固定深色半透明底等价，
+      // 换成浅色主题时浮窗不会变成一块黑补丁。
+      background: 'color-mix(in srgb, var(--pymud-window-bg) 90%, transparent)',
       backdropFilter: 'blur(7px)',
     }"
     @keydown.esc="close"
@@ -428,7 +431,7 @@ function submit() {
     <div
       ref="panelRef"
       data-testid="trigger-test-panel"
-      class="pointer-events-auto flex max-h-[calc(100vh-9rem)] flex-col overflow-hidden border border-[#3c3c3c] shadow-xl"
+      class="pointer-events-auto flex max-h-[calc(100vh-9rem)] flex-col overflow-hidden border border-[var(--pymud-ui-border)] shadow-xl"
       style="border-radius: 6px"
     >
       <!-- 头部 + 内容：视口不够高时这一段滚动，底部按钮栏始终留在原位 -->
@@ -440,13 +443,13 @@ function submit() {
           @mousedown="onDragStart"
         >
           <div class="flex items-baseline gap-2">
-            <span class="text-[13px] text-[#e7e7e7]">触发器测试</span>
-            <span class="font-mono text-[11px] text-[#858585]">{{ sessionName }}</span>
+            <span class="text-[13px] text-[var(--pymud-ui-fg)]">触发器测试</span>
+            <span class="font-mono text-[11px] text-[var(--pymud-ui-dim)]">{{ sessionName }}</span>
           </div>
           <button
             type="button"
             data-testid="trigger-test-close"
-            class="px-1 text-[13px] leading-none text-[#858585] hover:text-[#d4d4d4]"
+            class="px-1 text-[13px] leading-none text-[var(--pymud-ui-dim)] hover:text-[var(--pymud-ui-fg)]"
             title="关闭"
             @click="close"
           >
@@ -455,7 +458,7 @@ function submit() {
         </div>
 
         <!-- 页签：命中测试（跑真实触发器）/ 匹配测试（只测正则，不碰触发器） -->
-        <div data-testid="trigger-test-tabs" class="flex gap-1 border-b border-[#3c3c3c] px-3">
+        <div data-testid="trigger-test-tabs" class="flex gap-1 border-b border-[var(--pymud-ui-border)] px-3">
           <button
             v-for="t in TABS"
             :key="t.key"
@@ -464,8 +467,8 @@ function submit() {
             class="px-2 py-1 text-[12px]"
             :class="
               tab === t.key
-                ? 'border-b-2 border-[#007acc] text-[#e7e7e7]'
-                : 'text-[#858585] hover:text-[#c5c5c5]'
+                ? 'border-b-2 border-[var(--pymud-ui-accent)] text-[var(--pymud-ui-fg)]'
+                : 'text-[var(--pymud-ui-dim)] hover:text-[var(--pymud-ui-fg)]'
             "
             @click="tab = t.key"
           >
@@ -476,8 +479,8 @@ function submit() {
       <div class="px-3">
         <!-- 测试内容 -->
         <div class="mb-1 flex items-baseline justify-between">
-          <label class="text-[12px] text-[#c5c5c5]" for="trigger-test-text">测试内容</label>
-          <span class="text-[11px] text-[#858585]">
+          <label class="text-[12px] text-[var(--pymud-ui-fg)]" for="trigger-test-text">测试内容</label>
+          <span class="text-[11px] text-[var(--pymud-ui-dim)]">
             {{ tab === 'match' ? '单行测试，多行请逐行测试' : '可粘贴 ANSI 序列；多行按行分别测试' }}
           </span>
         </div>
@@ -486,7 +489,7 @@ function submit() {
           ref="textRef"
           v-model="text"
           data-testid="trigger-test-text"
-          class="block h-[118px] w-full resize-y border border-[#3c3c3c] bg-[#1e1e1e] p-2 font-mono text-[12px] text-[#d4d4d4] focus:border-[#007acc] focus:outline-none"
+          class="block h-[118px] w-full resize-y border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] p-2 font-mono text-[12px] text-[var(--pymud-ui-fg)] focus:border-[var(--pymud-ui-accent)] focus:outline-none"
           placeholder="粘贴要测试的文本（可含 ANSI 控制序列）"
           @keydown="onTextKeydown"
           @paste="onTextPaste"
@@ -498,17 +501,21 @@ function submit() {
             终端预览：按终端的实际效果显示（颜色 / 粗体 / 下划线），换行是真实换行。
             v-html 的内容来自 ansiToHtml —— 内部已做 HTML 转义，只有我们自己拼的 span 带标签。
           -->
+          <!--
+            预览框跟随终端主题：ANSI 文本走 ansi_up 的 class（style.css 里 .ansi-*
+            接到 --pymud-term-* 变量上），所以底色可以与终端一致，不必保持深底。
+          -->
           <div
             data-testid="trigger-test-preview"
-            class="mt-1.5 border border-dashed border-[#3c3c3c] bg-[#1e1e1e]"
+            class="mt-1.5 border border-dashed border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)]"
           >
-            <div class="flex items-baseline justify-between border-b border-[#2d2d2d] px-1.5 py-0.5">
-              <span class="text-[11px] text-[#858585]">终端预览</span>
-              <span v-if="containsAnsi" class="text-[11px] text-[#3794ff]">含 ANSI，按终端效果显示</span>
+            <div class="flex items-baseline justify-between border-b border-[var(--pymud-ui-border)] px-1.5 py-0.5">
+              <span class="text-[11px] text-[var(--pymud-ui-dim)]">终端预览</span>
+              <span v-if="containsAnsi" class="text-[11px] text-[var(--pymud-ui-accent)]">含 ANSI，按终端效果显示</span>
             </div>
             <div
               data-testid="trigger-test-preview-body"
-              class="max-h-[132px] min-h-[36px] overflow-auto whitespace-pre-wrap break-words px-1.5 py-1 font-mono text-[12px] leading-[18px] text-[#d4d4d4]"
+              class="max-h-[132px] min-h-[36px] overflow-auto whitespace-pre-wrap break-words px-1.5 py-1 font-mono text-[12px] leading-[18px] text-[var(--pymud-ui-fg)]"
               v-html="previewHtml"
             ></div>
           </div>
@@ -521,18 +528,18 @@ function submit() {
               class="flex cursor-pointer items-start gap-2 border px-2 py-1"
               :class="
                 mode === m.key
-                  ? 'border-[#007acc] bg-[#007acc]/20'
-                  : 'border-transparent hover:bg-[#37373d]'
+                  ? 'border-[var(--pymud-ui-accent)] bg-[var(--pymud-ui-accent-soft)]'
+                  : 'border-transparent hover:bg-[var(--pymud-window-hover)]'
               "
             >
               <input
                 v-model="mode"
                 type="radio"
                 :value="m.key"
-                class="mt-0.5 accent-[#007acc]"
+                class="mt-0.5 accent-[var(--pymud-ui-accent)]"
               />
-              <span class="font-mono text-[12px] text-[#d4d4d4]">{{ m.key }}</span>
-              <span class="text-[11px] leading-4 text-[#9d9d9d]">{{ m.desc }}</span>
+              <span class="font-mono text-[12px] text-[var(--pymud-ui-fg)]">{{ m.key }}</span>
+              <span class="text-[11px] leading-4 text-[var(--pymud-ui-dim-2)]">{{ m.desc }}</span>
             </label>
           </div>
 
@@ -540,7 +547,7 @@ function submit() {
           <p
             v-if="mode === 'echo'"
             data-testid="trigger-test-echo-warning"
-            class="mt-2 border border-[#f14c4c] bg-[#f14c4c]/15 p-2 text-[11px] leading-4 text-[#f48771]"
+            class="mt-2 border border-[var(--pymud-ui-danger)] bg-[var(--pymud-ui-danger-soft)] p-2 text-[11px] leading-4 text-[var(--pymud-ui-danger)]"
           >
             echo 会真实注入服务器数据：可能向 MUD 发送命令、改写 %line/%raw，并移除一次性（oneShot）触发器。
           </p>
@@ -549,22 +556,22 @@ function submit() {
         <!-- ===================== 匹配测试 ===================== -->
         <template v-else>
           <div class="mt-2">
-            <label class="mb-1 block text-[12px] text-[#c5c5c5]" for="trigger-test-regex">正则表达式</label>
+            <label class="mb-1 block text-[12px] text-[var(--pymud-ui-fg)]" for="trigger-test-regex">正则表达式</label>
             <div class="flex items-center gap-2">
               <input
                 id="trigger-test-regex"
                 v-model="pattern"
                 data-testid="trigger-test-regex"
-                class="min-w-0 flex-1 border border-[#3c3c3c] bg-[#1e1e1e] px-2 py-1 font-mono text-[12px] text-[#d4d4d4] focus:border-[#007acc] focus:outline-none"
+                class="min-w-0 flex-1 border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-2 py-1 font-mono text-[12px] text-[var(--pymud-ui-fg)] focus:border-[var(--pymud-ui-accent)] focus:outline-none"
                 placeholder="Python re 正则，如 (?P<name>.+) 或 (?i)hello"
                 @keydown.enter.prevent="submitMatch"
               />
-              <label class="flex shrink-0 items-center gap-1 text-[11px] text-[#9d9d9d]">
+              <label class="flex shrink-0 items-center gap-1 text-[11px] text-[var(--pymud-ui-dim-2)]">
                 <input
                   v-model="ignoreCase"
                   type="checkbox"
                   data-testid="trigger-test-ignore-case"
-                  class="accent-[#007acc]"
+                  class="accent-[var(--pymud-ui-accent)]"
                 />
                 忽略大小写
               </label>
@@ -574,32 +581,32 @@ function submit() {
           <!-- 结果区：只显示匹配状态与捕获组（不做高亮） -->
           <div
             data-testid="trigger-test-result"
-            class="mt-2 border border-[#3c3c3c] bg-[#1e1e1e] p-2 font-mono text-[12px] leading-[18px]"
+            class="mt-2 border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] p-2 font-mono text-[12px] leading-[18px]"
           >
             <!-- 正则语法错误：后端 re.error 原文 -->
             <template v-if="result && result.error">
-              <div data-testid="trigger-test-result-error" class="text-[#f14c4c]">⚠ 正则语法错误</div>
-              <div class="mt-1 whitespace-pre-wrap break-words text-[#f48771]">{{ renderEsc(result.error) }}</div>
+              <div data-testid="trigger-test-result-error" class="text-[var(--pymud-ui-danger)]">⚠ 正则语法错误</div>
+              <div class="mt-1 whitespace-pre-wrap break-words text-[var(--pymud-ui-danger)]">{{ renderEsc(result.error) }}</div>
             </template>
             <!-- 匹配成功：整个匹配 + 各捕获组 -->
             <template v-else-if="result && result.matched">
-              <div data-testid="trigger-test-result-ok" class="text-[#4ec9b0]">✓ 匹配成功</div>
+              <div data-testid="trigger-test-result-ok" class="text-[var(--pymud-ui-success)]">✓ 匹配成功</div>
               <div
                 v-for="row in resultRows"
                 :key="row.index"
                 data-testid="trigger-test-result-group"
                 class="mt-1 flex gap-2"
               >
-                <span class="shrink-0 text-[#858585]">{{ row.label }}</span>
-                <span class="whitespace-pre-wrap break-words text-[#d4d4d4]">{{ row.text }}</span>
+                <span class="shrink-0 text-[var(--pymud-ui-dim)]">{{ row.label }}</span>
+                <span class="whitespace-pre-wrap break-words text-[var(--pymud-ui-fg)]">{{ row.text }}</span>
               </div>
             </template>
             <!-- 未匹配 -->
             <template v-else-if="result">
-              <div data-testid="trigger-test-result-miss" class="text-[#858585]">✗ 未匹配</div>
-              <div class="mt-1 text-[#858585]">（无捕获内容）</div>
+              <div data-testid="trigger-test-result-miss" class="text-[var(--pymud-ui-dim)]">✗ 未匹配</div>
+              <div class="mt-1 text-[var(--pymud-ui-dim)]">（无捕获内容）</div>
             </template>
-            <div v-else class="text-[#858585]">填好正则与测试内容，点「匹配」看结果</div>
+            <div v-else class="text-[var(--pymud-ui-dim)]">填好正则与测试内容，点「匹配」看结果</div>
           </div>
         </template>
         </div>
@@ -608,12 +615,12 @@ function submit() {
       <!-- 底部按钮：固定在浮窗底部，不随内容滚动（用户要反复点「测试」） -->
       <div
         data-testid="trigger-test-footer"
-        class="flex shrink-0 justify-end gap-2 border-t border-[#3c3c3c] px-3 py-2"
+        class="flex shrink-0 justify-end gap-2 border-t border-[var(--pymud-ui-border)] px-3 py-2"
       >
         <button
           type="button"
           data-testid="trigger-test-cancel"
-          class="border border-[#3c3c3c] px-3 py-1 text-[12px] text-[#d4d4d4] hover:bg-[#37373d]"
+          class="border border-[var(--pymud-ui-border)] px-3 py-1 text-[12px] text-[var(--pymud-ui-fg)] hover:bg-[var(--pymud-window-hover)]"
           @click="close"
         >
           取消
@@ -622,7 +629,7 @@ function submit() {
           type="button"
           data-testid="trigger-test-submit"
           :disabled="submitting"
-          class="bg-[#0e639c] px-3 py-1 text-[12px] text-white hover:bg-[#1177bb] disabled:opacity-50"
+          class="bg-[var(--pymud-ui-accent-2)] px-3 py-1 text-[12px] text-white hover:bg-[var(--pymud-ui-accent)] disabled:opacity-50"
           @click="submit"
         >
           {{ submitting ? '提交中…' : tab === 'match' ? '匹配' : '测试' }}
@@ -633,7 +640,7 @@ function submit() {
     <!-- 左下角宽度把手：向左拖动让浮窗变宽（右缘不动）；双击回到自适应宽度 -->
     <div
       data-testid="trigger-test-resize-handle"
-      class="pointer-events-auto absolute bottom-0 left-0 h-3 w-3 cursor-ew-resize border-b-2 border-l-2 border-[#4d4d4d]"
+      class="pointer-events-auto absolute bottom-0 left-0 h-3 w-3 cursor-ew-resize border-b-2 border-l-2 border-[var(--pymud-ui-border)]"
       title="拖动调整宽度（双击重置）"
       @mousedown="onResizeStart"
       @dblclick="onResetWidth"

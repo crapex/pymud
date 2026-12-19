@@ -1,0 +1,1912 @@
+
+
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="../migration/breaking-changes/">
+      
+      
+        <link rel="next" href="../glossary/">
+      
+      
+      <link rel="icon" href="">
+    
+    
+      
+        <title>常见问题（FAQ） - PyMUD 0.27.dev 文档</title>
+      
+    
+    
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+        <link rel="stylesheet" type="text/css" href="../_static/sphinx_immaterial_theme.52c4e8fabf605a32c.min.css?v=d165d98b" />
+        <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=2f42bc77" />
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#id1" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../" title="PyMUD 0.27.dev 文档" class="md-header__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            PyMUD 0.27.dev 文档
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              常见问题（FAQ）
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="分享" aria-label="分享" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/crapex/pymud" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81"/></svg>
+  </div>
+  <div class="md-source__repository">
+    PyMUD
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="导航栏" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../" title="PyMUD 0.27.dev 文档" class="md-nav__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
+    </a>
+    PyMUD 0.27.dev 文档
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/crapex/pymud" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81"/></svg>
+  </div>
+  <div class="md-source__repository">
+    PyMUD
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_1" id="__nav_1_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>开始使用</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            <span>开始使用</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/install-and-run/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>安装与启动</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/first-login/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>首次登录</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/basic-usage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>基本使用</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/settings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>配置（pymud.<wbr>yaml）</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/first-script/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>第一个脚本</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>界面与操作</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            <span>界面与操作</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/workspace/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>工作区</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/world-menu-and-sessions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>世界菜单与会话</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/terminal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>终端显示</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/input-and-completion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>输入与补全</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/key-bindings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>按键绑定</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/direction-pad/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>方向盘</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/panels/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>面板</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/config-page/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>配置页</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/editor-and-sqlite/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>脚本编辑器与 SQLite 查看</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/replay/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>日志回放</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/server-logs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>服务端日志</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>脚本开发</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            <span>脚本开发</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scripting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>脚本开发</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>命令参考</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            <span>命令参考</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../commands/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>命令参考</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>API 速查</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            <span>API 速查</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/session-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>Session API 速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/objects-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>对象与装饰器速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/conditions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>条件（Conditions）速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/events-and-callbacks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>事件与回调速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/status-panel-schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>状态面板与概览 Schema 速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/settings-schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>配置字段速查（pymud.<wbr>yaml）</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/error-codes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>错误码速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>旧版迁移</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            <span>旧版迁移</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration/from-0.22/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>从旧版（0.<wbr>22.<wbr>x）迁移</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration/breaking-changes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>破坏性变更与行为变化</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>其他</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            <span>其他</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    <span>常见问题（FAQ）</span>
+    
+  </span>
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="#" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>常见问题（FAQ）</span>
+    
+  </span>
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary">
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#id1" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>本页覆盖</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id2" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>一、安装与启动</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id3" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>二、账号与登录</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id4" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>三、会话与连接</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id5" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>四、配置</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id6" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>五、变量与持久化</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id7" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>六、脚本与触发</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id8" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>七、回放与日志</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id9" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>八、其它</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id10" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>待补充（需实测 / 核对）</span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>术语表</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>更新记录（用户向）</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary">
+  
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#id1" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>本页覆盖</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id2" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>一、安装与启动</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id3" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>二、账号与登录</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id4" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>三、会话与连接</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id5" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>四、配置</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id6" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>五、变量与持久化</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id7" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>六、脚本与触发</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id8" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>七、回放与日志</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id9" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>八、其它</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id10" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>待补充（需实测 / 核对）</span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset" role="main">
+                
+                
+                  
+
+
+<h1 id="faq"><span id="常见问题faq"></span>常见问题（FAQ）<a class="headerlink" href="#faq" title="链接到此标题。">¶</a></h1>
+<blockquote>
+<div><p>按现象查原因与解决步骤：启动、账号、会话、配置、存档、脚本、回放与日志。
+适用版本：api_version 0.24.0 · 包 0.27.dev 系列</p>
+</div></blockquote>
+<h2 id="id1"><span id="本页覆盖"></span>本页覆盖<a class="headerlink" href="#id1" title="链接到此标题。">¶</a></h2>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>分类</p></th>
+<th class="head"><p>典型问题</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>安装与启动</p></td>
+<td><p>端口占用、页面黑屏、启动目录、后台服务</p></td>
+</tr>
+<tr class="row-odd"><td><p>账号与登录</p></td>
+<td><p>默认账号、忘记密码、关闭注册、登录态</p></td>
+</tr>
+<tr class="row-even"><td><p>会话与连接</p></td>
+<td><p>关浏览器会不会断、重启后的会话、多设备、反向代理</p></td>
+</tr>
+<tr class="row-odd"><td><p>配置</p></td>
+<td><p>配置文件位置、生效时机、改端口、主题、小键盘</p></td>
+</tr>
+<tr class="row-even"><td><p>变量与存档</p></td>
+<td><p>变量怎么保存恢复、旧存档、会话库在哪、回放为空</p></td>
+</tr>
+<tr class="row-odd"><td><p>脚本与触发</p></td>
+<td><p>脚本不生效、触发器不匹配、别名不生效、<code class="docutils literal notranslate"><span class="pre">#message</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>回放与日志</p></td>
+<td><p>回放没有内容、日志页为空、删除后能否恢复</p></td>
+</tr>
+</tbody>
+</table>
+<h2 id="id2"><span id="一安装与启动"></span>一、安装与启动<a class="headerlink" href="#id2" title="链接到此标题。">¶</a></h2>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>问题</p></th>
+<th class="head"><p>回答</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>启动时提示端口被占用？</p></td>
+<td><p>错误码通常为 <code class="docutils literal notranslate"><span class="pre">33103</span></code> / <code class="docutils literal notranslate"><span class="pre">10703</span></code>。停掉占用端口的进程，或在配置 / 配置页修改 <code class="docutils literal notranslate"><span class="pre">fastapi.port</span></code>（改后需重启），或先用「服务端日志」确认是否有旧进程仍在运行</p></td>
+</tr>
+<tr class="row-odd"><td><p>浏览器打开是黑屏 / 白屏？</p></td>
+<td><p>新版已修复 Windows 下 <code class="docutils literal notranslate"><span class="pre">.js</span></code> 被识别为 <code class="docutils literal notranslate"><span class="pre">text/plain</span></code> 导致页面黑屏的缺陷（按扩展名强制 <code class="docutils literal notranslate"><span class="pre">Content-Type</span></code>）。仍出现时：清浏览器缓存后重试；确认用的是最新版本；若经反向代理，检查是否被代理改写了 <code class="docutils literal notranslate"><span class="pre">Content-Type</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>启动目录是什么？</p></td>
+<td><p>PyMUD 运行时的基准目录（<code class="docutils literal notranslate"><span class="pre">-s</span> <span class="pre">&lt;目录&gt;</span></code> 指定，默认当前目录）；配置、脚本、<code class="docutils literal notranslate"><span class="pre">app.db</span></code>、会话库都在这里，见 <a class="reference internal" href="../getting-started/install-and-run/"><span class="std std-doc">安装与启动</span></a></p></td>
+</tr>
+<tr class="row-odd"><td><p>如何后台常驻 / 注册为系统服务？</p></td>
+<td><p>使用 <code class="docutils literal notranslate"><span class="pre">pymud</span> <span class="pre">service</span></code> 子命令（<code class="docutils literal notranslate"><span class="pre">install</span></code> / <code class="docutils literal notranslate"><span class="pre">list</span></code> / <code class="docutils literal notranslate"><span class="pre">status</span></code> / <code class="docutils literal notranslate"><span class="pre">enable</span></code> / <code class="docutils literal notranslate"><span class="pre">disable</span></code> / <code class="docutils literal notranslate"><span class="pre">start</span></code> / <code class="docutils literal notranslate"><span class="pre">stop</span></code> / <code class="docutils literal notranslate"><span class="pre">restart</span></code> / <code class="docutils literal notranslate"><span class="pre">uninstall</span></code>），支持 systemd（Linux）与 launchd（macOS）</p></td>
+</tr>
+<tr class="row-even"><td><p>启动日志在哪？</p></td>
+<td><p>默认写入启动目录下的日志文件（<code class="docutils literal notranslate"><span class="pre">-l/--logfile</span></code> 指定，默认 <code class="docutils literal notranslate"><span class="pre">pymud.log</span></code>）；另有「服务端日志」页可查库内日志</p></td>
+</tr>
+<tr class="row-odd"><td><p>为什么会话库 / 存档目录不同？</p></td>
+<td><p>会话库根目录由 <code class="docutils literal notranslate"><span class="pre">persistence.dir</span></code> 决定（当前默认 <code class="docutils literal notranslate"><span class="pre">save</span></code>，相对启动目录），<code class="docutils literal notranslate"><span class="pre">save/*.mud</span></code> 也是兼容存档目录，见 <a class="reference internal" href="../getting-started/settings/"><span class="std std-doc">配置（pymud.yaml）</span></a></p></td>
+</tr>
+</tbody>
+</table>
+<h2 id="id3"><span id="二账号与登录"></span>二、账号与登录<a class="headerlink" href="#id3" title="链接到此标题。">¶</a></h2>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>问题</p></th>
+<th class="head"><p>回答</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>默认管理员账号是什么？</p></td>
+<td><p>用户名 <code class="docutils literal notranslate"><span class="pre">admin</span></code>，密码 <code class="docutils literal notranslate"><span class="pre">admin123</span></code>（首次启动自动创建，受 <code class="docutils literal notranslate"><span class="pre">fastapi.create_default_admin</span></code> 控制）。登录后请立即改密，见 <a class="reference internal" href="../getting-started/first-login/"><span class="std std-doc">首次登录</span></a></p></td>
+</tr>
+<tr class="row-odd"><td><p>在哪里改用户名 / 密码？</p></td>
+<td><p>主界面菜单「系统 → 修改用户名/密码」；该入口仅对默认账号生效</p></td>
+</tr>
+<tr class="row-even"><td><p>忘记密码怎么办？</p></td>
+<td><p>没有命令行重置用户密码的接口：停服后删除启动目录 <code class="docutils literal notranslate"><span class="pre">app.db</span></code>（会丢失账号 / 日志等活动数据）重启可重新生成 <code class="docutils literal notranslate"><span class="pre">admin/admin123</span></code>；或用其它仍可登录的账号 / 临时开启注册建号</p></td>
+</tr>
+<tr class="row-odd"><td><p>如何关闭自助注册？</p></td>
+<td><p>配置 <code class="docutils literal notranslate"><span class="pre">fastapi.register_enabled=false</span></code> 并重启服务</p></td>
+</tr>
+<tr class="row-even"><td><p>刷新页面要重新登录吗？</p></td>
+<td><p>通常不用：refresh 令牌保存在浏览器 <code class="docutils literal notranslate"><span class="pre">localStorage</span></code>，未过期时自动续期；access 令牌只在内存中</p></td>
+</tr>
+<tr class="row-odd"><td><p>修改 <code class="docutils literal notranslate"><span class="pre">fastapi.jwt_secret</span></code> 会怎样？</p></td>
+<td><p>所有已签发令牌立即失效，全部设备需要重新登录</p></td>
+</tr>
+<tr class="row-even"><td><p>退出登录后令牌立即失效吗？</p></td>
+<td><p>退出登录只清除本地令牌，不主动吊销服务端 refresh 记录，该记录保留到自然过期</p></td>
+</tr>
+<tr class="row-odd"><td><p>多设备的登录态共享吗？</p></td>
+<td><p>不共享：每个浏览器各自保存登录态与令牌；但会话事件广播与配置是服务端全局共享的</p></td>
+</tr>
+</tbody>
+</table>
+<h2 id="id4"><span id="三会话与连接"></span>三、会话与连接<a class="headerlink" href="#id4" title="链接到此标题。">¶</a></h2>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>问题</p></th>
+<th class="head"><p>回答</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>关闭浏览器会断开 MUD 连接吗？</p></td>
+<td><p>不会。会话运行在后端进程中，关闭浏览器只是断开前端订阅；重新打开或换设备仍能看到同一批会话。真正结束会话用「关闭会话」或 <code class="docutils literal notranslate"><span class="pre">#close</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>重启后端后会话还在吗？</p></td>
+<td><p>进程重启<strong>不会自动重建会话 / 重连</strong>；需要在界面重新创建会话（或由脚本自动加载逻辑触发）。变量快照与 Trace 仍保存在会话库中，重建同名会话后可恢复变量</p></td>
+</tr>
+<tr class="row-even"><td><p>多台设备 / 多个浏览器能同时用吗？</p></td>
+<td><p>可以。同一会话的事件广播给所有订阅连接；配置为服务端全局共享（如主题、按键绑定）</p></td>
+</tr>
+<tr class="row-odd"><td><p>如何从外网 / 反向代理访问？</p></td>
+<td><p>反代必须透传 WebSocket：<code class="docutils literal notranslate"><span class="pre">proxy_http_version</span> <span class="pre">1.1</span></code>、<code class="docutils literal notranslate"><span class="pre">Upgrade</span></code> / <code class="docutils literal notranslate"><span class="pre">Connection:</span> <span class="pre">upgrade</span></code> 头、足够长的读超时（心跳间隔 <code class="docutils literal notranslate"><span class="pre">fastapi.ws_heartbeat_interval</span></code> 默认 30 秒）。WS 端点为 <code class="docutils literal notranslate"><span class="pre">/api/v1/pymud/ws</span></code>，令牌经查询参数传递。前端可用登录页「连接到远程」或菜单「系统 → 切换后端地址」指定后端</p></td>
+</tr>
+<tr class="row-even"><td><p>为什么右侧面板消息偶尔丢失？</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">app_message</span></code> 离线缓冲仅在内存中保留，上限 200 条，且只补发给重连后的首个连接</p></td>
+</tr>
+<tr class="row-odd"><td><p>改了 <code class="docutils literal notranslate"><span class="pre">fastapi.host</span></code> / <code class="docutils literal notranslate"><span class="pre">port</span></code> 没生效？</p></td>
+<td><p>这些字段标注「需重启」，必须重启后端服务才生效</p></td>
+</tr>
+</tbody>
+</table>
+<h2 id="id5"><span id="四配置"></span>四、配置<a class="headerlink" href="#id5" title="链接到此标题。">¶</a></h2>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>问题</p></th>
+<th class="head"><p>回答</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>用户配置文件在哪、叫什么？</p></td>
+<td><p>启动目录下按 <code class="docutils literal notranslate"><span class="pre">pymud.yaml</span></code> → <code class="docutils literal notranslate"><span class="pre">pymud.yml</span></code> → <code class="docutils literal notranslate"><span class="pre">pymud.cfg</span></code> → <code class="docutils literal notranslate"><span class="pre">pymud.json</span></code> 顺序查找；没有则用内置基线，首次保存时新建 <code class="docutils literal notranslate"><span class="pre">pymud.yaml</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>为什么我改了 YAML 没生效？</p></td>
+<td><p>确认文件在启动目录且文件名在查找顺序中；确认键写在正确段（如服务器 / 框架配置在 <code class="docutils literal notranslate"><span class="pre">fastapi:</span></code> 下，平铺写顶层会被忽略）；<code class="docutils literal notranslate"><span class="pre">:</span> <span class="pre">后</span></code> 留空格；YAML 不支持算式（大小要写整数）；改的是 <code class="docutils literal notranslate"><span class="pre">fastapi.*</span></code> 则需重启</p></td>
+</tr>
+<tr class="row-even"><td><p>配置页保存后何时生效？</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">fastapi.*</span></code> 重启后；<code class="docutils literal notranslate"><span class="pre">persistence.*</span></code> / <code class="docutils literal notranslate"><span class="pre">sessions</span></code> / <code class="docutils literal notranslate"><span class="pre">default</span></code> 下次建会话；<code class="docutils literal notranslate"><span class="pre">preset_servers</span></code> 重新拉取即见；<code class="docutils literal notranslate"><span class="pre">client.*</span></code> / <code class="docutils literal notranslate"><span class="pre">styles.*</span></code> / <code class="docutils literal notranslate"><span class="pre">network.*</span></code> 立即生效并广播；详见 <a class="reference internal" href="../reference/settings-schema/"><span class="std std-doc">配置字段速查</span></a></p></td>
+</tr>
+<tr class="row-odd"><td><p>如何改监听端口？</p></td>
+<td><p>配置页或 <code class="docutils literal notranslate"><span class="pre">pymud.yaml</span></code> 修改 <code class="docutils literal notranslate"><span class="pre">fastapi.port</span></code>，保存后<strong>重启后端</strong></p></td>
+</tr>
+<tr class="row-even"><td><p>如何换终端主题？</p></td>
+<td><p>菜单「视图 → 主题」快速切换，或配置 <code class="docutils literal notranslate"><span class="pre">styles.theme</span></code>（预设名 / <code class="docutils literal notranslate"><span class="pre">custom</span></code>）；自定义配色见 <code class="docutils literal notranslate"><span class="pre">styles.theme_custom</span></code>，见 <a class="reference internal" href="../getting-started/settings/"><span class="std std-doc">配置（pymud.yaml）</span></a></p></td>
+</tr>
+<tr class="row-odd"><td><p>小键盘数字键怎么变成方向键了？</p></td>
+<td><p>基线 <code class="docutils literal notranslate"><span class="pre">client.frontend.keys.pad_numpad.enabled=true</span></code>，小键盘数字区归方向 Pad 映射；想恢复原用途将其设为 <code class="docutils literal notranslate"><span class="pre">false</span></code>，见 <a class="reference internal" href="../ui/key-bindings/"><span class="std std-doc">按键绑定</span></a></p></td>
+</tr>
+<tr class="row-even"><td><p>为什么配置页没有 <code class="docutils literal notranslate"><span class="pre">appinfo</span></code> / <code class="docutils literal notranslate"><span class="pre">default</span></code>？</p></td>
+<td><p>这两个段为只读隐藏段，不在配置页显示；<code class="docutils literal notranslate"><span class="pre">appinfo</span></code> 在「关于」面板查看，<code class="docutils literal notranslate"><span class="pre">default.*</span></code> 不允许写入</p></td>
+</tr>
+</tbody>
+</table>
+<h2 id="id6"><span id="五变量与持久化"></span>五、变量与持久化<a class="headerlink" href="#id6" title="链接到此标题。">¶</a></h2>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>问题</p></th>
+<th class="head"><p>回答</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>变量怎么保存和恢复？</p></td>
+<td><p>运行期变量在会话库（SQLite）中保存快照；<code class="docutils literal notranslate"><span class="pre">#save</span></code> 额外写出 <code class="docutils literal notranslate"><span class="pre">save/&lt;会话名&gt;.mud</span></code>（pickle）；变量恢复需要 <code class="docutils literal notranslate"><span class="pre">client.var_autoload=true</span></code> 且持久化可用</p></td>
+</tr>
+<tr class="row-odd"><td><p>为什么重启后变量没恢复？</p></td>
+<td><p>检查 <code class="docutils literal notranslate"><span class="pre">client.var_autoload</span></code> 是否为 <code class="docutils literal notranslate"><span class="pre">true</span></code>、<code class="docutils literal notranslate"><span class="pre">persistence.enabled</span></code> 是否开启、变量是否被 <code class="docutils literal notranslate"><span class="pre">persistence.variables_exclude</span></code> 排除、是否为不可 pickle 的变量（只跳过该变量并告警）。另注意 <code class="docutils literal notranslate"><span class="pre">globals</span></code>、变量历史、运行期对象不会持久化</p></td>
+</tr>
+<tr class="row-even"><td><p>旧版的 <code class="docutils literal notranslate"><span class="pre">save/&lt;会话名&gt;.mud</span></code> 会读吗？</p></td>
+<td><p>会：当会话库中没有变量快照且 <code class="docutils literal notranslate"><span class="pre">save/&lt;会话名&gt;.mud</span></code> 存在时，会话初始化会自动导入并写一次 SQLite 快照（原文件保留）。旧版放在当前目录的 <code class="docutils literal notranslate"><span class="pre">&lt;会话名&gt;.mud</span></code> 会自动移到 <code class="docutils literal notranslate"><span class="pre">save/</span></code>；详见 <a class="reference internal" href="../migration/from-0.22/"><span class="std std-doc">从旧版迁移</span></a></p></td>
+</tr>
+<tr class="row-odd"><td><p>会话库 <code class="docutils literal notranslate"><span class="pre">session.db</span></code> 在哪？</p></td>
+<td><p>路径为 <code class="docutils literal notranslate"><span class="pre">{启动目录}/{persistence.dir}/{会话名}/session.db</span></code>（会话名会做清洗，冲突时附加哈希），默认即 <code class="docutils literal notranslate"><span class="pre">&lt;启动目录&gt;/save/&lt;会话名&gt;/session.db</span></code>；可用 <a class="reference internal" href="../ui/editor-and-sqlite/"><span class="std std-doc">编辑器与 SQLite</span></a> 查看</p></td>
+</tr>
+<tr class="row-even"><td><p>回放页里没有内容？</p></td>
+<td><p>默认 <code class="docutils literal notranslate"><span class="pre">persistence.trace_enabled=false</span></code>（Trace 不落库）；在配置页开启后再产生的新事件才会入库</p></td>
+</tr>
+<tr class="row-odd"><td><p>条件命中会进回放吗？</p></td>
+<td><p>默认会：<code class="docutils literal notranslate"><span class="pre">client.trace_watchers=true</span></code> 时命中以 <code class="docutils literal notranslate"><span class="pre">watcher_fired</span></code> 写入 Trace（占用 <code class="docutils literal notranslate"><span class="pre">seq</span></code>、原样记录变量值）；关掉即可不记录</p></td>
+</tr>
+<tr class="row-even"><td><p>如何备份 / 迁移数据？</p></td>
+<td><p>备份启动目录下的 <code class="docutils literal notranslate"><span class="pre">pymud.yaml</span></code>、<code class="docutils literal notranslate"><span class="pre">app.db</span></code> 与 <code class="docutils literal notranslate"><span class="pre">save/</span></code>（会话库与存档）；恢复时放回同一启动目录</p></td>
+</tr>
+</tbody>
+</table>
+<h2 id="id7"><span id="六脚本与触发"></span>六、脚本与触发<a class="headerlink" href="#id7" title="链接到此标题。">¶</a></h2>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>问题</p></th>
+<th class="head"><p>回答</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>脚本放在哪、怎么加载？</p></td>
+<td><p>放在启动目录下（或包中），用 <code class="docutils literal notranslate"><span class="pre">#load</span> <span class="pre">&lt;导入名&gt;</span></code> 加载；也可以通过 <code class="docutils literal notranslate"><span class="pre">default_script</span></code> / <code class="docutils literal notranslate"><span class="pre">chars</span></code> 的第三项配置自动加载。见 <a class="reference internal" href="../getting-started/first-script/"><span class="std std-doc">第一个脚本</span></a></p></td>
+</tr>
+<tr class="row-odd"><td><p>改了脚本代码为什么没生效？</p></td>
+<td><p>用 <code class="docutils literal notranslate"><span class="pre">#reload</span> <span class="pre">&lt;模块名&gt;</span></code> 重载；被普通 <code class="docutils literal notranslate"><span class="pre">import</span></code> 进来的依赖模块不会被 <code class="docutils literal notranslate"><span class="pre">#reload</span></code> 重新导入，需重启后端</p></td>
+</tr>
+<tr class="row-even"><td><p>触发器为什么没匹配？</p></td>
+<td><p>常见原因：正则使用 <code class="docutils literal notranslate"><span class="pre">match</span></code> 语义（<strong>从行首匹配</strong>，不是任意位置搜索；需要搜索时自行写 <code class="docutils literal notranslate"><span class="pre">.*</span></code> 前缀或用非正则子串模式）；<code class="docutils literal notranslate"><span class="pre">client.noparser</span></code> 前缀 <code class="docutils literal notranslate"><span class="pre">/</span></code> 不解析；<code class="docutils literal notranslate"><span class="pre">#ignore</span></code> 全局忽略；对象 <code class="docutils literal notranslate"><span class="pre">enabled=false</span></code>；多行模式行数不匹配；<code class="docutils literal notranslate"><span class="pre">raw</span></code> 与纯文本选择不对</p></td>
+</tr>
+<tr class="row-odd"><td><p>为什么后面的触发器没执行？</p></td>
+<td><p>触发器按 <code class="docutils literal notranslate"><span class="pre">priority</span></code> 升序匹配；前一个命中且 <code class="docutils literal notranslate"><span class="pre">keepEval=false</span></code> 会停止后续匹配；需要继续匹配设 <code class="docutils literal notranslate"><span class="pre">keepEval=true</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>别名为什么不生效？</p></td>
+<td><p>别名只匹配<strong>本地输入</strong>（服务器输出走触发器）；处理顺序是命令对象优先、再别名；<code class="docutils literal notranslate"><span class="pre">#</span></code> / <code class="docutils literal notranslate"><span class="pre">&#64;</span></code> / <code class="docutils literal notranslate"><span class="pre">%</span></code> 开头的输入按代码块处理不进入别名匹配；同样受 <code class="docutils literal notranslate"><span class="pre">priority</span></code> 与 <code class="docutils literal notranslate"><span class="pre">keepEval</span></code> 影响</p></td>
+</tr>
+<tr class="row-odd"><td><p>Watcher 为什么不触发 / 等不到？</p></td>
+<td><p>检查条件是否依赖了未声明的变量（<code class="docutils literal notranslate"><span class="pre">Predicate</span></code> / <code class="docutils literal notranslate"><span class="pre">Custom</span></code> 必须写 <code class="docutils literal notranslate"><span class="pre">keys</span></code>）；状态型默认 <code class="docutils literal notranslate"><span class="pre">RISING</span></code>（由假变真才触发一次）；变化型不能进入 <code class="docutils literal notranslate"><span class="pre">AllOf</span></code> / <code class="docutils literal notranslate"><span class="pre">AnyOf</span></code> / <code class="docutils literal notranslate"><span class="pre">Not</span></code>；历史型条件需要历史样本（按需保留，注册不补基准样本）</p></td>
+</tr>
+<tr class="row-even"><td><p>脚本报错去哪看？</p></td>
+<td><p>终端错误行与「服务端日志」页；在方法上加 <code class="docutils literal notranslate"><span class="pre">&#64;exception</span></code> 可捕获并打印异常而不中断后续触发</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SimpleCommand</span></code> 的回调怎么写？</p></td>
+<td><p>它是<strong>关键字参数</strong>：<code class="docutils literal notranslate"><span class="pre">onSuccess(name=...,</span> <span class="pre">cmd=...,</span> <span class="pre">line=&quot;&quot;,</span> <span class="pre">wildcards=[])</span></code>、<code class="docutils literal notranslate"><span class="pre">onFailure(...)</span></code>、<code class="docutils literal notranslate"><span class="pre">onTimeout(name=...,</span> <span class="pre">cmd=...,</span> <span class="pre">timeout=...)</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>自己写的命令（Command）怎么被触发、怎么调？</p></td>
+<td><p>输入文本匹配它的 <code class="docutils literal notranslate"><span class="pre">patterns</span></code> 即可；脚本里调用用 <code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">session.cmds.&lt;id&gt;.execute(&quot;...&quot;)</span></code>。详见 <a class="reference internal" href="../scripting/command/"><span class="std std-doc">命令对象（Command）</span></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">#message</span></code> 为什么没反应？</p></td>
+<td><p>该命令当前为空实现（原弹窗在 Web 化后尚未补上）；需要提示用户可用 <code class="docutils literal notranslate"><span class="pre">session.broadcast(...)</span></code> 推送到右侧面板，或写入终端</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">#echo</span></code> / <code class="docutils literal notranslate"><span class="pre">#clear</span></code> 怎么用？</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">#echo</span></code> 等价 <code class="docutils literal notranslate"><span class="pre">#test</span></code>（模拟收到文本以触发触发器）；<code class="docutils literal notranslate"><span class="pre">#clear</span></code> / <code class="docutils literal notranslate"><span class="pre">#cls</span></code> 清空当前会话终端显示</p></td>
+</tr>
+</tbody>
+</table>
+<h2 id="id8"><span id="七回放与日志"></span>七、回放与日志<a class="headerlink" href="#id8" title="链接到此标题。">¶</a></h2>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>问题</p></th>
+<th class="head"><p>回答</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>回放页入口在哪？</p></td>
+<td><p>「系统 → 服务 → 日志回放」，新标签页打开 <code class="docutils literal notranslate"><span class="pre">/replay</span></code>；需登录。见 <a class="reference internal" href="../ui/replay/"><span class="std std-doc">日志回放</span></a></p></td>
+</tr>
+<tr class="row-odd"><td><p>服务端日志页是空的？</p></td>
+<td><p>需 <code class="docutils literal notranslate"><span class="pre">fastapi.log_enabled=true</span></code> 且 <code class="docutils literal notranslate"><span class="pre">fastapi.log_db_enabled=true</span></code>（部署基线已开启；只开一个会导致端点 404 或表格为空）；见 <a class="reference internal" href="../ui/server-logs/"><span class="std std-doc">服务端日志</span></a></p></td>
+</tr>
+<tr class="row-even"><td><p>删除了回放记录 / 清空库还能恢复吗？</p></td>
+<td><p>不能。清空与按条件删除直接修改会话库，删除前先导出；删除后可用「回收空间」缩小库文件</p></td>
+</tr>
+<tr class="row-odd"><td><p>日志页「回收空间」有什么用？</p></td>
+<td><p>对日志库执行 SQLite VACUUM，释放已删除行占用的磁盘空间并提示回收字节数</p></td>
+</tr>
+</tbody>
+</table>
+<h2 id="id9"><span id="八其它"></span>八、其它<a class="headerlink" href="#id9" title="链接到此标题。">¶</a></h2>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>问题</p></th>
+<th class="head"><p>回答</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>怎么查看版本号？</p></td>
+<td><p>浏览器标签页标题包含后端版本（如 <code class="docutils literal notranslate"><span class="pre">PYMUD</span> <span class="pre">-</span> <span class="pre">0.27.dev+N</span></code>）；应用信息在「关于」面板只读展示；<code class="docutils literal notranslate"><span class="pre">api_version</span></code> 与包版本分别管理</p></td>
+</tr>
+<tr class="row-odd"><td><p>哪里查所有帮助文档？</p></td>
+<td><p>本文档站首页；会话内也可输入 <code class="docutils literal notranslate"><span class="pre">#help</span></code>（部署默认把 <code class="docutils literal notranslate"><span class="pre">F2</span></code> 绑到 <code class="docutils literal notranslate"><span class="pre">#help</span></code>，直接按 F2 也能调出帮助）</p></td>
+</tr>
+<tr class="row-even"><td><p>旧的终端客户端脚本还能用吗？</p></td>
+<td><p>大体兼容，但类名、设置写法、<code class="docutils literal notranslate"><span class="pre">&#64;async_exception</span></code>、<code class="docutils literal notranslate"><span class="pre">status_maker</span></code> 等需按 <a class="reference internal" href="../migration/from-0.22/"><span class="std std-doc">从旧版迁移</span></a> 修改</p></td>
+</tr>
+</tbody>
+</table>
+<h2 id="id10"><span id="待补充需实测--核对"></span>待补充（需实测 / 核对）<a class="headerlink" href="#id10" title="链接到此标题。">¶</a></h2>
+<ul class="simple">
+<li><p>反向代理（Nginx / Caddy）完整配置示例与常见 403 / 断连排错步骤需实测后补充。</p></li>
+<li><p>「关于」面板当前展示字段与版本号格式需截图确认。</p></li>
+<li><p>不同浏览器（Safari / Firefox）下小键盘与 F 键绑定的可用性差异需实测。</p></li>
+<li><p>脚本 <code class="docutils literal notranslate"><span class="pre">#load</span></code> 失败的具体错误提示文案需按当前 i18n 版本核对。</p></li>
+</ul>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  
+  
+  <div class="md-footer-meta md-typeset">
+    
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-footer-copyright__highlight">
+        &#169; Copyright 2023-2026, pymud.cn.
+        
+    </div>
+  
+    Created using
+    <a href="https://www.sphinx-doc.org/" target="_blank" rel="noopener">Sphinx</a>
+    9.2.0.
+     and
+    <a href="https://github.com/jbms/sphinx-immaterial/" target="_blank" rel="noopener">Sphinx-Immaterial</a>
+  
+</div>
+      
+    </div>
+    
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "..", "features": ["navigation.expand", "navigation.sections", "toc.follow", "toc.sticky", "search.share"], "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}}</script>
+    
+      
+        <script src="../_static/sphinx_immaterial_theme.ce3f826234c1e494c.min.js?v=6917d573"></script>
+    
+  </body>
+</html>

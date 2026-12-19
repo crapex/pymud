@@ -36,17 +36,17 @@ function rowStyle(entry) {
 </script>
 
 <template>
-  <div class="flex flex-col border-b border-[#3c3c3c] bg-[#252526] text-[12px]">
-    <div v-if="!overviewKeys.length" class="px-3 py-1.5 text-[#858585]">暂无概览数据</div>
+  <div class="flex flex-col border-b border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] text-[12px]">
+    <div v-if="!overviewKeys.length" class="px-3 py-1.5 text-[var(--pymud-ui-dim)]">暂无概览数据</div>
     <div v-else class="max-h-[160px] overflow-x-auto overflow-y-auto">
       <!-- auto 布局：列宽随内容宽度变化，长值不截断；表格变宽时横向滚动查看 -->
       <table class="w-full border-collapse">
         <thead>
-          <tr class="text-[#c5c5c5]">
+          <tr class="text-[var(--pymud-ui-fg)]">
             <th
               v-for="key in overviewKeys"
               :key="key"
-              class="whitespace-nowrap border-b border-[#3c3c3c] px-2 py-0.5 text-left font-normal"
+              class="whitespace-nowrap border-b border-[var(--pymud-ui-border)] px-2 py-0.5 text-left font-normal"
             >{{ key }}</th>
           </tr>
         </thead>
@@ -55,7 +55,7 @@ function rowStyle(entry) {
             <td
               v-for="key in overviewKeys"
               :key="key"
-              class="whitespace-nowrap border-b border-[#3c3c3c] px-2 py-0.5"
+              class="whitespace-nowrap border-b border-[var(--pymud-ui-border)] px-2 py-0.5"
             >{{ cellText(entry, key) }}</td>
           </tr>
         </tbody>

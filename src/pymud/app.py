@@ -140,11 +140,13 @@ class PymudFastAPIApp(FrameworkApp):
             # fastapi.lifecycle_enabled 自动挂载（见 config/default.yaml）
         )
 
-        # 挂载静态 SPA：**字体必须先挂** —— Starlette 按注册顺序匹配，
-        # 先 mount("/") 会把后挂的 /fonts/* 全部吃掉（实测 /fonts/default/*.ttf → 404）
+        # 挂载静态资源：字体与帮助站点必须先于 SPA 的 "/" 挂载。
+        # Starlette 按注册顺序匹配，先 mount("/") 会把后挂路径全部吃掉。
+        from pymud.help_site import mount_help
         from pymud.static_spa import mount_fonts, mount_spa
 
         mount_fonts(self, default_dir=default_fonts_dir, local_dir=local_fonts_dir)
+        mount_help(self)
         mount_spa(self, spa_dist_dir())
 
 

@@ -38,27 +38,27 @@ function changeSize(event) {
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-2 border-t border-[#3c3c3c] bg-[#252526] px-3 py-1 text-xs text-[#bbb]">
-    <button class="rounded border border-[#555] px-2 py-0.5 hover:bg-[#333] disabled:opacity-40" :disabled="page <= 1" @click="go(1)">{{ labels.pageFirst }}</button>
-    <button class="rounded border border-[#555] px-2 py-0.5 hover:bg-[#333] disabled:opacity-40" :disabled="page <= 1" @click="go(page - 1)">{{ labels.pagePrev }}</button>
-    <span class="text-[#d4d4d4]">{{ labels.pageSummary(page, pageCount) }}</span>
-    <span class="text-[#888]">{{ labels.totalRows(total) }}</span>
+  <div class="flex flex-wrap items-center gap-2 border-t border-[var(--pymud-ui-border)] bg-[var(--pymud-ui-surface)] px-3 py-1 text-xs text-[var(--pymud-ui-dim-2)]">
+    <button class="rounded border border-[var(--pymud-ui-border)] px-2 py-0.5 hover:bg-[var(--pymud-ui-surface-2)] disabled:opacity-40" :disabled="page <= 1" @click="go(1)">{{ labels.pageFirst }}</button>
+    <button class="rounded border border-[var(--pymud-ui-border)] px-2 py-0.5 hover:bg-[var(--pymud-ui-surface-2)] disabled:opacity-40" :disabled="page <= 1" @click="go(page - 1)">{{ labels.pagePrev }}</button>
+    <span class="text-[var(--pymud-ui-fg)]">{{ labels.pageSummary(page, pageCount) }}</span>
+    <span class="text-[var(--pymud-ui-dim-2)]">{{ labels.totalRows(total) }}</span>
     <input
       v-model="jump"
       data-jump-input
-      class="w-16 rounded border border-[#555] bg-[#1e1e1e] px-1 py-0.5 text-[#d4d4d4] outline-none focus:border-[#007acc]"
+      class="w-16 rounded border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-1 py-0.5 text-[var(--pymud-ui-fg)] outline-none focus:border-[var(--pymud-ui-accent)]"
       :placeholder="labels.jumpPlaceholder"
       @keyup.enter="submitJump"
     />
-    <button data-jump-button class="rounded border border-[#555] px-2 py-0.5 hover:bg-[#333]" @click="submitJump">{{ labels.jump }}</button>
+    <button data-jump-button class="rounded border border-[var(--pymud-ui-border)] px-2 py-0.5 hover:bg-[var(--pymud-ui-surface-2)]" @click="submitJump">{{ labels.jump }}</button>
     <span class="flex-1"></span>
     <label class="flex items-center gap-1">
       <span>{{ labels.pageSize }}</span>
-      <select data-page-size class="rounded border border-[#555] bg-[#1e1e1e] px-1 py-0.5 text-[#d4d4d4] outline-none" :value="pageSize" @change="changeSize">
+      <select data-page-size class="rounded border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-1 py-0.5 text-[var(--pymud-ui-fg)] outline-none" :value="pageSize" @change="changeSize">
         <option v-for="size in pageSizes" :key="size" :value="size">{{ size }}</option>
       </select>
     </label>
-    <button class="rounded border border-[#555] px-2 py-0.5 hover:bg-[#333] disabled:opacity-40" :disabled="page >= pageCount" @click="go(page + 1)">{{ labels.pageNext }}</button>
-    <button class="rounded border border-[#555] px-2 py-0.5 hover:bg-[#333] disabled:opacity-40" :disabled="page >= pageCount" @click="go(pageCount)">{{ labels.pageLast }}</button>
+    <button class="rounded border border-[var(--pymud-ui-border)] px-2 py-0.5 hover:bg-[var(--pymud-ui-surface-2)] disabled:opacity-40" :disabled="page >= pageCount" @click="go(page + 1)">{{ labels.pageNext }}</button>
+    <button class="rounded border border-[var(--pymud-ui-border)] px-2 py-0.5 hover:bg-[var(--pymud-ui-surface-2)] disabled:opacity-40" :disabled="page >= pageCount" @click="go(pageCount)">{{ labels.pageLast }}</button>
   </div>
 </template>

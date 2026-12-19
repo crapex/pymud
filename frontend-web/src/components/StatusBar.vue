@@ -30,14 +30,21 @@ onBeforeUnmount(() => clearInterval(timer))
 </script>
 
 <template>
-  <div class="flex h-6 items-center gap-4 border-t border-[#3c3c3c] bg-[#007acc] px-3 text-[12px] text-white">
+  <div
+    class="flex h-6 items-center gap-4 border-t border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-3 text-[12px] text-[var(--pymud-ui-fg)]"
+  >
+    <!--
+      底色与前景跟着终端主题走（概览表、右侧面板同理）：
+      状态栏原来是一块固定蓝底 + 白字，换成浅色终端主题后会和界面打架，
+      所以整条改成「主题背景 + 主题前景」，按钮描边用前景色派生的 line。
+    -->
     <span>WS: {{ store.wsStatus }}</span>
     <span>会话: {{ store.activeSessionId || '—' }}</span>
     <span v-if="isLoggedIn" data-testid="status-auth">已登录</span>
     <button
       v-else
       data-testid="status-login"
-      class="border border-white/40 px-2 hover:bg-white/15"
+      class="border border-[var(--pymud-window-line)] px-2 hover:bg-[var(--pymud-window-hover)]"
       @click="emit('login')"
     >
       未登录 · 点击登录
@@ -45,7 +52,7 @@ onBeforeUnmount(() => clearInterval(timer))
     <button
       v-if="isLoggedIn"
       data-testid="status-logout"
-      class="border border-white/40 px-2 hover:bg-white/15"
+      class="border border-[var(--pymud-window-line)] px-2 hover:bg-[var(--pymud-window-hover)]"
       @click="emit('logout')"
     >
       退出

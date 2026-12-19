@@ -18,9 +18,12 @@ import ConfigNode from '../components/config/ConfigNode.vue'
 import ConfigSidebar from '../components/config/ConfigSidebar.vue'
 import { ABOUT_CATEGORY, filterSections, groupByCategory } from '../components/config/configTree.js'
 import { useConfigStore } from '../stores/config.js'
+import { useThemeVars } from '../composables/useThemeVars.js'
 import { restartServer } from '../api/lifecycle.js'
 
 const store = useConfigStore()
+// 主题变量挂在配置页根节点上：整页跟随终端主题的亮暗档位。
+const themeVars = useThemeVars()
 
 const keyword = ref('')
 const currentCategory = ref('')
@@ -104,7 +107,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="config-view">
+  <div :style="themeVars" class="config-view">
     <header class="config-view__top">
       <h1 class="config-view__title">PyMUD 设置</h1>
       <el-input
@@ -157,22 +160,22 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  background: #1e1e1e;
-  color: #cccccc;
+  background: var(--pymud-window-bg);
+  color: var(--pymud-ui-fg);
 }
 .config-view__top {
   display: flex;
   align-items: center;
   gap: 16px;
   padding: 12px 20px;
-  border-bottom: 1px solid #2f2f2f;
-  background: #252526;
+  border-bottom: 1px solid var(--pymud-ui-border);
+  background: var(--pymud-ui-surface);
 }
 .config-view__title {
   margin: 0;
   font-size: 16px;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--pymud-ui-fg-strong);
 }
 .config-view__search {
   flex: 1;
@@ -183,14 +186,14 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
   padding: 8px 20px;
-  background: #3a3320;
-  color: #e0c060;
+  background: var(--pymud-ui-warning-bg);
+  color: var(--pymud-ui-warning);
   font-size: 13px;
 }
 .config-view__error {
   padding: 8px 20px;
-  background: #3a2222;
-  color: #e88;
+  background: var(--pymud-ui-danger-bg);
+  color: var(--pymud-ui-danger);
   font-size: 13px;
 }
 .config-view__body {
@@ -207,10 +210,10 @@ onMounted(() => {
 .config-view__meta {
   margin: 0 0 12px;
   font-size: 12px;
-  color: #6f6f6f;
+  color: var(--pymud-ui-dim);
 }
 .config-view__meta code {
-  color: #9d9d9d;
+  color: var(--pymud-ui-dim-2);
 }
 .config-view__meta-sep {
   margin: 0 6px;
@@ -222,10 +225,10 @@ onMounted(() => {
   margin: 0 0 4px;
   font-size: 15px;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--pymud-ui-fg-strong);
 }
 .config-view__empty {
-  color: #8c8c8c;
+  color: var(--pymud-ui-dim-2);
   font-size: 13px;
 }
 </style>

@@ -152,11 +152,11 @@ function onAction(action) {
 
 <template>
   <div
-    class="bg-[var(--pymud-panel-bg)] px-3 py-1 font-mono-stack"
+    class="bg-[var(--pymud-window-bg)] px-3 py-1 font-mono-stack"
     :style="{
       fontFamily: termFontStack(),
       fontSize: `${termFontSize}px`,
-      color: 'var(--pymud-text-primary)',
+      color: 'var(--pymud-ui-fg)',
     }"
   >
     <template v-if="!statusContent">
@@ -315,7 +315,7 @@ function onAction(action) {
   border-color: var(--pymud-panel-border);
   border-radius: 2px;
   background: transparent;
-  color: var(--pymud-text-primary);
+  color: var(--pymud-ui-fg);
   cursor: pointer;
 }
 .status-button:hover { background: var(--pymud-panel-border); }

@@ -391,7 +391,7 @@ defineExpose({ setText, selectText, focus })
 </script>
 
 <template>
-  <div ref="root" class="relative flex items-center gap-2 border-t border-[#3c3c3c] bg-[#252526] px-3 py-2">
+  <div ref="root" class="relative flex items-center gap-2 border-t border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-3 py-2">
     <el-select
       :model-value="store.activeSessionId ?? ''"
       placeholder="选择会话"
@@ -414,7 +414,7 @@ defineExpose({ setText, selectText, focus })
           <span>{{ s.label }}</span>
           <span
             class="inline-block h-2 w-2 rounded-full"
-            :class="s.connected ? 'bg-[#4ec9b0]' : 'bg-[#6e7681]'"
+            :class="s.connected ? 'bg-[var(--pymud-ui-success)]' : 'bg-[var(--pymud-ui-dim)]'"
             data-testid="session-select-dot"
           />
         </span>
@@ -436,7 +436,7 @@ defineExpose({ setText, selectText, focus })
             data-testid="history-button"
             :title="historyButtonLabel"
             :aria-label="historyButtonLabel"
-            class="inline-flex cursor-pointer items-center px-1 text-[12px] text-[#969696] hover:text-[#cccccc]"
+            class="inline-flex cursor-pointer items-center px-1 text-[12px] text-[var(--pymud-ui-dim-2)] hover:text-[var(--pymud-ui-fg)]"
             @click.stop="onTogglePanel"
           >
             <!--
@@ -455,17 +455,17 @@ defineExpose({ setText, selectText, focus })
       <div
         v-if="showComplete && completeItems.length"
         data-testid="complete-panel"
-        class="absolute bottom-full left-0 z-30 mb-1 max-h-64 min-w-64 overflow-y-auto border border-[#3c3c3c] bg-[#252526] py-1 shadow-lg"
+        class="absolute bottom-full left-0 z-30 mb-1 max-h-64 min-w-64 overflow-y-auto border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] py-1 shadow-lg"
       >
         <button
           v-for="(item, idx) in visibleCompleteItems"
           :key="idx"
           type="button"
-          class="flex w-full items-center gap-2 px-3 py-1 text-left text-[12px] text-[#cccccc] hover:bg-[#04395e]"
+          class="flex w-full items-center gap-2 px-3 py-1 text-left text-[12px] text-[var(--pymud-ui-fg)] hover:bg-[var(--pymud-window-hover)]"
           @click.stop="onCompleteItemClick(item)"
         >
           <!-- 数字键参与选择时才显示徽标（1-9 可直接选）；否则留同款空位，避免误导 -->
-          <span v-if="completeDigitSelect" class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded bg-[#3c3c3c] text-[10px] text-[#9cdcfe]">{{ idx + 1 }}</span>
+          <span v-if="completeDigitSelect" class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded bg-[var(--pymud-ui-surface-2)] text-[10px] text-[var(--pymud-ui-accent)]">{{ idx + 1 }}</span>
           <span v-else class="inline-block h-4 w-4 shrink-0"></span>
           <span class="truncate">{{ item.display ?? item.text }}</span>
           <!-- 只有来自历史的条目可删；点 x 只删这一条，stopPropagation 不触发「选中该项」 -->
@@ -474,7 +474,7 @@ defineExpose({ setText, selectText, focus })
             type="button"
             data-testid="history-remove"
             title="从历史中删除"
-            class="ml-auto shrink-0 cursor-pointer px-1 text-[12px] text-[#969696] hover:text-[#cccccc]"
+            class="ml-auto shrink-0 cursor-pointer px-1 text-[12px] text-[var(--pymud-ui-dim-2)] hover:text-[var(--pymud-ui-fg)]"
             @click.stop="removeHistoryEntry(item)"
           >×</button>
         </button>
@@ -483,17 +483,17 @@ defineExpose({ setText, selectText, focus })
       <div
         v-if="showHistoryPanel"
         data-testid="history-panel"
-        class="absolute bottom-full left-0 z-30 mb-1 max-h-64 min-w-64 overflow-y-auto border border-[#3c3c3c] bg-[#252526] py-1 shadow-lg"
+        class="absolute bottom-full left-0 z-30 mb-1 max-h-64 min-w-64 overflow-y-auto border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] py-1 shadow-lg"
       >
-        <div v-if="!historyPanelItems.length" class="px-3 py-1 text-[12px] text-[#858585]">（无历史）</div>
+        <div v-if="!historyPanelItems.length" class="px-3 py-1 text-[12px] text-[var(--pymud-ui-dim)]">（无历史）</div>
         <button
           v-for="(item, idx) in historyPanelItems"
           :key="idx"
           type="button"
-          class="flex w-full items-center gap-2 px-3 py-1 text-left text-[12px] text-[#cccccc] hover:bg-[#04395e]"
+          class="flex w-full items-center gap-2 px-3 py-1 text-left text-[12px] text-[var(--pymud-ui-fg)] hover:bg-[var(--pymud-window-hover)]"
           @click.stop="onHistoryItemClick(item)"
         >
-          <span v-if="idx < 9" class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded bg-[#3c3c3c] text-[10px] text-[#9cdcfe]">{{ idx + 1 }}</span>
+          <span v-if="idx < 9" class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded bg-[var(--pymud-ui-surface-2)] text-[10px] text-[var(--pymud-ui-accent)]">{{ idx + 1 }}</span>
           <span v-else class="inline-flex h-4 w-4 shrink-0"></span>
           <span class="truncate">{{ historyText(item) }}</span>
         </button>

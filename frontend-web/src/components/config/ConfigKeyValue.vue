@@ -65,7 +65,7 @@ function addEntry() {
   width: 140px;
   flex: 0 0 140px;
   font-size: 12px;
-  color: #b5b5b5;
+  color: var(--pymud-ui-dim-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -73,6 +73,6 @@ function addEntry() {
 .config-kv__row--add {
   margin-top: 10px;
   padding-top: 8px;
-  border-top: 1px dashed #3a3a3a;
+  border-top: 1px dashed var(--pymud-ui-border);
 }
 </style>

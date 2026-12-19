@@ -102,36 +102,36 @@ const showLikeHint = computed(() => spec.value.conditions.some(c => c.op === 'li
 </script>
 
 <template>
-  <div class="border-b border-[#3c3c3c] bg-[#252526] px-3 py-2 text-xs">
+  <div class="border-b border-[var(--pymud-ui-border)] bg-[var(--pymud-ui-surface)] px-3 py-2 text-xs">
     <div class="flex flex-wrap items-center gap-2">
-      <span class="text-[#bbb]">{{ labels.filter }}</span>
-      <button class="rounded border border-[#555] px-2 py-0.5 hover:bg-[#333]" @click="setLogic('and')" :class="spec.logic === 'and' ? 'bg-[#04395e] text-[#d4d4d4]' : ''">{{ labels.logicAnd }}</button>
-      <button class="rounded border border-[#555] px-2 py-0.5 hover:bg-[#333]" @click="setLogic('or')" :class="spec.logic === 'or' ? 'bg-[#04395e] text-[#d4d4d4]' : ''">{{ labels.logicOr }}</button>
+      <span class="text-[var(--pymud-ui-dim-2)]">{{ labels.filter }}</span>
+      <button class="rounded border border-[var(--pymud-ui-border)] px-2 py-0.5 hover:bg-[var(--pymud-ui-surface-2)]" @click="setLogic('and')" :class="spec.logic === 'and' ? 'bg-[var(--pymud-window-selected)] text-[var(--pymud-ui-fg)]' : ''">{{ labels.logicAnd }}</button>
+      <button class="rounded border border-[var(--pymud-ui-border)] px-2 py-0.5 hover:bg-[var(--pymud-ui-surface-2)]" @click="setLogic('or')" :class="spec.logic === 'or' ? 'bg-[var(--pymud-window-selected)] text-[var(--pymud-ui-fg)]' : ''">{{ labels.logicOr }}</button>
       <span class="flex-1"></span>
-      <button class="rounded border border-[#555] px-2 py-0.5 hover:bg-[#333]" @click="addCondition">{{ labels.addCondition }}</button>
-      <button class="rounded border border-[#555] px-2 py-0.5 hover:bg-[#333]" @click="clear">{{ labels.clearConditions }}</button>
-      <button class="rounded border border-[#007acc] px-2 py-0.5 text-[#89d185] hover:bg-[#333]" @click="apply">{{ labels.applyFilter }}</button>
+      <button class="rounded border border-[var(--pymud-ui-border)] px-2 py-0.5 hover:bg-[var(--pymud-ui-surface-2)]" @click="addCondition">{{ labels.addCondition }}</button>
+      <button class="rounded border border-[var(--pymud-ui-border)] px-2 py-0.5 hover:bg-[var(--pymud-ui-surface-2)]" @click="clear">{{ labels.clearConditions }}</button>
+      <button class="rounded border border-[var(--pymud-ui-accent)] px-2 py-0.5 text-[var(--pymud-ui-success)] hover:bg-[var(--pymud-ui-surface-2)]" @click="apply">{{ labels.applyFilter }}</button>
     </div>
 
     <div v-for="(condition, index) in spec.conditions" :key="index" class="mt-1 flex flex-wrap items-center gap-1">
-      <select data-filter-column class="rounded border border-[#555] bg-[#1e1e1e] px-1 py-0.5 text-[#d4d4d4]" :value="condition.column" @change="setField(condition, 'column', $event.target.value)">
+      <select data-filter-column class="rounded border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-1 py-0.5 text-[var(--pymud-ui-fg)]" :value="condition.column" @change="setField(condition, 'column', $event.target.value)">
         <option v-for="column in columns" :key="column.name" :value="column.name">{{ column.name }}</option>
       </select>
-      <select data-filter-op class="rounded border border-[#555] bg-[#1e1e1e] px-1 py-0.5 text-[#d4d4d4]" :value="condition.op" @change="setField(condition, 'op', $event.target.value)">
+      <select data-filter-op class="rounded border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-1 py-0.5 text-[var(--pymud-ui-fg)]" :value="condition.op" @change="setField(condition, 'op', $event.target.value)">
         <option v-for="(label, op) in labels.ops" :key="op" :value="op">{{ label }}</option>
       </select>
       <input
         v-if="!UNARY_OPS.includes(condition.op)"
         data-filter-value
-        class="w-40 rounded border border-[#555] bg-[#1e1e1e] px-1 py-0.5 text-[#d4d4d4] outline-none focus:border-[#007acc]"
+        class="w-40 rounded border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-1 py-0.5 text-[var(--pymud-ui-fg)] outline-none focus:border-[var(--pymud-ui-accent)]"
         :placeholder="labels.valueLabel"
         :value="condition.value"
         @input="setField(condition, 'value', $event.target.value)"
         @keyup.enter="apply"
       />
-      <button class="rounded px-1 text-[#f48771] hover:bg-[#3c3c3c]" :title="labels.removeCondition" @click="removeCondition(index)">×</button>
+      <button class="rounded px-1 text-[var(--pymud-ui-danger)] hover:bg-[var(--pymud-ui-surface-2)]" :title="labels.removeCondition" @click="removeCondition(index)">×</button>
     </div>
 
-    <div v-if="showLikeHint" class="mt-1 text-[#888]">{{ labels.likeHint }}</div>
+    <div v-if="showLikeHint" class="mt-1 text-[var(--pymud-ui-dim-2)]">{{ labels.likeHint }}</div>
   </div>
 </template>

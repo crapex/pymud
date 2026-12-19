@@ -2,6 +2,19 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * 全局 color-scheme：原生控件（日期选择器的日历图标、滚动条、下拉）跟着
+ * 亮暗档位走。原先是在个别输入框上写 [color-scheme:dark] —— 浅色主题下
+ * 会跟周围配色打架（深色日历图标配浅底）。这里挂到 <html> 上，与 dark 类
+ * 同步切换（composables/useThemeMode.js）。
+ */
+:root {
+  color-scheme: dark;
+}
+html:not(.dark) {
+  color-scheme: light;
+}
+
 /* VS Code Dark 基调：主窗口背景与滚动条 */
 body {
   margin: 0;
@@ -37,6 +50,162 @@ body {
   --pymud-progress-damaged: #ef4444;
   --pymud-progress-track-border: #3c3c3c;
   --pymud-focus-ring: #007acc;
+
+  /*
+   * 主窗体主题变量（终端主题的背景 / 前景投影）。
+   *
+   * 这里给的是**默认值**（= 内置默认终端主题），真正的值由
+   * composables/useThemeVars.js 挂到页面根节点上覆盖 ——
+   * 变量挂根节点而不是 :root，是为了让编辑器页不受影响。
+   * 三个交互色（hover / selected / line）由前景色派生，浅色主题下也不会糊。
+   */
+  --pymud-window-bg: #1e1e1e;
+  --pymud-window-fg: #d4d4d4;
+  --pymud-window-hover: rgba(212, 212, 212, 0.12);
+  --pymud-window-selected: rgba(212, 212, 212, 0.2);
+  --pymud-window-line: rgba(212, 212, 212, 0.4);
+  --pymud-window-selection: #264f78;
+
+  /*
+   * 16 个 ANSI 色（终端主题的色板）→ CSS 变量。
+   * DOM 侧的 ANSI 文本（上半年历史窗 / 触发器预览）靠它们与终端**同色**：
+   * ansi_up 输出 class="ansi-<name>-fg"，下面 .ansi-* 规则把它接到这些变量上。
+   * 默认值 = 内置默认主题的色板（与后端 DEFAULT_TERMINAL_COLORS 一致）。
+   */
+  --pymud-term-black: #2e3436;
+  --pymud-term-red: #cc0000;
+  --pymud-term-green: #4e9a06;
+  --pymud-term-yellow: #c4a000;
+  --pymud-term-blue: #3465a4;
+  --pymud-term-magenta: #75507b;
+  --pymud-term-cyan: #06989a;
+  --pymud-term-white: #d3d7cf;
+  --pymud-term-bright-black: #555753;
+  --pymud-term-bright-red: #ef2929;
+  --pymud-term-bright-green: #8ae234;
+  --pymud-term-bright-yellow: #fce94f;
+  --pymud-term-bright-blue: #729fcf;
+  --pymud-term-bright-magenta: #ad7fa8;
+  --pymud-term-bright-cyan: #34e2e2;
+  --pymud-term-bright-white: #eeeeec;
+
+  /*
+   * 应用 UI 中性色（--pymud-ui-*）：边框 / 次要文字 / 强调色 / 语义色。
+   *
+   * 这组色**不跟随终端的 16 色板**（槽位语义对不上），只跟随亮暗**档位**——
+   * 由 composables/useThemeVars.js 按档位给出整套值。
+   * 这里的默认值 = 暗色档位（= 改动前写死的 VS Code 深色常量），是兜底值。
+   */
+  --pymud-ui-surface: #252526;
+  --pymud-ui-surface-2: #2d2d30;
+  --pymud-ui-border: #3c3c3c;
+  --pymud-ui-fg: #d4d4d4;
+  --pymud-ui-fg-strong: #e5e5e5;
+  --pymud-ui-dim: #858585;
+  --pymud-ui-dim-2: #8c8c8c;
+  --pymud-ui-accent: #007acc;
+  --pymud-ui-accent-2: #0e639c;
+  --pymud-ui-warning: #d18616;
+  --pymud-ui-danger: #f14c4c;
+  --pymud-ui-success: #89d185;
+  --pymud-ui-warning-bg: #3a3320;
+  --pymud-ui-danger-bg: #3b1d1d;
+  --pymud-ui-info-bg: #2f5a7a;
+  --pymud-ui-success-bg: #2f6b41;
+
+  /*
+   * 半透明语义底色（选中行、高亮遮罩）。
+   *
+   * 用 color-mix 从实色派生，而不是写两档 rgba：档位切换时自动跟随，
+   * 不用在暗 / 亮两套值里各维护一遍透明度。
+   *
+   * ⚠️ **不能**写成 Tailwind 的 `bg-[var(--pymud-ui-warning)]/20` ——
+   * Tailwind 3 的透明度修饰符只认它自己认识的颜色值，对 var() 会**静默丢弃**
+   * （构建照过，样式整条丢失，不报错）。所以这里必须自带透明度变量。
+   */
+  --pymud-ui-accent-soft: color-mix(in srgb, var(--pymud-ui-accent) 20%, transparent);
+  --pymud-ui-warning-soft: color-mix(in srgb, var(--pymud-ui-warning) 20%, transparent);
+  --pymud-ui-danger-soft: color-mix(in srgb, var(--pymud-ui-danger) 15%, transparent);
+}
+
+/*
+ * 亮色档位的兜底值。
+ *
+ * 页面根节点上的 --pymud-ui-* 才是真正生效的值（由 useThemeVars 挂上）；
+ * 这条规则管的是**页面根节点之外**的元素（EP 弹层 teleport 到 body 等）。
+ * <html> 的 dark 类由 composables/useThemeMode.js 按终端主题的底色亮度切换。
+ */
+html:not(.dark) {
+  --pymud-ui-surface: #f3f3f3;
+  --pymud-ui-surface-2: #ffffff;
+  --pymud-ui-border: #d4d4d4;
+  --pymud-ui-fg: #333333;
+  --pymud-ui-fg-strong: #1f1f1f;
+  --pymud-ui-dim: #6e6e6e;
+  --pymud-ui-dim-2: #9a9a9a;
+  --pymud-ui-accent: #0a5fb4;
+  --pymud-ui-accent-2: #0060a0;
+  --pymud-ui-warning: #a06000;
+  --pymud-ui-danger: #c42b1c;
+  --pymud-ui-success: #1a7f37;
+  --pymud-ui-warning-bg: #fff4d6;
+  --pymud-ui-danger-bg: #fdecea;
+  --pymud-ui-info-bg: #e3f0fb;
+  --pymud-ui-success-bg: #e7f6ec;
+}
+
+/*
+ * ansi_up 的 16 色 class → 主题色变量。
+ *
+ * 必须是**全局**样式：这些 class 出现在 v-html 注入的 HTML 里，
+ * 而 v-html 的内容拿不到 scoped 的 data-v 属性（scoped 规则对它们无效）。
+ *
+ * 变量名与 ansi_up 的 class 名一一对应：
+ *   class="ansi-red-fg"  → var(--pymud-term-red)
+ *   class="ansi-bright-red-bg" → var(--pymud-term-bright-red)
+ */
+.ansi-black-fg { color: var(--pymud-term-black); }
+.ansi-red-fg { color: var(--pymud-term-red); }
+.ansi-green-fg { color: var(--pymud-term-green); }
+.ansi-yellow-fg { color: var(--pymud-term-yellow); }
+.ansi-blue-fg { color: var(--pymud-term-blue); }
+.ansi-magenta-fg { color: var(--pymud-term-magenta); }
+.ansi-cyan-fg { color: var(--pymud-term-cyan); }
+.ansi-white-fg { color: var(--pymud-term-white); }
+.ansi-bright-black-fg { color: var(--pymud-term-bright-black); }
+.ansi-bright-red-fg { color: var(--pymud-term-bright-red); }
+.ansi-bright-green-fg { color: var(--pymud-term-bright-green); }
+.ansi-bright-yellow-fg { color: var(--pymud-term-bright-yellow); }
+.ansi-bright-blue-fg { color: var(--pymud-term-bright-blue); }
+.ansi-bright-magenta-fg { color: var(--pymud-term-bright-magenta); }
+.ansi-bright-cyan-fg { color: var(--pymud-term-bright-cyan); }
+.ansi-bright-white-fg { color: var(--pymud-term-bright-white); }
+
+.ansi-black-bg { background-color: var(--pymud-term-black); }
+.ansi-red-bg { background-color: var(--pymud-term-red); }
+.ansi-green-bg { background-color: var(--pymud-term-green); }
+.ansi-yellow-bg { background-color: var(--pymud-term-yellow); }
+.ansi-blue-bg { background-color: var(--pymud-term-blue); }
+.ansi-magenta-bg { background-color: var(--pymud-term-magenta); }
+.ansi-cyan-bg { background-color: var(--pymud-term-cyan); }
+.ansi-white-bg { background-color: var(--pymud-term-white); }
+.ansi-bright-black-bg { background-color: var(--pymud-term-bright-black); }
+.ansi-bright-red-bg { background-color: var(--pymud-term-bright-red); }
+.ansi-bright-green-bg { background-color: var(--pymud-term-bright-green); }
+.ansi-bright-yellow-bg { background-color: var(--pymud-term-bright-yellow); }
+.ansi-bright-blue-bg { background-color: var(--pymud-term-bright-blue); }
+.ansi-bright-magenta-bg { background-color: var(--pymud-term-bright-magenta); }
+.ansi-bright-cyan-bg { background-color: var(--pymud-term-bright-cyan); }
+.ansi-bright-white-bg { background-color: var(--pymud-term-bright-white); }
+
+/*
+ * 文本选区高亮：跟终端的选区底色同源（xterm 的 selectionBackground）。
+ *
+ * 限定在 .pymud-main（主窗体根节点）内 —— 全局规则会连编辑器 / 回放页的
+ * 选区一起改掉，而那两页按约定不受终端主题影响。
+ */
+.pymud-main ::selection {
+  background: var(--pymud-window-selection);
 }
 
 /*

@@ -26,6 +26,7 @@ import {
   createSplitState,
   enterSplit,
   moveAnchor,
+  shiftSplit,
   wheelSteps,
   windowRange,
 } from '../utils/terminalSplit.js'
@@ -79,7 +80,18 @@ const atBottom = ref(true)
 // 跟随意图：用户是否希望新内容自动跟随到底部。
 // 与 atBottom（瞬时位置）分开：atBottom 说「现在在哪」，followBottom 说「要不要跟着走」。
 // xterm 内部也有一个类似的私有锁存器（BufferService.isUserScrolling），但应用读不到、
-// 也改不了它 —— 所以这里自己维护一份意图，视口位置由应用层接管（见 reanchorViewport）。
+// 也改不了它 —— 所以这里自己维护一份意图。
+//
+// 关键：followBottom 是**用户意图**，只由用户操作改变（DOM scroll / 悬浮球 /
+// 清屏 / 切会话），**不能**由程序性滚动或写入反推 —— 否则「程序性滚动」会被
+// 误当成「用户想浏览历史」，重建路径的 keepBrowsing 判定随之走偏。
+//
+// 两套模式对这份意图的用法不同：
+//   - 分屏模式：视口位置由应用层接管（见 reanchorViewport），followBottom/historyOffset
+//     是**真正的意图**，写入后据此把视口钉回该在的位置。
+//   - 连续模式：视口位置由 xterm 原生接管（锁存器），应用层不再主动定位，
+//     这两个值只用于 UI（悬浮球、复位按钮）、重建后恢复浏览位置，以及
+//     记录「当前浏览位置距底多少行」（重建后定位用）。
 const followBottom = ref(true)
 // 用户浏览历史时，视口距底部多少行（相对量：底部增长时这段历史整体往上走）
 const historyOffset = ref(0)
@@ -148,17 +160,20 @@ const splitRatio = computed(() => (draggingSplit.value ? splitRatioLocal.value :
 /**
  * 分裂瞬间的初始锚点：视口顶行落在哪条消息上。
  *
- * lineMeta 的 marker.line 是 xterm 绝对行号，但 lineMeta 会被 trimMeta 从头部裁掉，
- * 所以「lineMeta 下标 → 客户端缓存下标」要加上 written - lineMeta.length 的偏移。
- * marker 只用在这一瞬间；之后锚点是纯下标推进（reflow 不会把它打乱）。
+ * lineMeta 的 marker.line 只在定位这一瞬间用（reflow / 裁剪会破坏它）。定位到
+ * lineMeta 条目后，取它写入时记下的绝对序号 absIndex，减去当前 droppedLines
+ * 才是客户端缓存里的下标 —— 不能再用 written - lineMeta.length：lineMeta 靠
+ * xterm 回收 marker 裁剪，缓存靠 store 裁剪，两条独立的头部裁剪量并不相等。
  */
 function initialAnchorIndex() {
   if (!term || !lineMeta.length) return -1
   const absoluteRows = lineMeta.map((m) => m.marker.line)
   const local = anchorIndexFromRows(absoluteRows, term.buffer.active.viewportY)
   if (local < 0) return -1
-  const base = written - lineMeta.length
-  return Math.max(0, base + local)
+  const abs = lineMeta[local].absIndex
+  if (!Number.isFinite(abs)) return -1
+  const dropped = store.eachSession[props.sessionId]?.droppedLines ?? 0
+  return Math.max(0, abs - dropped)
 }
 
 /**
@@ -324,18 +339,16 @@ function hideTip() {
 
 function measureMetrics() {
   const screenEl = term?.element?.querySelector('.xterm-screen')
-  if (!screenEl || typeof screenEl.getBoundingClientRect !== 'function' || !root.value || !term?.cols || !term?.rows) {
+  // 标记/提示叠在终端区内层（markLayer）里，坐标必须相对这个容器；
+  // 用 root 会把上半屏历史窗 + 分隔条的高度也算进去，分屏时标记整体下偏。
+  const layerEl = markLayer.value
+  if (!screenEl || typeof screenEl.getBoundingClientRect !== 'function' || !layerEl || typeof layerEl.getBoundingClientRect !== 'function' || !term?.cols || !term?.rows) {
     metrics = null
     marks.value = []
     return
   }
   const screenRect = screenEl.getBoundingClientRect()
-  if (typeof root.value.getBoundingClientRect !== 'function') {
-    metrics = null
-    marks.value = []
-    return
-  }
-  const rootRect = root.value.getBoundingClientRect()
+  const layerRect = layerEl.getBoundingClientRect()
   if (!screenRect.width || !screenRect.height) {
     metrics = null
     marks.value = []
@@ -344,8 +357,8 @@ function measureMetrics() {
   metrics = {
     cellW: screenRect.width / term.cols,
     cellH: screenRect.height / term.rows,
-    originX: screenRect.left - rootRect.left,
-    originY: screenRect.top - rootRect.top,
+    originX: screenRect.left - layerRect.left,
+    originY: screenRect.top - layerRect.top,
     cols: term.cols,
     rows: term.rows,
     screenWidth: screenRect.width,
@@ -430,6 +443,8 @@ function bindViewportScroll() {
 }
 
 function onViewportScroll() {
+  // 先兜底：xterm 处理同一个 scroll 事件时可能把视口行号写成 NaN（见 repairViewportNaN）
+  repairViewportNaN()
   syncAtBottom()
   updateFollowState()
   updateTriggerMarks()
@@ -576,8 +591,14 @@ function flush() {
     })
     return
   }
-  written -= dropped - lastDropped
+  const droppedDelta = dropped - lastDropped
+  // written 是「相对当前 cache 的已写下标」，最小为 0：挂载前 store 就已裁剪时
+  // 不能再减，否则 slice(负数) 靠负索引巧合取对，但绝对序号会算错。
+  written = Math.max(0, written - droppedDelta)
   lastDropped = dropped
+  // 缓存头部裁掉几条，锚点（数组下标）就跟着回退几条 —— 否则同一个下标
+  // 会指向更新的消息，上半屏随新数据一路前滑（§5.3）。
+  if (droppedDelta > 0) split.value = shiftSplit(split.value, droppedDelta)
   // reset 分支（切会话 / 清 buffer）不触发 onScroll，这里兜底同步悬浮球状态
   syncAtBottom()
   writePending()
@@ -595,49 +616,79 @@ function writePending(onWritten) {
 
   const S = nextRow ?? cursorRow()
   let col = nextCol ?? term.buffer.active.cursorX
-  const newTexts = ls.slice(written)
-  const newSrc = sources.value.slice(written)
-  const newSegments = segmentsList.value.slice(written)
+  const from = written
+  const newTexts = ls.slice(from)
+  const newSrc = sources.value.slice(from)
+  const newSegments = segmentsList.value.slice(from)
   const tabstop = session?.tabstop ?? 8
-  const starts = []
+  // 只保留每条消息的**行跨度**：绝对行号在 scrollback 饱和后不再随 ybase 增长，
+  // 与真实光标越差越远；跨度是相对量，不受饱和影响。
+  const rows = [S]
   const renderedChunks = []
   let predictedRow = S
   for (let i = 0; i < newTexts.length; i++) {
     const text = newTexts[i]
-    starts.push(predictedRow)
     // advance() 只能看纯文本（不含 OSC 8/映射后 ANSI）——链接/BLINK 映射只用于渲染。
     ;[predictedRow, col] = advance(text, predictedRow, col, term.cols, tabstop)
+    rows.push(predictedRow)
     const linked = renderSegmentsToTerminal(newSegments[i])
     const rendered = linked != null ? linked : text
     renderedChunks.push(blinkMapper(rendered))
   }
-  const batchEndRow = predictedRow
   // 立即推进游标：write 是排队的，下一次 flush 可能在本批回调之前发生
   nextRow = predictedRow
   nextCol = col
   written = ls.length
+  const dropped = session?.droppedLines ?? 0
   term.write(renderedChunks.join(''), () => {
     const E = cursorRow()
-    // 走位退化保护：本批已是最后一批排队写入时，推算终点必须落在真实光标上。
-    if (nextRow === batchEndRow && predictedRow !== E) {
-      console.error(`终端走位推算与真实光标不一致：推算 ${predictedRow}，真实 ${E}`)
+    // marker 偏移从真实光标往回按跨度累加：饱和后 registerMarker 落在
+    // ybase + y + offset，用真实 E 作基准才不会把 marker 推到缓冲外（垃圾 line
+    // 会让 trimMeta 失效、initialAnchorIndex 定位错条目）。
+    const offsets = new Array(newTexts.length)
+    let acc = 0
+    for (let i = newTexts.length - 1; i >= 0; i--) {
+      // 先累加本条跨度：末条若带尾换行，真实光标已在下一行，起点要回退一整条跨度。
+      acc += rows[i + 1] - rows[i]
+      offsets[i] = -acc
     }
     for (let i = 0; i < newTexts.length; i++) {
       lineMeta.push({
         seq: newSrc[i]?.seq ?? null,
         raw: newSrc[i]?.raw ?? null,
         triggered: newSrc[i]?.triggered ?? [],
-        marker: term.registerMarker(starts[i] - E),
+        // 写入时的绝对序号（下标 + 已丢弃数）：缓存裁剪后仍能定位同一条消息。
+        absIndex: from + i + dropped,
+        marker: term.registerMarker(offsets[i]),
         endsNL: /\r?\n$/.test(newTexts[i]),
       })
+    }
+    // 本批是最后一批排队写入时用真实光标重新对齐：预测值与 E 的偏差不再跨批累积。
+    // 若后面还有批次，它们的预测起点已经沿用本批终点，不能在这里覆盖。
+    if (nextRow === predictedRow) {
+      nextRow = E
+      nextCol = term.buffer.active.cursorX
     }
     trimMeta()
     if (!metrics) measureMetrics()
     updateTriggerMarks()
     onWritten?.()
-    // 写入完成后把视口拉回它该在的位置：xterm 内部那个「用户在上滚」的锁存器
-    // 不归应用管，视口被拽偏时只能由这里按应用自己的意图纠正（见 reanchorViewport）。
-    reanchorViewport()
+    // 写入完成后的视口定位（两种模式语义不同）：
+    //   - 分屏模式：下半屏恒为实时尾部 → 视口由应用层钉底（reanchorViewport）；
+    //   - 连续模式：视口**完全交给 xterm 原生** —— 增量写入后**不能**再按应用
+    //     自己的锚点重定位。原生靠 BufferService.isUserScrolling 锁存器决定
+    //     「新内容是否推动视口」：用户在上滚时锁存器置位 → ydisp 不动（缓冲未满）；
+    //     缓冲已满时旧行被回收、xterm 自行做 `ydisp = max(ydisp - 1, 0)` 的裁剪补偿
+    //     → 用户正在看的那一段内容不动。
+    //     应用层原先按「距底部多少行」定位，底部长一行、目标行也跟着长一行 →
+    //     视口被**主动下推** → 用户看的内容随新内容一起滚动（实测缺陷）；
+    //     缓冲已满时目标行又成了陈旧值 → 裁剪补偿被拉回去 → 顶行内容错位跳变。
+    //     这里只刷新「当前浏览位置距底多少行」（重建后定位用），**不移动视口**。
+    if (config.scrollMode === 'split') {
+      reanchorViewport()
+    } else {
+      updateFollowState()
+    }
   })
 }
 
@@ -739,6 +790,49 @@ async function pickCopy(kind) {
 }
 
 /**
+ * 视口行号兜底：xterm 把 ydisp 写成 NaN 时把它复位。
+ *
+ * 缺陷背景（xterm 5.5）：Viewport._handleScroll（browser/Viewport.ts:185）用
+ * `Math.round(scrollTop / _currentRowHeight)` 从 DOM 滚动位置反推行号；
+ * 行高未就绪时 _currentRowHeight = 0（Viewport.reset() 会清零，
+ * browser/Viewport.ts:91-101；字体没量好时同样是 0）→ 0/0 = NaN →
+ * scrollLines(NaN) → BufferService.scrollLines 的
+ * `Math.max(Math.min(ydisp + disp, ybase), 0)` 把 ydisp 写成 NaN
+ * （common/services/BufferService.ts:140）。
+ *
+ * 后果：viewportY 恒为 NaN —— 贴底 / 重锚 / 悬浮球全部失效，
+ * xterm 也画不出内容（renderer 按 ydisp 取行）。
+ *
+ * 公开 API 修不了：scrollToBottom 会算成 ybase - NaN = NaN。
+ * 只有内部 buffer 的 ydisp 是可写字段（common/buffer/Buffer.ts:30；
+ * 公共 IBuffer 类型里也是可写的：common/buffer/Types.d.ts:15）。
+ *
+ * 复位到哪：按应用自己的跟随意图（followBottom / historyOffset）回到用户
+ * 原本在看的位置；意图不可用时退而贴底 —— 绝不落到最顶端
+ * （与「显示开关重建缓冲」的兜底策略一致）。
+ *
+ * @returns {boolean} 是否发生了复位
+ */
+function repairViewportNaN() {
+  const view = term?.buffer?.active
+  if (!view || Number.isFinite(view.viewportY)) return false
+  // 内部 buffer（公开视图的底层对象）：ydisp 是可写字段（common/buffer/Buffer.ts:30）
+  const inner = term?._core?.buffers?.active
+  if (!inner) return false
+  const target = targetViewportLine({
+    follow: followBottom.value,
+    baseY: view.baseY,
+    offset: historyOffset.value,
+  })
+  inner.ydisp = target === null ? view.baseY : target
+  // DOM 的 scrollTop 由 xterm 自己算（ydisp * 行高）：让它重新同步一次滚动区，
+  // 不动缓冲内容（scrollback ±1 那套会把最旧的一行裁掉，不该在这里用）。
+  term?._core?.viewport?.syncScrollArea?.()
+  syncAtBottom()
+  return true
+}
+
+/**
  * 同步「是否到底」：viewportY（视口顶行）到达 baseY（完全下滚时视口顶行）即到底。
  * 判定走 xterm buffer 的视口状态，不轮询 DOM。
  */
@@ -756,7 +850,10 @@ function syncAtBottom() {
  *
  * 与 atBottom 分开的原因：atBottom 是**瞬时位置**（现在在哪），followBottom 是
  * **意图**（要不要跟着走）。位置由 xterm 的私有锁存器 BufferService.isUserScrolling
- * 决定，应用读不到也改不了 —— 只能自己记一份意图，视口位置由应用层接管。
+ * 决定，应用读不到也改不了 —— 只能自己记一份意图。
+ *
+ * 分屏模式下视口位置由应用层接管（按这份意图定位）；连续模式下视口交给 xterm 原生，
+ * 这里只刷新「当前浏览位置距底多少行」（重建后定位用），**不移动视口**。
  *
  * 推导规则见 utils/terminalScroll.js（纯函数，含重建期与脏值的处理）。
  */
@@ -791,11 +888,20 @@ function domAtBottom() {
 }
 
 /**
- * 把视口拉回它该在的位置（写入之后调用）。
+ * 把视口拉回它该在的位置。
  *
- * xterm 内部那个「用户正在上滚」的锁存器（BufferService.isUserScrolling）不归应用管：
- * 它被误置时新内容不再跟随底部，应用读不到它的值，只能在视口被拽偏之后按自己的
- * 意图重新定位：
+ * 只在两种场景调用：
+ *   1) 分屏模式：下半屏恒为实时尾部 → 视口由应用层钉底；
+ *   2) buffer 重建后（切会话 / 清缓冲 / 重排 / 纯样式变化）：xterm 的锁存器被
+ *      reset() 清零、原生无从恢复重建前的浏览位置 → 由这里按应用记下的浏览偏移
+ *      把它摆回去。
+ *
+ * **连续模式的增量写入不走这里**：视口交给 xterm 原生（见 writePending 的分流注释）。
+ * 原生语义是「用户正在看的那一段内容不动」，而这里按「距底部多少行」定位 ——
+ * 底部长一行、目标行也跟着长一行 → 视口被主动下推 → 用户看的内容随新内容一起滚动。
+ *
+ * 锁存器被误置时（xterm 认为用户在浏览、实际想跟随底部）：这里读不到锁存器的值，
+ * 只能在视口被拽偏之后按应用自己的意图重新定位：
  *   - 跟随意图 true  → 视口必须贴着底部（偏离就拉回，等于清掉 xterm 的锁存器）；
  *   - 跟随意图 false → 视口必须停在用户浏览的那一段（距底部的行数不变）。
  *
@@ -805,9 +911,11 @@ function domAtBottom() {
  */
 function reanchorViewport() {
   if (!term) return
+  // 视口行号可能是 NaN（xterm 在行高未就绪时算出来的）→ 先复位再定位
+  repairViewportNaN()
   const buf = term.buffer.active
-  // offset（距底部的行数）超出内容高度 → 目标行会被夹到 0（最顶端）→ 改为贴底
-  if (!followBottom.value && historyOffset.value > buf.baseY) {
+  // offset（距底部的行数）到达/超出内容高度 → 目标行会被夹到 0（最顶端）→ 改为贴底
+  if (!followBottom.value && historyOffset.value >= buf.baseY) {
     stickToBottom()
     return
   }
@@ -836,13 +944,19 @@ function reanchorViewport() {
 // 保护自己那次赋值不被当成用户滚动。
 //
 // 行高还没量好时 _innerRefresh 会把 scrollTop 算成 0（画面停在首行），所以贴底后
-// 校验一次 DOM：没跟上就下一帧再试（最多几次），等行高就绪后 xterm 自己会纠正。
+// 校验一次 DOM：没跟上就借 xterm 自己监听的公开事件强制同步滚动区，再下一帧复查。
 function stickToBottom(attempt = 0) {
   term.scrollToBottom()
   followBottom.value = true
   historyOffset.value = 0
   syncAtBottom()
-  if (attempt >= 3 || domAtBottom()) return
+  if (attempt >= 3 || domAtBottom() !== false) return
+  // 已在底部时 scrollToBottom() 是 no-op（scrollLines(0) 不发事件 → 不触发
+  // syncScrollArea）。Viewport 监听 scrollback 变化（xterm 5.5 Viewport.ts:81），
+  // 同值不 fire，所以 +1 再改回，走 xterm 自己的同步而不是手写 scrollTop。
+  const limit = store.bufferLimit
+  term.options.scrollback = limit + 1
+  term.options.scrollback = limit
   requestAnimationFrame(() => {
     if (unmounted) return
     stickToBottom(attempt + 1)
@@ -956,7 +1070,12 @@ onMounted(async () => {
   //  （走 _inputHandler.onScroll，不受 suppress 影响）才会出现，与「一滚就该显示」不符。
   //  DOM scroll 由 xterm 自己的 listener 先处理（它在 open() 时就绑了），等我们这里
   //  执行时 ydisp 已更新，syncAtBottom 读到的就是滚轮后的真实位置。
-  term.onScroll(() => { syncAtBottom(); updateTriggerMarks() })
+  // 注意：这里**不**刷新 followBottom/historyOffset —— 它们是「用户意图」，
+  // 只该由用户操作（DOM scroll / 悬浮球 / 清屏 / 切会话）改变。
+  // 程序性滚动（scrollToLine / scrollLines）也会 fire onScroll，若在这里按位置
+  // 反推意图，程序性滚动就会被误当成「用户想浏览历史」—— 重建路径的
+  // keepBrowsing 判定随之走偏（切会话/重排后该不该保留浏览位置）。
+  term.onScroll(() => { repairViewportNaN(); syncAtBottom(); updateTriggerMarks() })
   fit = new FitAddon()
   term.loadAddon(fit)
   // emoji 等非 BMP 字符的列宽：xterm 默认只带 Unicode 6.0 表，UnicodeV6.wcwidth()
@@ -1163,7 +1282,7 @@ defineExpose({
     />
     <!-- 终端区：markLayer / 提示 / 悬浮球都以它为定位基准（不再含上半屏高度） -->
     <div class="relative min-h-0 flex-1">
-      <div ref="host" class="h-full w-full overflow-hidden bg-[#1e1e1e] p-1" />
+      <div ref="host" class="h-full w-full overflow-hidden bg-[var(--pymud-window-bg)] p-1" />
     <div ref="markLayer" class="absolute inset-0 pointer-events-none z-10" data-testid="trigger-mark-layer">
       <span
         v-for="mark in marks.filter((item) => item.visible)"
@@ -1198,24 +1317,24 @@ defineExpose({
       type="button"
       data-testid="scroll-to-bottom"
       aria-label="滚动到底部"
-      class="absolute bottom-3 left-1/2 z-10 flex h-7 w-7 -translate-x-1/2 items-center justify-center rounded-full border border-[#555] bg-[#3c3c3c] text-[12px] text-[#d4d4d4] shadow-lg hover:bg-[#4a4a4a]"
+      class="absolute bottom-3 left-1/2 z-10 flex h-7 w-7 -translate-x-1/2 items-center justify-center rounded-full border border-[var(--pymud-ui-border)] bg-[var(--pymud-ui-surface-2)] text-[12px] text-[var(--pymud-ui-fg)] shadow-lg hover:bg-[var(--pymud-ui-surface-2)]"
       @click="scrollToBottom"
     >▼</button>
     <div
       v-if="menu.open"
       ref="menuEl"
-      class="fixed z-[1100] min-w-36 border border-[#3c3c3c] bg-[#252526] py-1 shadow-lg"
+      class="fixed z-[1100] min-w-36 border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] py-1 shadow-lg"
       data-testid="xterm-ctx-menu"
       :style="{ left: menu.x + 'px', top: menu.y + 'px' }"
       @click.stop
     >
       <button
-        class="flex w-full items-center gap-6 px-3 py-1 text-left hover:bg-[#04395e]"
+        class="flex w-full items-center gap-6 px-3 py-1 text-left hover:bg-[var(--pymud-window-hover)]"
         data-testid="xterm-ctx-copy-text"
         @click="pickCopy('text')"
       >复制文本</button>
       <button
-        class="flex w-full items-center gap-6 px-3 py-1 text-left hover:bg-[#04395e]"
+        class="flex w-full items-center gap-6 px-3 py-1 text-left hover:bg-[var(--pymud-window-hover)]"
         data-testid="xterm-ctx-copy-ansi"
         @click="pickCopy('ansi')"
       >复制ANSI</button>
@@ -1232,7 +1351,7 @@ defineExpose({
   position: absolute;
   width: 1em;
   text-align: center;
-  color: #d29922;
+  color: var(--pymud-ui-warning);
   line-height: 1;
   pointer-events: auto;
   user-select: none;

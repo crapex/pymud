@@ -78,20 +78,20 @@ function onSave(path, value) {
 }
 .config-color-map__head {
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--pymud-ui-dim-2);
   margin-bottom: 8px;
   padding-bottom: 6px;
-  border-bottom: 1px solid #3a3a3a;
+  border-bottom: 1px solid var(--pymud-ui-border);
 }
 .config-color-map__head-label { padding-left: 2px; }
 .config-color-map__row {
   padding: 6px 0;
-  border-bottom: 1px dashed #2f2f2f;
+  border-bottom: 1px dashed var(--pymud-ui-border);
 }
 .config-color-map__row:last-child { border-bottom: 0; }
 .config-color-map__name {
   font-size: 12px;
-  color: #cfcfcf;
+  color: var(--pymud-ui-fg);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

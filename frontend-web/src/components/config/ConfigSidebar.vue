@@ -64,8 +64,8 @@ function select(category) {
 .config-sidebar {
   width: 180px;
   flex: 0 0 180px;
-  border-right: 1px solid #2f2f2f;
-  background: #252526;
+  border-right: 1px solid var(--pymud-ui-border);
+  background: var(--pymud-ui-surface);
   overflow-y: auto;
   padding: 8px 0;
 }
@@ -77,25 +77,25 @@ function select(category) {
   padding: 6px 14px;
   border: 0;
   background: transparent;
-  color: #cccccc;
+  color: var(--pymud-ui-fg);
   font-size: 13px;
   text-align: left;
   cursor: pointer;
 }
 .config-sidebar__item:hover {
-  background: #2d2d30;
+  background: var(--pymud-ui-surface-2);
 }
 .config-sidebar__item.is-active {
-  background: #37373d;
-  color: #ffffff;
+  background: var(--pymud-ui-surface-2);
+  color: var(--pymud-ui-fg-strong);
 }
 .config-sidebar__count {
   font-size: 11px;
-  color: #858585;
+  color: var(--pymud-ui-dim);
 }
 .config-sidebar__sep {
   margin: 10px 14px;
   border: 0;
-  border-top: 1px solid #3a3a3a;
+  border-top: 1px solid var(--pymud-ui-border);
 }
 </style>

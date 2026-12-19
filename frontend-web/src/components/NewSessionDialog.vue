@@ -329,7 +329,7 @@ const visible = computed({
       </el-row>
     </el-form>
 
-    <p v-if="error" class="mt-2 text-[12px] text-[#f14c4c]" data-testid="new-session-error">
+    <p v-if="error" class="mt-2 text-[12px] text-[var(--pymud-ui-danger)]" data-testid="new-session-error">
       {{ error }}
     </p>
 
@@ -338,7 +338,7 @@ const visible = computed({
         <button
           type="button"
           data-testid="new-session-cancel"
-          class="border border-[#3c3c3c] px-3 py-1 text-[13px] text-[#d4d4d4] hover:bg-[#37373d]"
+          class="border border-[var(--pymud-ui-border)] px-3 py-1 text-[13px] text-[var(--pymud-ui-fg)] hover:bg-[var(--pymud-ui-surface-2)]"
           @click="close"
         >
           取消
@@ -347,7 +347,7 @@ const visible = computed({
           type="button"
           data-testid="new-session-submit"
           :disabled="submitting"
-          class="bg-[#0e639c] px-3 py-1 text-[13px] text-white hover:bg-[#1177bb] disabled:opacity-50"
+          class="bg-[var(--pymud-ui-accent-2)] px-3 py-1 text-[13px] text-white hover:bg-[var(--pymud-ui-accent)] disabled:opacity-50"
           @click="submit"
         >
           {{ submitting ? '创建中…' : '创建' }}

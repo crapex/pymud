@@ -26,6 +26,9 @@ export default defineConfig(({ mode }) => {
         // 否则被 Vite SPA 兜底接走 → face.load() reject → 所有字体「加载失败」。
         // 与 /api、/ws 前缀不重叠，放最后即可（WS 升级按 context 声明顺序遍历，见文件头注释）。
         '/fonts': { target: apiTarget, changeOrigin: true },
+        // 帮助站点（/help）：本地模式 backendBase() 为空，菜单拼 /help/ 落在 Vite origin；
+        // dev 期必须转发到 FastAPI（8000）才拿得到挂载的 Sphinx 文档。
+        '/help': { target: apiTarget, changeOrigin: true, ws: false },
       },
     },
     build: {

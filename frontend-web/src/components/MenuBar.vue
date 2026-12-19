@@ -172,15 +172,15 @@ function refreshSessions() {
 
 <template>
   <div
-    class="relative flex h-8 items-center gap-1 border-b border-[#3c3c3c] bg-[#252526] px-2 text-[13px]"
+    class="relative flex h-8 items-center gap-1 border-b border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-2 text-[13px]"
     data-testid="menubar"
     @mouseleave="closeMenus"
   >
     <!-- 世界菜单（带二级 hover + 两个分组） -->
     <div class="relative" data-testid="menu-world-wrap">
       <button
-        class="px-2 py-0.5 hover:bg-[#37373d]"
-        :class="openTop === worldMenu.key ? 'bg-[#37373d]' : ''"
+        class="px-2 py-0.5 hover:bg-[var(--pymud-window-hover)]"
+        :class="openTop === worldMenu.key ? 'bg-[var(--pymud-window-selected)]' : ''"
         data-testid="menu-world"
         @click="toggleTop(worldMenu.key)"
         @mouseenter="hoverTop(worldMenu.key)"
@@ -189,7 +189,7 @@ function refreshSessions() {
       </button>
       <ul
         v-if="openTop === worldMenu.key"
-        class="absolute left-0 top-full z-20 min-w-44 border border-[#3c3c3c] bg-[#252526] py-1 shadow-lg"
+        class="absolute left-0 top-full z-20 min-w-44 border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] py-1 shadow-lg"
         data-testid="menu-world-list"
       >
         <!--
@@ -199,7 +199,7 @@ function refreshSessions() {
         -->
         <li
           v-if="!canCreateSession"
-          class="px-3 py-1 text-[12px] text-[#858585]"
+          class="px-3 py-1 text-[12px] text-[var(--pymud-ui-dim)]"
           data-testid="menu-world-login-hint"
         >
           登录后可浏览预设服务器与订阅会话
@@ -207,7 +207,7 @@ function refreshSessions() {
         <!-- 未登录时整项隐藏：创建会话需要后端鉴权，未登录点了也只会 401 -->
         <li v-if="canCreateSession" data-testid="menu-world-create">
           <button
-            class="flex w-full items-center justify-between gap-6 px-3 py-1 text-left hover:bg-[#04395e]"
+            class="flex w-full items-center justify-between gap-6 px-3 py-1 text-left hover:bg-[var(--pymud-window-hover)]"
             @click="emit('menu-click', { menu: 'world', item: 'create-session' })"
           >
             创建新会话...
@@ -216,12 +216,12 @@ function refreshSessions() {
 
         <!-- 分组一：预设服务器（建会话） -->
         <li class="list-none" data-testid="menu-world-group-preset">
-          <div class="px-3 pb-0 pt-2 text-[11px] text-[#858585]">预设服务器</div>
-          <div class="mx-3 my-1 h-px bg-[#3c3c3c]"></div>
+          <div class="px-3 pb-0 pt-2 text-[11px] text-[var(--pymud-ui-dim)]">预设服务器</div>
+          <div class="mx-3 my-1 h-px bg-[var(--pymud-ui-surface-2)]"></div>
         </li>
         <li
           v-if="!worldServers.length"
-          class="px-3 py-1 text-[#858585]"
+          class="px-3 py-1 text-[var(--pymud-ui-dim)]"
           data-testid="menu-world-empty-preset"
         >
           （空）
@@ -234,16 +234,16 @@ function refreshSessions() {
           @mouseenter="hoverServer(srv.key)"
         >
           <button
-            class="flex w-full items-center justify-between gap-6 px-3 py-1 text-left hover:bg-[#04395e]"
-            :class="openServer === srv.key ? 'bg-[#04395e]' : ''"
+            class="flex w-full items-center justify-between gap-6 px-3 py-1 text-left hover:bg-[var(--pymud-window-hover)]"
+            :class="openServer === srv.key ? 'bg-[var(--pymud-window-selected)]' : ''"
             @click.stop="hoverServer(srv.key)"
           >
             <span>{{ srv.label }}</span>
-            <span class="text-[11px] text-[#858585]">▶</span>
+            <span class="text-[11px] text-[var(--pymud-ui-dim)]">▶</span>
           </button>
           <ul
             v-if="openServer === srv.key && srv.chars.length"
-            class="absolute left-full top-0 z-30 min-w-44 border border-[#3c3c3c] bg-[#252526] py-1 shadow-lg"
+            class="absolute left-full top-0 z-30 min-w-44 border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] py-1 shadow-lg"
             data-testid="menu-world-char-list"
           >
             <li
@@ -254,30 +254,30 @@ function refreshSessions() {
               @mouseenter="hoverChar(srv.key, c.key)"
             >
               <button
-                class="flex w-full items-center justify-between gap-6 px-3 py-1 text-left hover:bg-[#04395e]"
+                class="flex w-full items-center justify-between gap-6 px-3 py-1 text-left hover:bg-[var(--pymud-window-hover)]"
                 @click="pickChar(srv.key, c.key)"
               >
                 <span>{{ c.label }}</span>
-                <span v-if="hasNetworkItems" class="text-[11px] text-[#858585]">▶</span>
+                <span v-if="hasNetworkItems" class="text-[11px] text-[var(--pymud-ui-dim)]">▶</span>
               </button>
               <!-- 三级：网络项（本地地址 / 代理服务器）。组标题不可点，只作分组说明。 -->
               <ul
                 v-if="openChar === charKey(srv.key, c.key) && hasNetworkItems"
-                class="absolute left-full top-0 z-30 min-w-44 border border-[#3c3c3c] bg-[#252526] py-1 shadow-lg"
+                class="absolute left-full top-0 z-30 min-w-44 border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] py-1 shadow-lg"
                 data-testid="menu-world-network-list"
               >
                 <li v-if="ipList.length" class="list-none">
                   <div
-                    class="px-3 pb-0 pt-1 text-[11px] text-[#858585]"
+                    class="px-3 pb-0 pt-1 text-[11px] text-[var(--pymud-ui-dim)]"
                     data-testid="menu-world-network-group-ip"
                   >
                     本地地址
                   </div>
-                  <div class="mx-3 my-1 h-px bg-[#3c3c3c]"></div>
+                  <div class="mx-3 my-1 h-px bg-[var(--pymud-ui-surface-2)]"></div>
                   <ul>
                     <li v-for="(ip, index) in ipList" :key="`ip-${ip}`">
                       <button
-                        class="flex w-full items-center justify-between gap-6 px-3 py-1 text-left hover:bg-[#04395e]"
+                        class="flex w-full items-center justify-between gap-6 px-3 py-1 text-left hover:bg-[var(--pymud-window-hover)]"
                         data-testid="menu-world-network-ip"
                         @click="pickNetwork(srv.key, c.key, { kind: 'ip', local_addr: ip, address_index: index })"
                       >
@@ -288,16 +288,16 @@ function refreshSessions() {
                 </li>
                 <li v-if="proxyList.length" class="list-none">
                   <div
-                    class="px-3 pb-0 pt-1 text-[11px] text-[#858585]"
+                    class="px-3 pb-0 pt-1 text-[11px] text-[var(--pymud-ui-dim)]"
                     data-testid="menu-world-network-group-proxy"
                   >
                     代理服务器
                   </div>
-                  <div class="mx-3 my-1 h-px bg-[#3c3c3c]"></div>
+                  <div class="mx-3 my-1 h-px bg-[var(--pymud-ui-surface-2)]"></div>
                   <ul>
                     <li v-for="p in proxyList" :key="`proxy-${p.name}`">
                       <button
-                        class="flex w-full items-center justify-between gap-6 px-3 py-1 text-left hover:bg-[#04395e]"
+                        class="flex w-full items-center justify-between gap-6 px-3 py-1 text-left hover:bg-[var(--pymud-window-hover)]"
                         data-testid="menu-world-network-proxy"
                         @click="pickNetwork(srv.key, c.key, { kind: 'proxy', proxy: p.url, address_index: -1 })"
                       >
@@ -313,12 +313,12 @@ function refreshSessions() {
 
         <!-- 分组二：订阅会话（连服务端已有的会话） -->
         <li class="list-none" data-testid="menu-world-group-subscribe">
-          <div class="px-3 pb-0 pt-2 text-[11px] text-[#858585]">订阅会话</div>
-          <div class="mx-3 my-1 h-px bg-[#3c3c3c]"></div>
+          <div class="px-3 pb-0 pt-2 text-[11px] text-[var(--pymud-ui-dim)]">订阅会话</div>
+          <div class="mx-3 my-1 h-px bg-[var(--pymud-ui-surface-2)]"></div>
         </li>
         <li>
           <button
-            class="flex w-full items-center justify-between gap-6 px-3 py-1 text-left hover:bg-[#04395e]"
+            class="flex w-full items-center justify-between gap-6 px-3 py-1 text-left hover:bg-[var(--pymud-window-hover)]"
             data-testid="menu-world-subscribe-refresh"
             @click="refreshSessions"
           >
@@ -327,7 +327,7 @@ function refreshSessions() {
         </li>
         <li
           v-if="!serverSessions.length"
-          class="px-3 py-1 text-[#858585]"
+          class="px-3 py-1 text-[var(--pymud-ui-dim)]"
           data-testid="menu-world-empty-subscribe"
         >
           （空）
@@ -338,14 +338,14 @@ function refreshSessions() {
           data-testid="menu-world-subscribe-item"
         >
           <button
-            class="flex w-full items-center justify-between gap-6 px-3 py-1 text-left hover:bg-[#04395e]"
-            :class="s.id === activeSessionId ? 'bg-[#04395e]' : ''"
+            class="flex w-full items-center justify-between gap-6 px-3 py-1 text-left hover:bg-[var(--pymud-window-hover)]"
+            :class="s.id === activeSessionId ? 'bg-[var(--pymud-window-selected)]' : ''"
             @click="pickServerSession(s.id)"
           >
             <span>{{ s.label }}</span>
             <span
               class="inline-block h-2 w-2 rounded-full"
-              :class="s.connected ? 'bg-[#4ec9b0]' : 'bg-[#6e7681]'"
+              :class="s.connected ? 'bg-[var(--pymud-ui-success)]' : 'bg-[var(--pymud-ui-dim)]'"
               data-testid="menu-world-subscribe-dot"
             />
           </button>
@@ -356,8 +356,8 @@ function refreshSessions() {
     <!-- 其他顶级菜单：静态 items -->
     <div v-for="m in otherMenus" :key="m.key" class="relative">
       <button
-        class="px-2 py-0.5 hover:bg-[#37373d]"
-        :class="openTop === m.key ? 'bg-[#37373d]' : ''"
+        class="px-2 py-0.5 hover:bg-[var(--pymud-window-hover)]"
+        :class="openTop === m.key ? 'bg-[var(--pymud-window-selected)]' : ''"
         :data-testid="`menu-${m.key}`"
         @click="toggleTop(m.key)"
         @mouseenter="hoverTop(m.key)"
@@ -366,7 +366,7 @@ function refreshSessions() {
       </button>
       <ul
         v-if="openTop === m.key"
-        class="absolute left-0 top-full z-20 min-w-44 border border-[#3c3c3c] bg-[#252526] py-1 shadow-lg"
+        class="absolute left-0 top-full z-20 min-w-44 border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] py-1 shadow-lg"
       >
         <li
           v-for="i in (m.items || m.children || [])"
@@ -377,19 +377,32 @@ function refreshSessions() {
           <!-- 分组标题：灰字 + 细线，不可点 -->
           <template v-if="i.group">
             <div
-              class="px-3 pb-0 pt-2 text-[11px] text-[#858585]"
+              class="px-3 pb-0 pt-2 text-[11px] text-[var(--pymud-ui-dim)]"
               :data-testid="`menu-${m.key}-${i.key}`"
             >
               {{ i.label }}
             </div>
-            <div class="mx-3 my-1 h-px bg-[#3c3c3c]"></div>
+            <div class="mx-3 my-1 h-px bg-[var(--pymud-ui-surface-2)]"></div>
           </template>
           <template v-else>
+            <a
+              v-if="i.href && !i.disabled && !i.children?.length"
+              class="flex w-full items-center justify-between gap-6 px-3 py-1 text-left hover:bg-[var(--pymud-window-hover)]"
+              :data-testid="`menu-${m.key}-${i.key}`"
+              :href="i.href"
+              :target="i.external ? '_blank' : undefined"
+              :rel="i.external ? 'noopener noreferrer' : undefined"
+              @click="closeMenus()"
+            >
+              <span>{{ i.label }}</span>
+              <span class="text-[11px] text-[var(--pymud-ui-dim)]">{{ i.shortcut }}</span>
+            </a>
             <button
+              v-else
               class="flex w-full items-center justify-between gap-6 px-3 py-1 text-left"
               :class="[
-                i.disabled ? 'cursor-not-allowed text-[#6e7681]' : 'hover:bg-[#04395e]',
-                i.children && i.children.length && openSub === subKey(m.key, i.key) ? 'bg-[#04395e]' : '',
+                i.disabled ? 'cursor-not-allowed text-[var(--pymud-ui-dim)]' : 'hover:bg-[var(--pymud-window-hover)]',
+                i.children && i.children.length && openSub === subKey(m.key, i.key) ? 'bg-[var(--pymud-window-selected)]' : '',
               ]"
               :data-testid="`menu-${m.key}-${i.key}`"
               :disabled="i.disabled"
@@ -400,27 +413,27 @@ function refreshSessions() {
               "
             >
               <span>{{ i.label }}</span>
-              <span class="text-[11px] text-[#858585]">{{ i.children && i.children.length ? '▶' : i.shortcut }}</span>
+              <span class="text-[11px] text-[var(--pymud-ui-dim)]">{{ i.children && i.children.length ? '▶' : i.shortcut }}</span>
             </button>
             <ul
               v-if="i.children && i.children.length && openSub === subKey(m.key, i.key)"
-              class="absolute left-full top-0 z-30 min-w-44 border border-[#3c3c3c] bg-[#252526] py-1 shadow-lg"
+              class="absolute left-full top-0 z-30 min-w-44 border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] py-1 shadow-lg"
               :data-testid="`menu-${m.key}-${i.key}-list`"
             >
               <li v-for="c in i.children" :key="c.key">
                 <button
-                  class="flex w-full items-center justify-between gap-6 px-3 py-1 text-left hover:bg-[#04395e]"
+                  class="flex w-full items-center justify-between gap-6 px-3 py-1 text-left hover:bg-[var(--pymud-window-hover)]"
                   :data-testid="`menu-${m.key}-${i.key}-item`"
                   @click="pickStatic(m.key, c)"
                 >
                   <span>{{ c.label }}</span>
-                  <span class="text-[11px] text-[#858585]">{{ c.checked ? '✓' : c.shortcut }}</span>
+                  <span class="text-[11px] text-[var(--pymud-ui-dim)]">{{ c.checked ? '✓' : c.shortcut }}</span>
                 </button>
               </li>
             </ul>
           </template>
         </li>
-        <li v-if="!(m.items || m.children || []).length" class="px-3 py-1 text-[#858585]">（空）</li>
+        <li v-if="!(m.items || m.children || []).length" class="px-3 py-1 text-[var(--pymud-ui-dim)]">（空）</li>
       </ul>
     </div>
   </div>

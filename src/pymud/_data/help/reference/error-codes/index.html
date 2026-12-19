@@ -1,0 +1,3223 @@
+
+
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="../settings-schema/">
+      
+      
+        <link rel="next" href="../../migration/from-0.22/">
+      
+      
+      <link rel="icon" href="">
+    
+    
+      
+        <title>错误码速查 - PyMUD 0.27.dev 文档</title>
+      
+    
+    
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+        <link rel="stylesheet" type="text/css" href="../../_static/sphinx_immaterial_theme.52c4e8fabf605a32c.min.css?v=d165d98b" />
+        <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=2f42bc77" />
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#id2" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../../" title="PyMUD 0.27.dev 文档" class="md-header__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            PyMUD 0.27.dev 文档
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              错误码速查
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="分享" aria-label="分享" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/crapex/pymud" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81"/></svg>
+  </div>
+  <div class="md-source__repository">
+    PyMUD
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="导航栏" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../" title="PyMUD 0.27.dev 文档" class="md-nav__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
+    </a>
+    PyMUD 0.27.dev 文档
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/crapex/pymud" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81"/></svg>
+  </div>
+  <div class="md-source__repository">
+    PyMUD
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_1" id="__nav_1_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>开始使用</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            <span>开始使用</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/install-and-run/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>安装与启动</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/first-login/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>首次登录</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/basic-usage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>基本使用</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/settings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>配置（pymud.<wbr>yaml）</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/first-script/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>第一个脚本</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>界面与操作</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            <span>界面与操作</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/workspace/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>工作区</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/world-menu-and-sessions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>世界菜单与会话</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/terminal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>终端显示</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/input-and-completion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>输入与补全</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/key-bindings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>按键绑定</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/direction-pad/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>方向盘</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/panels/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>面板</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/config-page/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>配置页</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/editor-and-sqlite/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>脚本编辑器与 SQLite 查看</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/replay/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>日志回放</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/server-logs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>服务端日志</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>脚本开发</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            <span>脚本开发</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../scripting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>脚本开发</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>命令参考</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            <span>命令参考</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../commands/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>命令参考</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>API 速查</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            <span>API 速查</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../session-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>Session API 速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../objects-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>对象与装饰器速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../conditions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>条件（Conditions）速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../events-and-callbacks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>事件与回调速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../status-panel-schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>状态面板与概览 Schema 速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../settings-schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>配置字段速查（pymud.<wbr>yaml）</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    <span>错误码速查</span>
+    
+  </span>
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="#" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>错误码速查</span>
+    
+  </span>
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary">
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#id2" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>本页覆盖</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id3" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>一、总则</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#l-a-m-s-s" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>二、编码结构：5 位 L A M S S</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id4" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>三、传输约定</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#m-ss" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>四、框架基线码（1 0 M SS）</span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="四、框架基线码（1 0 M SS）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#xx" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>4.<wbr>1 通用 / 请求（100xx）</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#id5" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>4.<wbr>2 输入校验（101xx）</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#id6" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>4.<wbr>3 认证 / 授权（102xx）</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#id7" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>4.<wbr>4 持久化（103xx）</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#http-104xx" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>4.<wbr>5 中间件 / HTTP（104xx）</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#websocket-105xx-ws" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>4.<wbr>6 Web<wbr>Socket（105xx，WS 错误帧）</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#i18n-106xx" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>4.<wbr>7 i18n / 配置（106xx）</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#xx-109xx" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>4.<wbr>8 生命周期 / 启动（107xx）与系统兜底（109xx）</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id8" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>五、框架功能码（2 0 M SS）</span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="五、框架功能码（2 0 M SS）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#id9" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>5.<wbr>1 文件管理（201xx）</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#id10" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>5.<wbr>2 日志管理（202xx）</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pymud-2-3-m-ss" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>六、pymud 功能码（2 3 M SS）</span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="六、pymud 功能码（2 3 M SS）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#id11" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>6.<wbr>1 会话（231xx）</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#id12" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>6.<wbr>2 用户配置（232xx）</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#id13" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>6.<wbr>3 触发器（233xx）</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sqlite-234xx" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>6.<wbr>4 SQLite（234xx）</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#id14" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>6.<wbr>5 配置（235xx，配置页端点）</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ws-236xx-mud-237xx" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>6.<wbr>6 WS 业务（236xx）与 MUD（237xx）——全预留</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#id15" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>6.<wbr>7 持久化（238xx）</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pymud-3-3-m-ss" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>七、pymud 应用码（3 3 M SS）</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pymud" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>八、旧码 → 新码（pymud）</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id16" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>九、常见排查对照</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id17" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>待补充（需实测 / 核对）</span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>旧版迁移</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            <span>旧版迁移</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/from-0.22/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>从旧版（0.<wbr>22.<wbr>x）迁移</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/breaking-changes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>破坏性变更与行为变化</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>其他</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            <span>其他</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>常见问题（FAQ）</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>术语表</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>更新记录（用户向）</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary">
+  
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#id2" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>本页覆盖</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id3" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>一、总则</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#l-a-m-s-s" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>二、编码结构：5 位 L A M S S</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id4" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>三、传输约定</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#m-ss" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>四、框架基线码（1 0 M SS）</span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="四、框架基线码（1 0 M SS）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#xx" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>4.<wbr>1 通用 / 请求（100xx）</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#id5" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>4.<wbr>2 输入校验（101xx）</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#id6" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>4.<wbr>3 认证 / 授权（102xx）</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#id7" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>4.<wbr>4 持久化（103xx）</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#http-104xx" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>4.<wbr>5 中间件 / HTTP（104xx）</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#websocket-105xx-ws" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>4.<wbr>6 Web<wbr>Socket（105xx，WS 错误帧）</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#i18n-106xx" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>4.<wbr>7 i18n / 配置（106xx）</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#xx-109xx" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>4.<wbr>8 生命周期 / 启动（107xx）与系统兜底（109xx）</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id8" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>五、框架功能码（2 0 M SS）</span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="五、框架功能码（2 0 M SS）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#id9" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>5.<wbr>1 文件管理（201xx）</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#id10" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>5.<wbr>2 日志管理（202xx）</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pymud-2-3-m-ss" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>六、pymud 功能码（2 3 M SS）</span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="六、pymud 功能码（2 3 M SS）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#id11" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>6.<wbr>1 会话（231xx）</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#id12" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>6.<wbr>2 用户配置（232xx）</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#id13" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>6.<wbr>3 触发器（233xx）</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sqlite-234xx" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>6.<wbr>4 SQLite（234xx）</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#id14" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>6.<wbr>5 配置（235xx，配置页端点）</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ws-236xx-mud-237xx" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>6.<wbr>6 WS 业务（236xx）与 MUD（237xx）——全预留</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#id15" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>6.<wbr>7 持久化（238xx）</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pymud-3-3-m-ss" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>七、pymud 应用码（3 3 M SS）</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pymud" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>八、旧码 → 新码（pymud）</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id16" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>九、常见排查对照</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id17" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>待补充（需实测 / 核对）</span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset" role="main">
+                
+                
+                  
+
+
+<h1 id="id1"><span id="错误码速查"></span>错误码速查<a class="headerlink" href="#id1" title="链接到此标题。">¶</a></h1>
+<blockquote>
+<div><p>统一响应信封 <code class="docutils literal notranslate"><span class="pre">code</span></code> 的编码规则、pymud 及所依赖框架错误码表、旧码映射与 HTTP 约定。
+适用版本：api_version 0.24.0 · 包 0.27.dev 系列</p>
+</div></blockquote>
+<h2 id="id2"><span id="本页覆盖"></span>本页覆盖<a class="headerlink" href="#id2" title="链接到此标题。">¶</a></h2>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>类别</p></th>
+<th class="head"><p>内容</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>总则</p></td>
+<td><p>信封结构、16 位范围、<code class="docutils literal notranslate"><span class="pre">0</span></code> / <code class="docutils literal notranslate"><span class="pre">65535</span></code> 约定</p></td>
+</tr>
+<tr class="row-odd"><td><p>编码结构</p></td>
+<td><p>5 位 <code class="docutils literal notranslate"><span class="pre">L</span> <span class="pre">A</span> <span class="pre">M</span> <span class="pre">S</span> <span class="pre">S</span></code> 分段与模块划分</p></td>
+</tr>
+<tr class="row-even"><td><p>传输约定</p></td>
+<td><p>HTTP 200 + code、语义化状态、WS 错误帧</p></td>
+</tr>
+<tr class="row-odd"><td><p>框架基线码</p></td>
+<td><p>通用 / 校验 / 认证 / 持久化 / 中间件 / WS / 配置 / 启动 / 兜底</p></td>
+</tr>
+<tr class="row-even"><td><p>框架功能码</p></td>
+<td><p>文件管理、日志管理</p></td>
+</tr>
+<tr class="row-odd"><td><p>pymud 功能码</p></td>
+<td><p>会话 / 用户配置 / 触发器 / SQLite / 配置页 / WS / MUD / 持久化</p></td>
+</tr>
+<tr class="row-even"><td><p>pymud 应用码</p></td>
+<td><p>启动 / 配置引导 / 存储</p></td>
+</tr>
+<tr class="row-odd"><td><p>旧码映射</p></td>
+<td><p>pymud 旧码 → 5 位新码</p></td>
+</tr>
+</tbody>
+</table>
+<h2 id="id3"><span id="一总则"></span>一、总则<a class="headerlink" href="#id3" title="链接到此标题。">¶</a></h2>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p><code class="docutils literal notranslate"><span class="pre">code</span></code></p></th>
+<th class="head"><p>含义</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
+<td><p>成功</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">1..65534</span></code></p></td>
+<td><p>业务错误（<code class="docutils literal notranslate"><span class="pre">code</span> <span class="pre">&gt;</span> <span class="pre">0</span></code> 表示失败）</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">65535</span></code></p></td>
+<td><p>保留哨兵，<strong>禁止</strong>作为业务码</p></td>
+</tr>
+</tbody>
+</table>
+<ul class="simple">
+<li><p>统一信封 <code class="docutils literal notranslate"><span class="pre">ApiResponse</span></code>：<code class="docutils literal notranslate"><span class="pre">{code,</span> <span class="pre">message,</span> <span class="pre">data}</span></code>。</p></li>
+<li><p>错误码与 HTTP 状态码解耦：<code class="docutils literal notranslate"><span class="pre">code</span></code> 表达「谁 + 哪个模块 + 哪个原因」，HTTP 状态由每个码声明。</p></li>
+<li><p>错误码必须是 16 位无符号整数范围内的 5 位十进制码；<strong>禁止 6 位码</strong>，<code class="docutils literal notranslate"><span class="pre">L=7/8/9</span></code> 超出 16 位。</p></li>
+<li><p>一码一义，全仓库唯一，不跨项目复用。</p></li>
+</ul>
+<h2 id="l-a-m-s-s"><span id="二编码结构5-位-l-a-m-s-s"></span>二、编码结构：5 位 <code class="docutils literal notranslate"><span class="pre">L</span> <span class="pre">A</span> <span class="pre">M</span> <span class="pre">S</span> <span class="pre">S</span></code><a class="headerlink" href="#l-a-m-s-s" title="链接到此标题。">¶</a></h2>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>位</p></th>
+<th class="head"><p>名称</p></th>
+<th class="head"><p>取值</p></th>
+<th class="head"><p>含义</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>第 1 位</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">L</span></code> 层级</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">1</span></code>–<code class="docutils literal notranslate"><span class="pre">6</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">1</span></code> 框架基线；<code class="docutils literal notranslate"><span class="pre">2</span></code> 功能；<code class="docutils literal notranslate"><span class="pre">3</span></code> 应用；<code class="docutils literal notranslate"><span class="pre">4</span></code> 平台；<code class="docutils literal notranslate"><span class="pre">5</span></code>/<code class="docutils literal notranslate"><span class="pre">6</span></code> 预留</p></td>
+</tr>
+<tr class="row-odd"><td><p>第 2 位</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">A</span></code> 归属应用</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0</span></code>–<code class="docutils literal notranslate"><span class="pre">9</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0</span></code> 框架 / 平台；<code class="docutils literal notranslate"><span class="pre">1</span></code> sample-api；<code class="docutils literal notranslate"><span class="pre">2</span></code> homepage；<code class="docutils literal notranslate"><span class="pre">3</span></code> pymud；<code class="docutils literal notranslate"><span class="pre">4</span></code>–<code class="docutils literal notranslate"><span class="pre">8</span></code> 预留；<code class="docutils literal notranslate"><span class="pre">9</span></code> 预留</p></td>
+</tr>
+<tr class="row-even"><td><p>第 3 位</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">M</span></code> 模块</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0</span></code>–<code class="docutils literal notranslate"><span class="pre">9</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0</span></code> 通用；<code class="docutils literal notranslate"><span class="pre">1</span></code>–<code class="docutils literal notranslate"><span class="pre">8</span></code> 具体模块；<code class="docutils literal notranslate"><span class="pre">9</span></code> 兜底</p></td>
+</tr>
+<tr class="row-odd"><td><p>第 4–5 位</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SS</span></code> 序号</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">01</span></code>–<code class="docutils literal notranslate"><span class="pre">99</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">01</span></code>–<code class="docutils literal notranslate"><span class="pre">98</span></code> 具体错误；<code class="docutils literal notranslate"><span class="pre">99</span></code> 模块兜底；<code class="docutils literal notranslate"><span class="pre">00</span></code> 禁用</p></td>
+</tr>
+</tbody>
+</table>
+<p>示例：<code class="docutils literal notranslate"><span class="pre">10001</span></code> = 框架通用参数校验失败；<code class="docutils literal notranslate"><span class="pre">23101</span></code> = pymud 功能层会话模块「会话名重复」；<code class="docutils literal notranslate"><span class="pre">23503</span></code> = pymud 功能层配置模块「只读」；<code class="docutils literal notranslate"><span class="pre">33103</span></code> = pymud 应用层启动模块「端口占用」。</p>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>码段</p></th>
+<th class="head"><p>层级</p></th>
+<th class="head"><p>归属</p></th>
+<th class="head"><p>用途</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10001–19999</span></code></p></td>
+<td><p>框架基线</p></td>
+<td><p>全项目</p></td>
+<td><p>协议、校验、认证、持久化、中间件、WS、配置、启动、兜底</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">20001–20999</span></code></p></td>
+<td><p>功能</p></td>
+<td><p>框架功能</p></td>
+<td><p>文件管理、日志管理</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">23001–23999</span></code></p></td>
+<td><p>功能</p></td>
+<td><p>pymud</p></td>
+<td><p>会话 / 用户配置 / 触发器 / SQLite / 配置 / WS / MUD / 持久化</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">33001–33999</span></code></p></td>
+<td><p>应用</p></td>
+<td><p>pymud</p></td>
+<td><p>启动、配置引导、存储</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">40001–40999</span></code></p></td>
+<td><p>平台</p></td>
+<td><p>基础设施</p></td>
+<td><p>应用内不主动返回</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">65535</span></code></p></td>
+<td><p>哨兵</p></td>
+<td><p>—</p></td>
+<td><p>保留</p></td>
+</tr>
+</tbody>
+</table>
+<p>pymud 功能层模块划分：<code class="docutils literal notranslate"><span class="pre">M1</span></code> 会话 <code class="docutils literal notranslate"><span class="pre">231xx</span></code>、<code class="docutils literal notranslate"><span class="pre">M2</span></code> 用户配置 <code class="docutils literal notranslate"><span class="pre">232xx</span></code>、<code class="docutils literal notranslate"><span class="pre">M3</span></code> 触发器 <code class="docutils literal notranslate"><span class="pre">233xx</span></code>、<code class="docutils literal notranslate"><span class="pre">M4</span></code> SQLite <code class="docutils literal notranslate"><span class="pre">234xx</span></code>、<code class="docutils literal notranslate"><span class="pre">M5</span></code> 配置 <code class="docutils literal notranslate"><span class="pre">235xx</span></code>、<code class="docutils literal notranslate"><span class="pre">M6</span></code> WS <code class="docutils literal notranslate"><span class="pre">236xx</span></code>、<code class="docutils literal notranslate"><span class="pre">M7</span></code> MUD <code class="docutils literal notranslate"><span class="pre">237xx</span></code>、<code class="docutils literal notranslate"><span class="pre">M8</span></code> 持久化 <code class="docutils literal notranslate"><span class="pre">238xx</span></code>、<code class="docutils literal notranslate"><span class="pre">M9</span></code> 兜底 <code class="docutils literal notranslate"><span class="pre">239xx</span></code>。</p>
+<h2 id="id4"><span id="三传输约定"></span>三、传输约定<a class="headerlink" href="#id4" title="链接到此标题。">¶</a></h2>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>场景</p></th>
+<th class="head"><p>约定</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>pymud 多数端点（会话 / 用户配置 / 触发器 / SQLite / 持久化 / 文件管理）</p></td>
+<td><p><strong>HTTP 200 + 统一信封</strong>，错误由 <code class="docutils literal notranslate"><span class="pre">code</span></code> 表达</p></td>
+</tr>
+<tr class="row-odd"><td><p>pymud 配置页端点（<code class="docutils literal notranslate"><span class="pre">/config/value(s)</span></code>、<code class="docutils literal notranslate"><span class="pre">/config/reload</span></code>、<code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/config/value</span></code>）</p></td>
+<td><p>语义化状态码 <code class="docutils literal notranslate"><span class="pre">400</span></code> / <code class="docutils literal notranslate"><span class="pre">404</span></code> + 统一信封</p></td>
+</tr>
+<tr class="row-even"><td><p>旧配置端点 <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/config</span></code></p></td>
+<td><p>校验失败返回 <code class="docutils literal notranslate"><span class="pre">10001</span></code>，HTTP <code class="docutils literal notranslate"><span class="pre">400</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>框架认证端点</p></td>
+<td><p>语义化状态码（<code class="docutils literal notranslate"><span class="pre">401</span></code> / <code class="docutils literal notranslate"><span class="pre">403</span></code> / <code class="docutils literal notranslate"><span class="pre">409</span></code> / <code class="docutils literal notranslate"><span class="pre">422</span></code> 等）</p></td>
+</tr>
+<tr class="row-even"><td><p>框架日志管理端点</p></td>
+<td><p>语义化状态码</p></td>
+</tr>
+<tr class="row-odd"><td><p>WebSocket 错误帧</p></td>
+<td><p>无 HTTP 状态，使用 <code class="docutils literal notranslate"><span class="pre">code</span></code> + <code class="docutils literal notranslate"><span class="pre">message</span></code> + <code class="docutils literal notranslate"><span class="pre">details</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>WebSocket close code（如 <code class="docutils literal notranslate"><span class="pre">1008</span></code>）</p></td>
+<td><p>RFC 6455 关闭码，<strong>不是</strong>业务错误码，二者不混用</p></td>
+</tr>
+</tbody>
+</table>
+<h2 id="m-ss"><span id="四框架基线码1-0-m-ss"></span>四、框架基线码（<code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">0</span> <span class="pre">M</span> <span class="pre">SS</span></code>）<a class="headerlink" href="#m-ss" title="链接到此标题。">¶</a></h2>
+<h3 id="xx"><span id="41-通用--请求100xx"></span>4.1 通用 / 请求（<code class="docutils literal notranslate"><span class="pre">100xx</span></code>）<a class="headerlink" href="#xx" title="链接到此标题。">¶</a></h3>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>码</p></th>
+<th class="head"><p>含义</p></th>
+<th class="head"><p>HTTP</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10001</span></code></p></td>
+<td><p>通用参数校验失败</p></td>
+<td><p>422（pymud 旧 <code class="docutils literal notranslate"><span class="pre">/config</span></code> 写失败用 400）</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10002</span></code></p></td>
+<td><p>请求体解析失败</p></td>
+<td><p>400</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10003</span></code></p></td>
+<td><p>路由不存在</p></td>
+<td><p>404</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10004</span></code></p></td>
+<td><p>请求方法不允许</p></td>
+<td><p>405</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10005</span></code></p></td>
+<td><p>不支持的媒体类型</p></td>
+<td><p>415</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10006</span></code></p></td>
+<td><p>请求体过大</p></td>
+<td><p>413</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10007</span></code></p></td>
+<td><p>缺少必要请求头</p></td>
+<td><p>400</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10008</span></code></p></td>
+<td><p>查询参数组合非法</p></td>
+<td><p>400</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10009</span></code></p></td>
+<td><p>路径参数非法</p></td>
+<td><p>400</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10099</span></code></p></td>
+<td><p>通用请求错误兜底</p></td>
+<td><p>400</p></td>
+</tr>
+</tbody>
+</table>
+<h3 id="id5"><span id="42-输入校验101xx"></span>4.2 输入校验（<code class="docutils literal notranslate"><span class="pre">101xx</span></code>）<a class="headerlink" href="#id5" title="链接到此标题。">¶</a></h3>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>码</p></th>
+<th class="head"><p>含义</p></th>
+<th class="head"><p>HTTP</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10101</span></code></p></td>
+<td><p>必填字段缺失</p></td>
+<td><p>422</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10102</span></code></p></td>
+<td><p>字段类型错误</p></td>
+<td><p>422</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10103</span></code></p></td>
+<td><p>字段取值越界</p></td>
+<td><p>422</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10104</span></code></p></td>
+<td><p>字段格式非法</p></td>
+<td><p>422</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10105</span></code></p></td>
+<td><p>字段长度超限</p></td>
+<td><p>422</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10106</span></code></p></td>
+<td><p>字段重复 / 冲突</p></td>
+<td><p>409</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10107</span></code></p></td>
+<td><p>枚举值非法</p></td>
+<td><p>422</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10108</span></code></p></td>
+<td><p>未知字段</p></td>
+<td><p>422</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10199</span></code></p></td>
+<td><p>其他输入校验错误</p></td>
+<td><p>422</p></td>
+</tr>
+</tbody>
+</table>
+<h3 id="id6"><span id="43-认证--授权102xx"></span>4.3 认证 / 授权（<code class="docutils literal notranslate"><span class="pre">102xx</span></code>）<a class="headerlink" href="#id6" title="链接到此标题。">¶</a></h3>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>码</p></th>
+<th class="head"><p>含义</p></th>
+<th class="head"><p>HTTP</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10201</span></code></p></td>
+<td><p>登录凭据错误</p></td>
+<td><p>401</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10202</span></code></p></td>
+<td><p>访问令牌缺失</p></td>
+<td><p>401</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10203</span></code></p></td>
+<td><p>访问令牌过期</p></td>
+<td><p>401</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10204</span></code></p></td>
+<td><p>访问令牌无效</p></td>
+<td><p>401</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10205</span></code></p></td>
+<td><p>权限不足</p></td>
+<td><p>403</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10206</span></code></p></td>
+<td><p>服务令牌缺失 / 无效 / 未配置</p></td>
+<td><p>401</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10207</span></code></p></td>
+<td><p>refresh_token 缺失</p></td>
+<td><p>400</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10208</span></code></p></td>
+<td><p>refresh_token 无效</p></td>
+<td><p>401</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10209</span></code></p></td>
+<td><p>refresh_token 类型错误</p></td>
+<td><p>400</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10210</span></code></p></td>
+<td><p>refresh_token 已吊销</p></td>
+<td><p>401</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10211</span></code></p></td>
+<td><p>refresh_token 用户不存在</p></td>
+<td><p>401</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10212</span></code></p></td>
+<td><p>旧密码错误</p></td>
+<td><p>401</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10213</span></code></p></td>
+<td><p>仅默认账号可执行</p></td>
+<td><p>403</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10214</span></code></p></td>
+<td><p>账号已禁用 / 锁定（预留）</p></td>
+<td><p>403</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10215</span></code></p></td>
+<td><p>账号不存在（预留）</p></td>
+<td><p>404</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10216</span></code></p></td>
+<td><p>注册信息非法</p></td>
+<td><p>422</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10217</span></code></p></td>
+<td><p>改密信息非法</p></td>
+<td><p>422</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10218</span></code></p></td>
+<td><p>默认账号操作参数非法</p></td>
+<td><p>422</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10219</span></code></p></td>
+<td><p>认证配置缺失（预留）</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10220</span></code></p></td>
+<td><p>令牌受众不匹配（预留）</p></td>
+<td><p>401</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10221</span></code></p></td>
+<td><p>令牌已注销（预留）</p></td>
+<td><p>401</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10222</span></code></p></td>
+<td><p>用户名 / 邮箱已存在</p></td>
+<td><p>409</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10223</span></code></p></td>
+<td><p>默认账号不存在</p></td>
+<td><p>404</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10299</span></code></p></td>
+<td><p>其他认证错误</p></td>
+<td><p>401</p></td>
+</tr>
+</tbody>
+</table>
+<h3 id="id7"><span id="44-持久化103xx"></span>4.4 持久化（<code class="docutils literal notranslate"><span class="pre">103xx</span></code>）<a class="headerlink" href="#id7" title="链接到此标题。">¶</a></h3>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>码</p></th>
+<th class="head"><p>含义</p></th>
+<th class="head"><p>HTTP</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10301</span></code></p></td>
+<td><p>数据库连接失败</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10302</span></code></p></td>
+<td><p>唯一约束冲突</p></td>
+<td><p>409</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10303</span></code></p></td>
+<td><p>外键约束冲突</p></td>
+<td><p>409</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10304</span></code></p></td>
+<td><p>记录不存在</p></td>
+<td><p>404</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10305</span></code></p></td>
+<td><p>乐观锁 / 版本冲突</p></td>
+<td><p>409</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10306</span></code></p></td>
+<td><p>事务失败 / 回滚</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10307</span></code></p></td>
+<td><p>数据库未初始化</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10308</span></code></p></td>
+<td><p>数据库迁移失败</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10309</span></code></p></td>
+<td><p>SQL 执行失败</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10399</span></code></p></td>
+<td><p>其他持久化错误</p></td>
+<td><p>500</p></td>
+</tr>
+</tbody>
+</table>
+<h3 id="http-104xx"><span id="45-中间件--http104xx"></span>4.5 中间件 / HTTP（<code class="docutils literal notranslate"><span class="pre">104xx</span></code>）<a class="headerlink" href="#http-104xx" title="链接到此标题。">¶</a></h3>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>码</p></th>
+<th class="head"><p>含义</p></th>
+<th class="head"><p>HTTP</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10401</span></code></p></td>
+<td><p>请求频率超限</p></td>
+<td><p>429</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10402</span></code></p></td>
+<td><p>CORS 拒绝</p></td>
+<td><p>403</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10403</span></code></p></td>
+<td><p>压缩 / 编码不支持</p></td>
+<td><p>415</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10404</span></code></p></td>
+<td><p>请求体解压失败</p></td>
+<td><p>400</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10405</span></code></p></td>
+<td><p>Host / Origin 安全校验失败</p></td>
+<td><p>403</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10499</span></code></p></td>
+<td><p>其他中间件错误</p></td>
+<td><p>500</p></td>
+</tr>
+</tbody>
+</table>
+<h3 id="websocket-105xx-ws"><span id="46-websocket105xxws-错误帧"></span>4.6 WebSocket（<code class="docutils literal notranslate"><span class="pre">105xx</span></code>，WS 错误帧）<a class="headerlink" href="#websocket-105xx-ws" title="链接到此标题。">¶</a></h3>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>码</p></th>
+<th class="head"><p>含义</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10501</span></code></p></td>
+<td><p>非法帧结构</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10502</span></code></p></td>
+<td><p>未知帧类型</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10503</span></code></p></td>
+<td><p>未认证连接</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10504</span></code></p></td>
+<td><p>认证失败</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10505</span></code></p></td>
+<td><p>订阅不存在</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10506</span></code></p></td>
+<td><p>帧超过大小上限</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10507</span></code></p></td>
+<td><p>心跳超时</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10508</span></code></p></td>
+<td><p>连接数超限</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10509</span></code></p></td>
+<td><p>重复连接</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10599</span></code></p></td>
+<td><p>其他 WS 错误</p></td>
+</tr>
+</tbody>
+</table>
+<h3 id="i18n-106xx"><span id="47-i18n--配置106xx"></span>4.7 i18n / 配置（<code class="docutils literal notranslate"><span class="pre">106xx</span></code>）<a class="headerlink" href="#i18n-106xx" title="链接到此标题。">¶</a></h3>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>码</p></th>
+<th class="head"><p>含义</p></th>
+<th class="head"><p>HTTP</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10601</span></code></p></td>
+<td><p>不支持的语言 / 区域</p></td>
+<td><p>400</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10602</span></code></p></td>
+<td><p>翻译键缺失</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10603</span></code></p></td>
+<td><p>配置项缺失</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10604</span></code></p></td>
+<td><p>配置值非法</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10605</span></code></p></td>
+<td><p>配置文件解析失败</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10606</span></code></p></td>
+<td><p>配置项只读</p></td>
+<td><p>403</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10699</span></code></p></td>
+<td><p>其他配置错误</p></td>
+<td><p>500</p></td>
+</tr>
+</tbody>
+</table>
+<h3 id="xx-109xx"><span id="48-生命周期--启动107xx与系统兜底109xx"></span>4.8 生命周期 / 启动（<code class="docutils literal notranslate"><span class="pre">107xx</span></code>）与系统兜底（<code class="docutils literal notranslate"><span class="pre">109xx</span></code>）<a class="headerlink" href="#xx-109xx" title="链接到此标题。">¶</a></h3>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>码</p></th>
+<th class="head"><p>含义</p></th>
+<th class="head"><p>HTTP</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10701</span></code></p></td>
+<td><p>应用启动失败</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10702</span></code></p></td>
+<td><p>依赖初始化失败</p></td>
+<td><p>503</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10703</span></code></p></td>
+<td><p>端口占用</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10704</span></code></p></td>
+<td><p>静态目录不存在</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10705</span></code></p></td>
+<td><p>必需环境变量缺失</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10799</span></code></p></td>
+<td><p>其他启动错误</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10801</span></code>–<code class="docutils literal notranslate"><span class="pre">10804</span></code></p></td>
+<td><p>日志写入 / 查询 / 审计 / 指标失败（<code class="docutils literal notranslate"><span class="pre">108xx</span></code> 可观测性）</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10901</span></code></p></td>
+<td><p>未捕获异常</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10902</span></code></p></td>
+<td><p>服务暂不可用</p></td>
+<td><p>503</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10903</span></code></p></td>
+<td><p>上游超时</p></td>
+<td><p>504</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10904</span></code></p></td>
+<td><p>上游不可用</p></td>
+<td><p>502</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10905</span></code></p></td>
+<td><p>存储空间耗尽</p></td>
+<td><p>507</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10906</span></code></p></td>
+<td><p>数据损坏</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10907</span></code></p></td>
+<td><p>并发死锁</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10908</span></code></p></td>
+<td><p>资源耗尽</p></td>
+<td><p>503</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10999</span></code></p></td>
+<td><p>未知系统错误</p></td>
+<td><p>500</p></td>
+</tr>
+</tbody>
+</table>
+<h2 id="id8"><span id="五框架功能码2-0-m-ss"></span>五、框架功能码（<code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">0</span> <span class="pre">M</span> <span class="pre">SS</span></code>）<a class="headerlink" href="#id8" title="链接到此标题。">¶</a></h2>
+<h3 id="id9"><span id="51-文件管理201xx"></span>5.1 文件管理（<code class="docutils literal notranslate"><span class="pre">201xx</span></code>）<a class="headerlink" href="#id9" title="链接到此标题。">¶</a></h3>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>码</p></th>
+<th class="head"><p>含义</p></th>
+<th class="head"><p>HTTP</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">20101</span></code></p></td>
+<td><p>路径非法</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">20102</span></code></p></td>
+<td><p>文件不存在</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">20103</span></code></p></td>
+<td><p>非文本类型 / 扩展名不允许</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">20104</span></code></p></td>
+<td><p>单文件超限</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">20105</span></code></p></td>
+<td><p>目录配额超限</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">20106</span></code></p></td>
+<td><p>文件被锁定</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">20107</span></code></p></td>
+<td><p>非锁持有者操作</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">20108</span></code></p></td>
+<td><p>删除失败</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">20109</span></code></p></td>
+<td><p>重命名失败</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">20110</span></code></p></td>
+<td><p>文件已存在（预留）</p></td>
+<td><p>409</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">20111</span></code></p></td>
+<td><p>读写 / IO 失败（预留）</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">20112</span></code></p></td>
+<td><p>目录不存在（预留）</p></td>
+<td><p>404</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">20113</span></code></p></td>
+<td><p>符号链接逃逸（预留）</p></td>
+<td><p>400</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">20199</span></code></p></td>
+<td><p>其他文件错误</p></td>
+<td><p>500</p></td>
+</tr>
+</tbody>
+</table>
+<h3 id="id10"><span id="52-日志管理202xx"></span>5.2 日志管理（<code class="docutils literal notranslate"><span class="pre">202xx</span></code>）<a class="headerlink" href="#id10" title="链接到此标题。">¶</a></h3>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>码</p></th>
+<th class="head"><p>含义</p></th>
+<th class="head"><p>HTTP</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">20201</span></code></p></td>
+<td><p>日志删除条件缺失</p></td>
+<td><p>400</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">20202</span></code></p></td>
+<td><p>日志库未就绪</p></td>
+<td><p>503</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">20203</span></code></p></td>
+<td><p>日志瘦身失败</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">20204</span></code></p></td>
+<td><p>数据库方言不支持瘦身</p></td>
+<td><p>501</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">20205</span></code></p></td>
+<td><p>日志查询参数非法（预留）</p></td>
+<td><p>400</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">20206</span></code></p></td>
+<td><p>日志导出失败（预留）</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">20299</span></code></p></td>
+<td><p>其他日志错误</p></td>
+<td><p>500</p></td>
+</tr>
+</tbody>
+</table>
+<h2 id="pymud-2-3-m-ss"><span id="六pymud-功能码2-3-m-ss"></span>六、pymud 功能码（<code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">3</span> <span class="pre">M</span> <span class="pre">SS</span></code>）<a class="headerlink" href="#pymud-2-3-m-ss" title="链接到此标题。">¶</a></h2>
+<h3 id="id11"><span id="61-会话231xx"></span>6.1 会话（<code class="docutils literal notranslate"><span class="pre">231xx</span></code>）<a class="headerlink" href="#id11" title="链接到此标题。">¶</a></h3>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>码</p></th>
+<th class="head"><p>含义</p></th>
+<th class="head"><p>HTTP</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">23101</span></code></p></td>
+<td><p>会话名重复</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">23102</span></code></p></td>
+<td><p>会话不存在</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">23103</span></code></p></td>
+<td><p>会话已关闭 / 未连接（预留）</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">23104</span></code></p></td>
+<td><p>会话创建失败（预留）</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">23105</span></code></p></td>
+<td><p>会话参数非法（预留）</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">23106</span></code></p></td>
+<td><p>会话数超限（预留）</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">23199</span></code></p></td>
+<td><p>其他会话错误</p></td>
+<td><p>200 / code</p></td>
+</tr>
+</tbody>
+</table>
+<h3 id="id12"><span id="62-用户配置232xx"></span>6.2 用户配置（<code class="docutils literal notranslate"><span class="pre">232xx</span></code>）<a class="headerlink" href="#id12" title="链接到此标题。">¶</a></h3>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>码</p></th>
+<th class="head"><p>含义</p></th>
+<th class="head"><p>HTTP</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">23201</span></code></p></td>
+<td><p>用户配置键非法</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">23202</span></code></p></td>
+<td><p>用户配置值过大</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">23203</span></code></p></td>
+<td><p>用户配置不存在</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">23204</span></code></p></td>
+<td><p>配置值类型不匹配（预留）</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">23205</span></code></p></td>
+<td><p>配置项只读（预留）</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">23299</span></code></p></td>
+<td><p>其他用户配置错误</p></td>
+<td><p>200 / code</p></td>
+</tr>
+</tbody>
+</table>
+<h3 id="id13"><span id="63-触发器233xx"></span>6.3 触发器（<code class="docutils literal notranslate"><span class="pre">233xx</span></code>）<a class="headerlink" href="#id13" title="链接到此标题。">¶</a></h3>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>码</p></th>
+<th class="head"><p>含义</p></th>
+<th class="head"><p>HTTP</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">23301</span></code></p></td>
+<td><p>触发器测试模式非法</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">23302</span></code></p></td>
+<td><p>触发器不存在</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">23303</span></code></p></td>
+<td><p>触发器表达式非法（预留）</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">23304</span></code></p></td>
+<td><p>触发器动作非法（预留）</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">23305</span></code></p></td>
+<td><p>触发器名称重复（预留）</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">23399</span></code></p></td>
+<td><p>其他触发器错误</p></td>
+<td><p>200 / code</p></td>
+</tr>
+</tbody>
+</table>
+<h3 id="sqlite-234xx"><span id="64-sqlite234xx"></span>6.4 SQLite（<code class="docutils literal notranslate"><span class="pre">234xx</span></code>）<a class="headerlink" href="#sqlite-234xx" title="链接到此标题。">¶</a></h3>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>码</p></th>
+<th class="head"><p>含义</p></th>
+<th class="head"><p>HTTP</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">23401</span></code></p></td>
+<td><p>请求参数非法</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">23402</span></code></p></td>
+<td><p>筛选条件非法</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">23403</span></code></p></td>
+<td><p>数据表不存在</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">23404</span></code></p></td>
+<td><p>数据库无效</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">23405</span></code></p></td>
+<td><p>数据库只读</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">23406</span></code></p></td>
+<td><p>数据库被占用</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">23407</span></code></p></td>
+<td><p>行不存在（预留）</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">23408</span></code></p></td>
+<td><p>列名不在白名单（预留）</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">23409</span></code></p></td>
+<td><p>写入冲突（预留）</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">23410</span></code></p></td>
+<td><p>批量写入失败（预留）</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">23499</span></code></p></td>
+<td><p>其他 SQLite 错误</p></td>
+<td><p>200 / code</p></td>
+</tr>
+</tbody>
+</table>
+<h3 id="id14"><span id="65-配置235xx配置页端点"></span>6.5 配置（<code class="docutils literal notranslate"><span class="pre">235xx</span></code>，配置页端点）<a class="headerlink" href="#id14" title="链接到此标题。">¶</a></h3>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>码</p></th>
+<th class="head"><p>含义</p></th>
+<th class="head"><p>HTTP</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">23501</span></code></p></td>
+<td><p>配置路径非法</p></td>
+<td><p>400</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">23502</span></code></p></td>
+<td><p>配置值非法</p></td>
+<td><p>400</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">23503</span></code></p></td>
+<td><p>配置项只读（含密钥不回显）</p></td>
+<td><p>400</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">23504</span></code></p></td>
+<td><p>配置项不存在</p></td>
+<td><p>404</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">23505</span></code></p></td>
+<td><p>配置文件损坏 / 解析失败</p></td>
+<td><p>400 / 500</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">23506</span></code></p></td>
+<td><p>配置写入失败（预留）</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">23507</span></code></p></td>
+<td><p>热重载失败（预留）</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">23599</span></code></p></td>
+<td><p>其他配置错误</p></td>
+<td><p>500</p></td>
+</tr>
+</tbody>
+</table>
+<h3 id="ws-236xx-mud-237xx"><span id="66-ws-业务236xx与-mud237xx全预留"></span>6.6 WS 业务（<code class="docutils literal notranslate"><span class="pre">236xx</span></code>）与 MUD（<code class="docutils literal notranslate"><span class="pre">237xx</span></code>）——全预留<a class="headerlink" href="#ws-236xx-mud-237xx" title="链接到此标题。">¶</a></h3>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>码</p></th>
+<th class="head"><p>含义</p></th>
+<th class="head"><p>传输</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">23601</span></code></p></td>
+<td><p>订阅不存在（预留）</p></td>
+<td><p>WS 错误帧</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">23602</span></code></p></td>
+<td><p>重复订阅（预留）</p></td>
+<td><p>WS 错误帧</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">23603</span></code></p></td>
+<td><p>下行发送失败（预留）</p></td>
+<td><p>WS 错误帧</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">23699</span></code></p></td>
+<td><p>其他 WS 业务错误（预留）</p></td>
+<td><p>WS 错误帧</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">23701</span></code></p></td>
+<td><p>MUD 服务器不可达（预留）</p></td>
+<td><p>200 / WS</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">23702</span></code></p></td>
+<td><p>MUD 连接超时（预留）</p></td>
+<td><p>200 / WS</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">23703</span></code></p></td>
+<td><p>命令执行失败（预留）</p></td>
+<td><p>200 / WS</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">23704</span></code></p></td>
+<td><p>脚本 / 触发器运行时错误（预留）</p></td>
+<td><p>200 / WS</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">23705</span></code></p></td>
+<td><p>编码不支持（预留）</p></td>
+<td><p>200 / WS</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">23799</span></code></p></td>
+<td><p>其他 MUD 错误（预留）</p></td>
+<td><p>200 / WS</p></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<div><p>pymud 帧解析失败统一复用框架 <code class="docutils literal notranslate"><span class="pre">10501</span></code>；<code class="docutils literal notranslate"><span class="pre">236xx</span></code> 只放 pymud 业务帧语义错误（当前未占位实现）。</p>
+</div></blockquote>
+<h3 id="id15"><span id="67-持久化238xx"></span>6.7 持久化（<code class="docutils literal notranslate"><span class="pre">238xx</span></code>）<a class="headerlink" href="#id15" title="链接到此标题。">¶</a></h3>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>码</p></th>
+<th class="head"><p>含义</p></th>
+<th class="head"><p>HTTP</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">23801</span></code></p></td>
+<td><p>查询参数非法（含 <code class="docutils literal notranslate"><span class="pre">q_mode</span></code> / <code class="docutils literal notranslate"><span class="pre">format</span></code>、删除缺筛选）</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">23802</span></code></p></td>
+<td><p>会话数据库不存在（导出 / 删除 / 清空 / 回收）</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">23803</span></code></p></td>
+<td><p>会话数据库不可读 / 损坏</p></td>
+<td><p>200 / code</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">23804</span></code></p></td>
+<td><p>持久化批量写入失败（内部告警，不走 REST）</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">23899</span></code></p></td>
+<td><p>其他持久化错误</p></td>
+<td><p>200 / code</p></td>
+</tr>
+</tbody>
+</table>
+<h2 id="pymud-3-3-m-ss"><span id="七pymud-应用码3-3-m-ss"></span>七、pymud 应用码（<code class="docutils literal notranslate"><span class="pre">3</span> <span class="pre">3</span> <span class="pre">M</span> <span class="pre">SS</span></code>）<a class="headerlink" href="#pymud-3-3-m-ss" title="链接到此标题。">¶</a></h2>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>码</p></th>
+<th class="head"><p>含义</p></th>
+<th class="head"><p>HTTP</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">33001</span></code></p></td>
+<td><p>应用通用错误</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">33101</span></code></p></td>
+<td><p>启动配置缺失</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">33102</span></code></p></td>
+<td><p>数据库初始化失败</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">33103</span></code></p></td>
+<td><p>端口占用</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">33104</span></code></p></td>
+<td><p>静态目录缺失</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">33201</span></code></p></td>
+<td><p>基线配置文件缺失</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">33202</span></code></p></td>
+<td><p>基线配置解析失败</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">33203</span></code></p></td>
+<td><p>用户配置目录不可写</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">33301</span></code></p></td>
+<td><p>数据目录不可写</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">33302</span></code></p></td>
+<td><p>数据库迁移失败</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">33303</span></code></p></td>
+<td><p>历史记录存储失败</p></td>
+<td><p>500</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">33999</span></code></p></td>
+<td><p>应用兜底</p></td>
+<td><p>500</p></td>
+</tr>
+</tbody>
+</table>
+<h2 id="pymud"><span id="八旧码--新码pymud"></span>八、旧码 → 新码（pymud）<a class="headerlink" href="#pymud" title="链接到此标题。">¶</a></h2>
+<blockquote>
+<div><p>错误码迁移为一次性变更，<strong>不保留新旧双码并存</strong>；旧码仅保留在下表用于对照旧日志 / 旧脚本。</p>
+</div></blockquote>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>旧码（场景）</p></th>
+<th class="head"><p>新码</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10001</span></code>（会话名重复）</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">23101</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">20032</span></code>（会话不存在）</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">23102</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10031</span></code>（配置键非法）</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">23201</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10032</span></code>（配置值过大）</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">23202</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">20031</span></code>（用户配置不存在）</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">23203</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10033</span></code>（测试模式非法）</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">23301</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">20033</span></code>（触发器不存在）</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">23302</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10034</span></code>（SQLite 请求参数非法）</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">23401</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10035</span></code>（SQLite 筛选条件非法）</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">23402</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">20034</span></code>（表不存在）</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">23403</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">20035</span></code>（数据库无效）</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">23404</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">20036</span></code>（数据库只读）</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">23405</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">30034</span></code>（数据库被占用）</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">23406</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10036</span></code>（配置路径非法）</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">23501</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10037</span></code>（配置值非法）</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">23502</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">10038</span></code>（配置项只读）</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">23503</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">20038</span></code>（配置项不存在）</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">23504</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">20037</span></code>（配置文件损坏）</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">23505</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">10001</span></code>（WS 非法帧）</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">10501</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<h2 id="id16"><span id="九常见排查对照"></span>九、常见排查对照<a class="headerlink" href="#id16" title="链接到此标题。">¶</a></h2>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>现象</p></th>
+<th class="head"><p>常见错误码</p></th>
+<th class="head"><p>排查方向</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>打开页面被要求登录 / 接口返回未授权</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">10202</span></code> / <code class="docutils literal notranslate"><span class="pre">10203</span></code> / <code class="docutils literal notranslate"><span class="pre">10204</span></code></p></td>
+<td><p>令牌缺失 / 过期 / 无效；重新登录</p></td>
+</tr>
+<tr class="row-odd"><td><p>登录失败</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">10201</span></code></p></td>
+<td><p>用户名或密码错误（默认账号初始为 <code class="docutils literal notranslate"><span class="pre">admin</span></code> / <code class="docutils literal notranslate"><span class="pre">admin123</span></code>）</p></td>
+</tr>
+<tr class="row-even"><td><p>配置页保存被拒不落盘</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">23501</span></code> / <code class="docutils literal notranslate"><span class="pre">23502</span></code> / <code class="docutils literal notranslate"><span class="pre">23503</span></code></p></td>
+<td><p>路径非法 / 值类型不符 / 只读或密钥字段</p></td>
+</tr>
+<tr class="row-odd"><td><p>配置项删除失败</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">23504</span></code></p></td>
+<td><p>该键不在用户配置层</p></td>
+</tr>
+<tr class="row-even"><td><p>启动服务失败</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">33103</span></code> / <code class="docutils literal notranslate"><span class="pre">10703</span></code></p></td>
+<td><p>端口被占用；换端口或停占用进程后重启</p></td>
+</tr>
+<tr class="row-odd"><td><p>创建同名会话失败</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">23101</span></code></p></td>
+<td><p>会话名重复</p></td>
+</tr>
+<tr class="row-even"><td><p>回放 / 删除会话库失败</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">23801</span></code> / <code class="docutils literal notranslate"><span class="pre">23802</span></code> / <code class="docutils literal notranslate"><span class="pre">23803</span></code></p></td>
+<td><p>参数非法 / 会话库不存在 / 库损坏或不可读</p></td>
+</tr>
+<tr class="row-odd"><td><p>文件编辑器打开或保存失败</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">20101</span></code>–<code class="docutils literal notranslate"><span class="pre">20109</span></code></p></td>
+<td><p>路径、类型、大小、配额、锁占用等</p></td>
+</tr>
+</tbody>
+</table>
+<h2 id="id17"><span id="待补充需实测--核对"></span>待补充（需实测 / 核对）<a class="headerlink" href="#id17" title="链接到此标题。">¶</a></h2>
+<ul class="simple">
+<li><p>各端点实际返回的中文 <code class="docutils literal notranslate"><span class="pre">message</span></code> 文案（i18n 渲染后）需逐端点核对并补充示例。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">23804</span></code> 仅内部告警，是否会在前端暴露计数 / 提示需实测。</p></li>
+<li><p>框架 <code class="docutils literal notranslate"><span class="pre">109xx</span></code> 兜底码在 pymud 端点上的实际触发路径需构造异常场景实测。</p></li>
+</ul>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  
+  
+  <div class="md-footer-meta md-typeset">
+    
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-footer-copyright__highlight">
+        &#169; Copyright 2023-2026, pymud.cn.
+        
+    </div>
+  
+    Created using
+    <a href="https://www.sphinx-doc.org/" target="_blank" rel="noopener">Sphinx</a>
+    9.2.0.
+     and
+    <a href="https://github.com/jbms/sphinx-immaterial/" target="_blank" rel="noopener">Sphinx-Immaterial</a>
+  
+</div>
+      
+    </div>
+    
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "../..", "features": ["navigation.expand", "navigation.sections", "toc.follow", "toc.sticky", "search.share"], "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}}</script>
+    
+      
+        <script src="../../_static/sphinx_immaterial_theme.ce3f826234c1e494c.min.js?v=6917d573"></script>
+    
+  </body>
+</html>

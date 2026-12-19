@@ -12,6 +12,7 @@
 // 显示为真实换行。
 import { AnsiUp } from 'ansi_up'
 import { createBlinkMapper } from './blinkStyle.js'
+import { applyBoldBright } from './ansiBoldBright.js'
 
 // ansi_up 只认 OSC 8 超链接序列，普通 OSC（标题设置等）会被漏出 "]" 及其后内容。
 // 预览里这些序列没有意义，进库前先整段剥掉。
@@ -21,6 +22,11 @@ const OSC = /\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g
 const CONTROL = /[\r\x07\x08\x0c\x0b]/g
 
 const ansiUp = new AnsiUp()
+// class 模式：16 色输出成 class="ansi-red-fg" 之类，色值由 CSS 变量给
+//（--pymud-term-red …）。这样 DOM 侧的历史窗 / 预览与终端**同一套色板**，
+// 且换主题时不必重算 HTML（历史窗的消息数组没变 → 组件不重渲染）。
+// 256 色与真彩色仍是内联 rgb —— 与 xterm 一致：这两类不参与主题映射。
+ansiUp.use_classes = true
 
 let blinkMapper = createBlinkMapper([], 'dom')
 
@@ -41,7 +47,8 @@ export function resetAnsiBlinkState() {
 export function ansiToHtml(text) {
   const src = String(text ?? '')
   if (!src) return ''
-  return ansiUp.ansi_to_html(blinkMapper(src.replace(OSC, '').replace(CONTROL, '')))
+  // 粗体 + 基本色 → 亮色 class（复刻 xterm 的 drawBoldTextInBrightColors）
+  return applyBoldBright(ansiUp.ansi_to_html(blinkMapper(src.replace(OSC, '').replace(CONTROL, ''))))
 }
 
 /** 文本里是否含有 ANSI 序列（决定要不要显示预览区）。 */

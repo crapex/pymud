@@ -175,8 +175,8 @@ function commitOnBlur(value) {
 .theme-select { display:flex; flex-direction:column; gap:8px; max-width: 520px; }
 .theme-opt { display:flex; align-items:center; gap:8px; }
 .theme-opt__swatches { display:inline-flex; gap:2px; flex: 0 0 auto; }
-.theme-opt__swatch { width:12px; height:12px; border-radius:2px; border:1px solid #555; display:inline-block; }
-.theme-select__preview { border:1px solid #555; border-radius:4px; padding:8px 10px; font-size:12px; display:flex; justify-content:space-between; gap:10px; }
+.theme-opt__swatch { width:12px; height:12px; border-radius:2px; border: 1px solid var(--pymud-ui-border); display:inline-block; }
+.theme-select__preview { border: 1px solid var(--pymud-ui-border); border-radius:4px; padding:8px 10px; font-size:12px; display:flex; justify-content:space-between; gap:10px; }
 .theme-select__samples { display:inline-flex; gap:8px; }
-.theme-select__hint { font-size:12px; color:#9a9a9a; }
+.theme-select__hint { font-size:12px; color: var(--pymud-ui-dim-2); }
 </style>

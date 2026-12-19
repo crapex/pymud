@@ -190,7 +190,7 @@ function onDirectionClick(code) {
 }
 .pad-label {
   position: absolute;
-  color: #e6e6e6;
+  color: var(--pymud-ui-fg);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   line-height: 1;
   white-space: nowrap;
@@ -198,7 +198,7 @@ function onDirectionClick(code) {
 }
 .pad-level-mark {
   font-size: 0.75em;
-  color: #cfd8ff;
+  color: var(--pymud-ui-accent);
 }
 .direction-pad-bar {
   display: flex;
@@ -213,15 +213,15 @@ function onDirectionClick(code) {
   font-size: 10px;
   line-height: 1;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  color: #d8d8d8;
-  background: #2a2a2a;
-  border: 1px solid #666;
+  color: var(--pymud-ui-fg);
+  background: var(--pymud-ui-surface-2);
+  border: 1px solid var(--pymud-ui-border);
   border-radius: 3px;
   cursor: pointer;
 }
 .pad-action:hover {
-  background: #3a3a3a;
-  border-color: #9aa8d8;
+  background: var(--pymud-ui-surface-2);
+  border-color: var(--pymud-ui-accent);
 }
 .pad-bar-spacer {
   flex: 1;

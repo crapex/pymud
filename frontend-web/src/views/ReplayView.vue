@@ -7,6 +7,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { useReplayStore, setReplayRenderContext } from '../stores/replay.js'
 import { useConfigStore } from '../stores/config.js'
 import { toLineRecords } from '../composables/useMudSocket.js'
+import { useThemeVars } from '../composables/useThemeVars.js'
 import {
   clearSessionEvents,
   compactSessionEvents,
@@ -23,6 +24,8 @@ const route = useRoute()
 const router = useRouter()
 const store = useReplayStore()
 const config = useConfigStore()
+// 主题变量挂在回放页根节点上：页面底色 / 文字 / 边框等跟随终端主题的亮暗档位。
+const themeVars = useThemeVars()
 
 const terminalRef = ref(null)
 const persisted = ref([])
@@ -430,7 +433,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="flex h-screen min-h-0 flex-col bg-[#1e1e1e] text-[13px] text-[#d4d4d4]">
+  <div :style="themeVars" class="flex h-screen min-h-0 flex-col bg-[var(--pymud-window-bg)] text-[13px] text-[var(--pymud-ui-fg)]">
     <ReplayToolbar
       :persisted="sessionOptions"
       :session="store.session || ''"
@@ -453,7 +456,7 @@ onMounted(async () => {
     <p
       v-if="store.error"
       data-testid="replay-error"
-      class="border-b border-[#3c3c3c] bg-[#3b1d1d] px-3 py-1 text-[12px] text-[#f14c4c]"
+      class="border-b border-[var(--pymud-ui-border)] bg-[var(--pymud-ui-danger-bg)] px-3 py-1 text-[12px] text-[var(--pymud-ui-danger)]"
     >
       {{ store.error }}
     </p>
@@ -462,17 +465,17 @@ onMounted(async () => {
     <div
       v-if="store.search.scope === 'global' && store.search.hits.length"
       data-testid="replay-global-hits"
-      class="max-h-32 shrink-0 overflow-y-auto border-b border-[#3c3c3c] bg-[#252526] px-3 py-1 text-[12px]"
+      class="max-h-32 shrink-0 overflow-y-auto border-b border-[var(--pymud-ui-border)] bg-[var(--pymud-ui-surface)] px-3 py-1 text-[12px]"
     >
-      <div class="mb-1 text-[#858585]">全库命中 {{ store.search.total }} 条（点击定位）</div>
+      <div class="mb-1 text-[var(--pymud-ui-dim)]">全库命中 {{ store.search.total }} 条（点击定位）</div>
       <button
         v-for="hit in store.search.hits"
         :key="hit.seq"
         type="button"
         class="mr-2 mb-1 inline-block rounded border px-1.5 py-0.5"
         :class="hit.seq === locationSeq
-          ? 'border-[#0e639c] bg-[#0e639c] text-white'
-          : 'border-[#3c3c3c] hover:bg-[#37373d]'"
+          ? 'border-[var(--pymud-ui-accent-2)] bg-[var(--pymud-ui-accent-2)] text-white'
+          : 'border-[var(--pymud-ui-border)] hover:bg-[var(--pymud-ui-surface-2)]'"
         :data-testid="`replay-hit-${hit.seq}`"
         @click="locateSeq(hit.seq)"
       >#{{ hit.seq }} {{ hit.kind }}</button>
@@ -483,7 +486,7 @@ onMounted(async () => {
     </div>
 
     <div
-      class="flex flex-wrap items-center gap-x-4 border-t border-[#3c3c3c] bg-[#252526] px-3 py-1 text-[12px] text-[#858585]"
+      class="flex flex-wrap items-center gap-x-4 border-t border-[var(--pymud-ui-border)] bg-[var(--pymud-ui-surface)] px-3 py-1 text-[12px] text-[var(--pymud-ui-dim)]"
       data-testid="replay-status"
     >
       <span data-testid="replay-seq-range">{{ seqText }}</span>
@@ -494,7 +497,7 @@ onMounted(async () => {
         v-if="store.hasMore"
         type="button"
         data-testid="replay-has-more"
-        class="underline decoration-dotted underline-offset-2 hover:text-[#d4d4d4]"
+        class="underline decoration-dotted underline-offset-2 hover:text-[var(--pymud-ui-fg)]"
         title="滚动到顶部会自动加载更早记录；也可点击此处立即加载"
         @click="onLoadOlder"
       >向上滚动可加载更早记录</button>
@@ -502,17 +505,17 @@ onMounted(async () => {
         v-if="store.hasNewer"
         type="button"
         data-testid="replay-has-newer"
-        class="underline decoration-dotted underline-offset-2 hover:text-[#d4d4d4]"
+        class="underline decoration-dotted underline-offset-2 hover:text-[var(--pymud-ui-fg)]"
         title="滚动到底部会自动加载更新的记录；也可点击此处立即加载"
         @click="onLoadNewer"
       >向下滚动可加载更新记录</button>
       <span v-if="store.loaded && !store.persistence" data-testid="replay-no-persistence">
         未找到该会话的持久化库（可能未开启 trace 落库）
-        <a href="/config" target="_blank" class="text-[#4daafc] hover:underline">去配置</a>
+        <a href="/config" target="_blank" class="text-[var(--pymud-ui-accent)] hover:underline">去配置</a>
       </span>
       <span v-else-if="store.loaded && !store.items.length" data-testid="replay-empty-hint">
         没有匹配的记录；若尚未开启持久化 trace，请在
-        <a href="/config" target="_blank" class="text-[#4daafc] hover:underline">配置 → persistence</a>
+        <a href="/config" target="_blank" class="text-[var(--pymud-ui-accent)] hover:underline">配置 → persistence</a>
         中开启 trace_enabled
       </span>
     </div>

@@ -190,22 +190,22 @@ watch(
 
 <template>
   <div class="data-table-theme flex h-full min-h-0 flex-col">
-    <div class="flex items-start border-b border-[#3c3c3c] bg-[#252526]">
+    <div class="flex items-start border-b border-[var(--pymud-ui-border)] bg-[var(--pymud-ui-surface)]">
       <TableFilterBar class="min-w-0 flex-1" :model-value="filterSpec" :columns="columns" :locale="locale" @update:model-value="filterSpec = $event" @apply="onApplyFilter" />
       <!-- mousedown.prevent 阻止编辑框失焦，否则按钮会在 click 前被 blur→cancelEdit 卸载 -->
       <button
         v-if="editing"
         data-cancel-edit
-        class="mr-3 mt-2 shrink-0 rounded border border-[#555] px-2 py-0.5 text-xs text-[#d4d4d4] hover:bg-[#333]"
+        class="mr-3 mt-2 shrink-0 rounded border border-[var(--pymud-ui-border)] px-2 py-0.5 text-xs text-[var(--pymud-ui-fg)] hover:bg-[var(--pymud-ui-surface-2)]"
         @mousedown.prevent
         @click="cancelEdit"
       >{{ labels.cancelEdit }}</button>
     </div>
 
-    <div v-if="writable && selection.length" class="flex items-center gap-2 border-b border-[#3c3c3c] bg-[#2d2d2d] px-3 py-1 text-xs">
-      <span class="text-[#bbb]">{{ labels.selected(selection.length) }}</span>
-      <button class="rounded border border-[#555] px-2 py-0.5 text-[#f48771] hover:bg-[#333]" @click="deleteSelected">{{ labels.deleteSelected }}</button>
-      <button class="rounded border border-[#555] px-2 py-0.5 hover:bg-[#333]" @click="openBulk">{{ labels.bulkEdit }}</button>
+    <div v-if="writable && selection.length" class="flex items-center gap-2 border-b border-[var(--pymud-ui-border)] bg-[var(--pymud-ui-surface-2)] px-3 py-1 text-xs">
+      <span class="text-[var(--pymud-ui-dim-2)]">{{ labels.selected(selection.length) }}</span>
+      <button class="rounded border border-[var(--pymud-ui-border)] px-2 py-0.5 text-[var(--pymud-ui-danger)] hover:bg-[var(--pymud-ui-surface-2)]" @click="deleteSelected">{{ labels.deleteSelected }}</button>
+      <button class="rounded border border-[var(--pymud-ui-border)] px-2 py-0.5 hover:bg-[var(--pymud-ui-surface-2)]" @click="openBulk">{{ labels.bulkEdit }}</button>
     </div>
 
     <div class="min-h-0 flex-1 overflow-hidden">
@@ -244,14 +244,14 @@ watch(
                   @click.stop
                   @dblclick.stop
                 />
-                <button data-set-null class="rounded border border-[#555] px-1 text-[10px] text-[#e6a23c] hover:bg-[#333]" @mousedown.prevent @click.stop="setCellNull(row)">NULL</button>
+                <button data-set-null class="rounded border border-[var(--pymud-ui-border)] px-1 text-[10px] text-[var(--pymud-ui-warning)] hover:bg-[var(--pymud-ui-surface-2)]" @mousedown.prevent @click.stop="setCellNull(row)">NULL</button>
               </template>
               <template v-else>
-                <span :class="isNullCell(row[column.name]) ? 'italic text-[#888]' : ''">{{ displayCell(row[column.name]) }}</span>
+                <span :class="isNullCell(row[column.name]) ? 'italic text-[var(--pymud-ui-dim-2)]' : ''">{{ displayCell(row[column.name]) }}</span>
                 <button
                   v-if="isLongText(row[column.name])"
                   data-expand
-                  class="rounded px-1 text-[#888] hover:bg-[#3c3c3c] hover:text-[#d4d4d4]"
+                  class="rounded px-1 text-[var(--pymud-ui-dim-2)] hover:bg-[var(--pymud-ui-surface-2)] hover:text-[var(--pymud-ui-fg)]"
                   :title="labels.expand"
                   @click.stop="openDialog($index, column.name, row)"
                 >⤢</button>
@@ -261,7 +261,7 @@ watch(
         </el-table-column>
         <el-table-column v-if="writable" label="操作" width="70">
           <template #default="{ row }">
-            <button class="rounded px-1 text-[#f48771] hover:bg-[#3c3c3c]" @click="deleteRow(row)">{{ labels.delete }}</button>
+            <button class="rounded px-1 text-[var(--pymud-ui-danger)] hover:bg-[var(--pymud-ui-surface-2)]" @click="deleteRow(row)">{{ labels.delete }}</button>
           </template>
         </el-table-column>
       </el-table>
@@ -288,48 +288,58 @@ watch(
     <el-dialog v-model="bulk.open" :title="labels.bulkTitle" width="420px">
       <div class="flex flex-col gap-2 text-xs">
         <label class="flex items-center gap-2">
-          <span class="w-16 text-[#bbb]">{{ labels.targetColumn }}</span>
-          <select v-model="bulk.column" data-bulk-column class="rounded border border-[#555] bg-[#1e1e1e] px-1 py-0.5 text-[#d4d4d4]">
+          <span class="w-16 text-[var(--pymud-ui-dim-2)]">{{ labels.targetColumn }}</span>
+          <select v-model="bulk.column" data-bulk-column class="rounded border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-1 py-0.5 text-[var(--pymud-ui-fg)]">
             <option v-for="column in columns" :key="column.name" :value="column.name">{{ column.name }}</option>
           </select>
         </label>
         <label class="flex items-center gap-2">
-          <span class="w-16 text-[#bbb]">{{ labels.newValue }}</span>
-          <input v-model="bulk.text" data-bulk-value :disabled="bulk.setNull" class="w-52 rounded border border-[#555] bg-[#1e1e1e] px-1 py-0.5 text-[#d4d4d4]" />
+          <span class="w-16 text-[var(--pymud-ui-dim-2)]">{{ labels.newValue }}</span>
+          <input v-model="bulk.text" data-bulk-value :disabled="bulk.setNull" class="w-52 rounded border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-1 py-0.5 text-[var(--pymud-ui-fg)]" />
         </label>
         <label class="flex items-center gap-2">
           <input v-model="bulk.setNull" data-bulk-null type="checkbox" />
-          <span class="text-[#bbb]">{{ labels.setNull }}</span>
+          <span class="text-[var(--pymud-ui-dim-2)]">{{ labels.setNull }}</span>
         </label>
       </div>
       <template #footer>
-        <button class="mr-2 rounded border border-[#555] px-3 py-1 text-xs hover:bg-[#333]" @click="bulk.open = false">{{ labels.cancel }}</button>
-        <button class="rounded border border-[#007acc] px-3 py-1 text-xs text-[#89d185] hover:bg-[#333]" @click="submitBulk">{{ labels.confirm }}</button>
+        <button class="mr-2 rounded border border-[var(--pymud-ui-border)] px-3 py-1 text-xs hover:bg-[var(--pymud-ui-surface-2)]" @click="bulk.open = false">{{ labels.cancel }}</button>
+        <button class="rounded border border-[var(--pymud-ui-accent)] px-3 py-1 text-xs text-[var(--pymud-ui-success)] hover:bg-[var(--pymud-ui-surface-2)]" @click="submitBulk">{{ labels.confirm }}</button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <style scoped>
-/* el-table / 弹窗的默认浅色主题 → 覆盖成本项目的 VS Code Dark 色板 */
+/*
+ * el-table / 弹窗的配色 → 接到本项目的 UI 色板。
+ *
+ * 为什么不用 EP 自带的：EP 的暗色是「#141414 系」的通用暗色，与主窗体的
+ * VS Code 深色不是一套，两边拼在一起有色差。但也不能用 EP 的亮色默认值——
+ * 那会让表格在暗色主题下变成白底。
+ *
+ * 所以：**用我们的变量覆盖 EP 的变量**。暗色档位下这些变量的取值 = 改动前
+ * 写死的值（像素级不变），亮色档位下自动切成浅色 —— EP 的表格、输入框、
+ * 弹窗（teleport 到 body 的那些拿不到局部变量，仍走 html.dark 的全局档位）。
+ */
 .data-table-theme {
-  --el-table-bg-color: #1e1e1e;
-  --el-table-tr-bg-color: #1e1e1e;
-  --el-table-header-bg-color: #2d2d2d;
-  --el-table-border-color: #3c3c3c;
-  --el-table-text-color: #d4d4d4;
-  --el-table-header-text-color: #bbb;
-  --el-table-row-hover-bg-color: #2a2d2e;
-  --el-table-current-row-bg-color: #04395e;
-  --el-fill-color-lighter: #2a2d2e;
-  --el-bg-color: #1e1e1e;
-  --el-text-color-regular: #d4d4d4;
-  --el-border-color-lighter: #3c3c3c;
-  --el-input-bg-color: #1e1e1e;
-  --el-input-text-color: #d4d4d4;
-  --el-input-border-color: #555;
-  --el-dialog-bg-color: #252526;
-  --el-text-color-primary: #d4d4d4;
+  --el-table-bg-color: var(--pymud-window-bg);
+  --el-table-tr-bg-color: var(--pymud-window-bg);
+  --el-table-header-bg-color: var(--pymud-ui-surface);
+  --el-table-border-color: var(--pymud-ui-border);
+  --el-table-text-color: var(--pymud-ui-fg);
+  --el-table-header-text-color: var(--pymud-ui-dim-2);
+  --el-table-row-hover-bg-color: var(--pymud-ui-surface-2);
+  --el-table-current-row-bg-color: var(--pymud-window-selected);
+  --el-fill-color-lighter: var(--pymud-ui-surface-2);
+  --el-bg-color: var(--pymud-window-bg);
+  --el-text-color-regular: var(--pymud-ui-fg);
+  --el-border-color-lighter: var(--pymud-ui-border);
+  --el-input-bg-color: var(--pymud-window-bg);
+  --el-input-text-color: var(--pymud-ui-fg);
+  --el-input-border-color: var(--pymud-ui-border);
+  --el-dialog-bg-color: var(--pymud-ui-surface);
+  --el-text-color-primary: var(--pymud-ui-fg);
 }
 .data-table {
   font-size: 12px;

@@ -63,7 +63,7 @@ onBeforeUnmount(stop)
     @keydown="onKeydown"
   >
     <span
-      class="absolute bg-[#3c3c3c] transition-colors group-hover:bg-[#007acc] group-focus-visible:bg-[#007acc]"
+      class="absolute bg-[var(--pymud-ui-surface-2)] transition-colors group-hover:bg-[var(--pymud-ui-accent)] group-focus-visible:bg-[var(--pymud-ui-accent)]"
       :class="orientation === 'v' ? 'left-1/2 top-0 h-full w-px -translate-x-1/2' : 'left-0 top-1/2 w-full h-px -translate-y-1/2'"
     />
   </div>

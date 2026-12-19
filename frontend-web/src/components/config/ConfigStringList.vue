@@ -102,6 +102,6 @@ function addItem() {
 .config-list__row--add {
   margin-top: 8px;
   padding-top: 8px;
-  border-top: 1px dashed #3a3a3a;
+  border-top: 1px dashed var(--pymud-ui-border);
 }
 </style>

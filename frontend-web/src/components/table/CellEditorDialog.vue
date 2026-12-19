@@ -42,11 +42,11 @@ function submit() {
 
 <template>
   <el-dialog :model-value="modelValue" :title="labels.editTitle" width="560px" @update:model-value="close">
-    <div class="mb-1 text-xs text-[#888]">{{ column?.name }}</div>
+    <div class="mb-1 text-xs text-[var(--pymud-ui-dim-2)]">{{ column?.name }}</div>
     <el-input v-model="draft" type="textarea" :rows="8" />
     <template #footer>
-      <button class="mr-2 rounded border border-[#555] px-3 py-1 text-xs hover:bg-[#333]" @click="close">{{ labels.cancel }}</button>
-      <button class="rounded border border-[#007acc] px-3 py-1 text-xs text-[#89d185] hover:bg-[#333]" @click="submit">{{ labels.confirm }}</button>
+      <button class="mr-2 rounded border border-[var(--pymud-ui-border)] px-3 py-1 text-xs hover:bg-[var(--pymud-ui-surface-2)]" @click="close">{{ labels.cancel }}</button>
+      <button class="rounded border border-[var(--pymud-ui-accent)] px-3 py-1 text-xs text-[var(--pymud-ui-success)] hover:bg-[var(--pymud-ui-surface-2)]" @click="submit">{{ labels.confirm }}</button>
     </template>
   </el-dialog>
 </template>

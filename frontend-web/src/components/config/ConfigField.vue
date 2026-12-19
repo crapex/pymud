@@ -65,7 +65,7 @@ function submit(value) {
 <style scoped>
 .config-field {
   padding: 10px 0;
-  border-bottom: 1px solid #2f2f2f;
+  border-bottom: 1px solid var(--pymud-ui-border);
 }
 .config-field.is-readonly {
   opacity: 0.65;
@@ -78,12 +78,12 @@ function submit(value) {
 }
 .config-field__label {
   font-size: 13px;
-  color: #e5e5e5;
+  color: var(--pymud-ui-fg-strong);
 }
 .config-field__name {
   margin-left: 6px;
   font-size: 11px;
-  color: #6f6f6f;
+  color: var(--pymud-ui-dim);
 }
 .config-field__badges {
   display: flex;
@@ -98,33 +98,33 @@ function submit(value) {
   white-space: nowrap;
 }
 .config-badge.is-user {
-  color: #6fcf82;
-  border-color: #2f6b41;
+  color: var(--pymud-ui-success);
+  border-color: var(--pymud-ui-success);
 }
 .config-badge.is-baseline {
-  color: #9d9d9d;
-  border-color: #4a4a4a;
+  color: var(--pymud-ui-dim-2);
+  border-color: var(--pymud-ui-border);
 }
 .config-badge.is-model {
-  color: #e0a458;
-  border-color: #6b5228;
+  color: var(--pymud-ui-warning);
+  border-color: var(--pymud-ui-warning);
 }
 .config-badge.is-env {
-  color: #6fb3e0;
-  border-color: #2f5a7a;
+  color: var(--pymud-ui-accent);
+  border-color: var(--pymud-ui-accent);
 }
 .config-badge.is-restart {
-  color: #e0c060;
-  border-color: #6b5f28;
+  color: var(--pymud-ui-warning);
+  border-color: var(--pymud-ui-warning);
 }
 .config-badge.is-readonly {
-  color: #9d9d9d;
-  border-color: #4a4a4a;
+  color: var(--pymud-ui-dim-2);
+  border-color: var(--pymud-ui-border);
 }
 .config-field__desc {
   margin: 4px 0 0;
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--pymud-ui-dim-2);
 }
 .config-field__control {
   margin-top: 8px;

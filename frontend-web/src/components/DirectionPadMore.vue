@@ -128,14 +128,14 @@ onBeforeUnmount(() => {
   padding: 0 6px;
   font-size: 11px;
   line-height: 1;
-  color: #cfcfcf;
-  background: #2a2a2a;
-  border: 1px solid #555;
+  color: var(--pymud-ui-fg);
+  background: var(--pymud-ui-surface-2);
+  border: 1px solid var(--pymud-ui-border);
   border-radius: 4px;
   cursor: pointer;
 }
 .pad-more-trigger:hover {
-  background: #3a3a3a;
+  background: var(--pymud-ui-surface-2);
 }
 .pad-more-list {
   position: absolute;
@@ -145,8 +145,8 @@ onBeforeUnmount(() => {
   max-height: 176px; /* 8 项左右可见，超出滚动 */
   overflow-y: auto;
   padding: 2px;
-  background: #1f1f1f;
-  border: 1px solid #555;
+  background: var(--pymud-window-bg);
+  border: 1px solid var(--pymud-ui-border);
   border-radius: 4px;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
   z-index: 20;
@@ -159,7 +159,7 @@ onBeforeUnmount(() => {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   line-height: 1.2;
   text-align: left;
-  color: #d8d8d8;
+  color: var(--pymud-ui-fg);
   background: transparent;
   border: 0;
   border-left: 2px solid transparent;
@@ -167,7 +167,7 @@ onBeforeUnmount(() => {
 }
 .pad-more-item:hover,
 .pad-more-item.is-active {
-  background: #333;
-  border-left-color: #7aa2ff;
+  background: var(--pymud-ui-surface-2);
+  border-left-color: var(--pymud-ui-accent);
 }
 </style>

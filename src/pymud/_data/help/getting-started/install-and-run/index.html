@@ -1,0 +1,2095 @@
+
+
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="../../">
+      
+      
+        <link rel="next" href="../first-login/">
+      
+      
+      <link rel="icon" href="">
+    
+    
+      
+        <title>安装与启动 - PyMUD 0.27.dev 文档</title>
+      
+    
+    
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+        <link rel="stylesheet" type="text/css" href="../../_static/sphinx_immaterial_theme.52c4e8fabf605a32c.min.css?v=d165d98b" />
+        <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=2f42bc77" />
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#id2" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../../" title="PyMUD 0.27.dev 文档" class="md-header__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            PyMUD 0.27.dev 文档
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              安装与启动
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="分享" aria-label="分享" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/crapex/pymud" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81"/></svg>
+  </div>
+  <div class="md-source__repository">
+    PyMUD
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="导航栏" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../" title="PyMUD 0.27.dev 文档" class="md-nav__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
+    </a>
+    PyMUD 0.27.dev 文档
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/crapex/pymud" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81"/></svg>
+  </div>
+  <div class="md-source__repository">
+    PyMUD
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_1" id="__nav_1_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>开始使用</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            <span>开始使用</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    <span>安装与启动</span>
+    
+  </span>
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="#" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>安装与启动</span>
+    
+  </span>
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary">
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#id2" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>环境要求</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id3" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>安装</span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="安装">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-uv" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>方式 A：使用 uv（推荐）</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#b-pip" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>方式 B：使用 pip</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id4" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>启动服务</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id5" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>命令行参数</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id6" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>启动目录与目录结构</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#script" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>根入口脚本示例（自动加载 script 目录）</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pyproject-toml-uv" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>pyproject.<wbr>toml 模板（uv）</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#web" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>访问 Web 界面</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id7" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>作为系统服务运行（可选）</span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="作为系统服务运行（可选）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pymud-service-install" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>安装服务：pymud service install</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pymud-service-list-status" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>查看服务：pymud service list / status</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#start-stop-restart-enable-disable" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>启停与启用：start / stop / restart / enable / disable</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pymud-service-uninstall" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>卸载服务：pymud service uninstall</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id8" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>下一步</span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../first-login/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>首次登录</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../basic-usage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>基本使用</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../settings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>配置（pymud.<wbr>yaml）</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../first-script/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>第一个脚本</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>界面与操作</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            <span>界面与操作</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/workspace/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>工作区</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/world-menu-and-sessions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>世界菜单与会话</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/terminal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>终端显示</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/input-and-completion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>输入与补全</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/key-bindings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>按键绑定</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/direction-pad/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>方向盘</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/panels/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>面板</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/config-page/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>配置页</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/editor-and-sqlite/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>脚本编辑器与 SQLite 查看</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/replay/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>日志回放</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/server-logs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>服务端日志</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>脚本开发</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            <span>脚本开发</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../scripting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>脚本开发</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>命令参考</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            <span>命令参考</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../commands/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>命令参考</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>API 速查</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            <span>API 速查</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/session-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>Session API 速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/objects-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>对象与装饰器速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/conditions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>条件（Conditions）速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/events-and-callbacks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>事件与回调速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/status-panel-schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>状态面板与概览 Schema 速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/settings-schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>配置字段速查（pymud.<wbr>yaml）</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/error-codes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>错误码速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>旧版迁移</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            <span>旧版迁移</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/from-0.22/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>从旧版（0.<wbr>22.<wbr>x）迁移</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/breaking-changes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>破坏性变更与行为变化</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>其他</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            <span>其他</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>常见问题（FAQ）</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>术语表</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>更新记录（用户向）</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary">
+  
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#id2" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>环境要求</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id3" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>安装</span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="安装">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-uv" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>方式 A：使用 uv（推荐）</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#b-pip" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>方式 B：使用 pip</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id4" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>启动服务</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id5" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>命令行参数</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id6" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>启动目录与目录结构</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#script" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>根入口脚本示例（自动加载 script 目录）</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pyproject-toml-uv" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>pyproject.<wbr>toml 模板（uv）</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#web" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>访问 Web 界面</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id7" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>作为系统服务运行（可选）</span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="作为系统服务运行（可选）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pymud-service-install" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>安装服务：pymud service install</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pymud-service-list-status" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>查看服务：pymud service list / status</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#start-stop-restart-enable-disable" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>启停与启用：start / stop / restart / enable / disable</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pymud-service-uninstall" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>卸载服务：pymud service uninstall</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id8" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>下一步</span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset" role="main">
+                
+                
+                  
+
+
+<h1 id="id1"><span id="安装与启动"></span>安装与启动<a class="headerlink" href="#id1" title="链接到此标题。">¶</a></h1>
+<p>PyMUD 新版采用 <strong>前后端分离架构</strong>：后端是一个长期运行的 FastAPI 服务，当前前端是浏览器里的 Web 界面。<br />
+启动服务后，在浏览器中打开页面即可使用；会话运行在后端进程中，关闭浏览器不会中断已连接的会话。
+可以在多个设备、多个浏览器中同时连接并打开一个后端，所有连接的前端其内容是同步广播生效的。</p>
+<h2 id="id2"><span id="环境要求"></span>环境要求<a class="headerlink" href="#id2" title="链接到此标题。">¶</a></h2>
+<ul class="simple">
+<li><p>Python &gt;= 3.10</p></li>
+<li><p>建议使用 <a class="reference external" href="https://docs.astral.sh/uv/">uv</a> 管理 Python 版本、虚拟环境与依赖（也可使用 pip）</p></li>
+</ul>
+<h2 id="id3"><span id="安装"></span>安装<a class="headerlink" href="#id3" title="链接到此标题。">¶</a></h2>
+<h3 id="a-uv"><span id="方式-a使用-uv推荐"></span>方式 A：使用 uv（推荐）<a class="headerlink" href="#a-uv" title="链接到此标题。">¶</a></h3>
+<p>先安装 uv（参考官方文档：<a class="reference external" href="https://docs.astral.sh/uv/">https://docs.astral.sh/uv/</a>），然后在启动目录中初始化项目并添加依赖：</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><code>mkdir<span class="w"> </span>my-mud<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>my-mud
+uv<span class="w"> </span>init<span class="w">          </span><span class="c1"># 自动创建 pyproject.toml</span>
+uv<span class="w"> </span>add<span class="w"> </span>pymud<span class="w">     </span><span class="c1"># 添加 PyMUD 依赖并创建 .venv</span>
+</code></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">init</span></code> 会生成默认的 <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code>，<code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">add</span> <span class="pre">pymud</span></code> 会自动创建 <code class="docutils literal notranslate"><span class="pre">.venv</span></code> 并安装依赖。<br />
+如需手工调整配置，可参考下方的 <a class="reference internal" href="#pyproject-toml-uv">pyproject.toml 模板</a>。</p>
+<p>后续需要添加脚本用到的第三方库时：</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span>&lt;package-name&gt;
+</code></pre></div>
+</div>
+<h3 id="b-pip"><span id="方式-b使用-pip"></span>方式 B：使用 pip<a class="headerlink" href="#b-pip" title="链接到此标题。">¶</a></h3>
+<p>建议在虚拟环境中安装：</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv
+<span class="nb">source</span><span class="w"> </span>.venv/bin/activate<span class="w">   </span><span class="c1"># Windows: .venv\Scripts\activate</span>
+pip<span class="w"> </span>install<span class="w"> </span>pymud
+</code></pre></div>
+</div>
+<h2 id="id4"><span id="启动服务"></span>启动服务<a class="headerlink" href="#id4" title="链接到此标题。">¶</a></h2>
+<p>在启动目录中执行（默认监听 <code class="docutils literal notranslate"><span class="pre">0.0.0.0:8000</span></code>）：</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><code>pymud
+</code></pre></div>
+</div>
+<p>使用 uv 时：</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>pymud
+</code></pre></div>
+</div>
+<p>也可以用模块方式启动（效果相同）：</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pymud
+</code></pre></div>
+</div>
+<p>启动成功后，在浏览器打开：</p>
+<p><a class="reference external" href="http://127.0.0.1:8000">http://127.0.0.1:8000</a></p>
+<blockquote>
+<div><p>如果在当前目录下运行，PyMUD 会直接使用当前目录作为启动目录，无需指定 <code class="docutils literal notranslate"><span class="pre">-s</span> <span class="pre">.</span></code>。只有需要使用其他目录作为启动目录时，才需要通过 <code class="docutils literal notranslate"><span class="pre">-s</span></code> 指定。</p>
+</div></blockquote>
+<div class="note admonition">
+<p class="admonition-title">备注</p>
+<p>首次启动会自动创建默认管理员账号 <strong><code class="docutils literal notranslate"><span class="pre">admin</span></code> / <code class="docutils literal notranslate"><span class="pre">admin123</span></code></strong>，打开页面后需要先用它登录。
+登录后请立即修改密码，详见 <a class="reference internal" href="../first-login/"><span class="std std-doc">首次登录</span></a>。</p>
+</div>
+<h2 id="id5"><span id="命令行参数"></span>命令行参数<a class="headerlink" href="#id5" title="链接到此标题。">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">pymud</span></code> 直接运行时支持以下参数：</p>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>参数</p></th>
+<th class="head"><p>说明</p></th>
+<th class="head"><p>默认值</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-s,</span> <span class="pre">--startup_dir</span> <span class="pre">DIR</span></code></p></td>
+<td><p>指定<strong>启动目录</strong>（见下文）。</p></td>
+<td><p>当前目录 <code class="docutils literal notranslate"><span class="pre">.</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--locale</span> <span class="pre">LOCALE</span></code></p></td>
+<td><p>指定命令行显示语言（如 <code class="docutils literal notranslate"><span class="pre">zh-CN</span></code>、<code class="docutils literal notranslate"><span class="pre">en-US</span></code>）。</p></td>
+<td><p>自动检测</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-d,</span> <span class="pre">--debug</span></code></p></td>
+<td><p>调试模式（更详细的启动日志输出）。</p></td>
+<td><p>关闭</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-l,</span> <span class="pre">--logfile</span> <span class="pre">FILE</span></code></p></td>
+<td><p>日志文件名。</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">pymud.log</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-h,</span> <span class="pre">--help</span></code></p></td>
+<td><p>显示帮助信息。</p></td>
+<td><p>-</p></td>
+</tr>
+</tbody>
+</table>
+<p>示例：</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><code><span class="c1"># 在当前目录启动</span>
+pymud
+
+<span class="c1"># 指定其他启动目录</span>
+pymud<span class="w"> </span>-s<span class="w"> </span>/path/to/my-mud
+</code></pre></div>
+</div>
+<blockquote>
+<div><p>说明：后台日志记录由配置控制，并写入启动目录下的 <code class="docutils literal notranslate"><span class="pre">app.db</span></code>（自动创建），可在 Web 界面的日志/管理页面中查看。</p>
+</div></blockquote>
+<h2 id="id6"><span id="启动目录与目录结构"></span>启动目录与目录结构<a class="headerlink" href="#id6" title="链接到此标题。">¶</a></h2>
+<p><strong>启动目录</strong>是 PyMUD 运行时的工作目录（<code class="docutils literal notranslate"><span class="pre">-s/--startup_dir</span></code> 指定；不指定则为执行命令时的当前目录）。<br />
+程序启动时会将启动目录加入模块搜索路径（<code class="docutils literal notranslate"><span class="pre">sys.path</span></code>）并切换到该目录，因此<strong>配置、脚本、插件等都以启动目录为基准</strong>。</p>
+<p>推荐按用途组织启动目录，例如：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><code>my-mud/                  # 启动目录
+├── pyproject.toml       # 项目依赖配置（uv 管理）
+├── pymud.yaml           # 用户配置文件（可选）
+├── my.py                # 根入口脚本（可选，自动加载 script/ 下的脚本）
+├── script/              # 你的脚本模块/包（示例名称，可自定）
+│   ├── __init__.py
+│   └── myscript.py
+├── plugins/             # 插件目录（可选）
+│   └── myplugin.py
+├── fonts/               # 本地字体目录（可选）
+├── save/                # 会话数据库目录（默认位置）与 #save 的 pickle 存档（自动创建）
+└── app.db               # 应用数据库（自动创建）
+</code></pre></div>
+</div>
+<p>各目录/文件的说明：</p>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>路径</p></th>
+<th class="head"><p>作用</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code></p></td>
+<td><p>项目依赖配置文件。推荐用 uv 管理依赖；可由 <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">init</span></code> 创建，参考模板见下文。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">pymud.yaml</span></code>（或 <code class="docutils literal notranslate"><span class="pre">.yml</span></code> / <code class="docutils literal notranslate"><span class="pre">.cfg</span></code> / <code class="docutils literal notranslate"><span class="pre">.json</span></code>）</p></td>
+<td><p>用户配置文件。启动时按 <code class="docutils literal notranslate"><span class="pre">pymud.yaml</span></code> → <code class="docutils literal notranslate"><span class="pre">pymud.yml</span></code> → <code class="docutils literal notranslate"><span class="pre">pymud.cfg</span></code> → <code class="docutils literal notranslate"><span class="pre">pymud.json</span></code> 的顺序查找，第一个命中即生效；都不存在时使用内置默认配置，在前端设置界面修改保存配置时默认写入 <code class="docutils literal notranslate"><span class="pre">pymud.yaml</span></code>。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">my.py</span></code></p></td>
+<td><p>根入口脚本（可选）。用于集中加载 <code class="docutils literal notranslate"><span class="pre">script/</span></code> 下的脚本模块，示例见下文。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">script/</span></code>（或其他 <code class="docutils literal notranslate"><span class="pre">.py</span></code>/包）</p></td>
+<td><p>你的脚本代码。启动目录已在模块搜索路径中，可放单文件模块（如 <code class="docutils literal notranslate"><span class="pre">myscript.py</span></code>）或包（如 <code class="docutils literal notranslate"><span class="pre">script/</span></code>），用 <code class="docutils literal notranslate"><span class="pre">#load</span></code> 按 Python 导入名加载（如 <code class="docutils literal notranslate"><span class="pre">#load</span> <span class="pre">myscript</span></code>、<code class="docutils literal notranslate"><span class="pre">#load</span> <span class="pre">script.myscript</span></code>）；也可在配置中绑定角色自动加载。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">plugins/</span></code></p></td>
+<td><p>插件目录。PyMUD 启动时会加载启动目录下 <code class="docutils literal notranslate"><span class="pre">plugins/</span></code> 中的 <code class="docutils literal notranslate"><span class="pre">.py</span></code> 插件（同时也会加载包内自带插件）。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">fonts/</span></code></p></td>
+<td><p>本地字体目录。放在启动目录下的字体可作为 Web 终端的本地可选字体使用（系统也自带默认字体）。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">save/</span></code></p></td>
+<td><p><strong>会话数据库目录</strong>（默认位置，由配置 <code class="docutils literal notranslate"><span class="pre">persistence.dir</span></code> 决定，默认 <code class="docutils literal notranslate"><span class="pre">save</span></code>；相对路径相对启动目录，也可写绝对路径）：每个会话一个 SQLite 库 <code class="docutils literal notranslate"><span class="pre">save/&lt;会话名&gt;/session.db</span></code>，保存 Trace 事件、变量快照与变量变更日志。这里同时存放 <strong><code class="docutils literal notranslate"><span class="pre">#save</span></code> 的 pickle 变量存档</strong> <code class="docutils literal notranslate"><span class="pre">save/&lt;会话名&gt;.mud</span></code>。旧版终端客户端的 <code class="docutils literal notranslate"><span class="pre">save/*.mud</span></code> 也在此目录：会话库为空且 <code class="docutils literal notranslate"><span class="pre">save/&lt;会话名&gt;.mud</span></code> 存在时，新建该会话会自动导入旧 pickle 并写入一次 SQLite 快照（原文件保留），详见 <a class="reference internal" href="../../migration/from-0.22/"><span class="std std-doc">从旧版迁移</span></a>。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">app.db</span></code></p></td>
+<td><p>应用数据库文件（SQLite，自动创建于启动目录）。用于保存应用运行数据（用户账号、配置、日志等）。</p></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<div><p><code class="docutils literal notranslate"><span class="pre">script/</span></code> 只是推荐的脚本组织方式，目录名可按自己的项目习惯调整；只要模块能被 Python 按导入名找到即可。</p>
+</div></blockquote>
+<h2 id="script"><span id="根入口脚本示例自动加载-script-目录"></span>根入口脚本示例（自动加载 script 目录）<a class="headerlink" href="#script" title="链接到此标题。">¶</a></h2>
+<p>可以在启动目录放一个“根入口脚本”（例如 <code class="docutils literal notranslate"><span class="pre">my.py</span></code>），由它自动发现并加载 <code class="docutils literal notranslate"><span class="pre">script/</span></code> 目录下的全部脚本模块。这样新增脚本文件后，只需重新加载入口脚本即可生效。写法参考如下（风格与实战脚本一致）：</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span class="c1"># my.py（放在启动目录，作为根入口脚本）</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pymud</span><span class="w"> </span><span class="kn">import</span> <span class="n">Session</span>
+
+<span class="c1"># 有依赖顺序要求的模块写在这里（Python 导入名，不带 .py）</span>
+<span class="n">MODS</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="c1"># "script.common",</span>
+<span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_discover</span><span class="p">(</span><span class="n">script_dir</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">base_dir</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""扫描 script/ 目录下的全部 .py 模块（含子目录），返回 Python 导入名。"""</span>
+    <span class="n">mods</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">root</span><span class="p">,</span> <span class="n">dirs</span><span class="p">,</span> <span class="n">files</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">walk</span><span class="p">(</span><span class="n">script_dir</span><span class="p">):</span>
+        <span class="n">dirs</span><span class="p">[:]</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">d</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">dirs</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">d</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"__"</span><span class="p">))</span>  <span class="c1"># 跳过 __pycache__ 等</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">files</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">name</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">".py"</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">name</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"__"</span><span class="p">):</span>
+                <span class="n">path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+                <span class="n">mod</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">relpath</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">base_dir</span><span class="p">)[:</span><span class="o">-</span><span class="mi">3</span><span class="p">]</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">sep</span><span class="p">,</span> <span class="s2">"."</span><span class="p">)</span>
+                <span class="n">mods</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">mod</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">mods</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Configuration</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""根加载器：只负责加载 / 重载 / 卸载 script/ 下的模块。</span>
+
+<span class="sd">    说明：模块里名为 Configuration 的类（或继承 IConfig 的类）会在模块加载时被自动实例化，</span>
+<span class="sd">    并收到 (session, reload=...) 两个参数；卸载时若存在 __unload__ 会被调用。</span>
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">session</span><span class="p">:</span> <span class="n">Session</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">session</span> <span class="o">=</span> <span class="n">session</span>
+        <span class="n">base_dir</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="vm">__file__</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">mods</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">MODS</span><span class="p">)</span> <span class="o">+</span> <span class="p">[</span>
+            <span class="n">m</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">_discover</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">base_dir</span><span class="p">,</span> <span class="s2">"script"</span><span class="p">),</span> <span class="n">base_dir</span><span class="p">)</span> <span class="k">if</span> <span class="n">m</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">MODS</span>
+        <span class="p">]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">load_module</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">mods</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"reload"</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">reload_module</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">mods</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">__unload__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="c1"># 按加载的相反顺序卸载</span>
+        <span class="k">for</span> <span class="n">mod</span> <span class="ow">in</span> <span class="nb">reversed</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">mods</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">unload_module</span><span class="p">(</span><span class="n">mod</span><span class="p">)</span>
+</code></pre></div>
+</div>
+<p>使用方式：</p>
+<ul class="simple">
+<li><p>将该文件放在启动目录（与 <code class="docutils literal notranslate"><span class="pre">script/</span></code> 同级），在会话中执行 <code class="docutils literal notranslate"><span class="pre">#load</span> <span class="pre">my</span></code> 加载。</p></li>
+<li><p>也可在 <code class="docutils literal notranslate"><span class="pre">pymud.yaml</span></code> 中将其配置为角色的自动加载脚本。</p></li>
+<li><p>模块之间有依赖顺序时，在自动扫描前手动 <code class="docutils literal notranslate"><span class="pre">mods.append(...)</span></code> 需要优先加载的模块。</p></li>
+<li><p>若把它写成 <code class="docutils literal notranslate"><span class="pre">IConfig</span></code> 子类，必须在 <code class="docutils literal notranslate"><span class="pre">__init__</span></code> 里调用 <code class="docutils literal notranslate"><span class="pre">super().__init__(session,</span> <span class="pre">*args,</span> <span class="pre">**kwargs)</span></code>、在 <code class="docutils literal notranslate"><span class="pre">__unload__</span></code> 里调用 <code class="docutils literal notranslate"><span class="pre">super().__unload__()</span></code>，否则装饰器对象不会创建 / 清理；详见 <a class="reference internal" href="../../scripting/module-and-config/"><span class="std std-doc">模块与 IConfig</span></a>。</p></li>
+</ul>
+<h2 id="pyproject-toml-uv"><span id="pyprojecttoml-模板uv"></span>pyproject.toml 模板（uv）<a class="headerlink" href="#pyproject-toml-uv" title="链接到此标题。">¶</a></h2>
+<p>使用 <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">init</span></code> 会自动创建 <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code>；如需手工创建或调整，可参考下面的最小模板（<code class="docutils literal notranslate"><span class="pre">my-mud</span></code> 名称可按需修改）：</p>
+<div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><code><span class="k">[project]</span>
+<span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"my-mud"</span>
+<span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"0.1.0"</span>
+<span class="n">description</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"My PyMUD scripts"</span>
+<span class="n">requires-python</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"&gt;=3.10"</span>
+<span class="n">dependencies</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="s2">"pymud"</span><span class="p">,</span>
+<span class="p">]</span>
+
+<span class="k">[tool.uv]</span>
+<span class="c1"># 启动目录是脚本工作区，不作为 Python 包构建</span>
+<span class="n">package</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
+</code></pre></div>
+</div>
+<p>说明：</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">dependencies</span></code> 中至少包含 <code class="docutils literal notranslate"><span class="pre">pymud</span></code>；也可以通过 <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">add</span> <span class="pre">pymud</span></code> 自动写入。</p></li>
+<li><p>脚本需要的其他库同样用 <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">add</span> <span class="pre">&lt;package-name&gt;</span></code> 添加。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tool.uv.package</span> <span class="pre">=</span> <span class="pre">false</span></code> 表示该目录只是脚本/配置工作区，不需要按 Python 包构建安装。</p></li>
+<li><p>如需使用国内镜像源，可按需添加索引配置（示例）：</p></li>
+</ul>
+<div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><code><span class="k">[[tool.uv.index]]</span>
+<span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"aliyun"</span>
+<span class="n">url</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"https://mirrors.aliyun.com/pypi/simple/"</span>
+<span class="n">default</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
+</code></pre></div>
+</div>
+<h2 id="web"><span id="访问-web-界面"></span>访问 Web 界面<a class="headerlink" href="#web" title="链接到此标题。">¶</a></h2>
+<p>服务启动后，用浏览器访问监听地址（默认本机为 <a class="reference external" href="http://127.0.0.1:8000">http://127.0.0.1:8000</a>）。</p>
+<ul class="simple">
+<li><p>默认监听地址为 <code class="docutils literal notranslate"><span class="pre">0.0.0.0</span></code>、端口为 <code class="docutils literal notranslate"><span class="pre">8000</span></code>（可在配置中调整；修改监听地址/端口需重启服务生效）。</p></li>
+<li><p>若在远程机器上运行，请将地址换成该机器的 IP/域名，并确保端口可访问。</p></li>
+<li><p>如果要配置使用反向代理，请务必在反向代理中打开对websocket的代理支持。</p></li>
+</ul>
+<h2 id="id7"><span id="作为系统服务运行可选"></span>作为系统服务运行（可选）<a class="headerlink" href="#id7" title="链接到此标题。">¶</a></h2>
+<p>PyMUD 提供 <code class="docutils literal notranslate"><span class="pre">service</span></code> 子命令，可将后端注册为系统服务（Linux 使用 systemd，macOS 使用 launchd）。服务单元中会写入当前虚拟环境的 Python 解释器与启动目录（<code class="docutils literal notranslate"><span class="pre">-s</span></code>），因此不同 venv / 启动目录可以注册为不同服务，但监听地址与端口不能冲突。</p>
+<p>查看帮助：</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><code>pymud<span class="w"> </span>service<span class="w"> </span>--help
+pymud<span class="w"> </span>service<span class="w"> </span>&lt;子命令&gt;<span class="w"> </span>--help
+</code></pre></div>
+</div>
+<h3 id="pymud-service-install"><span id="安装服务pymud-service-install"></span>安装服务：<code class="docutils literal notranslate"><span class="pre">pymud</span> <span class="pre">service</span> <span class="pre">install</span></code><a class="headerlink" href="#pymud-service-install" title="链接到此标题。">¶</a></h3>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>pymud<span class="w"> </span>service<span class="w"> </span>install
+</code></pre></div>
+</div>
+<p>安装时的行为（按当前实现）：</p>
+<ul class="simple">
+<li><p><strong>作用域（scope）</strong>：root 用户默认安装为系统服务（<code class="docutils literal notranslate"><span class="pre">system</span></code>），并会提示确认；普通用户安装为用户服务（<code class="docutils literal notranslate"><span class="pre">user</span></code>）。也可用 <code class="docutils literal notranslate"><span class="pre">--scope</span> <span class="pre">system|user</span></code> 指定。</p></li>
+<li><p><strong>虚拟环境（venv）</strong>：自动检测当前 venv 并确认；也可用 <code class="docutils literal notranslate"><span class="pre">--venv</span> <span class="pre">DIR</span></code> 指定。服务将使用该 venv 内的 Python 运行。</p></li>
+<li><p><strong>启动目录（startup-dir）</strong>：默认取当前启动参数对应目录，可交互确认；也可用 <code class="docutils literal notranslate"><span class="pre">--startup-dir</span> <span class="pre">DIR</span></code> 指定。</p></li>
+<li><p><strong>监听地址/端口</strong>：从启动目录的配置中读取并展示；若与已注册服务冲突会提示，端口已被占用也会给出提示。</p></li>
+<li><p><strong>服务名</strong>：默认 <code class="docutils literal notranslate"><span class="pre">pymud</span></code>。若同名服务已存在，可选择“新建（自动生成不冲突名称，如 <code class="docutils literal notranslate"><span class="pre">pymud-&lt;目录名&gt;</span></code>）/ 替换 / 忽略”；也可用 <code class="docutils literal notranslate"><span class="pre">--name</span></code> 指定名称。</p></li>
+<li><p><strong>注册后动作</strong>：安装完成后可选择是否 <code class="docutils literal notranslate"><span class="pre">enable</span></code>（开机/登录自启）和 <code class="docutils literal notranslate"><span class="pre">start</span></code>（立即启动）。交互模式下会询问；非交互/脚本模式可配合 <code class="docutils literal notranslate"><span class="pre">--yes</span></code> 自动确认。</p></li>
+<li><p><strong>用户服务 linger</strong>：安装为用户服务后会提示 linger 状态；若未开启，会给出手动开启命令（如 <code class="docutils literal notranslate"><span class="pre">sudo</span> <span class="pre">loginctl</span> <span class="pre">enable-linger</span> <span class="pre">&lt;user&gt;</span></code>），以便未登录时服务也能自动运行（该操作需要管理员权限，程序不会代为执行）。</p></li>
+</ul>
+<p>常用参数：</p>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>参数</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--name</span> <span class="pre">NAME</span></code></p></td>
+<td><p>指定服务名</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--venv</span> <span class="pre">DIR</span></code></p></td>
+<td><p>指定服务使用的虚拟环境目录</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--startup-dir</span> <span class="pre">DIR</span></code></p></td>
+<td><p>指定服务启动目录（对应运行时 <code class="docutils literal notranslate"><span class="pre">-s</span></code>）</p></td>
+</tr>
+<tr class="row-odd"><td><p>`--scope system</p></td>
+<td><p>user`</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--yes</span></code></p></td>
+<td><p>非交互模式下自动确认（覆盖同名服务、启用并启动等）</p></td>
+</tr>
+</tbody>
+</table>
+<h3 id="pymud-service-list-status"><span id="查看服务pymud-service-list--status"></span>查看服务：<code class="docutils literal notranslate"><span class="pre">pymud</span> <span class="pre">service</span> <span class="pre">list</span></code> / <code class="docutils literal notranslate"><span class="pre">status</span></code><a class="headerlink" href="#pymud-service-list-status" title="链接到此标题。">¶</a></h3>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><code>pymud<span class="w"> </span>service<span class="w"> </span>list
+pymud<span class="w"> </span>service<span class="w"> </span>status
+</code></pre></div>
+</div>
+<p>列出已注册的 PyMUD 服务及其名称、作用域、启用/运行状态、PID、监听地址和启动目录等信息。可用 <code class="docutils literal notranslate"><span class="pre">--name</span> <span class="pre">NAME</span></code> 过滤指定服务。</p>
+<h3 id="start-stop-restart-enable-disable"><span id="启停与启用start--stop--restart--enable--disable"></span>启停与启用：<code class="docutils literal notranslate"><span class="pre">start</span></code> / <code class="docutils literal notranslate"><span class="pre">stop</span></code> / <code class="docutils literal notranslate"><span class="pre">restart</span></code> / <code class="docutils literal notranslate"><span class="pre">enable</span></code> / <code class="docutils literal notranslate"><span class="pre">disable</span></code><a class="headerlink" href="#start-stop-restart-enable-disable" title="链接到此标题。">¶</a></h3>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><code>pymud<span class="w"> </span>service<span class="w"> </span>start
+pymud<span class="w"> </span>service<span class="w"> </span>stop
+pymud<span class="w"> </span>service<span class="w"> </span>restart
+pymud<span class="w"> </span>service<span class="w"> </span><span class="nb">enable</span><span class="w">    </span><span class="c1"># 设为开机/登录自启</span>
+pymud<span class="w"> </span>service<span class="w"> </span>disable<span class="w">   </span><span class="c1"># 取消自启</span>
+</code></pre></div>
+</div>
+<ul class="simple">
+<li><p>仅有一个已注册服务时会直接操作该服务。</p></li>
+<li><p>有多个服务时，在交互终端中会列出并提示选择；非交互环境需要用 <code class="docutils literal notranslate"><span class="pre">--name</span> <span class="pre">NAME</span></code> 指定目标服务。</p></li>
+</ul>
+<h3 id="pymud-service-uninstall"><span id="卸载服务pymud-service-uninstall"></span>卸载服务：<code class="docutils literal notranslate"><span class="pre">pymud</span> <span class="pre">service</span> <span class="pre">uninstall</span></code><a class="headerlink" href="#pymud-service-uninstall" title="链接到此标题。">¶</a></h3>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><code>pymud<span class="w"> </span>service<span class="w"> </span>uninstall
+</code></pre></div>
+</div>
+<p>卸载时会列出/选择目标服务并确认：先停止服务，再删除服务定义并重载服务管理器。可用 <code class="docutils literal notranslate"><span class="pre">--name</span> <span class="pre">NAME</span></code> 指定服务，<code class="docutils literal notranslate"><span class="pre">--yes</span></code> 跳过确认（适合脚本）。</p>
+<h2 id="id8"><span id="下一步"></span>下一步<a class="headerlink" href="#id8" title="链接到此标题。">¶</a></h2>
+<ul class="simple">
+<li><p><a class="reference internal" href="../first-login/"><span class="std std-doc">首次登录</span></a>：默认账号、修改密码、关闭自助注册</p></li>
+<li><p><a class="reference internal" href="../basic-usage/"><span class="std std-doc">基本使用</span></a>：创建/连接会话与常用界面操作</p></li>
+<li><p><a class="reference internal" href="../first-script/"><span class="std std-doc">第一个脚本</span></a>：放置并加载你的第一个脚本</p></li>
+<li><p><a class="reference internal" href="../settings/"><span class="std std-doc">配置（pymud.yaml）</span></a>：会话、角色与常用配置项</p></li>
+</ul>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  
+  
+  <div class="md-footer-meta md-typeset">
+    
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-footer-copyright__highlight">
+        &#169; Copyright 2023-2026, pymud.cn.
+        
+    </div>
+  
+    Created using
+    <a href="https://www.sphinx-doc.org/" target="_blank" rel="noopener">Sphinx</a>
+    9.2.0.
+     and
+    <a href="https://github.com/jbms/sphinx-immaterial/" target="_blank" rel="noopener">Sphinx-Immaterial</a>
+  
+</div>
+      
+    </div>
+    
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "../..", "features": ["navigation.expand", "navigation.sections", "toc.follow", "toc.sticky", "search.share"], "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}}</script>
+    
+      
+        <script src="../../_static/sphinx_immaterial_theme.ce3f826234c1e494c.min.js?v=6917d573"></script>
+    
+  </body>
+</html>

@@ -44,6 +44,18 @@ export function enterSplit(initialIndex) {
 }
 
 /**
+ * 客户端缓存从头部裁掉 n 条后平移锚点：同一条消息的下标要减 n，否则锚点
+ * 会随新消息往前滑（docs/design/terminal-split.md §5.3）。
+ * 分裂瞬间的锚点（baseIndex）已被裁掉 → 这段历史不存在了，分屏失效收起。
+ */
+export function shiftSplit(state, dropped) {
+  if (!state || !state.expanded || !Number.isFinite(dropped) || dropped <= 0) return state
+  const baseIndex = state.baseIndex - dropped
+  if (baseIndex < 0) return createSplitState()
+  return { ...state, anchorIndex: Math.max(0, state.anchorIndex - dropped), baseIndex }
+}
+
+/**
  * 推进锚点。
  *
  * @param {{expanded:boolean, anchorIndex:number, baseIndex:number}} state

@@ -101,7 +101,7 @@ function addItem() {
 
 <style scoped>
 .config-tmap__item {
-  border: 1px solid #333;
+  border: 1px solid var(--pymud-ui-border);
   border-radius: 4px;
   margin-bottom: 6px;
   padding: 6px 10px;
@@ -115,22 +115,22 @@ function addItem() {
   user-select: none;
 }
 .config-tmap__head:hover {
-  background: #2d2d30;
+  background: var(--pymud-ui-surface-2);
 }
 .config-tmap__caret {
-  color: #858585;
+  color: var(--pymud-ui-dim);
   font-size: 12px;
   width: 12px;
 }
 .config-tmap__name {
   flex: 1;
   font-size: 13px;
-  color: #e5e5e5;
+  color: var(--pymud-ui-fg-strong);
 }
 .config-tmap__body {
   margin-top: 8px;
   padding-top: 8px;
-  border-top: 1px dashed #3a3a3a;
+  border-top: 1px dashed var(--pymud-ui-border);
 }
 .config-tmap__row {
   display: flex;
@@ -143,16 +143,16 @@ function addItem() {
   width: 140px;
   flex: 0 0 140px;
   font-size: 12px;
-  color: #b5b5b5;
+  color: var(--pymud-ui-dim-2);
 }
 .config-tmap__add {
   margin-top: 10px;
   padding-top: 8px;
-  border-top: 1px dashed #3a3a3a;
+  border-top: 1px dashed var(--pymud-ui-border);
 }
 .config-tmap__add-head {
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--pymud-ui-dim-2);
   margin-bottom: 6px;
 }
 </style>

@@ -203,25 +203,25 @@ const generatedText = computed(() => ansiToReadable(props.modelValue || ''))
   align-items: center;
   gap: 6px;
   padding: 3px 8px;
-  border: 1px solid #3c3c3c;
-  background: #252526;
-  color: #b5b5b5;
+  border: 1px solid var(--pymud-ui-border);
+  background: var(--pymud-ui-surface);
+  color: var(--pymud-ui-dim-2);
   font-size: 12px;
   cursor: pointer;
 }
 .ansi-color__chip.is-active {
-  border-color: #0e639c;
-  color: #e5e5e5;
+  border-color: var(--pymud-ui-accent-2);
+  color: var(--pymud-ui-fg-strong);
 }
 .ansi-color__chip-color {
   display: inline-block;
   width: 14px;
   height: 14px;
-  border: 1px solid #555;
+  border: 1px solid var(--pymud-ui-border);
 }
 .ansi-color__hint {
   font-size: 12px;
-  color: #858585;
+  color: var(--pymud-ui-dim);
 }
 .ansi-color__palette {
   display: grid;
@@ -230,8 +230,8 @@ const generatedText = computed(() => ansiToReadable(props.modelValue || ''))
   max-height: 190px;
   overflow-y: auto;
   padding: 4px;
-  border: 1px solid #3c3c3c;
-  background: #1e1e1e;
+  border: 1px solid var(--pymud-ui-border);
+  background: var(--pymud-window-bg);
 }
 .ansi-color__cell {
   width: 16px;
@@ -241,7 +241,7 @@ const generatedText = computed(() => ansiToReadable(props.modelValue || ''))
   cursor: pointer;
 }
 .ansi-color__cell:hover {
-  outline: 1px solid #e5e5e5;
+  outline: 1px solid var(--pymud-ui-fg-strong);
 }
 .ansi-color__foot {
   display: flex;
@@ -251,9 +251,9 @@ const generatedText = computed(() => ansiToReadable(props.modelValue || ''))
 }
 .ansi-color__clear {
   padding: 2px 8px;
-  border: 1px solid #3c3c3c;
-  background: #252526;
-  color: #b5b5b5;
+  border: 1px solid var(--pymud-ui-border);
+  background: var(--pymud-ui-surface);
+  color: var(--pymud-ui-dim-2);
   font-size: 12px;
   cursor: pointer;
 }
@@ -263,13 +263,13 @@ const generatedText = computed(() => ansiToReadable(props.modelValue || ''))
 }
 .ansi-color__preview {
   padding: 2px 10px;
-  border: 1px solid #3c3c3c;
+  border: 1px solid var(--pymud-ui-border);
   font-size: 13px;
-  color: #d4d4d4;
+  color: var(--pymud-ui-fg);
 }
 .ansi-color__ansi {
   font-size: 11px;
-  color: #8c8c8c;
+  color: var(--pymud-ui-dim-2);
   word-break: break-all;
 }
 </style>

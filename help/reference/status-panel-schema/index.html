@@ -1,0 +1,2694 @@
+
+
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="../events-and-callbacks/">
+      
+      
+        <link rel="next" href="../settings-schema/">
+      
+      
+      <link rel="icon" href="">
+    
+    
+      
+        <title>状态面板与概览 Schema 速查 - PyMUD 0.27.dev 文档</title>
+      
+    
+    
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+        <link rel="stylesheet" type="text/css" href="../../_static/sphinx_immaterial_theme.52c4e8fabf605a32c.min.css?v=d165d98b" />
+        <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=2f42bc77" />
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#id1" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../../" title="PyMUD 0.27.dev 文档" class="md-header__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            PyMUD 0.27.dev 文档
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              状态面板与概览 Schema 速查
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="分享" aria-label="分享" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/crapex/pymud" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81"/></svg>
+  </div>
+  <div class="md-source__repository">
+    PyMUD
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="导航栏" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../" title="PyMUD 0.27.dev 文档" class="md-nav__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
+    </a>
+    PyMUD 0.27.dev 文档
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/crapex/pymud" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81"/></svg>
+  </div>
+  <div class="md-source__repository">
+    PyMUD
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_1" id="__nav_1_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>开始使用</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            <span>开始使用</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/install-and-run/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>安装与启动</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/first-login/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>首次登录</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/basic-usage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>基本使用</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/settings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>配置（pymud.<wbr>yaml）</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/first-script/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>第一个脚本</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>界面与操作</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            <span>界面与操作</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/workspace/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>工作区</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/world-menu-and-sessions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>世界菜单与会话</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/terminal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>终端显示</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/input-and-completion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>输入与补全</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/key-bindings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>按键绑定</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/direction-pad/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>方向盘</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/panels/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>面板</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/config-page/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>配置页</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/editor-and-sqlite/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>脚本编辑器与 SQLite 查看</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/replay/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>日志回放</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/server-logs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>服务端日志</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>脚本开发</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            <span>脚本开发</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../scripting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>脚本开发</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>命令参考</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            <span>命令参考</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../commands/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>命令参考</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>API 速查</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            <span>API 速查</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../session-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>Session API 速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../objects-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>对象与装饰器速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../conditions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>条件（Conditions）速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../events-and-callbacks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>事件与回调速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    <span>状态面板与概览 Schema 速查</span>
+    
+  </span>
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="#" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>状态面板与概览 Schema 速查</span>
+    
+  </span>
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary">
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#id1" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>本页覆盖</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id2" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>一、传输与点键</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id3" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>二、状态面板载荷</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id4" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>三、数据绑定</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tone" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>四、语义色 tone</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#widget" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>五、7 种 widget</span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="五、7 种 widget">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#id5" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>5.<wbr>1 通用字段</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#text" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>5.<wbr>2 text</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#progress" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>5.<wbr>3 progress</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#link-button" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>5.<wbr>4 link / button</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#break" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>5.<wbr>5 break</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#spacer" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>5.<wbr>6 spacer</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#list" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>5.<wbr>7 list</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#col" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>六、列对齐 col</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id6" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>七、progress 渲染算法</span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="七、progress 渲染算法">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#id7" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>7.<wbr>1 档位与选色</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#thresholds" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>7.<wbr>2 阈值 thresholds</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#effslot" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>7.<wbr>3 三值形态（eff<wbr>Slot 存在）</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#id8" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>7.<wbr>4 宽度、高度与数值显示</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id9" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>八、校验与降级</span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="八、校验与降级">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#status-payload" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>8.<wbr>1 后端校验（status_<wbr>payload）</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#id10" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>8.<wbr>2 前端兼容降级</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#session-directions" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>九、会话概览与 session.<wbr>directions</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id11" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>十、最小示例</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id12" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>待补充（需实测 / 核对）</span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../settings-schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>配置字段速查（pymud.<wbr>yaml）</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../error-codes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>错误码速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>旧版迁移</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            <span>旧版迁移</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/from-0.22/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>从旧版（0.<wbr>22.<wbr>x）迁移</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/breaking-changes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>破坏性变更与行为变化</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>其他</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            <span>其他</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>常见问题（FAQ）</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>术语表</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>更新记录（用户向）</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary">
+  
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#id1" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>本页覆盖</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id2" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>一、传输与点键</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id3" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>二、状态面板载荷</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id4" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>三、数据绑定</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tone" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>四、语义色 tone</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#widget" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>五、7 种 widget</span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="五、7 种 widget">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#id5" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>5.<wbr>1 通用字段</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#text" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>5.<wbr>2 text</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#progress" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>5.<wbr>3 progress</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#link-button" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>5.<wbr>4 link / button</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#break" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>5.<wbr>5 break</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#spacer" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>5.<wbr>6 spacer</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#list" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>5.<wbr>7 list</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#col" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>六、列对齐 col</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id6" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>七、progress 渲染算法</span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="七、progress 渲染算法">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#id7" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>7.<wbr>1 档位与选色</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#thresholds" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>7.<wbr>2 阈值 thresholds</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#effslot" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>7.<wbr>3 三值形态（eff<wbr>Slot 存在）</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#id8" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>7.<wbr>4 宽度、高度与数值显示</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id9" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>八、校验与降级</span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="八、校验与降级">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#status-payload" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>8.<wbr>1 后端校验（status_<wbr>payload）</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#id10" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>8.<wbr>2 前端兼容降级</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#session-directions" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>九、会话概览与 session.<wbr>directions</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id11" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>十、最小示例</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id12" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>待补充（需实测 / 核对）</span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset" role="main">
+                
+                
+                  
+
+
+<h1 id="schema"><span id="状态面板与概览-schema-速查"></span>状态面板与概览 Schema 速查<a class="headerlink" href="#schema" title="链接到此标题。">¶</a></h1>
+<blockquote>
+<div><p>状态面板协议 v1 的载荷结构、7 种 widget、进度条算法、概览与补发规则（脚本作者向）。
+适用版本：api_version 0.24.0 · 包 0.27.dev 系列</p>
+</div></blockquote>
+<h2 id="id1"><span id="本页覆盖"></span>本页覆盖<a class="headerlink" href="#id1" title="链接到此标题。">¶</a></h2>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>类别</p></th>
+<th class="head"><p>内容</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>传输</p></td>
+<td><p>点键 <code class="docutils literal notranslate"><span class="pre">session.status</span></code> / <code class="docutils literal notranslate"><span class="pre">session.overview</span></code>、刷新周期、增量与补发</p></td>
+</tr>
+<tr class="row-odd"><td><p>载荷</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">version</span></code> / <code class="docutils literal notranslate"><span class="pre">layout</span></code> / <code class="docutils literal notranslate"><span class="pre">data</span></code> 与绑定语法</p></td>
+</tr>
+<tr class="row-even"><td><p>语义色</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">tone</span></code> 枚举与降级</p></td>
+</tr>
+<tr class="row-odd"><td><p>Widget</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">text</span></code> / <code class="docutils literal notranslate"><span class="pre">progress</span></code> / <code class="docutils literal notranslate"><span class="pre">link</span></code> / <code class="docutils literal notranslate"><span class="pre">button</span></code> / <code class="docutils literal notranslate"><span class="pre">break</span></code> / <code class="docutils literal notranslate"><span class="pre">spacer</span></code> / <code class="docutils literal notranslate"><span class="pre">list</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>布局</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">col</span></code> 列对齐、<code class="docutils literal notranslate"><span class="pre">link</span></code> 对象、<code class="docutils literal notranslate"><span class="pre">list</span></code> 子项作用域</p></td>
+</tr>
+<tr class="row-odd"><td><p>进度算法</p></td>
+<td><p>档位、阈值、叠层、三值形态、宽度与数值显示</p></td>
+</tr>
+<tr class="row-even"><td><p>校验降级</p></td>
+<td><p>后端整份跳过 / 字段剔除 / 前端占位态</p></td>
+</tr>
+<tr class="row-odd"><td><p>概览</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">overview_maker</span></code> 与 <code class="docutils literal notranslate"><span class="pre">session.directions</span></code> 等点键</p></td>
+</tr>
+</tbody>
+</table>
+<h2 id="id2"><span id="一传输与点键"></span>一、传输与点键<a class="headerlink" href="#id2" title="链接到此标题。">¶</a></h2>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>项</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>通道</p></td>
+<td><p>WS 事件帧 <code class="docutils literal notranslate"><span class="pre">mud.session.event.publish</span></code>，事件类型 <code class="docutils literal notranslate"><span class="pre">session_data</span></code>，<code class="docutils literal notranslate"><span class="pre">raw_data</span></code> 为 <code class="docutils literal notranslate"><span class="pre">{点键:</span> <span class="pre">值}</span></code> 的 JSON</p></td>
+</tr>
+<tr class="row-odd"><td><p>状态面板点键</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">session.status</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>概览点键</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">session.overview</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>方向点键</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">session.directions</span></code>（<code class="docutils literal notranslate"><span class="pre">string[]</span></code>，由脚本用 <code class="docutils literal notranslate"><span class="pre">session.publishSessionData(&quot;session.directions&quot;,</span> <span class="pre">[...])</span></code> 发布；空数组 / 非数组时前端隐藏方向 Pad）</p></td>
+</tr>
+<tr class="row-even"><td><p>通用发布接口</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">session.publishSessionData(key,</span> <span class="pre">payload)</span></code>：推送一条 <code class="docutils literal notranslate"><span class="pre">session_data</span></code> 事件（不进 Trace、不占 <code class="docutils literal notranslate"><span class="pre">seq</span></code>、不进终端）</p></td>
+</tr>
+<tr class="row-odd"><td><p>刷新周期</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">client.refresh_interval</span></code>（毫秒，默认 <code class="docutils literal notranslate"><span class="pre">100</span></code>，<code class="docutils literal notranslate"><span class="pre">0</span></code> = 关闭刷新推送）；仅有订阅者的会话才重算</p></td>
+</tr>
+<tr class="row-even"><td><p>订阅补发</p></td>
+<td><p>订阅成功后服务端向该连接单独补发一次 <code class="docutils literal notranslate"><span class="pre">session.status</span></code> 与 <code class="docutils literal notranslate"><span class="pre">session.overview</span></code>（不广播）；<code class="docutils literal notranslate"><span class="pre">connected</span></code> / <code class="docutils literal notranslate"><span class="pre">directions</span></code> 依赖实时推送</p></td>
+</tr>
+</tbody>
+</table>
+<h2 id="id3"><span id="二状态面板载荷"></span>二、状态面板载荷<a class="headerlink" href="#id3" title="链接到此标题。">¶</a></h2>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>字段</p></th>
+<th class="head"><p>类型</p></th>
+<th class="head"><p>出现条件</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">version</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">int</span></code></p></td>
+<td><p><strong>仅随 <code class="docutils literal notranslate"><span class="pre">layout</span></code> 出现</strong></p></td>
+<td><p>当前值为 <code class="docutils literal notranslate"><span class="pre">1</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">layout</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">array</span></code></p></td>
+<td><p>layout 变化时（首次 / 布局变了 / 补发）</p></td>
+<td><p>widget 数组，数组顺序即渲染顺序</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">data</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">object</span></code></p></td>
+<td><p><strong>每次出现</strong></p></td>
+<td><p>扁平表 <code class="docutils literal notranslate"><span class="pre">{slot_key:</span> <span class="pre">value}</span></code>；无数据时为 <code class="docutils literal notranslate"><span class="pre">{}</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p>增量规则：</p>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>情况</p></th>
+<th class="head"><p>载荷</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>layout 变化</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">{&quot;version&quot;:</span> <span class="pre">1,</span> <span class="pre">&quot;layout&quot;:</span> <span class="pre">[...],</span> <span class="pre">&quot;data&quot;:</span> <span class="pre">{...}}</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>layout 未变、data 变化</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">{&quot;data&quot;:</span> <span class="pre">{...}}</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>两者都未变</p></td>
+<td><p>不推送</p></td>
+</tr>
+</tbody>
+</table>
+<ul class="simple">
+<li><p>客户端规则：收到 <code class="docutils literal notranslate"><span class="pre">layout</span></code> 重建 UI；只收到 <code class="docutils literal notranslate"><span class="pre">data</span></code> 只更新绑定值。</p></li>
+<li><p>没有 layout 生成器 → <strong>完全不推</strong> <code class="docutils literal notranslate"><span class="pre">session.status</span></code>（不推空壳）。</p></li>
+</ul>
+<h2 id="id4"><span id="三数据绑定"></span>三、数据绑定<a class="headerlink" href="#id4" title="链接到此标题。">¶</a></h2>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>写法</p></th>
+<th class="head"><p>含义</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>字面量（如 <code class="docutils literal notranslate"><span class="pre">100</span></code>、<code class="docutils literal notranslate"><span class="pre">&quot;danger&quot;</span></code>）</p></td>
+<td><p>固定值</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">{&quot;$bind&quot;:</span> <span class="pre">&quot;key&quot;}</span></code></p></td>
+<td><p>运行时从 <code class="docutils literal notranslate"><span class="pre">data.key</span></code> 取值；对象必须<strong>恰好只有 <code class="docutils literal notranslate"><span class="pre">$bind</span></code> 一个键</strong></p></td>
+</tr>
+</tbody>
+</table>
+<ul class="simple">
+<li><p>解析顺序：<code class="docutils literal notranslate"><span class="pre">list</span></code> 子项模板内先查<strong>当前数组元素</strong>的属性，再回落顶层 <code class="docutils literal notranslate"><span class="pre">data</span></code>。</p></li>
+<li><p>绑定 key 缺失（或解析结果非法）→ 该 widget 进入<strong>占位态</strong>，其余 widget 正常。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">data</span></code> 值类型：<code class="docutils literal notranslate"><span class="pre">number</span></code> / <code class="docutils literal notranslate"><span class="pre">string</span></code> / <code class="docutils literal notranslate"><span class="pre">boolean</span></code> / <code class="docutils literal notranslate"><span class="pre">array</span></code>（<code class="docutils literal notranslate"><span class="pre">array</span></code> 仅供 <code class="docutils literal notranslate"><span class="pre">list.items</span></code> 绑定）。</p></li>
+<li><p>数组元素是<strong>属性对象</strong>（<code class="docutils literal notranslate"><span class="pre">{&quot;path&quot;:</span> <span class="pre">&quot;n&quot;,</span> <span class="pre">&quot;label&quot;:</span> <span class="pre">&quot;...&quot;}</span></code>），属性名与含义由脚本自定，属性值为标量类型。</p></li>
+</ul>
+<h2 id="tone"><span id="四语义色-tone"></span>四、语义色 <code class="docutils literal notranslate"><span class="pre">tone</span></code><a class="headerlink" href="#tone" title="链接到此标题。">¶</a></h2>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>值</p></th>
+<th class="head"><p>语义</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">default</span></code></p></td>
+<td><p>不额外着色（使用平台默认样式颜色）；注意「未写 <code class="docutils literal notranslate"><span class="pre">tone</span></code>」与显式 <code class="docutils literal notranslate"><span class="pre">default</span></code> 语义不同</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">muted</span></code></p></td>
+<td><p>次要信息、弱化</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">success</span></code></p></td>
+<td><p>正常 / 成功 / 健康</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">warning</span></code></p></td>
+<td><p>警告 / 需注意</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">danger</span></code></p></td>
+<td><p>危险 / 严重</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">accent</span></code></p></td>
+<td><p>强调 / 交互提示</p></td>
+</tr>
+</tbody>
+</table>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">tone</span></code> 是语义名，不是色值。</p></li>
+<li><p>文本片段（<code class="docutils literal notranslate"><span class="pre">text.spans[]</span></code>）的 <code class="docutils literal notranslate"><span class="pre">tone</span></code> 支持绑定（<code class="docutils literal notranslate"><span class="pre">Tone</span> <span class="pre">|</span> <span class="pre">Bind</span></code>）；求值结果不是合法 <code class="docutils literal notranslate"><span class="pre">Tone</span></code>（含 key 缺失）→ 降级为 <code class="docutils literal notranslate"><span class="pre">muted</span></code>。</p></li>
+<li><p>未设置 <code class="docutils literal notranslate"><span class="pre">tone</span></code> 时由所在 widget 决定缺省色。</p></li>
+</ul>
+<h2 id="widget"><span id="五7-种-widget"></span>五、7 种 widget<a class="headerlink" href="#widget" title="链接到此标题。">¶</a></h2>
+<h3 id="id5"><span id="51-通用字段"></span>5.1 通用字段<a class="headerlink" href="#id5" title="链接到此标题。">¶</a></h3>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>字段</p></th>
+<th class="head"><p>类型</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">type</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">string</span></code></p></td>
+<td><p>必填，7 选 1：<code class="docutils literal notranslate"><span class="pre">text</span></code> / <code class="docutils literal notranslate"><span class="pre">progress</span></code> / <code class="docutils literal notranslate"><span class="pre">link</span></code> / <code class="docutils literal notranslate"><span class="pre">button</span></code> / <code class="docutils literal notranslate"><span class="pre">break</span></code> / <code class="docutils literal notranslate"><span class="pre">spacer</span></code> / <code class="docutils literal notranslate"><span class="pre">list</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">id</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">string</span></code></p></td>
+<td><p>可选；顶层 layout 内唯一（模板内只需模板内唯一）；不得表达 UI 行为</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">label</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">string</span></code></p></td>
+<td><p>可选；语义标签（无障碍等），不参与视觉渲染（<code class="docutils literal notranslate"><span class="pre">button</span></code> 的 <code class="docutils literal notranslate"><span class="pre">label</span></code> 是按钮文字）</p></td>
+</tr>
+</tbody>
+</table>
+<h3 id="text"><span id="52-text"></span>5.2 <code class="docutils literal notranslate"><span class="pre">text</span></code><a class="headerlink" href="#text" title="链接到此标题。">¶</a></h3>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>字段</p></th>
+<th class="head"><p>类型</p></th>
+<th class="head"><p>必填</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">spans</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">array</span></code></p></td>
+<td><p>是</p></td>
+<td><p>文本片段序列，<strong>至少 1 个</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">id</span></code> / <code class="docutils literal notranslate"><span class="pre">label</span></code> / <code class="docutils literal notranslate"><span class="pre">col</span></code></p></td>
+<td><p>—</p></td>
+<td><p>否</p></td>
+<td><p>见通用字段与 <code class="docutils literal notranslate"><span class="pre">col</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p>Span 字段：</p>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>字段</p></th>
+<th class="head"><p>类型</p></th>
+<th class="head"><p>必填</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">text</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">string</span></code></p></td>
+<td><p>二选一</p></td>
+<td><p>字面文本</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">$bind</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">string</span></code></p></td>
+<td><p>二选一</p></td>
+<td><p>绑定到 <code class="docutils literal notranslate"><span class="pre">data</span></code> 的 key；同时给出时 <code class="docutils literal notranslate"><span class="pre">$bind</span></code> 优先</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">tone</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Tone</span> <span class="pre">|</span> <span class="pre">Bind</span></code></p></td>
+<td><p>否</p></td>
+<td><p>语义色；缺省普通文本色</p></td>
+</tr>
+</tbody>
+</table>
+<ul class="simple">
+<li><p>片段之间不自动插入分隔符；<strong>不允许 HTML</strong>。</p></li>
+<li><p>面板换行用 <code class="docutils literal notranslate"><span class="pre">break</span></code>，<code class="docutils literal notranslate"><span class="pre">text</span></code> 里的 <code class="docutils literal notranslate"><span class="pre">\n</span></code> 不是面板换行原语。</p></li>
+</ul>
+<h3 id="progress"><span id="53-progress"></span>5.3 <code class="docutils literal notranslate"><span class="pre">progress</span></code><a class="headerlink" href="#progress" title="链接到此标题。">¶</a></h3>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>字段</p></th>
+<th class="head"><p>类型</p></th>
+<th class="head"><p>必填</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">slot</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">number</span> <span class="pre">|</span> <span class="pre">Bind</span></code></p></td>
+<td><p>是</p></td>
+<td><p>当前值</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">max</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">number</span> <span class="pre">&gt;</span> <span class="pre">0</span> <span class="pre">|</span> <span class="pre">Bind</span></code></p></td>
+<td><p>是</p></td>
+<td><p>上限基准</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">effSlot</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">number</span> <span class="pre">|</span> <span class="pre">Bind</span></code></p></td>
+<td><p>否</p></td>
+<td><p>有效上限；<strong>存在即为三值形态</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">id</span></code> / <code class="docutils literal notranslate"><span class="pre">label</span></code> / <code class="docutils literal notranslate"><span class="pre">col</span></code></p></td>
+<td><p>—</p></td>
+<td><p>否</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">width</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">number</span> <span class="pre">|</span> <span class="pre">{&quot;flex&quot;:</span> <span class="pre">N}</span></code></p></td>
+<td><p>否</p></td>
+<td><p>绝对宽度（CSS px）或弹性权重；缺省 <code class="docutils literal notranslate"><span class="pre">120px</span></code>；<strong>不支持绑定</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">height</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">compact</span></code> / <code class="docutils literal notranslate"><span class="pre">normal</span></code> / <code class="docutils literal notranslate"><span class="pre">large</span></code></p></td>
+<td><p>否</p></td>
+<td><p>缺省 <code class="docutils literal notranslate"><span class="pre">normal</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">showValue</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">boolean</span></code></p></td>
+<td><p>否</p></td>
+<td><p>缺省 <code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">displayFormat</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">value</span></code> / <code class="docutils literal notranslate"><span class="pre">percent</span></code></p></td>
+<td><p>否</p></td>
+<td><p>缺省 <code class="docutils literal notranslate"><span class="pre">value</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">thresholds</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">array</span></code></p></td>
+<td><p>否</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">[{value,</span> <span class="pre">tone}]</span></code>，<code class="docutils literal notranslate"><span class="pre">value</span> <span class="pre">∈</span> <span class="pre">[0,1)</span></code> 严格升序</p></td>
+</tr>
+</tbody>
+</table>
+<h3 id="link-button"><span id="54-link--button"></span>5.4 <code class="docutils literal notranslate"><span class="pre">link</span></code> / <code class="docutils literal notranslate"><span class="pre">button</span></code><a class="headerlink" href="#link-button" title="链接到此标题。">¶</a></h3>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>widget</p></th>
+<th class="head"><p>必填字段</p></th>
+<th class="head"><p>可选字段</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">link</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">text</span></code>（<code class="docutils literal notranslate"><span class="pre">string</span> <span class="pre">|</span> <span class="pre">Bind</span></code>）、<code class="docutils literal notranslate"><span class="pre">link</span></code>（Link Object）</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">id</span></code> / <code class="docutils literal notranslate"><span class="pre">col</span></code></p></td>
+<td><p>呈现为文本流中的可点文字</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">button</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">label</span></code>（<code class="docutils literal notranslate"><span class="pre">string</span> <span class="pre">|</span> <span class="pre">Bind</span></code>）、<code class="docutils literal notranslate"><span class="pre">link</span></code>（Link Object）</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">id</span></code> / <code class="docutils literal notranslate"><span class="pre">col</span></code></p></td>
+<td><p>呈现为独立按钮控件</p></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Link Object</strong>：</p>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>字段</p></th>
+<th class="head"><p>类型</p></th>
+<th class="head"><p>必填</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">kind</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">string</span></code></p></td>
+<td><p>是</p></td>
+<td><p>开放枚举；当前支持 <code class="docutils literal notranslate"><span class="pre">command</span></code> / <code class="docutils literal notranslate"><span class="pre">url</span></code>；未知 <code class="docutils literal notranslate"><span class="pre">kind</span></code> 视为不可点击</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">command</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">string</span> <span class="pre">|</span> <span class="pre">Bind</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">kind=command</span></code> 时必填</p></td>
+<td><p>交给后端执行的命令原文；绑定求值为空或缺失 → 不可点击</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">url</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">string</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">kind=url</span></code> 时必填</p></td>
+<td><p><strong>只接受字面量</strong>；scheme 仅允许 <code class="docutils literal notranslate"><span class="pre">http</span></code> / <code class="docutils literal notranslate"><span class="pre">https</span></code>，后端与前端各校验一次</p></td>
+</tr>
+</tbody>
+</table>
+<ul class="simple">
+<li><p>命令型链接上行帧为 <code class="docutils literal notranslate"><span class="pre">mud.session.link.click</span></code>（<code class="docutils literal notranslate"><span class="pre">{type,</span> <span class="pre">session_id,</span> <span class="pre">command}</span></code>）；URL 型由前端直接打开新标签。</p></li>
+<li><p>设计约束：<strong>没有任意后端回调</strong>；需要点击执行复杂逻辑时，把逻辑注册成命令再用 <code class="docutils literal notranslate"><span class="pre">command</span></code> 链接触发。</p></li>
+</ul>
+<h3 id="break"><span id="55-break"></span>5.5 <code class="docutils literal notranslate"><span class="pre">break</span></code><a class="headerlink" href="#break" title="链接到此标题。">¶</a></h3>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>字段</p></th>
+<th class="head"><p>类型</p></th>
+<th class="head"><p>必填</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">type</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;break&quot;</span></code></p></td>
+<td><p>是</p></td>
+<td><p>必填</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">id</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">string</span></code></p></td>
+<td><p>否</p></td>
+<td><p>—</p></td>
+</tr>
+</tbody>
+</table>
+<ul class="simple">
+<li><p>语义：<strong>其后出现的 widget 另起一行</strong>。</p></li>
+<li><p>自身不占可见空间、不占间距；连续多个 <code class="docutils literal notranslate"><span class="pre">break</span></code> 产生空行（行数 = <code class="docutils literal notranslate"><span class="pre">break</span></code> 数 + 1）。</p></li>
+<li><p>是面板换行的<strong>唯一原语</strong>；不使用 <code class="docutils literal notranslate"><span class="pre">col</span></code>。</p></li>
+</ul>
+<h3 id="spacer"><span id="56-spacer"></span>5.6 <code class="docutils literal notranslate"><span class="pre">spacer</span></code><a class="headerlink" href="#spacer" title="链接到此标题。">¶</a></h3>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>字段</p></th>
+<th class="head"><p>类型</p></th>
+<th class="head"><p>必填</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">id</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">string</span></code></p></td>
+<td><p>否</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">width</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">number</span> <span class="pre">&gt;=</span> <span class="pre">0</span> <span class="pre">|</span> <span class="pre">Bind</span></code></p></td>
+<td><p>否</p></td>
+<td><p>间隔宽度，单位<strong>标准字符宽</strong>；缺省 <code class="docutils literal notranslate"><span class="pre">1</span></code>；<code class="docutils literal notranslate"><span class="pre">0</span></code> 合法；支持小数</p></td>
+</tr>
+</tbody>
+</table>
+<ul class="simple">
+<li><p>行内 widget 之间不自动加间距，所有间隔由 <code class="docutils literal notranslate"><span class="pre">spacer</span></code> 显式表达；不使用 <code class="docutils literal notranslate"><span class="pre">col</span></code>。</p></li>
+</ul>
+<h3 id="list"><span id="57-list"></span>5.7 <code class="docutils literal notranslate"><span class="pre">list</span></code><a class="headerlink" href="#list" title="链接到此标题。">¶</a></h3>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>字段</p></th>
+<th class="head"><p>类型</p></th>
+<th class="head"><p>必填</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">items</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Bind</span></code></p></td>
+<td><p>是</p></td>
+<td><p>指向 <code class="docutils literal notranslate"><span class="pre">data</span></code> 中一个数组的 key</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">item</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">LayoutItem[]</span></code></p></td>
+<td><p>是</p></td>
+<td><p>子项模板数组，<strong>至少 1 项</strong></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">id</span></code> / <code class="docutils literal notranslate"><span class="pre">col</span></code></p></td>
+<td><p>—</p></td>
+<td><p>否</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">separator</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">string</span></code></p></td>
+<td><p>否</p></td>
+<td><p>项之间的分隔文本；缺省 <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<ul class="simple">
+<li><p>模板内只允许叶子 widget（<code class="docutils literal notranslate"><span class="pre">text</span></code> / <code class="docutils literal notranslate"><span class="pre">progress</span></code> / <code class="docutils literal notranslate"><span class="pre">link</span></code> / <code class="docutils literal notranslate"><span class="pre">button</span></code> / <code class="docutils literal notranslate"><span class="pre">break</span></code> / <code class="docutils literal notranslate"><span class="pre">spacer</span></code>）；<strong>禁止嵌套 <code class="docutils literal notranslate"><span class="pre">list</span></code></strong>；模板内<strong>禁止 <code class="docutils literal notranslate"><span class="pre">col</span></code></strong>；模板内 <code class="docutils literal notranslate"><span class="pre">id</span></code> 只需模板内唯一。</p></li>
+<li><p>空数组渲染零项；<code class="docutils literal notranslate"><span class="pre">items</span></code> 缺失或非数组 → 该 <code class="docutils literal notranslate"><span class="pre">list</span></code> 进入占位态。</p></li>
+</ul>
+<h2 id="col"><span id="六列对齐-col"></span>六、列对齐 <code class="docutils literal notranslate"><span class="pre">col</span></code><a class="headerlink" href="#col" title="链接到此标题。">¶</a></h2>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>项</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>类型</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">integer</span> <span class="pre">&gt;=</span> <span class="pre">1</span></code>（1-based 起始字符列位），静态值，<strong>不支持绑定</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p>可用 widget</p></td>
+<td><p>仅 <code class="docutils literal notranslate"><span class="pre">text</span></code> / <code class="docutils literal notranslate"><span class="pre">progress</span></code> / <code class="docutils literal notranslate"><span class="pre">link</span></code> / <code class="docutils literal notranslate"><span class="pre">button</span></code> / <code class="docutils literal notranslate"><span class="pre">list</span></code>；<code class="docutils literal notranslate"><span class="pre">break</span></code> / <code class="docutils literal notranslate"><span class="pre">spacer</span></code> 不使用；模板内禁止</p></td>
+</tr>
+<tr class="row-even"><td><p>单位</p></td>
+<td><p>标准字符宽；中日韩全角字符占 2 列</p></td>
+</tr>
+<tr class="row-odd"><td><p>冲突处理</p></td>
+<td><p>目标列位已被占据时<strong>顺延</strong>到内容之后，不重叠、不回退</p></td>
+</tr>
+<tr class="row-even"><td><p>行边界</p></td>
+<td><p>不跨行；<code class="docutils literal notranslate"><span class="pre">break</span></code> 后每行从第 1 列开始</p></td>
+</tr>
+</tbody>
+</table>
+<ul class="simple">
+<li><p>非法 <code class="docutils literal notranslate"><span class="pre">col</span></code> 只剔除该字段，widget 仍保留渲染。</p></li>
+</ul>
+<h2 id="id6"><span id="七progress-渲染算法"></span>七、<code class="docutils literal notranslate"><span class="pre">progress</span></code> 渲染算法<a class="headerlink" href="#id6" title="链接到此标题。">¶</a></h2>
+<h3 id="id7"><span id="71-档位与选色"></span>7.1 档位与选色<a class="headerlink" href="#id7" title="链接到此标题。">¶</a></h3>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>条件</p></th>
+<th class="head"><p>档位</p></th>
+<th class="head"><p>填充色</p></th>
+<th class="head"><p>叠层色（未填充区）</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">&lt;=</span> <span class="pre">ratio</span> <span class="pre">&lt;=</span> <span class="pre">1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
+<td><p>阈值选色或第 0 档默认色（绿）</p></td>
+<td><p>空管底色 <code class="docutils literal notranslate"><span class="pre">TRACK</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ratio</span> <span class="pre">&gt;</span> <span class="pre">1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ceil(ratio)</span> <span class="pre">-</span> <span class="pre">1</span></code></p></td>
+<td><p>正向环 4 色循环（绿 / 天青 / 蓝 / 紫）</p></td>
+<td><p>上一档颜色</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ratio</span> <span class="pre">&lt;</span> <span class="pre">0</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">floor(ratio)</span></code></p></td>
+<td><p>负向灰 3 档循环</p></td>
+<td><p>下一档灰</p></td>
+</tr>
+</tbody>
+</table>
+<ul class="simple">
+<li><p>规则解耦：<strong>选色看 <code class="docutils literal notranslate"><span class="pre">ratio</span> <span class="pre">=</span> <span class="pre">current</span> <span class="pre">/</span> <span class="pre">max</span></code></strong>，<strong>填充量看 <code class="docutils literal notranslate"><span class="pre">divmod(current,</span> <span class="pre">max)</span></code></strong>。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">current</span> <span class="pre">==</span> <span class="pre">max</span></code> 归<strong>第 0 档</strong>、填充 100%。</p></li>
+<li><p>正向环 4 档、负向灰 3 档；档位过高时环回（第 4 档填充色回到绿，靠叠层色仍可区分）。</p></li>
+</ul>
+<h3 id="thresholds"><span id="72-阈值-thresholds"></span>7.2 阈值 <code class="docutils literal notranslate"><span class="pre">thresholds</span></code><a class="headerlink" href="#thresholds" title="链接到此标题。">¶</a></h3>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>项</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>格式</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">[{&quot;value&quot;:</span> <span class="pre">0.33,</span> <span class="pre">&quot;tone&quot;:</span> <span class="pre">&quot;danger&quot;},</span> <span class="pre">{&quot;value&quot;:</span> <span class="pre">0.66,</span> <span class="pre">&quot;tone&quot;:</span> <span class="pre">&quot;warning&quot;}]</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>约束</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">value</span> <span class="pre">∈</span> <span class="pre">[0,1)</span></code>、严格升序（后端校验；不合法 → 整份 layout 跳过本次）</p></td>
+</tr>
+<tr class="row-even"><td><p>区间</p></td>
+<td><p>左闭右开；N−1 条阈值表达 N 个区间，最高段继承第 0 档默认色</p></td>
+</tr>
+<tr class="row-odd"><td><p>生效范围</p></td>
+<td><p>仅在 <code class="docutils literal notranslate"><span class="pre">ratio</span> <span class="pre">∈</span> <span class="pre">[0,1]</span></code> 生效；<strong>不作用于叠层色</strong></p></td>
+</tr>
+<tr class="row-even"><td><p>渲染</p></td>
+<td><p>命中后整条填充段用该色，不分段</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">tone</span></code></p></td>
+<td><p>语义色，可为 <code class="docutils literal notranslate"><span class="pre">default</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<h3 id="effslot"><span id="73-三值形态effslot-存在"></span>7.3 三值形态（<code class="docutils literal notranslate"><span class="pre">effSlot</span></code> 存在）<a class="headerlink" href="#effslot" title="链接到此标题。">¶</a></h3>
+<ul class="simple">
+<li><p>不变式：<code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">&lt;=</span> <span class="pre">current</span> <span class="pre">&lt;=</span> <span class="pre">eff</span> <span class="pre">&lt;=</span> <span class="pre">max</span></code>（前端钳制）。</p></li>
+<li><p>条分三段：填充段 <code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">current]</span></code>（阈值选色或第 0 档默认色）、可用未用段 <code class="docutils literal notranslate"><span class="pre">[current,</span> <span class="pre">eff]</span></code>（空管底色）、受损段 <code class="docutils literal notranslate"><span class="pre">[eff,</span> <span class="pre">max]</span></code>（固定红 <code class="docutils literal notranslate"><span class="pre">DAMAGED</span></code>）。</p></li>
+<li><p>三值形态恒为第 0 档，无叠层。</p></li>
+</ul>
+<h3 id="id8"><span id="74-宽度高度与数值显示"></span>7.4 宽度、高度与数值显示<a class="headerlink" href="#id8" title="链接到此标题。">¶</a></h3>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>项</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">width</span></code> 缺省</p></td>
+<td><p>规范默认 <code class="docutils literal notranslate"><span class="pre">120px</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">{&quot;flex&quot;:</span> <span class="pre">N}</span></code></p></td>
+<td><p>与同行其它 <code class="docutils literal notranslate"><span class="pre">progress</span></code> 按权重分配剩余空间</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">height</span></code></p></td>
+<td><p>仅 <code class="docutils literal notranslate"><span class="pre">compact</span></code> / <code class="docutils literal notranslate"><span class="pre">normal</span></code> / <code class="docutils literal notranslate"><span class="pre">large</span></code> 三档</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">showValue=false</span></code></p></td>
+<td><p>不显示数值文本</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">displayFormat</span></code></p></td>
+<td><p>二值 <code class="docutils literal notranslate"><span class="pre">80/100</span></code> 或 <code class="docutils literal notranslate"><span class="pre">80%</span></code>；三值 <code class="docutils literal notranslate"><span class="pre">70/75/100</span></code> 或 <code class="docutils literal notranslate"><span class="pre">70%/75%</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>渲染顺序</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">label</span></code> → 条 → 数值文本</p></td>
+</tr>
+<tr class="row-even"><td><p>原始值</p></td>
+<td><p>数值文本始终显示原始值，不做 mod 折叠</p></td>
+</tr>
+</tbody>
+</table>
+<h2 id="id9"><span id="八校验与降级"></span>八、校验与降级<a class="headerlink" href="#id9" title="链接到此标题。">¶</a></h2>
+<h3 id="status-payload"><span id="81-后端校验status_payload"></span>8.1 后端校验（<code class="docutils literal notranslate"><span class="pre">status_payload</span></code>）<a class="headerlink" href="#status-payload" title="链接到此标题。">¶</a></h3>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>情况</p></th>
+<th class="head"><p>处理</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>没有 layout 生成器</p></td>
+<td><p>不推 <code class="docutils literal notranslate"><span class="pre">session.status</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>layout 生成器抛异常 / 返回非 list / 重复顶层 id</p></td>
+<td><p>记日志，<strong>整份跳过本次</strong>（保留上一份有效内容）</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">thresholds</span></code> 非法（非数组、非数字、越界、非严格升序）</p></td>
+<td><p>整份跳过本次</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">list</span></code> 的 <code class="docutils literal notranslate"><span class="pre">items</span></code> 不是合法 <code class="docutils literal notranslate"><span class="pre">Bind</span></code>、模板非法（空 / 非数组 / 嵌套 list / 模板内重复 id）</p></td>
+<td><p>整份跳过本次</p></td>
+</tr>
+<tr class="row-even"><td><p>link URL scheme 非法或 <code class="docutils literal notranslate"><span class="pre">url</span></code> 非字面量</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">link</span></code> / <code class="docutils literal notranslate"><span class="pre">button</span></code> <strong>整条丢弃</strong>；其它类型只摘掉 <code class="docutils literal notranslate"><span class="pre">link</span></code> 字段</p></td>
+</tr>
+<tr class="row-odd"><td><p>非法 <code class="docutils literal notranslate"><span class="pre">col</span></code>（类型错、<code class="docutils literal notranslate"><span class="pre">&lt;</span> <span class="pre">1</span></code>、widget 不支持、模板内出现）</p></td>
+<td><p>只剔除 <code class="docutils literal notranslate"><span class="pre">col</span></code> 字段，widget 保留</p></td>
+</tr>
+<tr class="row-even"><td><p>data 生成器抛异常或返回非 dict</p></td>
+<td><p>跳过本次推送</p></td>
+</tr>
+</tbody>
+</table>
+<h3 id="id10"><span id="82-前端兼容降级"></span>8.2 前端兼容降级<a class="headerlink" href="#id10" title="链接到此标题。">¶</a></h3>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>情况</p></th>
+<th class="head"><p>客户端行为</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">version</span></code> 缺失</p></td>
+<td><p>按 <code class="docutils literal notranslate"><span class="pre">1</span></code> 处理</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">version</span></code> 低于最低支持</p></td>
+<td><p>丢弃整条状态</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">version</span></code> 高于最高支持</p></td>
+<td><p>尽力渲染已知 widget</p></td>
+</tr>
+<tr class="row-odd"><td><p>未知 widget <code class="docutils literal notranslate"><span class="pre">type</span></code></p></td>
+<td><p>跳过并保留占位标记</p></td>
+</tr>
+<tr class="row-even"><td><p>未知字段</p></td>
+<td><p>忽略</p></td>
+</tr>
+<tr class="row-odd"><td><p>未知 <code class="docutils literal notranslate"><span class="pre">tone</span></code>（含绑定缺失）</p></td>
+<td><p>降级为 <code class="docutils literal notranslate"><span class="pre">muted</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>未知 <code class="docutils literal notranslate"><span class="pre">displayFormat</span></code></p></td>
+<td><p>降级为 <code class="docutils literal notranslate"><span class="pre">value</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>未知 <code class="docutils literal notranslate"><span class="pre">height</span></code></p></td>
+<td><p>降级为 <code class="docutils literal notranslate"><span class="pre">normal</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>未知 <code class="docutils literal notranslate"><span class="pre">link.kind</span></code></p></td>
+<td><p>不可点击（保留外观）</p></td>
+</tr>
+<tr class="row-odd"><td><p>绑定 key 缺失 / <code class="docutils literal notranslate"><span class="pre">max</span></code> 值 <code class="docutils literal notranslate"><span class="pre">&lt;=</span> <span class="pre">0</span></code></p></td>
+<td><p>该 widget 占位态，其余正常</p></td>
+</tr>
+</tbody>
+</table>
+<h2 id="session-directions"><span id="九会话概览与-sessiondirections"></span>九、会话概览与 <code class="docutils literal notranslate"><span class="pre">session.directions</span></code><a class="headerlink" href="#session-directions" title="链接到此标题。">¶</a></h2>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>项</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>默认内容</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">{&quot;ID&quot;:</span> <span class="pre">session.vars.get(&quot;id&quot;),</span> <span class="pre">&quot;CONNECTED&quot;:</span> <span class="pre">session.connected}</span></code>（<code class="docutils literal notranslate"><span class="pre">ID</span></code> 缺失为 <code class="docutils literal notranslate"><span class="pre">null</span></code>，不会换成会话名）</p></td>
+</tr>
+<tr class="row-odd"><td><p>合并规则</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">overview_maker()</span></code> 返回的 dict <code class="docutils literal notranslate"><span class="pre">update</span></code> 到默认值上，同名键覆盖默认值</p></td>
+</tr>
+<tr class="row-even"><td><p>推送门控</p></td>
+<td><p>有订阅者才推；<strong>无 maker 也推默认内容</strong>（与状态面板相反）</p></td>
+</tr>
+<tr class="row-odd"><td><p>去重</p></td>
+<td><p>整份 dict 序列化比较，变化才推整份（无增量）</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CONNECTED</span></code></p></td>
+<td><p>前端渲染为<strong>整行底色</strong>（在线绿 / 离线灰），不是单元格</p></td>
+</tr>
+<tr class="row-odd"><td><p>maker 异常 / 非 dict</p></td>
+<td><p>记日志、跳过本次，不打断刷新循环</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">session.directions</span></code></p></td>
+<td><p>前端消费的方向码数组；<code class="docutils literal notranslate"><span class="pre">client.frontend.pad.enabled</span></code> 控制方向 Pad 是否显示</p></td>
+</tr>
+</tbody>
+</table>
+<ul class="simple">
+<li><p>脚本接口：<code class="docutils literal notranslate"><span class="pre">session.setOverview(fn)</span></code>、<code class="docutils literal notranslate"><span class="pre">session.setStatusLayout(fn)</span></code>、<code class="docutils literal notranslate"><span class="pre">session.setStatusData(fn)</span></code>（见 <a class="reference internal" href="../session-api/"><span class="std std-doc">Session API 速查</span></a>）。</p></li>
+<li><p>面向用户的面板说明见 <a class="reference internal" href="../../ui/panels/"><span class="std std-doc">面板</span></a>；脚本接入教程见 <a class="reference internal" href="../../scripting/status-panel/"><span class="std std-doc">状态面板</span></a> 与 <a class="reference internal" href="../../scripting/overview-and-broadcast/"><span class="std std-doc">会话概览与右侧面板</span></a>；方向 Pad 见 <a class="reference internal" href="../../ui/direction-pad/"><span class="std std-doc">方向 Pad</span></a>。</p></li>
+</ul>
+<h2 id="id11"><span id="十最小示例"></span>十、最小示例<a class="headerlink" href="#id11" title="链接到此标题。">¶</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pymud</span><span class="w"> </span><span class="kn">import</span> <span class="n">IConfig</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">PanelConfig</span><span class="p">(</span><span class="n">IConfig</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">session</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">session</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">setStatusLayout</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">build_layout</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">setStatusData</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">build_data</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">build_layout</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="c1"># 固定模板：动态内容一律走 $bind</span>
+        <span class="k">return</span> <span class="p">[</span>
+            <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"text"</span><span class="p">,</span> <span class="s2">"spans"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"text"</span><span class="p">:</span> <span class="s2">"HP: "</span><span class="p">},</span> <span class="p">{</span><span class="s2">"$bind"</span><span class="p">:</span> <span class="s2">"hpText"</span><span class="p">,</span> <span class="s2">"tone"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"$bind"</span><span class="p">:</span> <span class="s2">"hpTone"</span><span class="p">}}]},</span>
+            <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"progress"</span><span class="p">,</span> <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"hp"</span><span class="p">,</span> <span class="s2">"slot"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"$bind"</span><span class="p">:</span> <span class="s2">"hp"</span><span class="p">},</span>
+             <span class="s2">"max"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"$bind"</span><span class="p">:</span> <span class="s2">"hpMax"</span><span class="p">},</span> <span class="s2">"width"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"flex"</span><span class="p">:</span> <span class="mi">2</span><span class="p">},</span>
+             <span class="s2">"thresholds"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"value"</span><span class="p">:</span> <span class="mf">0.33</span><span class="p">,</span> <span class="s2">"tone"</span><span class="p">:</span> <span class="s2">"danger"</span><span class="p">}]},</span>
+            <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"break"</span><span class="p">},</span>
+            <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"list"</span><span class="p">,</span> <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"links"</span><span class="p">,</span> <span class="s2">"items"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"$bind"</span><span class="p">:</span> <span class="s2">"links"</span><span class="p">},</span>
+             <span class="s2">"item"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"link"</span><span class="p">,</span> <span class="s2">"text"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"$bind"</span><span class="p">:</span> <span class="s2">"label"</span><span class="p">},</span>
+                       <span class="s2">"link"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"kind"</span><span class="p">:</span> <span class="s2">"command"</span><span class="p">,</span> <span class="s2">"command"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"$bind"</span><span class="p">:</span> <span class="s2">"path"</span><span class="p">}}}],</span>
+             <span class="s2">"separator"</span><span class="p">:</span> <span class="s2">" "</span><span class="p">},</span>
+        <span class="p">]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">build_data</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">hp</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">getVariable</span><span class="p">(</span><span class="s2">"hp"</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="s2">"hp"</span><span class="p">:</span> <span class="n">hp</span><span class="p">,</span>
+            <span class="s2">"hpMax"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">getVariable</span><span class="p">(</span><span class="s2">"hpMax"</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">100</span><span class="p">,</span>
+            <span class="s2">"hpText"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">hp</span><span class="si">}</span><span class="s2">/100"</span><span class="p">,</span>
+            <span class="s2">"hpTone"</span><span class="p">:</span> <span class="s2">"danger"</span> <span class="k">if</span> <span class="n">hp</span> <span class="o">&lt;</span> <span class="mi">30</span> <span class="k">else</span> <span class="s2">"default"</span><span class="p">,</span>
+            <span class="s2">"links"</span><span class="p">:</span> <span class="p">[],</span>          <span class="c1"># 元素形如 {"path": "n", "label": "n: 北" }</span>
+        <span class="p">}</span>
+</code></pre></div>
+</div>
+<h2 id="id12"><span id="待补充需实测--核对"></span>待补充（需实测 / 核对）<a class="headerlink" href="#id12" title="链接到此标题。">¶</a></h2>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">session.directions</span></code> 的标准方向码全集已核实：28 项缩写（<code class="docutils literal notranslate"><span class="pre">n/s/e/w</span></code>、<code class="docutils literal notranslate"><span class="pre">ne/nw/se/sw</span></code>、<code class="docutils literal notranslate"><span class="pre">nu/su/eu/wu</span></code>、<code class="docutils literal notranslate"><span class="pre">nwd/swd/ned/sed/neu/seu/nwu/swu</span></code>、<code class="docutils literal notranslate"><span class="pre">ed</span></code>、<code class="docutils literal notranslate"><span class="pre">u/d</span></code>、<code class="docutils literal notranslate"><span class="pre">enter/out</span></code>）；非标准码会被前端归入「更多方向」下拉，不画扇区。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">{&quot;flex&quot;:</span> <span class="pre">N}</span></code> 与固定像素宽度混排时的实际分配比例需在不同窗口宽度下实测。</p></li>
+<li><p>三值形态在 <code class="docutils literal notranslate"><span class="pre">current</span> <span class="pre">&gt;</span> <span class="pre">eff</span></code> 或 <code class="docutils literal notranslate"><span class="pre">eff</span> <span class="pre">&gt;</span> <span class="pre">max</span></code> 时前端的钳制结果需截图确认。</p></li>
+<li><p>前端占位态与未知 widget 占位标记的具体视觉表现需补截图。</p></li>
+</ul>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  
+  
+  <div class="md-footer-meta md-typeset">
+    
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-footer-copyright__highlight">
+        &#169; Copyright 2023-2026, pymud.cn.
+        
+    </div>
+  
+    Created using
+    <a href="https://www.sphinx-doc.org/" target="_blank" rel="noopener">Sphinx</a>
+    9.2.0.
+     and
+    <a href="https://github.com/jbms/sphinx-immaterial/" target="_blank" rel="noopener">Sphinx-Immaterial</a>
+  
+</div>
+      
+    </div>
+    
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "../..", "features": ["navigation.expand", "navigation.sections", "toc.follow", "toc.sticky", "search.share"], "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}}</script>
+    
+      
+        <script src="../../_static/sphinx_immaterial_theme.ce3f826234c1e494c.min.js?v=6917d573"></script>
+    
+  </body>
+</html>

@@ -30,6 +30,7 @@ logger = logging.getLogger(__name__)
 _SPA_EXCLUDED_PREFIXES = (
     "/api",
     "/fonts",
+    "/help",
 )
 
 _SPA_EXCLUDED_PATHS = {

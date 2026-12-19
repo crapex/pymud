@@ -136,13 +136,13 @@ function startResize(aboveId, belowId) {
           -->
           <header
             class="flex shrink-0 items-center gap-2 border-b border-b-[#3c3c3c] border-l-2 px-2 py-1"
-            :class="panels.activeId === p.id ? 'border-l-[#007acc] bg-[#2d2d2d]' : 'border-l-transparent bg-[#252526]'"
+            :class="panels.activeId === p.id ? 'border-l-[#007acc] bg-[var(--pymud-window-selected)]' : 'border-l-transparent bg-[var(--pymud-window-bg)]'"
           >
-            <span class="text-[12px] text-[#c5c5c5]">{{ p.title }}</span>
-            <span class="font-mono text-[10px] text-[#6a6a6a]">{{ p.id }}</span>
+            <span class="text-[12px] text-[var(--pymud-ui-fg)]">{{ p.title }}</span>
+            <span class="font-mono text-[10px] text-[var(--pymud-ui-dim)]">{{ p.id }}</span>
             <button
               type="button"
-              class="ml-auto shrink-0 px-1 text-[#858585] hover:text-[#d4d4d4]"
+              class="ml-auto shrink-0 px-1 text-[var(--pymud-ui-dim)] hover:text-[var(--pymud-ui-fg)]"
               title="关闭面板"
               :aria-label="`关闭面板：${p.title}`"
               @click="panels.closePanel(p.id)"
@@ -168,7 +168,7 @@ function startResize(aboveId, belowId) {
               class="mb-1 break-words"
               v-html="renderAppMessage(message)"
             />
-            <p v-if="!(panels.messages[p.id] || []).length" class="text-[#858585]">（暂无消息）</p>
+            <p v-if="!(panels.messages[p.id] || []).length" class="text-[var(--pymud-ui-dim)]">（暂无消息）</p>
           </div>
         </section>
         <Splitter
@@ -179,9 +179,9 @@ function startResize(aboveId, belowId) {
           @delta="resizePanels($event)"
         />
       </template>
-      <p v-if="!panels.openPanels.length" class="p-3 text-[#858585]">（没有打开的面板）</p>
+      <p v-if="!panels.openPanels.length" class="p-3 text-[var(--pymud-ui-dim)]">（没有打开的面板）</p>
     </div>
-    <div data-testid="panel-activity" class="flex w-8 shrink-0 flex-col border-l border-[#3c3c3c] bg-[#252526]">
+    <div data-testid="panel-activity" class="flex w-8 shrink-0 flex-col border-l border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)]">
       <!--
         活动条文字 = 整串横排文字旋转 90°，而不是「中文一个字一行」的竖写：
         text-orientation: sideways 负责旋转（顺时针），rotate-180 再翻成逆时针，
@@ -195,14 +195,14 @@ function startResize(aboveId, belowId) {
         type="button"
         :data-testid="`panel-button-${p.id}`"
         class="shrink-0 whitespace-nowrap px-1 py-3 [writing-mode:vertical-rl] [text-orientation:sideways] rotate-180"
-        :class="panels.activeId === p.id ? 'bg-[#37373d] text-[#d4d4d4]' : 'text-[#858585] hover:text-[#d4d4d4]'"
+        :class="panels.activeId === p.id ? 'bg-[var(--pymud-window-selected)] text-[var(--pymud-ui-fg)]' : 'text-[var(--pymud-ui-dim)] hover:text-[var(--pymud-ui-fg)]'"
         :title="p.title"
         :aria-pressed="panels.activeId === p.id"
         @click="activatePanel(p.id)"
       >{{ p.short }}</button>
       <button
         type="button"
-        class="mt-auto shrink-0 whitespace-nowrap px-1 py-3 text-[#858585] hover:text-[#d4d4d4] [writing-mode:vertical-rl] [text-orientation:sideways] rotate-180"
+        class="mt-auto shrink-0 whitespace-nowrap px-1 py-3 text-[var(--pymud-ui-dim)] hover:text-[var(--pymud-ui-fg)] [writing-mode:vertical-rl] [text-orientation:sideways] rotate-180"
         :title="panels.collapsed ? '展开侧栏' : '收起侧栏'"
         :aria-expanded="!panels.collapsed"
         @click="panels.toggleCollapse()"

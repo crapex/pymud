@@ -73,7 +73,7 @@ function toggle() {
   height: 28px;
   flex: 0 0 28px;
   border-radius: 4px;
-  border: 1px solid #666;
+  border: 1px solid var(--pymud-ui-border);
   cursor: pointer;
   padding: 0;
 }

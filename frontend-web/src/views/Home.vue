@@ -10,6 +10,9 @@ import {
   fetchSessionParams,
   fetchSessions,
 } from '../api/sessions.js'
+import { fetchAppInfo } from '../api/appinfo.js'
+import { backendBase } from '../api/backend.js'
+import { linkFor } from '../components/config/aboutFields.js'
 import { restartServer } from '../api/lifecycle.js'
 import { useSessionStore } from '../stores/session.js'
 import { usePanesStore } from '../stores/panes.js'
@@ -22,6 +25,7 @@ import { getTerminal } from '../composables/terminalRegistry.js'
 import { copyWithFeedback } from '../composables/copyFeedback.js'
 import { matchesShortcut, shortcutLabel, isInEditor } from '../utils/shortcuts.js'
 import { useKeyBindings } from '../composables/useKeyBindings.js'
+import { useThemeVars } from '../composables/useThemeVars.js'
 import {
   TERM_FONT_SIZE_OPTIONS,
   loadTermFontList,
@@ -53,6 +57,11 @@ const panels = usePanelsStore()
 const { connect, disconnect, subscribe, unsubscribe, sendCommand, sendCloseConfirm } = useMudSocket()
 useKeyBindings()
 
+// 主窗体配色跟随终端主题：背景 / 前景 + 16 色板 + UI 中性色，投影成 CSS 变量，
+// 挂在**本视图的根 div**上（含 AppShell 与触发器浮窗，见模板里的注释）。
+// 作用域只到主窗体 —— 编辑器页不在这棵子树里，保持原样。
+const themeVars = useThemeVars()
+
 const closeRequests = new Set()
 setCloseRequestHandler(async (frame) => {
   if (!frame.request_id || closeRequests.has(frame.request_id)) return
@@ -78,6 +87,7 @@ setCloseRequestHandler(async (frame) => {
 // 用 view 切换而非新增路由——顶栏菜单与状态栏常驻，不重构布局。
 const activeView = ref('terminal')
 const loginVisible = ref(false)
+const helpLinks = ref({ site: '', forum: '' })
 // 默认账号重设弹窗：系统菜单「修改用户名/密码」打开。
 // 授权走请求体凭据，因此未登录也能用（不先弹登录框）。
 const accountVisible = ref(false)
@@ -106,6 +116,8 @@ const staticMenus = computed(() => {
   // 会话菜单的可用性随「当前会话 + 该会话连接状态」联动。
   const hasSession = !!store.activeSessionId
   const connected = !!store.eachSession[store.activeSessionId]?.connected
+  const helpBase = backendBase()
+  const helpDocsHref = `${helpBase}/help/`
   return [
     // 世界：动态数据来自 store.presetSessions（pkuxkx / 风云 / ... 一级项 + char 二级项）。
     // 「订阅会话」也在这个菜单里（第二个分组），不再是顶级菜单。
@@ -238,6 +250,15 @@ const staticMenus = computed(() => {
         },
       ],
     },
+    {
+      key: 'help',
+      label: '帮助',
+      items: [
+        { key: 'help-docs', label: '帮助文档', href: helpDocsHref, external: true },
+        { key: 'help-site', label: '主站', href: helpLinks.value.site, external: true, disabled: !helpLinks.value.site },
+        { key: 'help-forum', label: '论坛', href: helpLinks.value.forum, external: true, disabled: !helpLinks.value.forum },
+      ],
+    },
   ]
 })
 
@@ -257,6 +278,7 @@ onMounted(async () => {
   window.addEventListener('keydown', onTriggerTestShortcut)
   window.addEventListener('keydown', onLogsEscapeShortcut)
   void loadWorldData()
+  void loadAppInfo()
   connect()
 })
 
@@ -594,6 +616,23 @@ function applyDisplayToggle(item) {
   return true
 }
 
+function safeHttpHref(value) {
+  const link = linkFor('website', String(value || ''))
+  return link && link.external ? link.href : ''
+}
+
+async function loadAppInfo() {
+  try {
+    const info = await fetchAppInfo()
+    helpLinks.value = {
+      site: safeHttpHref(info?.website),
+      forum: safeHttpHref(info?.forum),
+    }
+  } catch {
+    helpLinks.value = { site: '', forum: '' }
+  }
+}
+
 /**
  * 顶栏静态菜单分发。「系统」和「视图」菜单有真实动作；
  * 其余顶级菜单（世界）走各自的专用回调。
@@ -869,51 +908,61 @@ async function handleRestart() {
 </script>
 
 <template>
-  <AppShell>
-    <template #menu>
-      <MenuBar
-        :staticMenus="staticMenus"
-        :presetSessions="store.presetSessions"
-        :serverSessions="store.sessions"
-        :activeSessionId="store.activeSessionId"
-        :ipList="store.networkLists.ipList"
-        :proxyList="store.networkLists.proxyList"
-        :multiport="store.networkLists.multiport"
-        :canCreateSession="isLoggedIn"
-        @session-pick="onSessionPick"
-        @subscribe-pick="onSubscribePick"
-        @refresh-sessions="refreshServerSessions"
-        @network-pick="onNetworkPick"
-        @menu-click="onMenuClick"
-      />
-    </template>
-    <template #toolbar>
-      <GlobalToolbar />
-    </template>
-    <template #workspace>
-      <LogPanel v-if="activeView === 'logs'" @back="activeView = 'terminal'" />
-      <MainWorkspace v-else />
-    </template>
-    <!-- 日志视图下隐藏终端专属控件：命令行对日志页没有意义 -->
-    <template v-if="activeView !== 'logs'" #command>
-      <CommandLineInput />
-    </template>
-    <template v-if="activeView !== 'logs'" #sidebar>
-      <RightSidebar />
-    </template>
-    <template #status>
-      <StatusBar @login="loginVisible = true" @logout="doLogout" />
-    </template>
-  </AppShell>
+  <div :style="themeVars" class="pymud-main h-screen w-screen">
+    <!--
+      主题变量挂在**这一层**（主窗体根节点）上，而不是只挂 AppShell：
+      触发器测试浮窗是 AppShell 的**兄弟**节点（浮窗要盖在终端上、不能被 AppShell
+      的 overflow-hidden 裁掉），只给 AppShell 挂变量的话浮窗拿不到 var(--pymud-window-bg)
+      —— 它的底色会退回 :root 的默认值（等于不跟随主题）。
+      作用域仍限于本组件：路由切到 /editor / /replay / /config 时本节点被卸载，
+      变量随之消失，那几页不受影响。
+    -->
+    <AppShell>
+      <template #menu>
+        <MenuBar
+          :staticMenus="staticMenus"
+          :presetSessions="store.presetSessions"
+          :serverSessions="store.sessions"
+          :activeSessionId="store.activeSessionId"
+          :ipList="store.networkLists.ipList"
+          :proxyList="store.networkLists.proxyList"
+          :multiport="store.networkLists.multiport"
+          :canCreateSession="isLoggedIn"
+          @session-pick="onSessionPick"
+          @subscribe-pick="onSubscribePick"
+          @refresh-sessions="refreshServerSessions"
+          @network-pick="onNetworkPick"
+          @menu-click="onMenuClick"
+        />
+      </template>
+      <template #toolbar>
+        <GlobalToolbar />
+      </template>
+      <template #workspace>
+        <LogPanel v-if="activeView === 'logs'" @back="activeView = 'terminal'" />
+        <MainWorkspace v-else />
+      </template>
+      <!-- 日志视图下隐藏终端专属控件：命令行对日志页没有意义 -->
+      <template v-if="activeView !== 'logs'" #command>
+        <CommandLineInput />
+      </template>
+      <template v-if="activeView !== 'logs'" #sidebar>
+        <RightSidebar />
+      </template>
+      <template #status>
+        <StatusBar @login="loginVisible = true" @logout="doLogout" />
+      </template>
+    </AppShell>
 
-  <LoginDialog v-model="loginVisible" @success="ElMessage.success('登录成功')" />
-  <DefaultAccountDialog v-model="accountVisible" @success="onAccountReset" />
-  <NewSessionDialog
-    v-model="newSessionVisible"
-    :ipList="store.networkLists.ipList"
-    :proxyList="store.networkLists.proxyList"
-    :presetServers="store.presetServers"
-    @created="onSessionCreated"
-  />
-  <TriggerTestDialog ref="triggerTestRef" v-model="triggerTestVisible" :session-name="store.activeSessionId || ''" />
+    <LoginDialog v-model="loginVisible" @success="ElMessage.success('登录成功')" />
+    <DefaultAccountDialog v-model="accountVisible" @success="onAccountReset" />
+    <NewSessionDialog
+      v-model="newSessionVisible"
+      :ipList="store.networkLists.ipList"
+      :proxyList="store.networkLists.proxyList"
+      :presetServers="store.presetServers"
+      @created="onSessionCreated"
+    />
+    <TriggerTestDialog ref="triggerTestRef" v-model="triggerTestVisible" :session-name="store.activeSessionId || ''" />
+  </div>
 </template>

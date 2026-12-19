@@ -1,0 +1,2675 @@
+
+
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="../basic-usage/">
+      
+      
+        <link rel="next" href="../first-script/">
+      
+      
+      <link rel="icon" href="">
+    
+    
+      
+        <title>配置（pymud.yaml） - PyMUD 0.27.dev 文档</title>
+      
+    
+    
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+        <link rel="stylesheet" type="text/css" href="../../_static/sphinx_immaterial_theme.52c4e8fabf605a32c.min.css?v=d165d98b" />
+        <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=2f42bc77" />
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#id1" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../../" title="PyMUD 0.27.dev 文档" class="md-header__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            PyMUD 0.27.dev 文档
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              配置（pymud.yaml）
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="分享" aria-label="分享" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/crapex/pymud" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81"/></svg>
+  </div>
+  <div class="md-source__repository">
+    PyMUD
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="导航栏" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../" title="PyMUD 0.27.dev 文档" class="md-nav__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
+    </a>
+    PyMUD 0.27.dev 文档
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/crapex/pymud" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81"/></svg>
+  </div>
+  <div class="md-source__repository">
+    PyMUD
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_1" id="__nav_1_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>开始使用</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            <span>开始使用</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../install-and-run/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>安装与启动</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../first-login/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>首次登录</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../basic-usage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>基本使用</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    <span>配置（pymud.<wbr>yaml）</span>
+    
+  </span>
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="#" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>配置（pymud.<wbr>yaml）</span>
+    
+  </span>
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary">
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#id1" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>配置文件位置与格式</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id2" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>生效规则</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id3" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>配置结构总览</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#language" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>1.<wbr> language</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fastapi" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>2.<wbr> fastapi（服务/框架配置）</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#appinfo" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>3.<wbr> appinfo（只读）</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#styles" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>4.<wbr> styles（终端配色与样式）</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sessions-mud" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>5.<wbr> sessions（已配置的 MUD 服务器）</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#preset-servers" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>6.<wbr> preset_<wbr>servers（预设服务器）</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#auto-chars" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>7.<wbr> auto_<wbr>chars</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#client" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>8.<wbr> client（客户端行为配置）</span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="8. client（客户端行为配置）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#client-frontend" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>8.<wbr>1 client.<wbr>frontend</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#network" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>9.<wbr> network（网络/出口配置）</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#default" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>10.<wbr> default（新建会话默认参数）</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#persistence" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>11.<wbr> persistence（会话数据持久化）</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id4" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>修改配置的方式</span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../first-script/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>第一个脚本</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>界面与操作</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            <span>界面与操作</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/workspace/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>工作区</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/world-menu-and-sessions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>世界菜单与会话</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/terminal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>终端显示</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/input-and-completion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>输入与补全</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/key-bindings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>按键绑定</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/direction-pad/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>方向盘</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/panels/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>面板</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/config-page/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>配置页</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/editor-and-sqlite/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>脚本编辑器与 SQLite 查看</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/replay/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>日志回放</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/server-logs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>服务端日志</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>脚本开发</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            <span>脚本开发</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../scripting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>脚本开发</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>命令参考</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            <span>命令参考</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../commands/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>命令参考</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>API 速查</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            <span>API 速查</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/session-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>Session API 速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/objects-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>对象与装饰器速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/conditions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>条件（Conditions）速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/events-and-callbacks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>事件与回调速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/status-panel-schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>状态面板与概览 Schema 速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/settings-schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>配置字段速查（pymud.<wbr>yaml）</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/error-codes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>错误码速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>旧版迁移</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            <span>旧版迁移</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/from-0.22/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>从旧版（0.<wbr>22.<wbr>x）迁移</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/breaking-changes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>破坏性变更与行为变化</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>其他</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            <span>其他</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>常见问题（FAQ）</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>术语表</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>更新记录（用户向）</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary">
+  
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#id1" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>配置文件位置与格式</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id2" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>生效规则</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id3" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>配置结构总览</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#language" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>1.<wbr> language</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fastapi" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>2.<wbr> fastapi（服务/框架配置）</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#appinfo" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>3.<wbr> appinfo（只读）</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#styles" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>4.<wbr> styles（终端配色与样式）</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sessions-mud" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>5.<wbr> sessions（已配置的 MUD 服务器）</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#preset-servers" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>6.<wbr> preset_<wbr>servers（预设服务器）</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#auto-chars" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>7.<wbr> auto_<wbr>chars</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#client" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>8.<wbr> client（客户端行为配置）</span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="8. client（客户端行为配置）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#client-frontend" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>8.<wbr>1 client.<wbr>frontend</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#network" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>9.<wbr> network（网络/出口配置）</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#default" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>10.<wbr> default（新建会话默认参数）</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#persistence" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>11.<wbr> persistence（会话数据持久化）</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id4" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>修改配置的方式</span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset" role="main">
+                
+                
+                  
+
+
+<h1 id="pymud-yaml"><span id="配置pymudyaml"></span>配置（pymud.yaml）<a class="headerlink" href="#pymud-yaml" title="链接到此标题。">¶</a></h1>
+<p>PyMUD 的用户配置保存在<strong>启动目录</strong>下的配置文件中。推荐在 Web 界面的 <code class="docutils literal notranslate"><span class="pre">/config</span></code> 配置页中修改（按字段编辑、保存即落盘）；也可以直接编辑配置文件。</p>
+<h2 id="id1"><span id="配置文件位置与格式"></span>配置文件位置与格式<a class="headerlink" href="#id1" title="链接到此标题。">¶</a></h2>
+<p>启动时，PyMUD 在启动目录中按以下顺序查找用户配置（命中第一个即使用）：</p>
+<ol class="arabic simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">pymud.yaml</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">pymud.yml</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">pymud.cfg</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">pymud.json</span></code></p></li>
+</ol>
+<ul class="simple">
+<li><p>找不到用户配置文件时，使用内置默认配置运行。</p></li>
+<li><p>保存配置时，若原先没有用户配置文件，默认在启动目录创建 <code class="docutils literal notranslate"><span class="pre">pymud.yaml</span></code>。</p></li>
+<li><p>YAML/JSON 均可；字段名相同。本文示例使用 YAML。</p></li>
+</ul>
+<h2 id="id2"><span id="生效规则"></span>生效规则<a class="headerlink" href="#id2" title="链接到此标题。">¶</a></h2>
+<ul class="simple">
+<li><p>配置加载时按“<strong>默认配置 + 用户配置</strong>”深度合并：用户文件只需要写要覆盖的字段。</p></li>
+<li><p>字典（dict）递归合并；列表/标量整体替换。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">fastapi</span></code> 段部分字段受环境变量（<code class="docutils literal notranslate"><span class="pre">APP_*</span></code>）影响；带“只读”的字段由启动逻辑自动决定，手工写入通常不会生效。</p></li>
+</ul>
+<p>配置按作用范围与生效时机分三层（改完“为什么没生效”先对照这张表）：</p>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>层</p></th>
+<th class="head"><p>入口</p></th>
+<th class="head"><p>作用范围</p></th>
+<th class="head"><p>生效时机</p></th>
+<th class="head"><p>典型例子</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><strong>持久化配置（L1）</strong></p></td>
+<td><p>启动目录下的用户配置文件 / <code class="docutils literal notranslate"><span class="pre">/config</span></code> 配置页</p></td>
+<td><p>进程级</p></td>
+<td><p><strong>下次创建会话</strong>或<strong>重启服务</strong></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">sessions</span></code>、<code class="docutils literal notranslate"><span class="pre">preset_servers</span></code>、<code class="docutils literal notranslate"><span class="pre">persistence.*</span></code>、<code class="docutils literal notranslate"><span class="pre">network.*</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>运行时开关（L2）</strong></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">settings.client.*</span></code>（脚本里用 <code class="docutils literal notranslate"><span class="pre">session.application.settings.client.xxx</span> <span class="pre">=</span> <span class="pre">...</span></code> 改，类型校验立即生效）</p></td>
+<td><p>进程级所有会话</p></td>
+<td><p><strong>立即</strong></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">client.verbatim</span></code>、<code class="docutils literal notranslate"><span class="pre">client.echo_input</span></code>、<code class="docutils literal notranslate"><span class="pre">client.gmcp_info</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><strong>单会话操作（L3）</strong></p></td>
+<td><p>脚本调用 <code class="docutils literal notranslate"><span class="pre">session.xxx(...)</span></code> 或嵌入命令</p></td>
+<td><p>单个会话</p></td>
+<td><p><strong>立即</strong></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">#clear</span></code>、<code class="docutils literal notranslate"><span class="pre">#persist</span> <span class="pre">on|off</span></code>、<code class="docutils literal notranslate"><span class="pre">session.setStatusLayout(...)</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<div><p>配置页里标注“需重启”的字段（如 <code class="docutils literal notranslate"><span class="pre">fastapi.host</span></code> / <code class="docutils literal notranslate"><span class="pre">fastapi.port</span></code>）修改后必须重启后端服务；标注“只读”的字段（如 <code class="docutils literal notranslate"><span class="pre">fastapi.files_root_dir</span></code>、<code class="docutils literal notranslate"><span class="pre">fastapi.db_url</span></code>、<code class="docutils literal notranslate"><span class="pre">default.*</span></code>）不可在页面上修改。</p>
+</div></blockquote>
+<h2 id="id3"><span id="配置结构总览"></span>配置结构总览<a class="headerlink" href="#id3" title="链接到此标题。">¶</a></h2>
+<p>顶层结构（对应 <code class="docutils literal notranslate"><span class="pre">Settings</span></code>）：</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><code><span class="nt">language</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">zh-CN</span><span class="w">          </span><span class="c1"># 界面语言</span>
+<span class="nt">fastapi</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="w"> </span><span class="nv">...</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w">         </span><span class="c1"># 服务/框架配置（多项需重启）</span>
+<span class="nt">appinfo</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="w"> </span><span class="nv">...</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w">         </span><span class="c1"># 应用信息（只读）</span>
+<span class="nt">styles</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="w"> </span><span class="nv">...</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w">          </span><span class="c1"># 终端配色与样式</span>
+<span class="nt">sessions</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="w"> </span><span class="nv">...</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w">        </span><span class="c1"># 已配置的 MUD 会话/服务器（键 = 会话名）</span>
+<span class="nt">preset_servers</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="w"> </span><span class="nv">...</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w">  </span><span class="c1"># 预设服务器（键 = 显示名）</span>
+<span class="nt">auto_chars</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[]</span><span class="w">           </span><span class="c1"># 自动登录的角色名列表</span>
+<span class="nt">client</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="w"> </span><span class="nv">...</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w">          </span><span class="c1"># 客户端行为与前端界面配置</span>
+<span class="nt">network</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="w"> </span><span class="nv">...</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w">         </span><span class="c1"># 网络/出口/代理配置</span>
+<span class="nt">default</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="w"> </span><span class="nv">...</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w">         </span><span class="c1"># 新建 MUD 会话的默认参数模板</span>
+<span class="nt">persistence</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="w"> </span><span class="nv">...</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w">     </span><span class="c1"># 会话数据持久化（SQLite）</span>
+</code></pre></div>
+</div>
+<p>最小示例：</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><code><span class="nt">language</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">zh-CN</span>
+
+<span class="nt">sessions</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">pkuxkx</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mud.pkuxkx.net</span>
+<span class="w">    </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8081</span>
+<span class="w">    </span><span class="nt">encoding</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">utf8</span>
+<span class="w">    </span><span class="nt">autologin</span><span class="p">:</span><span class="w"> </span><span class="s">"{0};{1}"</span>
+<span class="w">    </span><span class="nt">chars</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">myid</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"登录名"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"密码"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"myscript"</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">default_script</span><span class="p">:</span><span class="w"> </span><span class="s">"my"</span>
+
+<span class="nt">client</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">echo_input</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<span class="w">  </span><span class="nt">auto_reconnect</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+</code></pre></div>
+</div>
+<hr class="docutils" />
+<h2 id="language"><span id="1-language"></span>1. <code class="docutils literal notranslate"><span class="pre">language</span></code><a class="headerlink" href="#language" title="链接到此标题。">¶</a></h2>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>字段</p></th>
+<th class="head"><p>类型</p></th>
+<th class="head text-right"><p>默认值</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">language</span></code></p></td>
+<td><p>string</p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">zh-CN</span></code></p></td>
+<td><p>界面语言。配置页中为动态下拉（可选值来自程序内置语言清单）。</p></td>
+</tr>
+</tbody>
+</table>
+<h2 id="fastapi"><span id="2-fastapi服务框架配置"></span>2. <code class="docutils literal notranslate"><span class="pre">fastapi</span></code>（服务/框架配置）<a class="headerlink" href="#fastapi" title="链接到此标题。">¶</a></h2>
+<p>服务端与框架行为。多数修改后<strong>需要重启</strong>服务生效。</p>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>字段</p></th>
+<th class="head text-right"><p>默认值</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">app_name</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">pymud</span></code></p></td>
+<td><p>服务名（OpenAPI 标题与日志前缀）。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">api_version</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">0.1.0</span></code></p></td>
+<td><p>对外 API 版本（OpenAPI 元数据）。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">api_description</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">PyMUD</span> <span class="pre">FastAPI</span> <span class="pre">ASGI</span></code></p></td>
+<td><p>API 描述。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">default_locale</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">zh-CN</span></code></p></td>
+<td><p>默认语言（i18n 回退语言）。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">host</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">0.0.0.0</span></code></p></td>
+<td><p>监听地址；<strong>改后需重启</strong>。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">port</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">8000</span></code></p></td>
+<td><p>监听端口；<strong>改后需重启</strong>。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">jwt_secret</span></code></p></td>
+<td class="text-right"><p>（内置占位值）</p></td>
+<td><p>JWT 签名密钥（<strong>只写不读</strong>）；修改后已签发令牌立即失效。生产环境应设置强密钥。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">files_enabled</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p>是否开放文件管理端点。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">files_root_dir</span></code></p></td>
+<td class="text-right"><p>（启动目录）</p></td>
+<td><p>文件管理沙箱根目录（<strong>只读</strong>：启动时按启动目录/运行模式自动设置）。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">files_max_file_size_bytes</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">20971520</span></code> (20MB)</p></td>
+<td><p>单文件大小上限（字节）。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">files_quota_bytes</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">524288000</span></code> (500MB)</p></td>
+<td><p>工作目录总配额（字节）。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">menu_endpoint_enabled</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p>是否开放菜单端点。</p></td>
+</tr>
+</tbody>
+</table>
+<p>框架继承字段（同样在 <code class="docutils literal notranslate"><span class="pre">fastapi</span></code> 下）：</p>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>字段</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">env</span></code></p></td>
+<td><p>运行环境标识（<code class="docutils literal notranslate"><span class="pre">dev</span></code> / <code class="docutils literal notranslate"><span class="pre">prod</span></code>）。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">log_level</span></code></p></td>
+<td><p>日志级别（<code class="docutils literal notranslate"><span class="pre">debug</span></code> / <code class="docutils literal notranslate"><span class="pre">info</span></code> / <code class="docutils literal notranslate"><span class="pre">warning</span></code> / <code class="docutils literal notranslate"><span class="pre">error</span></code>）。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">jwt_access_expire_minutes</span></code></p></td>
+<td><p>访问令牌有效期（分钟）。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">jwt_refresh_expire_days</span></code></p></td>
+<td><p>刷新令牌有效期（天）。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">service_tokens</span></code></p></td>
+<td><p>服务令牌（机器凭据）列表；<strong>只写不读</strong>，留空表示不改。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cors_allow_origins</span></code></p></td>
+<td><p>允许的跨域来源列表（生产应收紧）。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">register_enabled</span></code></p></td>
+<td><p>是否开放自助注册端点。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">db_url</span></code></p></td>
+<td><p>主数据库 URL（<strong>只读</strong>：启动时按启动目录自动派生为 <code class="docutils literal notranslate"><span class="pre">sqlite+aiosqlite:///&lt;启动目录&gt;/app.db</span></code>）。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">create_default_admin</span></code></p></td>
+<td><p>首次启动是否自动创建默认管理员。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">refresh_token_retention_days</span></code></p></td>
+<td><p>已撤销刷新令牌保留天数（0 = 不清理）。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">refresh_token_cleanup_interval_minutes</span></code></p></td>
+<td><p>刷新令牌清理任务执行间隔（分钟）。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ratelimit_enabled</span></code></p></td>
+<td><p>是否启用接口限流。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ws_heartbeat_interval</span></code></p></td>
+<td><p>WebSocket 心跳广播间隔（秒），0 = 关闭。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">files_extra_text_extensions</span></code></p></td>
+<td><p>文件管理中额外按文本处理的后缀列表。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">lifecycle_enabled</span></code></p></td>
+<td><p>是否开放进程生命周期端点（重启/关闭）。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">lifecycle_timeout</span></code></p></td>
+<td><p>优雅退出等待时长（秒）。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">log_db_enabled</span></code></p></td>
+<td><p>日志是否异步落库。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">log_db_url</span></code></p></td>
+<td><p>日志独立数据库 URL（留空 = 与主库同库）。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">log_enabled</span></code></p></td>
+<td><p>是否开放日志管理端点。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">log_retention_days</span></code></p></td>
+<td><p>日志保留天数（0 = 永不清理）。</p></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<div><p><code class="docutils literal notranslate"><span class="pre">jwt_secret</span></code>、<code class="docutils literal notranslate"><span class="pre">service_tokens</span></code> 属于敏感字段：页面/接口不会回显明文；提交空值表示不修改。</p>
+</div></blockquote>
+<h2 id="appinfo"><span id="3-appinfo只读"></span>3. <code class="docutils literal notranslate"><span class="pre">appinfo</span></code>（只读）<a class="headerlink" href="#appinfo" title="链接到此标题。">¶</a></h2>
+<p>应用信息（名称、版本等），由程序提供，通常无需也不应手工修改。</p>
+<blockquote>
+<div><p>该段<strong>不在 <code class="docutils literal notranslate"><span class="pre">/config</span></code> 配置页中展示</strong>；界面上的「关于」面板会只读显示应用信息（含版本与依赖包清单）。</p>
+</div></blockquote>
+<h2 id="styles"><span id="4-styles终端配色与样式"></span>4. <code class="docutils literal notranslate"><span class="pre">styles</span></code>（终端配色与样式）<a class="headerlink" href="#styles" title="链接到此标题。">¶</a></h2>
+<p>控制终端显示样式（ANSI 颜色/主题）。</p>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>字段</p></th>
+<th class="head text-right"><p>默认值</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">theme</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">default</span></code></p></td>
+<td><p>终端主题名（预设名或 <code class="docutils literal notranslate"><span class="pre">custom</span></code>）。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">theme_custom</span></code></p></td>
+<td class="text-right"><p>（见下）</p></td>
+<td><p>自定义主题（<code class="docutils literal notranslate"><span class="pre">theme=custom</span></code> 时生效）。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">blink_style</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">[&quot;italic&quot;,</span> <span class="pre">&quot;double_underline&quot;]</span></code></p></td>
+<td><p>BLINK 文本的替代显示样式（可多选；空列表表示不映射）。可选：<code class="docutils literal notranslate"><span class="pre">bold</span></code> / <code class="docutils literal notranslate"><span class="pre">italic</span></code> / <code class="docutils literal notranslate"><span class="pre">underline</span></code> / <code class="docutils literal notranslate"><span class="pre">double_underline</span></code>。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INFO_STYLE</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">\x1b[48;5;22m\x1b[38;5;252m</span></code></p></td>
+<td><p>信息行 ANSI 样式。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">WARN_STYLE</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">\x1b[48;5;220m\x1b[38;5;238m</span></code></p></td>
+<td><p>警告行 ANSI 样式。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ERR_STYLE</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">\x1b[48;5;160m\x1b[38;5;252m</span></code></p></td>
+<td><p>错误行 ANSI 样式。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CMD_STYLE</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">\x1b[48;5;22m\x1b[38;5;252m</span></code></p></td>
+<td><p>命令回显 ANSI 样式。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">CLR_STYLE</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">\x1b[0m</span></code></p></td>
+<td><p>ANSI 重置序列。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">custom</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">{}</span></code></p></td>
+<td><p>自定义样式（名称 -&gt; ANSI 序列）。</p></td>
+</tr>
+</tbody>
+</table>
+<p><code class="docutils literal notranslate"><span class="pre">theme_custom</span></code>：</p>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>字段</p></th>
+<th class="head text-right"><p>默认值</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">colors</span></code></p></td>
+<td class="text-right"><p>xterm 默认 16 色</p></td>
+<td><p>16 色映射（基本 8 + 亮 8），键名：<code class="docutils literal notranslate"><span class="pre">black,</span> <span class="pre">red,</span> <span class="pre">green,</span> <span class="pre">yellow,</span> <span class="pre">blue,</span> <span class="pre">magenta,</span> <span class="pre">cyan,</span> <span class="pre">white,</span> <span class="pre">brightBlack,</span> <span class="pre">brightRed,</span> <span class="pre">brightGreen,</span> <span class="pre">brightYellow,</span> <span class="pre">brightBlue,</span> <span class="pre">brightMagenta,</span> <span class="pre">brightCyan,</span> <span class="pre">brightWhite</span></code>。值为 <code class="docutils literal notranslate"><span class="pre">#RRGGBB</span></code>。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">foreground</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">#d4d4d4</span></code></p></td>
+<td><p>默认前景色。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">background</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">#1e1e1e</span></code></p></td>
+<td><p>默认背景色。</p></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<div><p>颜色值需为 <code class="docutils literal notranslate"><span class="pre">#RRGGBB</span></code>；非法值会回退到默认值。</p>
+</div></blockquote>
+<h2 id="sessions-mud"><span id="5-sessions已配置的-mud-服务器"></span>5. <code class="docutils literal notranslate"><span class="pre">sessions</span></code>（已配置的 MUD 服务器）<a class="headerlink" href="#sessions-mud" title="链接到此标题。">¶</a></h2>
+<p>字典：键为<strong>会话名</strong>，值为服务器配置（<code class="docutils literal notranslate"><span class="pre">MudServerSettings</span></code>）。这是“世界/会话”菜单中已配置会话的来源。</p>
+<p>每个会话项字段：</p>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>字段</p></th>
+<th class="head text-right"><p>默认值</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">host</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code></p></td>
+<td><p>服务器地址。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">port</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">5555</span></code></p></td>
+<td><p>服务器端口。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">autologin</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code></p></td>
+<td><p>自动登录命令模板：按角色信息做格式化，<code class="docutils literal notranslate"><span class="pre">{0}</span></code> = 登录名、<code class="docutils literal notranslate"><span class="pre">{1}</span></code> = 密码（例如 <code class="docutils literal notranslate"><span class="pre">&quot;{0};{1}&quot;</span></code>）。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">encoding</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">utf-8</span></code></p></td>
+<td><p>服务器编码。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">encoding_errors</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">ignore</span></code></p></td>
+<td><p>编码错误处理方式。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">newline</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">\n</span></code></p></td>
+<td><p>服务器端换行符特性。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SGA</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p>是否启用 SGA（抑制 Go Ahead）。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ECHO</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
+<td><p>是否启用服务器回显。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">GMCP</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p>是否启用 GMCP。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">MSDP</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p>是否启用 MSDP。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">MSSP</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p>是否启用 MSSP。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">MCCP2</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
+<td><p>是否启用 MCCP2 压缩（服务端数据压缩）。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">MCCP3</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
+<td><p>是否启用 MCCP3 压缩（客户端数据压缩）。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">MSP</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
+<td><p>是否启用 MSP 音频协议（暂未实现）。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">MXP</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
+<td><p>是否启用 MXP 扩展协议（暂未实现）。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">default_script</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">null</span></code></p></td>
+<td><p>默认加载脚本（字符串或字符串列表）。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">chars</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">{}</span></code></p></td>
+<td><p>角色字典：键为角色名，值为三元组 <code class="docutils literal notranslate"><span class="pre">[登录名,</span> <span class="pre">密码,</span> <span class="pre">自定义加载脚本]</span></code>；第三项是该角色登录后自动加载的脚本（字符串或列表），留空则用 <code class="docutils literal notranslate"><span class="pre">default_script</span></code>。</p></td>
+</tr>
+</tbody>
+</table>
+<p><code class="docutils literal notranslate"><span class="pre">chars</span></code> 示例：</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><code><span class="nt">sessions</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">pkuxkx</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mud.pkuxkx.net</span>
+<span class="w">    </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8081</span>
+<span class="w">    </span><span class="nt">default_script</span><span class="p">:</span><span class="w"> </span><span class="s">"my"</span>
+<span class="w">    </span><span class="nt">chars</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">myid</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"mylogin"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"mypassword"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"my"</span><span class="p p-Indicator">]</span>
+</code></pre></div>
+</div>
+<blockquote>
+<div><p><code class="docutils literal notranslate"><span class="pre">chars</span></code> 中密码为敏感字段：界面不回显明文，留空保存表示不修改。</p>
+</div></blockquote>
+<h2 id="preset-servers"><span id="6-preset_servers预设服务器"></span>6. <code class="docutils literal notranslate"><span class="pre">preset_servers</span></code>（预设服务器）<a class="headerlink" href="#preset-servers" title="链接到此标题。">¶</a></h2>
+<p>字典：键为<strong>显示名</strong>，值为预设服务器信息。用于“创建新会话”弹窗中的预设下拉，方便快速回填主机/端口/编码。</p>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>字段</p></th>
+<th class="head text-right"><p>默认值</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">host</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code></p></td>
+<td><p>服务器域名或 IP。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">port</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">5555</span></code></p></td>
+<td><p>服务器端口。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">encoding</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">utf-8</span></code></p></td>
+<td><p>服务器编码。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">encoding_errors</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">ignore</span></code></p></td>
+<td><p>编码错误处理方式。</p></td>
+</tr>
+</tbody>
+</table>
+<p>示例：</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><code><span class="nt">preset_servers</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">北大侠客行</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mud.pkuxkx.net</span>
+<span class="w">    </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8081</span>
+<span class="w">    </span><span class="nt">encoding</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">utf8</span>
+<span class="w">    </span><span class="nt">encoding_errors</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ignore</span>
+</code></pre></div>
+</div>
+<h2 id="auto-chars"><span id="7-auto_chars"></span>7. <code class="docutils literal notranslate"><span class="pre">auto_chars</span></code><a class="headerlink" href="#auto-chars" title="链接到此标题。">¶</a></h2>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>字段</p></th>
+<th class="head"><p>类型</p></th>
+<th class="head text-right"><p>默认值</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">auto_chars</span></code></p></td>
+<td><p>list[string]</p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">[]</span></code></p></td>
+<td><p>自动登录的角色名列表。</p></td>
+</tr>
+</tbody>
+</table>
+<h2 id="client"><span id="8-client客户端行为配置"></span>8. <code class="docutils literal notranslate"><span class="pre">client</span></code>（客户端行为配置）<a class="headerlink" href="#client" title="链接到此标题。">¶</a></h2>
+<p>控制终端/会话行为与前端界面。</p>
+<div class="warning admonition">
+<p class="admonition-title">警告</p>
+<p>命令分隔符的字段名是 <strong><code class="docutils literal notranslate"><span class="pre">seperator</span></code></strong>（不是 <code class="docutils literal notranslate"><span class="pre">separator</span></code>），按直觉拼成 <code class="docutils literal notranslate"><span class="pre">separator</span></code> 不会报错，但也不会生效。
+<code class="docutils literal notranslate"><span class="pre">client.appcmdflag</span></code>（默认 <code class="docutils literal notranslate"><span class="pre">#</span></code>）只用于判断“该输入是否记为上次命令”（<code class="docutils literal notranslate"><span class="pre">#repeat</span></code> 重发用）：以它开头的输入不记入；
+嵌入命令本身固定按 <code class="docutils literal notranslate"><span class="pre">#</span></code> 前缀识别，改这个字段不会改变命令前缀。</p>
+</div>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>字段</p></th>
+<th class="head text-right"><p>默认值</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">encoding</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">utf8</span></code></p></td>
+<td><p>终端编码。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">encoding_errors</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">ignore</span></code></p></td>
+<td><p>编码转换失效时的处理方式（<code class="docutils literal notranslate"><span class="pre">ignore</span></code> / <code class="docutils literal notranslate"><span class="pre">replace</span></code> 等）。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">verbatim</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
+<td><p>是否逐字回显服务端数据（不过滤控制序列）。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">lazy_mode</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
+<td><p>是否启用懒解析模式。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cmd_prefix</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code></p></td>
+<td><p>命令前缀（为空表示无前缀）。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursor</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">BLINKING_BEAM</span></code></p></td>
+<td><p>光标形状。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">buffer_lines</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">5000</span></code></p></td>
+<td><p>终端回滚缓冲行数。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">naws_width</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">150</span></code></p></td>
+<td><p>NAWS 协商终端宽度（列）。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">naws_height</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">40</span></code></p></td>
+<td><p>NAWS 协商终端高度（行）。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">newline</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">\n</span></code></p></td>
+<td><p>换行符。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">tabstop</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">8</span></code></p></td>
+<td><p>制表位宽度。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">noparser</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">/</span></code></p></td>
+<td><p>不解析前缀（原样显示服务器文本）。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">seperator</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">;</span></code></p></td>
+<td><p>命令分隔符。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">appcmdflag</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">#</span></code></p></td>
+<td><p>判定“不计入上次命令（<code class="docutils literal notranslate"><span class="pre">#repeat</span></code>）”的输入前缀；与嵌入命令的 <code class="docutils literal notranslate"><span class="pre">#</span></code> 前缀保持一致即可。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">var_eval</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">&#64;</span></code></p></td>
+<td><p>变量求值前缀。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">interval</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">10</span></code></p></td>
+<td><p>数据推送间隔（毫秒）。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">auto_connect</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p>启动后是否自动连接上次会话。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">auto_reconnect</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
+<td><p>断线后是否自动重连。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">reconnect_wait</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">15</span></code></p></td>
+<td><p>自动重连等待时长（秒）。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">var_autosave</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p>变量是否自动保存。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">var_autoload</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p>启动时是否自动加载变量。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">remain_last_input</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p>断线重连后是否保留上次输入。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">echo_input</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
+<td><p>是否回显本地输入。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">beautify</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p>是否美化输出（对齐/高亮）。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gmcp_info</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p>是否显示后端推送的 GMCP 数据。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">msdp_info</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p>是否显示后端推送的 MSDP 数据。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">mssp_info</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p>是否显示后端推送的 MSSP 数据。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">trace_watchers</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p>条件命中（watcher）是否写入 Trace（占用 seq/环形缓冲，可补发重放）。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">history_records</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">500</span></code></p></td>
+<td><p>命令历史保留条数（实际容量 = <code class="docutils literal notranslate"><span class="pre">max(9,</span> <span class="pre">本值)</span></code>）。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">history_popup_records</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">20</span></code></p></td>
+<td><p>历史弹窗一次显示的条数。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">refresh_interval</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">100</span></code></p></td>
+<td><p>状态窗口刷新推送周期（毫秒），0 = 关闭。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">status_divider</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p>是否显示状态栏分隔线。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">status_display</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">1</span></code></p></td>
+<td><p>状态栏显示模式（1 = 单行，2 = 双行）。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">status_width</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">30</span></code></p></td>
+<td><p>状态栏宽度（字符）。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">status_height</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">6</span></code></p></td>
+<td><p>状态栏高度（行）。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">split_ratio</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">0.5</span></code></p></td>
+<td><p>终端上下分屏时，上半屏（历史窗）占终端区域比例。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">scroll_mode</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">continuous</span></code></p></td>
+<td><p>终端滚动模式：<code class="docutils literal notranslate"><span class="pre">continuous</span></code>（连续滚动）/ <code class="docutils literal notranslate"><span class="pre">split</span></code>（分屏滚动）。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">frontend</span></code></p></td>
+<td class="text-right"><p>（见下）</p></td>
+<td><p>前端界面配置。</p></td>
+</tr>
+</tbody>
+</table>
+<h3 id="client-frontend"><span id="81-clientfrontend"></span>8.1 <code class="docutils literal notranslate"><span class="pre">client.frontend</span></code><a class="headerlink" href="#client-frontend" title="链接到此标题。">¶</a></h3>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>字段</p></th>
+<th class="head text-right"><p>默认值</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">theme</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">default</span></code></p></td>
+<td><p>前端主题名（预留）。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">refresh_interval</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">100</span></code></p></td>
+<td><p>状态窗口刷新推送周期（毫秒），0 = 关闭。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">overview_panel</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p>是否显示概览面板。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">right_panels</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">[]</span></code></p></td>
+<td><p>右侧面板配置列表（整体增删改），每项含 <code class="docutils literal notranslate"><span class="pre">id</span></code>、<code class="docutils literal notranslate"><span class="pre">title</span></code>。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">show_trigger_marks</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
+<td><p>终端行是否显示触发标记。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">watcher_debug</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p>条件命中（<code class="docutils literal notranslate"><span class="pre">watcher_fired</span></code>）是否渲染为调试行。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pad</span></code></p></td>
+<td class="text-right"><p>（见下）</p></td>
+<td><p>方向 Pad 显示配置。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">completion</span></code></p></td>
+<td class="text-right"><p>（见下）</p></td>
+<td><p>补全策略默认值。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">keys</span></code></p></td>
+<td class="text-right"><p>（见下）</p></td>
+<td><p>键盘按键绑定配置。</p></td>
+</tr>
+</tbody>
+</table>
+<p><code class="docutils literal notranslate"><span class="pre">frontend.pad</span></code>：</p>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>字段</p></th>
+<th class="head text-right"><p>默认值</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">enabled</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
+<td><p>是否显示方向 Pad。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">max_size</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">160</span></code></p></td>
+<td><p>最大外圆直径（px）。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">right_gap</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">12</span></code></p></td>
+<td><p>距终端右边界距离（px）。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">bottom_gap</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">8</span></code></p></td>
+<td><p>距状态栏上边界距离（px）。</p></td>
+</tr>
+</tbody>
+</table>
+<p><code class="docutils literal notranslate"><span class="pre">frontend.completion</span></code>：</p>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>字段</p></th>
+<th class="head text-right"><p>默认值</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">auto_show</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p>是否自动弹出候选面板。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">digit_select</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p>数字键 1-9 是否用于选择候选（关闭则数字正常输入）。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">include_history</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p>补全时是否并入历史前缀匹配。</p></td>
+</tr>
+</tbody>
+</table>
+<p><code class="docutils literal notranslate"><span class="pre">frontend.keys</span></code>：</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">bindings</span></code>：静态按键绑定列表，每项字段：</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">keys</span></code>：按键组合，如 <code class="docutils literal notranslate"><span class="pre">F2</span></code> / <code class="docutils literal notranslate"><span class="pre">Shift+F3</span></code> / <code class="docutils literal notranslate"><span class="pre">Ctrl+F5</span></code> / <code class="docutils literal notranslate"><span class="pre">Alt+Numpad8</span></code> / <code class="docutils literal notranslate"><span class="pre">Mod+F12</span></code>
+（F 键里 <code class="docutils literal notranslate"><span class="pre">F1</span></code> / <code class="docutils literal notranslate"><span class="pre">F3</span></code> / <code class="docutils literal notranslate"><span class="pre">F5</span></code> / <code class="docutils literal notranslate"><span class="pre">F6</span></code> / <code class="docutils literal notranslate"><span class="pre">F7</span></code> / <code class="docutils literal notranslate"><span class="pre">F10</span></code> / <code class="docutils literal notranslate"><span class="pre">F11</span></code> / <code class="docutils literal notranslate"><span class="pre">F12</span></code> 是浏览器保留键，绑上去会被禁用并提示）</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">command</span></code>：命中后发送的命令文本</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">enabled</span></code>：是否启用（默认 <code class="docutils literal notranslate"><span class="pre">true</span></code>）</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">repeat</span></code>：长按是否连发（默认 <code class="docutils literal notranslate"><span class="pre">false</span></code>，只响应首次按下）</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">note</span></code>：备注（可选）</p></li>
+</ul>
+</li>
+<li><p><code class="docutils literal notranslate"><span class="pre">pad_numpad</span></code>：小键盘 → 方向 Pad 动态映射：</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">enabled</span></code>（默认 <code class="docutils literal notranslate"><span class="pre">false</span></code>）：开启后小键盘数字区（<code class="docutils literal notranslate"><span class="pre">Numpad0</span></code>–<code class="docutils literal notranslate"><span class="pre">Numpad9</span></code> × 修饰键）归方向盘映射，同键静态绑定会被禁用；关闭则释放小键盘可用于其他绑定。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">hub</span></code>（默认 <code class="docutils literal notranslate"><span class="pre">true</span></code>）：<code class="docutils literal notranslate"><span class="pre">Numpad5</span></code> / <code class="docutils literal notranslate"><span class="pre">Numpad0</span></code> 是否映射轮毂（<code class="docutils literal notranslate"><span class="pre">u</span></code> / <code class="docutils literal notranslate"><span class="pre">d</span></code>）。</p></li>
+</ul>
+</li>
+</ul>
+<p>示例：</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><code><span class="nt">client</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">seperator</span><span class="p">:</span><span class="w"> </span><span class="s">";"</span>
+<span class="w">  </span><span class="nt">appcmdflag</span><span class="p">:</span><span class="w"> </span><span class="s">"#"</span>
+<span class="w">  </span><span class="nt">echo_input</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<span class="w">  </span><span class="nt">scroll_mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">split</span>
+<span class="w">  </span><span class="nt">frontend</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">show_trigger_marks</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">pad</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">keys</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">bindings</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">keys</span><span class="p">:</span><span class="w"> </span><span class="s">"F2"</span>
+<span class="w">          </span><span class="nt">command</span><span class="p">:</span><span class="w"> </span><span class="s">"look"</span>
+<span class="w">          </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">          </span><span class="nt">repeat</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<span class="w">          </span><span class="nt">note</span><span class="p">:</span><span class="w"> </span><span class="s">"看周围"</span>
+<span class="w">      </span><span class="nt">pad_numpad</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">        </span><span class="nt">hub</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</code></pre></div>
+</div>
+<h2 id="network"><span id="9-network网络出口配置"></span>9. <code class="docutils literal notranslate"><span class="pre">network</span></code>（网络/出口配置）<a class="headerlink" href="#network" title="链接到此标题。">¶</a></h2>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>字段</p></th>
+<th class="head text-right"><p>默认值</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">multiport</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
+<td><p>是否支持多出口选择。关闭时世界菜单不展开本地地址/代理三级项（但创建会话弹窗与后端 API 仍可选出口）。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ipv6</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
+<td><p>自动探测出口地址时是否并入 IPv6。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">local_addr</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">auto</span></code></p></td>
+<td><p>出口地址来源：<code class="docutils literal notranslate"><span class="pre">auto</span></code> = 自动探测，<code class="docutils literal notranslate"><span class="pre">preset</span></code> = 使用预设列表。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ip_list</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">[]</span></code></p></td>
+<td><p>预设出口地址列表（<code class="docutils literal notranslate"><span class="pre">local_addr=preset</span></code> 时生效）。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">proxy</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
+<td><p>是否显示代理服务器分组。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">proxies</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">{}</span></code></p></td>
+<td><p>代理预设字典：键 = 显示名，值 = 代理地址（如 <code class="docutils literal notranslate"><span class="pre">socks5://...</span></code>）。</p></td>
+</tr>
+</tbody>
+</table>
+<p>示例：</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><code><span class="nt">network</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">multiport</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">  </span><span class="nt">local_addr</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">preset</span>
+<span class="w">  </span><span class="nt">ip_list</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"192.168.1.10"</span>
+<span class="w">  </span><span class="nt">proxy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">  </span><span class="nt">proxies</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">本地socks5</span><span class="p">:</span><span class="w"> </span><span class="s">"socks5://127.0.0.1:1080"</span>
+</code></pre></div>
+</div>
+<h2 id="default"><span id="10-default新建会话默认参数"></span>10. <code class="docutils literal notranslate"><span class="pre">default</span></code>（新建会话默认参数）<a class="headerlink" href="#default" title="链接到此标题。">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">default</span></code> 的结构与 <code class="docutils literal notranslate"><span class="pre">sessions</span></code> 中单个会话项相同（<code class="docutils literal notranslate"><span class="pre">MudServerSettings</span></code>），用于作为新建会话的初始默认值。字段说明见第 5 节。</p>
+<div class="note admonition">
+<p class="admonition-title">备注</p>
+<p><code class="docutils literal notranslate"><span class="pre">default</span></code> 段<strong>只读</strong>：不在 <code class="docutils literal notranslate"><span class="pre">/config</span></code> 配置页的 schema 中出现，对 <code class="docutils literal notranslate"><span class="pre">default.*</span></code> 的写入 / 删除会返回错误码 <code class="docutils literal notranslate"><span class="pre">23503</span></code>（配置项只读）。
+需要修改时请直接手工编辑 <code class="docutils literal notranslate"><span class="pre">pymud.yaml</span></code>（或对应格式）后重启服务。</p>
+</div>
+<h2 id="persistence"><span id="11-persistence会话数据持久化"></span>11. <code class="docutils literal notranslate"><span class="pre">persistence</span></code>（会话数据持久化）<a class="headerlink" href="#persistence" title="链接到此标题。">¶</a></h2>
+<p>控制每个会话的 SQLite 持久化（TraceHistory 与变量）。<strong>L1 配置：下次会话创建时生效</strong>。</p>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>字段</p></th>
+<th class="head text-right"><p>默认值</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">enabled</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p>持久化总开关（关 = 不建库、不写库）。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">dir</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">save</span></code></p></td>
+<td><p>会话库根目录；相对路径相对 <code class="docutils literal notranslate"><span class="pre">fastapi.files_root_dir</span></code>（即启动目录），也可写绝对路径。该目录同时也是 <code class="docutils literal notranslate"><span class="pre">#save</span></code> 的 <code class="docutils literal notranslate"><span class="pre">save/&lt;会话名&gt;.mud</span></code> 存放处。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">trace_enabled</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
+<td><p>是否把 TraceHistory 内容落库。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">store_display</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
+<td><p>是否保留 <code class="docutils literal notranslate"><span class="pre">ServerText.display</span></code>（默认裁掉，由 raw 重算）。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">exclude_kinds</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">[&quot;telnet_command&quot;]</span></code></p></td>
+<td><p>不落库的 Trace 载荷 kind 列表。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">redact_secrets</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p>ClientInput 文本中出现登录密码时替换为 <code class="docutils literal notranslate"><span class="pre">***</span></code>。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">variables_enabled</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p>是否把会话变量快照落库（作为主存储）。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">variables_changelog</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
+<td><p>是否记录变量变更日志（<code class="docutils literal notranslate"><span class="pre">var_changes</span></code> 表）。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">variables_exclude</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">[]</span></code></p></td>
+<td><p>不落库的变量名通配黑名单（如 <code class="docutils literal notranslate"><span class="pre">*password*</span></code>）。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">queue_size</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">10000</span></code></p></td>
+<td><p>写入队列容量（满则丢弃新事件并计数，不阻塞）。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">flush_interval</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">1.0</span></code></p></td>
+<td><p>后台批量刷盘间隔（秒）。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">batch_size</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">500</span></code></p></td>
+<td><p>单批写入条数上限。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">max_rows</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">200000</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">traces</span></code> 表行数上限（0 = 不限制），超出删最旧。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">retention_days</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">30</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">traces</span></code> / <code class="docutils literal notranslate"><span class="pre">var_changes</span></code> 保留天数（0 = 不清理）。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">max_bytes</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">268435456</span></code> (256MB)</p></td>
+<td><p>会话库文件字节上限（0 = 不限制），超出删最旧并 VACUUM。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">prune_interval</span></code></p></td>
+<td class="text-right"><p><code class="docutils literal notranslate"><span class="pre">60</span></code></p></td>
+<td><p>清理检查间隔（秒）。</p></td>
+</tr>
+</tbody>
+</table>
+<h2 id="id4"><span id="修改配置的方式"></span>修改配置的方式<a class="headerlink" href="#id4" title="链接到此标题。">¶</a></h2>
+<ul class="simple">
+<li><p><strong>推荐</strong>：Web 界面 <code class="docutils literal notranslate"><span class="pre">/config</span></code> 配置页（按字段编辑，保存即写入用户配置文件）。页面用法见 <a class="reference internal" href="../../ui/config-page/"><span class="std std-doc">配置页</span></a>。</p></li>
+<li><p><strong>手工编辑</strong>：直接修改启动目录下的 <code class="docutils literal notranslate"><span class="pre">pymud.yaml</span></code>（或对应格式文件），然后重启服务/重建会话使其生效。</p></li>
+<li><p><strong>敏感字段</strong>（如 <code class="docutils literal notranslate"><span class="pre">jwt_secret</span></code>、<code class="docutils literal notranslate"><span class="pre">service_tokens</span></code>、角色密码）不会回显明文；留空保存表示“不修改”。</p></li>
+<li><p><strong>完整字段速查</strong>（每字段的默认值与生效时机）：见 <a class="reference internal" href="../../reference/settings-schema/"><span class="std std-doc">配置字段速查</span></a>。</p></li>
+</ul>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  
+  
+  <div class="md-footer-meta md-typeset">
+    
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-footer-copyright__highlight">
+        &#169; Copyright 2023-2026, pymud.cn.
+        
+    </div>
+  
+    Created using
+    <a href="https://www.sphinx-doc.org/" target="_blank" rel="noopener">Sphinx</a>
+    9.2.0.
+     and
+    <a href="https://github.com/jbms/sphinx-immaterial/" target="_blank" rel="noopener">Sphinx-Immaterial</a>
+  
+</div>
+      
+    </div>
+    
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "../..", "features": ["navigation.expand", "navigation.sections", "toc.follow", "toc.sticky", "search.share"], "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}}</script>
+    
+      
+        <script src="../../_static/sphinx_immaterial_theme.ce3f826234c1e494c.min.js?v=6917d573"></script>
+    
+  </body>
+</html>

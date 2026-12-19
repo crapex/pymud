@@ -80,6 +80,6 @@ function updateField(field, value) {
   width: 140px;
   flex: 0 0 140px;
   font-size: 12px;
-  color: #b5b5b5;
+  color: var(--pymud-ui-dim-2);
 }
 </style>

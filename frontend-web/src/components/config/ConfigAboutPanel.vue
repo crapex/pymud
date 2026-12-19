@@ -212,18 +212,18 @@ onMounted(async () => {
   margin: 0 0 8px;
   font-size: 15px;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--pymud-ui-fg-strong);
 }
 .about-block__subtitle {
   margin: 12px 0 4px;
   font-size: 12px;
   font-weight: 400;
-  color: #8c8c8c;
+  color: var(--pymud-ui-dim-2);
 }
 .about-block__error {
   margin: 0;
   font-size: 12px;
-  color: #e0a458;
+  color: var(--pymud-ui-warning);
 }
 .about-facts {
   display: grid;
@@ -234,20 +234,20 @@ onMounted(async () => {
 }
 .about-facts__key {
   margin: 0;
-  color: #8c8c8c;
+  color: var(--pymud-ui-dim-2);
 }
 .about-facts__value {
   margin: 0;
-  color: #e5e5e5;
+  color: var(--pymud-ui-fg-strong);
   word-break: break-all;
 }
 .about-link {
-  color: #4a9eff;
+  color: var(--pymud-ui-accent);
   text-decoration: none;
   word-break: break-all;
 }
 .about-link:hover {
-  color: #66b1ff;
+  color: var(--pymud-ui-accent);
   text-decoration: underline;
 }
 .about-table {
@@ -258,12 +258,12 @@ onMounted(async () => {
 .about-table th,
 .about-table td {
   padding: 4px 10px;
-  border-bottom: 1px solid #2f2f2f;
+  border-bottom: 1px solid var(--pymud-ui-border);
   text-align: left;
-  color: #e5e5e5;
+  color: var(--pymud-ui-fg-strong);
 }
 .about-table th {
-  color: #8c8c8c;
+  color: var(--pymud-ui-dim-2);
   font-weight: 400;
 }
 </style>

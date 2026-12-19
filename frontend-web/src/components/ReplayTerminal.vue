@@ -704,13 +704,13 @@ defineExpose({
 </script>
 
 <template>
-  <div ref="root" class="relative flex h-full w-full flex-col bg-[#1e1e1e]" @contextmenu="onContextMenu">
+  <div ref="root" class="relative flex h-full w-full flex-col bg-[var(--pymud-window-bg)]" @contextmenu="onContextMenu">
     <div class="relative min-h-0 flex-1">
-      <div ref="host" class="h-full w-full overflow-hidden bg-[#1e1e1e] p-1" data-testid="replay-terminal-host" />
+      <div ref="host" class="h-full w-full overflow-hidden bg-[var(--pymud-window-bg)] p-1" data-testid="replay-terminal-host" />
       <!-- ANSI 模式搜索命中的行级高亮 -->
       <div
         v-if="highlightStyle"
-        class="pointer-events-none absolute left-0 right-0 z-10 bg-[#d18616]/20"
+        class="pointer-events-none absolute left-0 right-0 z-10 bg-[var(--pymud-ui-warning-soft)]"
         data-testid="replay-line-highlight"
         :style="highlightStyle"
       />
@@ -745,23 +745,23 @@ defineExpose({
         type="button"
         data-testid="replay-scroll-bottom"
         aria-label="滚动到底部"
-        class="absolute bottom-3 left-1/2 z-10 flex h-7 w-7 -translate-x-1/2 items-center justify-center rounded-full border border-[#555] bg-[#3c3c3c] text-[12px] text-[#d4d4d4] shadow-lg hover:bg-[#4a4a4a]"
+        class="absolute bottom-3 left-1/2 z-10 flex h-7 w-7 -translate-x-1/2 items-center justify-center rounded-full border border-[var(--pymud-ui-border)] bg-[var(--pymud-ui-surface-2)] text-[12px] text-[var(--pymud-ui-fg)] shadow-lg hover:bg-[var(--pymud-ui-surface-2)]"
         @click="scrollToBottom"
       >▼</button>
       <div
         v-if="menu.open"
-        class="fixed z-[1100] min-w-32 border border-[#3c3c3c] bg-[#252526] py-1 shadow-lg"
+        class="fixed z-[1100] min-w-32 border border-[var(--pymud-ui-border)] bg-[var(--pymud-ui-surface)] py-1 shadow-lg"
         data-testid="replay-ctx-menu"
         :style="{ left: menu.x + 'px', top: menu.y + 'px' }"
         @click.stop
       >
         <button
-          class="flex w-full items-center gap-4 px-3 py-1 text-left text-[#d4d4d4] hover:bg-[#04395e]"
+          class="flex w-full items-center gap-4 px-3 py-1 text-left text-[var(--pymud-ui-fg)] hover:bg-[var(--pymud-window-selected)]"
           data-testid="replay-ctx-copy-text"
           @click="pickCopy('text')"
         >复制文本</button>
         <button
-          class="flex w-full items-center gap-4 px-3 py-1 text-left text-[#d4d4d4] hover:bg-[#04395e]"
+          class="flex w-full items-center gap-4 px-3 py-1 text-left text-[var(--pymud-ui-fg)] hover:bg-[var(--pymud-window-selected)]"
           data-testid="replay-ctx-copy-ansi"
           @click="pickCopy('ansi')"
         >复制ANSI</button>

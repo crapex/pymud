@@ -90,7 +90,7 @@ function onDropOnStrip(e) {
 <template>
   <div
     :data-testid="`tabs-${paneId}`"
-    class="flex h-8 shrink-0 items-stretch overflow-x-auto border-t border-[#3c3c3c] bg-[#252526]"
+    class="flex h-8 shrink-0 items-stretch overflow-x-auto border-t border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)]"
     @dragover.prevent
     @drop.prevent="onDropOnStrip"
     @dragleave="onDragLeave"
@@ -100,9 +100,9 @@ function onDropOnStrip(e) {
       :key="sid"
       :data-testid="`tab-${sid}`"
       draggable="true"
-      class="group flex cursor-pointer items-center gap-1 border-r border-[#3c3c3c] px-3 text-[12px]"
+      class="group flex cursor-pointer items-center gap-1 border-r border-[var(--pymud-ui-border)] px-3 text-[12px]"
       :class="[
-        sid === activeTabId ? 'bg-[#1e1e1e] text-white' : 'text-[#969696] hover:bg-[#2a2d2e]',
+        sid === activeTabId ? 'bg-[var(--pymud-window-selected)] text-[var(--pymud-ui-fg)]' : 'text-[var(--pymud-ui-dim-2)] hover:bg-[var(--pymud-window-hover)]',
         dragOverTabId === sid ? 'border-l-2 border-l-[#007acc]' : '',
         showGlobalMark && sid === store.activeSessionId ? 'tab-global-active' : '',
       ]"
@@ -116,7 +116,7 @@ function onDropOnStrip(e) {
       <span class="max-w-[10rem] truncate">{{ labelOf(sid) }}</span>
       <button
         :data-testid="`tab-close-${sid}`"
-        class="ml-1 rounded px-1 leading-none text-[#969696] hover:bg-[#3c3c3c] hover:text-white"
+        class="ml-1 rounded px-1 leading-none text-[var(--pymud-ui-dim-2)] hover:bg-[var(--pymud-window-hover)] hover:text-[var(--pymud-ui-fg)]"
         @click.stop="onClose(sid)"
       >
         ×
@@ -128,6 +128,6 @@ function onDropOnStrip(e) {
 <style scoped>
 /* 上边缘的 VS Code 蓝：把标签与状态窗口里同一个会话的 seq/state 连起来。 */
 .tab-global-active {
-  box-shadow: inset 0 2px 0 0 #007acc;
+  box-shadow: inset 0 2px 0 0 var(--pymud-ui-accent);
 }
 </style>

@@ -159,7 +159,7 @@ watch(
     width="460px"
     data-testid="account-dialog"
   >
-    <p class="mb-3 text-[11px] leading-5 text-[#858585]">
+    <p class="mb-3 text-[11px] leading-5 text-[var(--pymud-ui-dim)]">
       仅对默认账号（系统初始化时自动创建的那个账号）生效。
     </p>
 
@@ -226,11 +226,11 @@ watch(
       </el-form-item>
     </el-form>
 
-    <p class="mb-3 border-l-2 border-[#007acc] bg-[#1e1e1e] px-2 py-1 text-[11px] leading-5 text-[#858585]">
+    <p class="mb-3 border-l-2 border-[var(--pymud-ui-accent)] bg-[var(--pymud-window-bg)] px-2 py-1 text-[11px] leading-5 text-[var(--pymud-ui-dim)]">
       提交后旧登录状态立即失效，系统会用新凭据自动续期，无需重新登录。
     </p>
 
-    <p v-if="error" data-testid="account-error" class="mb-3 text-[12px] text-[#f14c4c]">
+    <p v-if="error" data-testid="account-error" class="mb-3 text-[12px] text-[var(--pymud-ui-danger)]">
       {{ error }}
     </p>
 
@@ -239,7 +239,7 @@ watch(
         <button
           type="button"
           data-testid="account-cancel"
-          class="border border-[#3c3c3c] px-3 py-1 text-[13px] text-[#d4d4d4] hover:bg-[#37373d]"
+          class="border border-[var(--pymud-ui-border)] px-3 py-1 text-[13px] text-[var(--pymud-ui-fg)] hover:bg-[var(--pymud-ui-surface-2)]"
           @click="close"
         >
           取消
@@ -248,7 +248,7 @@ watch(
           type="button"
           data-testid="account-submit"
           :disabled="loading"
-          class="bg-[#0e639c] px-3 py-1 text-[13px] text-white hover:bg-[#1177bb] disabled:opacity-50"
+          class="bg-[var(--pymud-ui-accent-2)] px-3 py-1 text-[13px] text-white hover:bg-[var(--pymud-ui-accent)] disabled:opacity-50"
           @click="submit"
         >
           {{ loading ? '提交中…' : '提交修改' }}

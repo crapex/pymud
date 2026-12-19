@@ -30,7 +30,7 @@ watch(
 </script>
 
 <template>
-  <div class="flex h-full min-h-0 w-full overflow-hidden bg-[#1e1e1e]">
+  <div class="flex h-full min-h-0 w-full overflow-hidden bg-[var(--pymud-window-bg)]">
     <TerminalPane v-for="pane in panes.panes" :key="pane.id" :pane-id="pane.id" />
   </div>
 </template>

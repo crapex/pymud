@@ -174,7 +174,7 @@ function addItem() {
 
 <style scoped>
 .config-mmap__item {
-  border: 1px solid #333;
+  border: 1px solid var(--pymud-ui-border);
   border-radius: 4px;
   margin-bottom: 6px;
   padding: 6px 10px;
@@ -188,22 +188,22 @@ function addItem() {
   user-select: none;
 }
 .config-mmap__head:hover {
-  background: #2d2d30;
+  background: var(--pymud-ui-surface-2);
 }
 .config-mmap__caret {
-  color: #858585;
+  color: var(--pymud-ui-dim);
   font-size: 12px;
   width: 12px;
 }
 .config-mmap__name {
   flex: 1;
   font-size: 13px;
-  color: #e5e5e5;
+  color: var(--pymud-ui-fg-strong);
 }
 .config-mmap__body {
   margin-top: 8px;
   padding-top: 8px;
-  border-top: 1px dashed #3a3a3a;
+  border-top: 1px dashed var(--pymud-ui-border);
 }
 .config-mmap__field {
   display: flex;
@@ -216,24 +216,24 @@ function addItem() {
   width: 140px;
   flex: 0 0 140px;
   font-size: 12px;
-  color: #b5b5b5;
+  color: var(--pymud-ui-dim-2);
 }
 .config-mmap__required {
   margin-left: 6px;
   padding: 0 4px;
-  border: 1px solid #6b5228;
+  border: 1px solid var(--pymud-ui-warning);
   border-radius: 3px;
-  color: #e0a458;
+  color: var(--pymud-ui-warning);
   font-size: 11px;
 }
 .config-mmap__add {
   margin-top: 10px;
   padding-top: 8px;
-  border-top: 1px dashed #3a3a3a;
+  border-top: 1px dashed var(--pymud-ui-border);
 }
 .config-mmap__add-head {
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--pymud-ui-dim-2);
   margin-bottom: 6px;
 }
 </style>

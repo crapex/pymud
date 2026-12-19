@@ -1,0 +1,2190 @@
+
+
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="../project-layout/">
+      
+      
+        <link rel="next" href="../../commands/">
+      
+      
+      <link rel="icon" href="">
+    
+    
+      
+        <title>实战示例清单 - PyMUD 0.27.dev 文档</title>
+      
+    
+    
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+        <link rel="stylesheet" type="text/css" href="../../_static/sphinx_immaterial_theme.52c4e8fabf605a32c.min.css?v=d165d98b" />
+        <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=2f42bc77" />
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#id2" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../../" title="PyMUD 0.27.dev 文档" class="md-header__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            PyMUD 0.27.dev 文档
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              实战示例清单
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="分享" aria-label="分享" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/crapex/pymud" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81"/></svg>
+  </div>
+  <div class="md-source__repository">
+    PyMUD
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="导航栏" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../" title="PyMUD 0.27.dev 文档" class="md-nav__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
+    </a>
+    PyMUD 0.27.dev 文档
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/crapex/pymud" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81"/></svg>
+  </div>
+  <div class="md-source__repository">
+    PyMUD
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_1" id="__nav_1_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>开始使用</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            <span>开始使用</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/install-and-run/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>安装与启动</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/first-login/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>首次登录</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/basic-usage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>基本使用</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/settings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>配置（pymud.<wbr>yaml）</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/first-script/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>第一个脚本</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>界面与操作</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            <span>界面与操作</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/workspace/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>工作区</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/world-menu-and-sessions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>世界菜单与会话</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/terminal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>终端显示</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/input-and-completion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>输入与补全</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/key-bindings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>按键绑定</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/direction-pad/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>方向盘</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/panels/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>面板</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/config-page/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>配置页</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/editor-and-sqlite/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>脚本编辑器与 SQLite 查看</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/replay/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>日志回放</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ui/server-logs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>服务端日志</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>脚本开发</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            <span>脚本开发</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    <span>脚本开发</span>
+    
+  </span>
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_1" id="__nav_3_1_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3_1">
+            <span class="md-nav__icon md-icon"></span>
+            <span>脚本开发</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1_1" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../#id6" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    <span>4.<wbr> 本章页面导览</span>
+    
+  </span>
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_1_1" id="__nav_3_1_1_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_1_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3_1_1">
+            <span class="md-nav__icon md-icon"></span>
+            <span>4.<wbr> 本章页面导览</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../module-and-config/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>模块与 IConfig</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../match-objects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>匹配对象</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../decorators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>装饰器</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../execution-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>执行 API</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../async-and-tasks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>异步与任务</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../command/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>命令对象（Command）</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../variables/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>变量、展开与持久化</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../watcher/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>条件订阅（Watcher）</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../status-panel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>状态面板</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../overview-and-broadcast/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>概览、广播、补全与日志</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../plugins/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>插件</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../project-layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>工程组织</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    <span>实战示例清单</span>
+    
+  </span>
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="#" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>实战示例清单</span>
+    
+  </span>
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary">
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#id2" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>本页覆盖</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id3" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>1.<wbr> 场景总览</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id4" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>2.<wbr> 连通性、登录初始化与状态显示</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#gmcp" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>3.<wbr> GMCP 状态同步与战斗/告警响应</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id5" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>4.<wbr> 定时轮询与变量持久化</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id6" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>5.<wbr> 路径/地图类命令与作业编排</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id7" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>6.<wbr> 异步等待与超时组合</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id8" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>7.<wbr> 组合与验证清单</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id9" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>待补充（需实测 / 截图）</span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>命令参考</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            <span>命令参考</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../commands/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>命令参考</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>API 速查</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            <span>API 速查</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/session-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>Session API 速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/objects-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>对象与装饰器速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/conditions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>条件（Conditions）速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/events-and-callbacks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>事件与回调速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/status-panel-schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>状态面板与概览 Schema 速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/settings-schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>配置字段速查（pymud.<wbr>yaml）</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/error-codes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>错误码速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>旧版迁移</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            <span>旧版迁移</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/from-0.22/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>从旧版（0.<wbr>22.<wbr>x）迁移</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/breaking-changes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>破坏性变更与行为变化</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>其他</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            <span>其他</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>常见问题（FAQ）</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>术语表</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>更新记录（用户向）</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary">
+  
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#id2" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>本页覆盖</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id3" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>1.<wbr> 场景总览</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id4" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>2.<wbr> 连通性、登录初始化与状态显示</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#gmcp" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>3.<wbr> GMCP 状态同步与战斗/告警响应</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id5" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>4.<wbr> 定时轮询与变量持久化</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id6" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>5.<wbr> 路径/地图类命令与作业编排</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id7" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>6.<wbr> 异步等待与超时组合</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id8" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>7.<wbr> 组合与验证清单</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id9" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>待补充（需实测 / 截图）</span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset" role="main">
+                
+                
+                  
+
+
+<h1 id="id1"><span id="实战示例清单"></span>实战示例清单<a class="headerlink" href="#id1" title="链接到此标题。">¶</a></h1>
+<blockquote>
+<div><p>按常见场景列出可组合的脚本要点：每个场景只给关键 API 与注意事项，长逻辑请回对应专页查阅。
+适用版本：api_version 0.24.0 · 包 0.27.dev 系列</p>
+</div></blockquote>
+<h2 id="id2"><span id="本页覆盖"></span>本页覆盖<a class="headerlink" href="#id2" title="链接到此标题。">¶</a></h2>
+<ul class="simple">
+<li><p>七个常见脚本场景的入口 API 与注意点</p></li>
+<li><p>场景之间的组合顺序与验收清单</p></li>
+</ul>
+<h2 id="id3"><span id="1-场景总览"></span>1. 场景总览<a class="headerlink" href="#id3" title="链接到此标题。">¶</a></h2>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>场景</p></th>
+<th class="head"><p>关键 API</p></th>
+<th class="head"><p>专页</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>连通性、登录初始化与状态显示</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">event_connected</span></code>、<code class="docutils literal notranslate"><span class="pre">&#64;trigger</span></code>、<code class="docutils literal notranslate"><span class="pre">&#64;alias</span></code>、<code class="docutils literal notranslate"><span class="pre">wait_triggers</span></code>、<code class="docutils literal notranslate"><span class="pre">setStatusLayout/setStatusData</span></code></p></td>
+<td><p><a class="reference internal" href="../module-and-config/"><span class="std std-doc">模块与 IConfig</span></a>、<a class="reference internal" href="../status-panel/"><span class="std std-doc">状态面板</span></a></p></td>
+</tr>
+<tr class="row-odd"><td><p>GMCP 状态同步与状态栏刷新</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&#64;gmcp</span></code>、<code class="docutils literal notranslate"><span class="pre">setVariable</span></code>、<code class="docutils literal notranslate"><span class="pre">setStatusData</span></code>、<code class="docutils literal notranslate"><span class="pre">&#64;watcher</span></code></p></td>
+<td><p><a class="reference internal" href="../match-objects/"><span class="std std-doc">匹配对象</span></a>、<a class="reference internal" href="../watcher/"><span class="std std-doc">watcher</span></a></p></td>
+</tr>
+<tr class="row-even"><td><p>战斗触发器组与整组启停</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">group</span></code>、<code class="docutils literal notranslate"><span class="pre">enableGroup</span></code>、<code class="docutils literal notranslate"><span class="pre">keepEval</span></code>、<code class="docutils literal notranslate"><span class="pre">oneShot</span></code></p></td>
+<td><p><a class="reference internal" href="../match-objects/"><span class="std std-doc">匹配对象</span></a></p></td>
+</tr>
+<tr class="row-odd"><td><p>定时轮询与变量持久化</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&#64;timer</span></code>、<code class="docutils literal notranslate"><span class="pre">#save</span></code>、<code class="docutils literal notranslate"><span class="pre">#persist</span></code></p></td>
+<td><p><a class="reference internal" href="../variables/"><span class="std std-doc">变量、展开与持久化</span></a></p></td>
+</tr>
+<tr class="row-even"><td><p>路径/地图类命令</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Command</span></code>、<code class="docutils literal notranslate"><span class="pre">SimpleCommand</span></code>、<code class="docutils literal notranslate"><span class="pre">waitfor</span></code>、<code class="docutils literal notranslate"><span class="pre">cmds.&lt;id&gt;.execute</span></code></p></td>
+<td><p><a class="reference internal" href="../command/"><span class="std std-doc">命令对象（Command）</span></a>、<a class="reference internal" href="../project-layout/"><span class="std std-doc">工程组织</span></a>、<a class="reference internal" href="../execution-api/"><span class="std std-doc">执行 API</span></a></p></td>
+</tr>
+<tr class="row-odd"><td><p>异步等待与超时</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">wait_triggers</span></code>、<code class="docutils literal notranslate"><span class="pre">asyncio.wait_for</span></code>、<code class="docutils literal notranslate"><span class="pre">Trigger.triggered()</span></code>、<code class="docutils literal notranslate"><span class="pre">Watcher.wait()</span></code></p></td>
+<td><p><a class="reference internal" href="../async-and-tasks/"><span class="std std-doc">异步与任务</span></a></p></td>
+</tr>
+<tr class="row-even"><td><p>概览、右侧面板与补全</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">setOverview</span></code>、<code class="docutils literal notranslate"><span class="pre">broadcast</span></code>、<code class="docutils literal notranslate"><span class="pre">setCompletionPredictor</span></code>、<code class="docutils literal notranslate"><span class="pre">getLogger</span></code></p></td>
+<td><p><a class="reference internal" href="../overview-and-broadcast/"><span class="std std-doc">概览、广播、补全与日志</span></a></p></td>
+</tr>
+</tbody>
+</table>
+<h2 id="id4"><span id="2-连通性登录初始化与状态显示"></span>2. 连通性、登录初始化与状态显示<a class="headerlink" href="#id4" title="链接到此标题。">¶</a></h2>
+<ul class="simple">
+<li><p>推荐组合：一个 <code class="docutils literal notranslate"><span class="pre">IConfig</span></code> 中声明别名/触发器，<code class="docutils literal notranslate"><span class="pre">__init__</span></code> 里注册连接回调与状态生成器。</p></li>
+</ul>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pymud</span><span class="w"> </span><span class="kn">import</span> <span class="n">IConfig</span><span class="p">,</span> <span class="n">Session</span><span class="p">,</span> <span class="n">alias</span><span class="p">,</span> <span class="n">trigger</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">MainConfig</span><span class="p">(</span><span class="n">IConfig</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">session</span><span class="p">:</span> <span class="n">Session</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">session</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">event_connected</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_on_connected</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_on_connected</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">session</span><span class="p">):</span>
+        <span class="n">session</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"已连接，开始初始化"</span><span class="p">)</span>
+        <span class="c1"># 回调是同步的：等待逻辑用 create_task 建协程任务</span>
+        <span class="n">session</span><span class="o">.</span><span class="n">create_task</span><span class="p">(</span><span class="n">session</span><span class="o">.</span><span class="n">wait_triggers</span><span class="p">(</span><span class="s2">"look"</span><span class="p">,</span> <span class="n">group</span><span class="o">=</span><span class="s2">"login"</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">10</span><span class="p">))</span>
+
+    <span class="nd">@alias</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^gp\s+(.+)$"</span><span class="p">,</span> <span class="nb">id</span><span class="o">=</span><span class="s2">"ali_get"</span><span class="p">,</span> <span class="n">group</span><span class="o">=</span><span class="s2">"sys"</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">id</span><span class="p">,</span> <span class="n">line</span><span class="p">,</span> <span class="n">wildcards</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">writeline</span><span class="p">(</span><span class="sa">f</span><span class="s2">"get </span><span class="si">{</span><span class="n">wildcards</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2"> from corpse"</span><span class="p">)</span>
+
+    <span class="nd">@trigger</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^你饥饿得快要晕倒了"</span><span class="p">,</span> <span class="nb">id</span><span class="o">=</span><span class="s2">"tri_hungry"</span><span class="p">,</span> <span class="n">group</span><span class="o">=</span><span class="s2">"status"</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_hungry</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">id</span><span class="p">,</span> <span class="n">line</span><span class="p">,</span> <span class="n">wildcards</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"需要进食"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+<ul class="simple">
+<li><p>登录后等待服务器提示再初始化：<code class="docutils literal notranslate"><span class="pre">event_connected</span></code> 是<strong>同步直接调用</strong>的回调（签名 <code class="docutils literal notranslate"><span class="pre">(session)</span></code>），写成 <code class="docutils literal notranslate"><span class="pre">async</span> <span class="pre">def</span></code> 不会被自动调度；需要在其中等待时，请在普通方法里用 <code class="docutils literal notranslate"><span class="pre">session.create_task(self._login_init())</span></code> 把 <code class="docutils literal notranslate"><span class="pre">async</span> <span class="pre">def</span></code> 初始化流程建成任务。</p></li>
+<li><p>连接回调签名是 <code class="docutils literal notranslate"><span class="pre">(session)</span></code>；<code class="docutils literal notranslate"><span class="pre">pymud.yaml</span></code> 的 <code class="docutils literal notranslate"><span class="pre">autologin</span></code> 在回调之前先发送登录行，无需重复发送。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">event_disconnected</span></code> 同样可设置；断线时会话被 <code class="docutils literal notranslate"><span class="pre">clean()</span></code>（任务取消、对象复位，但<strong>模块与变量保留</strong>），重连后需要自行恢复运行时状态。</p></li>
+<li><p>状态面板必须同时注册 layout 与 data 生成器；不要用已移除的 <code class="docutils literal notranslate"><span class="pre">status_maker</span></code> 单回调写法。</p></li>
+</ul>
+<h2 id="gmcp"><span id="3-gmcp-状态同步与战斗告警响应"></span>3. GMCP 状态同步与战斗/告警响应<a class="headerlink" href="#gmcp" title="链接到此标题。">¶</a></h2>
+<ul class="simple">
+<li><p>GMCP 数据 → 变量 → 条件响应：</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">&#64;gmcp(&quot;Char.Vitals&quot;)</span></code>（对象 <code class="docutils literal notranslate"><span class="pre">id</span></code> 固定等于包名；或直接构造 <code class="docutils literal notranslate"><span class="pre">GMCPTrigger(session,</span> <span class="pre">name=&quot;Char.Vitals&quot;,</span> <span class="pre">...)</span></code>）的 <code class="docutils literal notranslate"><span class="pre">value</span></code> 是原始文本，<code class="docutils literal notranslate"><span class="pre">value_exp</span></code> 是尝试 <code class="docutils literal notranslate"><span class="pre">json.loads</span></code> 后的结果；</p></li>
+<li><p>回调签名 <code class="docutils literal notranslate"><span class="pre">(self,</span> <span class="pre">id,</span> <span class="pre">value,</span> <span class="pre">value_exp)</span></code>，把解析后的字段写入变量：<code class="docutils literal notranslate"><span class="pre">self.session.setVariable(&quot;hp&quot;,</span> <span class="pre">value_exp[&quot;hp&quot;])</span></code>。</p></li>
+</ul>
+</li>
+<li><p>变量驱动响应：</p>
+<ul>
+<li><p>告警用 <code class="docutils literal notranslate"><span class="pre">&#64;watcher(AllOf(Below(&quot;hp&quot;,</span> <span class="pre">30),</span> <span class="pre">...),</span> <span class="pre">id=&quot;wri_low&quot;,</span> <span class="pre">group=&quot;alert&quot;)</span></code>；变更型条件（<code class="docutils literal notranslate"><span class="pre">Changed</span></code> / <code class="docutils literal notranslate"><span class="pre">Increased</span></code> 等）不可参与组合，且触发策略默认 <code class="docutils literal notranslate"><span class="pre">EDGE</span></code>；</p></li>
+<li><p>条件成立立即动作需要异步等待时，回调写成 <code class="docutils literal notranslate"><span class="pre">async</span> <span class="pre">def</span></code>（自动建任务）；同步回调内避免阻塞操作。</p></li>
+</ul>
+</li>
+<li><p>战斗触发器组：</p>
+<ul>
+<li><p>给战斗相关触发器统一 <code class="docutils literal notranslate"><span class="pre">group=&quot;combat&quot;</span></code>（或分组如 <code class="docutils literal notranslate"><span class="pre">combat.heal</span></code>、<code class="docutils literal notranslate"><span class="pre">combat.attack</span></code>）；</p></li>
+<li><p>进入/退出战斗时整组启停：<code class="docutils literal notranslate"><span class="pre">session.enableGroup(&quot;combat&quot;,</span> <span class="pre">enabled=False)</span></code>；需要精确只控制某类对象时用 <code class="docutils literal notranslate"><span class="pre">types=(Trigger,</span> <span class="pre">Alias,</span> <span class="pre">...)</span></code> 参数；返回各类型计数列表；</p></li>
+<li><p>子组按前缀匹配：<code class="docutils literal notranslate"><span class="pre">enableGroup(&quot;combat&quot;)</span></code> 默认含 <code class="docutils literal notranslate"><span class="pre">combat.heal</span></code> 等子组（<code class="docutils literal notranslate"><span class="pre">subgroup=True</span></code>）；</p></li>
+<li><p>同一行需要多对象响应时给前面对象设 <code class="docutils literal notranslate"><span class="pre">keepEval=True</span></code>；一次性响应设 <code class="docutils literal notranslate"><span class="pre">oneShot=True</span></code>，避免手动删除。</p></li>
+</ul>
+</li>
+</ul>
+<h2 id="id5"><span id="4-定时轮询与变量持久化"></span>4. 定时轮询与变量持久化<a class="headerlink" href="#id5" title="链接到此标题。">¶</a></h2>
+<ul class="simple">
+<li><p>定时器：</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">&#64;timer(30,</span> <span class="pre">id=&quot;ti_check&quot;,</span> <span class="pre">group=&quot;poll&quot;)</span></code> 回调签名 <code class="docutils literal notranslate"><span class="pre">(id)</span></code>；<code class="docutils literal notranslate"><span class="pre">timeout</span></code> 是周期秒数（不是毫秒）；<code class="docutils literal notranslate"><span class="pre">oneShot=True</span></code> 只触发一次；</p></li>
+<li><p>停止用 <code class="docutils literal notranslate"><span class="pre">timer.enabled</span> <span class="pre">=</span> <span class="pre">False</span></code> 或 <code class="docutils literal notranslate"><span class="pre">session.delObject(timer)</span></code>；<code class="docutils literal notranslate"><span class="pre">#unload</span></code> / 会话清理会复位；</p></li>
+<li><p>回调内发命令和等待响应请用 <code class="docutils literal notranslate"><span class="pre">async</span> <span class="pre">def</span></code> + <code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">session.waitfor(...)</span></code>，不要同步阻塞。</p></li>
+</ul>
+</li>
+<li><p>持久化：</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">#save</span></code> 把当前会话变量写入 <code class="docutils literal notranslate"><span class="pre">save/&lt;会话名&gt;.mud</span></code>（pickle 格式），同时写入 <code class="docutils literal notranslate"><span class="pre">persistence.dir</span></code>（默认 <code class="docutils literal notranslate"><span class="pre">save/</span></code>）下会话库中的变量快照；</p></li>
+<li><p>以下变量不会被保存：<code class="docutils literal notranslate"><span class="pre">_</span></code> 开头的变量、<code class="docutils literal notranslate"><span class="pre">%line</span></code> / <code class="docutils literal notranslate"><span class="pre">%raw</span></code> / <code class="docutils literal notranslate"><span class="pre">%copy</span></code> 内置变量；不可 pickle 的对象也会被跳过；</p></li>
+<li><p>运行中可用 <code class="docutils literal notranslate"><span class="pre">#persist</span> <span class="pre">on|off|status</span></code> 切换会话的变量持久化；</p></li>
+<li><p>自动保存（<code class="docutils literal notranslate"><span class="pre">client.var_autosave</span></code>，默认开）在断线时触发，会话销毁/应用关停时也会写快照；自动加载（<code class="docutils literal notranslate"><span class="pre">client.var_autoload</span></code>，默认开）在会话创建时恢复变量；</p></li>
+<li><p>重启后<strong>只恢复变量</strong>，不会自动重建会话或重连服务器；网络相关状态请用 <code class="docutils literal notranslate"><span class="pre">event_connected</span></code> 重建。</p></li>
+</ul>
+</li>
+</ul>
+<h2 id="id6"><span id="5-路径地图类命令与作业编排"></span>5. 路径/地图类命令与作业编排<a class="headerlink" href="#id6" title="链接到此标题。">¶</a></h2>
+<ul class="simple">
+<li><p>单条命令建议结构：</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">class</span> <span class="pre">CmdGo(Command,</span> <span class="pre">IConfig)</span></code>，<code class="docutils literal notranslate"><span class="pre">id=&quot;cmd_go&quot;</span></code>、<code class="docutils literal notranslate"><span class="pre">group=&quot;cmd.go&quot;</span></code>、<code class="docutils literal notranslate"><span class="pre">priority</span></code> 按冲突情况调整；</p></li>
+<li><p>覆盖 <code class="docutils literal notranslate"><span class="pre">async</span> <span class="pre">def</span> <span class="pre">execute(self,</span> <span class="pre">cmd,</span> <span class="pre">*args,</span> <span class="pre">**kwargs)</span></code>：先做参数解析（<code class="docutils literal notranslate"><span class="pre">cmd</span></code> 是完整输入行），再 <code class="docutils literal notranslate"><span class="pre">writeline</span></code> / <code class="docutils literal notranslate"><span class="pre">waitfor</span></code> 等待服务器响应，返回匹配的 <code class="docutils literal notranslate"><span class="pre">State</span></code> 或自定义结果；</p></li>
+<li><p>命令内创建的临时触发器保存到自有容器，在 <code class="docutils literal notranslate"><span class="pre">__unload__</span></code> 中 <code class="docutils literal notranslate"><span class="pre">delObjects</span></code>；<code class="docutils literal notranslate"><span class="pre">IConfig</span></code> 混入需调用 <code class="docutils literal notranslate"><span class="pre">super().__init__</span></code> / <code class="docutils literal notranslate"><span class="pre">super().__unload__()</span></code>。</p></li>
+</ul>
+</li>
+<li><p>简单行命令可用 <code class="docutils literal notranslate"><span class="pre">SimpleCommand(session,</span> <span class="pre">patterns,</span> <span class="pre">succ_tri,</span> <span class="pre">*args,</span> <span class="pre">fail_tri=...,</span> <span class="pre">retry_tri=...,</span> <span class="pre">**kwargs)</span></code>：每次执行会创建各触发器等待任务、写命令行并等待，最多重试 <code class="docutils literal notranslate"><span class="pre">MAX_RETRY</span> <span class="pre">=</span> <span class="pre">20</span></code> 次；<code class="docutils literal notranslate"><span class="pre">timeout</span></code> 控制单次等待时限。</p></li>
+<li><p>长流程（寻路、采集、任务循环）放进作业层：</p>
+<ul>
+<li><p>用 <code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">session.cmds.cmd_go.execute(...)</span></code> 复用了已实现命令，而不是复制粘贴匹配逻辑；</p></li>
+<li><p>步骤间等待响应使用 <code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">session.waitfor(cmd,</span> <span class="pre">tri.triggered())</span></code> 或 <code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">session.wait_triggers(...)</span></code>；</p></li>
+<li><p>变量驱动地图查询：用 <code class="docutils literal notranslate"><span class="pre">session.getVariable(&quot;a['k']&quot;)</span></code> 形式读取嵌套键（详见 <a class="reference internal" href="../variables/"><span class="std std-doc">变量、展开与持久化</span></a>）；</p></li>
+<li><p>作业终止/重载时在 <code class="docutils literal notranslate"><span class="pre">__unload__</span></code> 停止定时器、取消任务、删除临时触发器。</p></li>
+</ul>
+</li>
+</ul>
+<h2 id="id7"><span id="6-异步等待与超时组合"></span>6. 异步等待与超时组合<a class="headerlink" href="#id7" title="链接到此标题。">¶</a></h2>
+<ul class="simple">
+<li><p>“发命令并等匹配”的三种层次：</p>
+<ol class="arabic simple">
+<li><p>最简单：<code class="docutils literal notranslate"><span class="pre">state</span> <span class="pre">=</span> <span class="pre">await</span> <span class="pre">session.waitfor(&quot;look&quot;,</span> <span class="pre">tri.triggered())</span></code>（先 sleep <code class="docutils literal notranslate"><span class="pre">wait_time</span></code> 再写入行）；</p></li>
+<li><p>多个触发器竞争：<code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">session.wait_triggers(&quot;look&quot;,</span> <span class="pre">tri_list=[tri1,</span> <span class="pre">tri2],</span> <span class="pre">timeout=5,</span> <span class="pre">return_when=&quot;FIRST_COMPLETED&quot;)</span></code>，返回 <code class="docutils literal notranslate"><span class="pre">(count,</span> <span class="pre">done_ids,</span> <span class="pre">states)</span></code>，未完成任务自动取消；</p></li>
+<li><p>需要条件响应：<code class="docutils literal notranslate"><span class="pre">event</span> <span class="pre">=</span> <span class="pre">await</span> <span class="pre">session.watch(Below(&quot;hp&quot;,</span> <span class="pre">30),</span> <span class="pre">oneShot=True)</span></code>，条件已成立时立即返回快照事件（<code class="docutils literal notranslate"><span class="pre">trigger.change</span> <span class="pre">==</span> <span class="pre">&quot;snapshot&quot;</span></code>）。</p></li>
+</ol>
+</li>
+<li><p>统一加超时：</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">asyncio.wait_for(session.waitfor(...),</span> <span class="pre">timeout=5)</span></code>；</p></li>
+<li><p>注意区分 <code class="docutils literal notranslate"><span class="pre">asyncio.TimeoutError</span></code> 与对象被删除产生的 <code class="docutils literal notranslate"><span class="pre">TriggerCancelled</span></code> / <code class="docutils literal notranslate"><span class="pre">WatcherCancelled</span></code>（共同基类 <code class="docutils literal notranslate"><span class="pre">ObjectCancelled</span></code>）；</p></li>
+<li><p>等待前保证对象仍在会话中，<code class="docutils literal notranslate"><span class="pre">finally</span></code> 中删除临时对象并处理取消异常。</p></li>
+</ul>
+</li>
+<li><p>多个异步动作并行：用 <code class="docutils literal notranslate"><span class="pre">session.create_task(...)</span></code> 登记任务，等全部完成用 <code class="docutils literal notranslate"><span class="pre">asyncio.gather</span></code>，或按最快完成用 <code class="docutils literal notranslate"><span class="pre">asyncio.wait(...,</span> <span class="pre">return_when=asyncio.FIRST_COMPLETED)</span></code> 并取消剩余任务。</p></li>
+</ul>
+<h2 id="id8"><span id="7-组合与验证清单"></span>7. 组合与验证清单<a class="headerlink" href="#id8" title="链接到此标题。">¶</a></h2>
+<ul class="simple">
+<li><p>组合顺序建议：公共变量/工具 → 主配置（连接事件、面板、概览、补全）→ 命令层 → 作业层 → 根入口统一加载（依赖方向单向，避免循环导入）。</p></li>
+<li><p>每个场景自测时依次验证：</p>
+<ul>
+<li><p>功能路径：正常响应/超时/无响应三种输入；</p></li>
+<li><p>生命周期：<code class="docutils literal notranslate"><span class="pre">#load</span></code> 后无重复对象，<code class="docutils literal notranslate"><span class="pre">#reload</span></code> 后旧对象已清理，<code class="docutils literal notranslate"><span class="pre">#unload</span></code> 后无残留触发器与定时器；</p></li>
+<li><p>断线重连：变量保留、模块保留、连接事件重新触发初始化；</p></li>
+<li><p>事件循环健康：所有得到等待/回调的地方都不会阻塞事件循环；</p></li>
+<li><p>展示效果：状态布局固定、仅 data 变化；概览字段为普通列且不写 <code class="docutils literal notranslate"><span class="pre">summary</span></code> 假设；右侧面板消息不进终端。</p></li>
+</ul>
+</li>
+</ul>
+<h2 id="id9"><span id="待补充需实测--截图"></span>待补充（需实测 / 截图）<a class="headerlink" href="#id9" title="链接到此标题。">¶</a></h2>
+<ul class="simple">
+<li><p>七个场景各自的最小可运行工程与录屏/截图。</p></li>
+<li><p>不同服务器提示文本下的触发器模式实测样例（当前仅有骨架与要点）。</p></li>
+</ul>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  
+  
+  <div class="md-footer-meta md-typeset">
+    
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-footer-copyright__highlight">
+        &#169; Copyright 2023-2026, pymud.cn.
+        
+    </div>
+  
+    Created using
+    <a href="https://www.sphinx-doc.org/" target="_blank" rel="noopener">Sphinx</a>
+    9.2.0.
+     and
+    <a href="https://github.com/jbms/sphinx-immaterial/" target="_blank" rel="noopener">Sphinx-Immaterial</a>
+  
+</div>
+      
+    </div>
+    
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "../..", "features": ["navigation.expand", "navigation.sections", "toc.follow", "toc.sticky", "search.share"], "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}}</script>
+    
+      
+        <script src="../../_static/sphinx_immaterial_theme.ce3f826234c1e494c.min.js?v=6917d573"></script>
+    
+  </body>
+</html>

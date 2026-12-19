@@ -184,7 +184,7 @@ function onXtermClick(event) {
 <template>
   <div
     :data-testid="`pane-${paneId}`"
-    class="flex min-h-0 min-w-0 flex-1 flex-col border-r border-[#3c3c3c] last:border-r-0"
+    class="flex min-h-0 min-w-0 flex-1 flex-col border-r border-[var(--pymud-ui-border)] last:border-r-0"
   >
     <div
       ref="bodyBox"
@@ -222,7 +222,7 @@ function onXtermClick(event) {
       <!-- 拖到栏主体 → 在该栏右侧新开分栏，用一条竖线示意插入位置 -->
       <div
         v-if="dragOverBody"
-        class="pointer-events-none absolute inset-y-0 right-0 w-0.5 bg-[#007acc]"
+        class="pointer-events-none absolute inset-y-0 right-0 w-0.5 bg-[var(--pymud-ui-accent)]"
       />
     </div>
     <SessionTabs :pane-id="paneId" />

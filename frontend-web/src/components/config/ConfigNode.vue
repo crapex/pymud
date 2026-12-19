@@ -118,31 +118,31 @@ const listIsModel = computed(() => {
   width: 100%;
   padding: 10px 0 6px;
   border: 0;
-  border-bottom: 1px solid #2f2f2f;
+  border-bottom: 1px solid var(--pymud-ui-border);
   background: transparent;
-  color: #e5e5e5;
+  color: var(--pymud-ui-fg-strong);
   font-size: 14px;
   cursor: pointer;
   text-align: left;
 }
 .config-group__caret {
-  color: #858585;
+  color: var(--pymud-ui-dim);
   font-size: 12px;
 }
 .config-group__name {
   font-size: 11px;
-  color: #6f6f6f;
+  color: var(--pymud-ui-dim);
 }
 .config-group__body {
   padding-left: 12px;
 }
 .config-block {
   padding: 10px 0;
-  border-bottom: 1px solid #2f2f2f;
+  border-bottom: 1px solid var(--pymud-ui-border);
 }
 .config-block__title {
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--pymud-ui-dim-2);
   margin-bottom: 6px;
 }
 </style>

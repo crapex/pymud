@@ -32,7 +32,7 @@ class PYMUD_APP_INFO(BaseModel):
     release: str = Field(default = PYMUD_APP_RELEASE_DATE, frozen = True)
     author: PYMUD_AUTHOR_TYPE = Field(default = PYMUD_AUTHOR, frozen = True)
     email: PYMUD_EMAIL_TYPE = Field(default = PYMUD_EMAIL, frozen = True)
-    website: PYMUD_WEBSITE_TYPE = Field(default = PYMUD_DOCUMENTATION_URL, frozen = True)
+    website: PYMUD_WEBSITE_TYPE = Field(default = PYMUD_WEBSITE_URL, frozen = True)
     forum: PYMUD_WEBSITE_TYPE = Field(default = PYMUD_FORUM_URL, frozen = True)
 
 __all__ = [

@@ -7,7 +7,7 @@
 //
 // 三条硬约束：
 //   1) 绝不在 mousedown 上 preventDefault、绝不设 user-select:none —— 会破坏原生选择；
-//   2) 每条消息一个 data-msg-idx 块 —— 选区靠它反查消息下标；
+//   2) 每条消息一个带 data-msg-idx 的容器 —— 选区靠它反查消息下标；
 //   3) 复制 ANSI 按**整条消息**取 raw —— 与终端 copyANSI 的粒度一致（§6.6）。
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { messageToHtml } from '../utils/ansiSegments.js'
@@ -172,19 +172,29 @@ defineExpose({ copyApi, copyText, copyANSI, onCopy, selectedRange, hasSelection 
 
 <template>
   <div
-    class="history-pane shrink-0 overflow-hidden border-b border-[#3c3c3c] bg-[#1e1e1e] text-[#d4d4d4]"
+    class="history-pane shrink-0 overflow-hidden border-b border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] text-[var(--pymud-window-fg)]"
     data-testid="history-pane"
     :style="{ height: heightPct, minHeight: '0' }"
     @copy="onCopy"
     @click="onClick"
   >
+    <!--
+      底色 / 文字色 / 16 色板全部跟随终端主题（--pymud-window-bg / --pymud-window-fg
+      与 --pymud-term-*），下半屏是 xterm、这半屏是 DOM，但**看到的颜色必须一致**。
+      ANSI 文本走 ansi_up 的 class（style.css 里 .ansi-* 接到主题变量上），
+      256 色与真彩色仍是内联 rgb —— 与 xterm 一致，这两类不参与主题映射。
+    -->
     <div
       ref="scrollBox"
       class="h-full overflow-y-auto px-2 py-1 leading-[1.35]"
       data-testid="history-pane-scroll"
       :style="fontStyle"
     >
-      <div
+      <!--
+        行内容器用 inline（不是块级 div）：是否换行只由消息文本自己的 \n 决定，
+        与下半屏 xterm 一致。块级容器会把“末尾无换行”的消息与下一条强制拆成两行。
+      -->
+      <span
         v-for="msg in messages"
         :key="msg.key ?? msg.index"
         class="history-pane__msg whitespace-pre-wrap break-words"

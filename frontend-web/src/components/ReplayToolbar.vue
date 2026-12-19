@@ -112,16 +112,16 @@ function submitExport(scope) {
 
 <template>
   <div
-    class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-[#3c3c3c] bg-[#252526] px-3 py-1.5 text-[12px] text-[#d4d4d4]"
+    class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-[var(--pymud-ui-border)] bg-[var(--pymud-ui-surface)] px-3 py-1.5 text-[12px] text-[var(--pymud-ui-fg)]"
     data-testid="replay-toolbar"
   >
     <!-- 会话选择 -->
     <label class="flex items-center gap-1">
-      <span class="text-[#858585]">会话</span>
+      <span class="text-[var(--pymud-ui-dim)]">会话</span>
       <select
         :value="session"
         data-testid="replay-session-select"
-        class="max-w-40 border border-[#3c3c3c] bg-[#1e1e1e] px-1 py-0.5 text-[#d4d4d4]"
+        class="max-w-40 border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-1 py-0.5 text-[var(--pymud-ui-fg)]"
         @change="emit('select-session', $event.target.value)"
       >
         <option v-if="!session" value="">（选择）</option>
@@ -132,7 +132,7 @@ function submitExport(scope) {
       <button
         type="button"
         data-testid="replay-refresh-persisted"
-        class="border border-[#3c3c3c] px-1.5 py-0.5 hover:bg-[#37373d]"
+        class="border border-[var(--pymud-ui-border)] px-1.5 py-0.5 hover:bg-[var(--pymud-ui-surface-2)]"
         title="刷新历史会话库列表"
         @click="emit('refresh')"
       >⟳</button>
@@ -143,44 +143,44 @@ function submitExport(scope) {
         data-testid="replay-session-manual"
         type="text"
         placeholder="手输会话名"
-        class="w-28 border border-[#3c3c3c] bg-[#1e1e1e] px-1 py-0.5 text-[#d4d4d4]"
+        class="w-28 border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-1 py-0.5 text-[var(--pymud-ui-fg)]"
         @keyup.enter="submitManual"
       />
       <button
         type="button"
         data-testid="replay-session-manual-open"
-        class="border border-[#3c3c3c] px-1.5 py-0.5 hover:bg-[#37373d]"
+        class="border border-[var(--pymud-ui-border)] px-1.5 py-0.5 hover:bg-[var(--pymud-ui-surface-2)]"
         @click="submitManual"
       >打开</button>
     </span>
 
     <!-- 时间范围 -->
     <span class="flex items-center gap-1">
-      <span class="text-[#858585]">时间</span>
+      <span class="text-[var(--pymud-ui-dim)]">时间</span>
       <input
         v-model="since"
         data-testid="replay-since"
         type="datetime-local"
-        class="border border-[#3c3c3c] bg-[#1e1e1e] px-1 py-0.5 text-[#d4d4d4] [color-scheme:dark]"
+        class="border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-1 py-0.5 text-[var(--pymud-ui-fg)]"
       />
-      <span class="text-[#858585]">~</span>
+      <span class="text-[var(--pymud-ui-dim)]">~</span>
       <input
         v-model="until"
         data-testid="replay-until"
         type="datetime-local"
-        class="border border-[#3c3c3c] bg-[#1e1e1e] px-1 py-0.5 text-[#d4d4d4] [color-scheme:dark]"
+        class="border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-1 py-0.5 text-[var(--pymud-ui-fg)]"
       />
       <button
         type="button"
         data-testid="replay-apply-time"
-        class="border border-[#3c3c3c] px-1.5 py-0.5 hover:bg-[#37373d]"
+        class="border border-[var(--pymud-ui-border)] px-1.5 py-0.5 hover:bg-[var(--pymud-ui-surface-2)]"
         @click="applyTimeRange"
       >应用</button>
     </span>
 
     <!-- kind 筛选 -->
     <span class="flex flex-wrap items-center gap-1" data-testid="replay-kinds">
-      <span class="text-[#858585]">类型</span>
+      <span class="text-[var(--pymud-ui-dim)]">类型</span>
       <button
         v-for="kind in KIND_OPTIONS"
         :key="kind.value"
@@ -188,8 +188,8 @@ function submitExport(scope) {
         :data-testid="`replay-kind-${kind.value}`"
         class="rounded border px-1.5 py-0.5"
         :class="store.filters.kinds.includes(kind.value)
-          ? 'border-[#0e639c] bg-[#0e639c] text-white'
-          : 'border-[#3c3c3c] text-[#d4d4d4] hover:bg-[#37373d]'"
+          ? 'border-[var(--pymud-ui-accent-2)] bg-[var(--pymud-ui-accent-2)] text-white'
+          : 'border-[var(--pymud-ui-border)] text-[var(--pymud-ui-fg)] hover:bg-[var(--pymud-ui-surface-2)]'"
         @click="toggleKind(kind.value)"
       >{{ kind.label }}</button>
     </span>
@@ -201,13 +201,13 @@ function submitExport(scope) {
         data-testid="replay-search-input"
         type="text"
         placeholder="搜索（ANSI 模式支持 \e[31m / ␛[31m）"
-        class="w-56 border border-[#3c3c3c] bg-[#1e1e1e] px-1 py-0.5 text-[#d4d4d4]"
+        class="w-56 border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-1 py-0.5 text-[var(--pymud-ui-fg)]"
         @keyup.enter="submitSearch"
       />
       <select
         v-model="searchMode"
         data-testid="replay-search-mode"
-        class="border border-[#3c3c3c] bg-[#1e1e1e] px-1 py-0.5 text-[#d4d4d4]"
+        class="border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-1 py-0.5 text-[var(--pymud-ui-fg)]"
       >
         <option value="text">文本</option>
         <option value="raw">ANSI 标记</option>
@@ -215,7 +215,7 @@ function submitExport(scope) {
       <select
         v-model="searchScope"
         data-testid="replay-search-scope"
-        class="border border-[#3c3c3c] bg-[#1e1e1e] px-1 py-0.5 text-[#d4d4d4]"
+        class="border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-1 py-0.5 text-[var(--pymud-ui-fg)]"
       >
         <option value="loaded">已载入</option>
         <option value="global">全库</option>
@@ -223,30 +223,30 @@ function submitExport(scope) {
       <button
         type="button"
         data-testid="replay-search-go"
-        class="border border-[#3c3c3c] px-1.5 py-0.5 hover:bg-[#37373d]"
+        class="border border-[var(--pymud-ui-border)] px-1.5 py-0.5 hover:bg-[var(--pymud-ui-surface-2)]"
         @click="submitSearch"
       >查找</button>
       <button
         type="button"
         data-testid="replay-search-prev"
-        class="border border-[#3c3c3c] px-1.5 py-0.5 hover:bg-[#37373d]"
+        class="border border-[var(--pymud-ui-border)] px-1.5 py-0.5 hover:bg-[var(--pymud-ui-surface-2)]"
         :disabled="!store.search.results.length"
         @click="emit('search-prev')"
       >上一个</button>
       <button
         type="button"
         data-testid="replay-search-next"
-        class="border border-[#3c3c3c] px-1.5 py-0.5 hover:bg-[#37373d]"
+        class="border border-[var(--pymud-ui-border)] px-1.5 py-0.5 hover:bg-[var(--pymud-ui-surface-2)]"
         :disabled="!store.search.results.length"
         @click="emit('search-next')"
       >下一个</button>
       <button
         type="button"
         data-testid="replay-search-clear"
-        class="border border-[#3c3c3c] px-1.5 py-0.5 hover:bg-[#37373d]"
+        class="border border-[var(--pymud-ui-border)] px-1.5 py-0.5 hover:bg-[var(--pymud-ui-surface-2)]"
         @click="emit('clear-search')"
       >清除</button>
-      <span data-testid="replay-search-count" class="text-[#858585]">
+      <span data-testid="replay-search-count" class="text-[var(--pymud-ui-dim)]">
         <template v-if="store.search.searching">搜索中…</template>
         <template v-else-if="store.search.query">
           {{ store.search.results.length ? store.search.index + 1 : 0 }}/{{ store.search.total }}
@@ -260,7 +260,7 @@ function submitExport(scope) {
         <input
           type="checkbox"
           data-testid="replay-display-client-input"
-          class="accent-[#0e639c]"
+          class="accent-[var(--pymud-ui-accent-2)]"
           :checked="store.display.client_input"
           @change="store.setDisplay('client_input', $event.target.checked)"
         />输入
@@ -269,7 +269,7 @@ function submitExport(scope) {
         <input
           type="checkbox"
           data-testid="replay-display-watcher"
-          class="accent-[#0e639c]"
+          class="accent-[var(--pymud-ui-accent-2)]"
           :checked="store.display.watcher_debug"
           @change="store.setDisplay('watcher_debug', $event.target.checked)"
         />Watcher
@@ -278,7 +278,7 @@ function submitExport(scope) {
         <input
           type="checkbox"
           data-testid="replay-display-gmcp"
-          class="accent-[#0e639c]"
+          class="accent-[var(--pymud-ui-accent-2)]"
           :checked="store.display.gmcp_info"
           @change="store.setDisplay('gmcp_info', $event.target.checked)"
         />GMCP
@@ -287,7 +287,7 @@ function submitExport(scope) {
         <input
           type="checkbox"
           data-testid="replay-display-msdp"
-          class="accent-[#0e639c]"
+          class="accent-[var(--pymud-ui-accent-2)]"
           :checked="store.display.msdp_info"
           @change="store.setDisplay('msdp_info', $event.target.checked)"
         />MSDP
@@ -296,7 +296,7 @@ function submitExport(scope) {
         <input
           type="checkbox"
           data-testid="replay-display-mssp"
-          class="accent-[#0e639c]"
+          class="accent-[var(--pymud-ui-accent-2)]"
           :checked="store.display.mssp_info"
           @change="store.setDisplay('mssp_info', $event.target.checked)"
         />MSSP
@@ -305,7 +305,7 @@ function submitExport(scope) {
         <input
           type="checkbox"
           data-testid="replay-raw-view"
-          class="accent-[#0e639c]"
+          class="accent-[var(--pymud-ui-accent-2)]"
           :checked="store.rawView"
           @change="store.setRawView($event.target.checked)"
         />原始视图
@@ -313,7 +313,7 @@ function submitExport(scope) {
       <select
         :value="store.timestamps"
         data-testid="replay-timestamps"
-        class="border border-[#3c3c3c] bg-[#1e1e1e] px-1 py-0.5 text-[#d4d4d4]"
+        class="border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-1 py-0.5 text-[var(--pymud-ui-fg)]"
         @change="store.setTimestamps($event.target.value)"
       >
         <option value="ms">时间戳·毫秒</option>
@@ -327,7 +327,7 @@ function submitExport(scope) {
       <select
         v-model="exportFormat"
         data-testid="replay-export-format"
-        class="border border-[#3c3c3c] bg-[#1e1e1e] px-1 py-0.5 text-[#d4d4d4]"
+        class="border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-1 py-0.5 text-[var(--pymud-ui-fg)]"
       >
         <option value="ansi">.ansi</option>
         <option value="txt">.txt</option>
@@ -336,14 +336,14 @@ function submitExport(scope) {
       <button
         type="button"
         data-testid="replay-export-loaded"
-        class="border border-[#3c3c3c] px-1.5 py-0.5 hover:bg-[#37373d] disabled:opacity-50"
+        class="border border-[var(--pymud-ui-border)] px-1.5 py-0.5 hover:bg-[var(--pymud-ui-surface-2)] disabled:opacity-50"
         :disabled="exporting || !store.items.length"
         @click="submitExport('loaded')"
       >导出已载入</button>
       <button
         type="button"
         data-testid="replay-export-full"
-        class="border border-[#3c3c3c] px-1.5 py-0.5 hover:bg-[#37373d] disabled:opacity-50"
+        class="border border-[var(--pymud-ui-border)] px-1.5 py-0.5 hover:bg-[var(--pymud-ui-surface-2)] disabled:opacity-50"
         :disabled="exporting || !store.session"
         @click="submitExport('global')"
       >导出全部</button>
@@ -354,7 +354,7 @@ function submitExport(scope) {
       <button
         type="button"
         data-testid="replay-delete-filtered"
-        class="border border-[#3c3c3c] px-1.5 py-0.5 hover:bg-[#37373d] disabled:opacity-50"
+        class="border border-[var(--pymud-ui-border)] px-1.5 py-0.5 hover:bg-[var(--pymud-ui-surface-2)] disabled:opacity-50"
         :disabled="!session"
         title="按当前时间 / 类型 / 搜索条件删除命中记录"
         @click="emit('delete-filtered')"
@@ -362,14 +362,14 @@ function submitExport(scope) {
       <button
         type="button"
         data-testid="replay-clear-all"
-        class="border border-[#3c3c3c] px-1.5 py-0.5 text-[#f14c4c] hover:bg-[#37373d] disabled:opacity-50"
+        class="border border-[var(--pymud-ui-border)] px-1.5 py-0.5 text-[var(--pymud-ui-danger)] hover:bg-[var(--pymud-ui-surface-2)] disabled:opacity-50"
         :disabled="!session"
         @click="emit('clear-all')"
       >清空当前库</button>
       <button
         type="button"
         data-testid="replay-compact"
-        class="border border-[#3c3c3c] px-1.5 py-0.5 hover:bg-[#37373d] disabled:opacity-50"
+        class="border border-[var(--pymud-ui-border)] px-1.5 py-0.5 hover:bg-[var(--pymud-ui-surface-2)] disabled:opacity-50"
         :disabled="!session"
         title="VACUUM 回收 SQLite 磁盘空间"
         @click="emit('compact')"
@@ -378,22 +378,22 @@ function submitExport(scope) {
 
     <!-- 跳转 -->
     <span class="flex items-center gap-1">
-      <span class="text-[#858585]">跳到 seq</span>
+      <span class="text-[var(--pymud-ui-dim)]">跳到 seq</span>
       <input
         v-model="jumpSeq"
         data-testid="replay-jump-input"
         type="number"
         min="1"
-        class="w-20 border border-[#3c3c3c] bg-[#1e1e1e] px-1 py-0.5 text-[#d4d4d4]"
+        class="w-20 border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-1 py-0.5 text-[var(--pymud-ui-fg)]"
         @keyup.enter="submitJump"
       />
       <button
         type="button"
         data-testid="replay-jump-go"
-        class="border border-[#3c3c3c] px-1.5 py-0.5 hover:bg-[#37373d]"
+        class="border border-[var(--pymud-ui-border)] px-1.5 py-0.5 hover:bg-[var(--pymud-ui-surface-2)]"
         @click="submitJump"
       >跳转</button>
     </span>
-    <span v-if="loading" class="text-[#858585]" data-testid="replay-loading">加载中…</span>
+    <span v-if="loading" class="text-[var(--pymud-ui-dim)]" data-testid="replay-loading">加载中…</span>
   </div>
 </template>
