@@ -1,7 +1,7 @@
 # 面板
 
 > 面向使用概览表、状态面板与右侧消息面板的玩家与脚本作者：说明三类面板的数据来源、渲染规则与显示限制。
-> 适用版本：api_version 0.24.0 · 包 0.27.dev 系列
+> 适用版本：api_version 0.26.0 · 包 0.27.dev 系列
 
 ## 本页覆盖
 - 状态面板：布局、数据与控件
@@ -23,11 +23,17 @@
 ### 1.2 支持的控件
 - 类型：`text`、`progress`、`link`、`button`、`break`、`list`、`spacer`。
 - 语义色 `tone`：`default`、`muted`、`success`、`warning`、`danger`、`accent`；未知值或绑定缺失时降级为 `muted`。
-- `progress` 支持阈值档位、二值与三值（`effSlot`）、按高度分档、`width` 弹性布局、`showValue` 与 `displayFormat`。
+- `progress` 支持阈值档位、二值与三值（`effSlot`）、数值位置（条外 / 条内反色）、按字高倍数分档、`width` 弹性布局、`showValue` 与 `displayFormat`。
 - `link` 与 `button` 共用链接对象：`command` 发命令，`url` 仅接受 `http`/`https`。
 - `list` 按模板重复渲染，子项作用域先查当前项再回落顶层数据。
+- 文本内容里可含 ANSI 颜色码（只认 16 基本前景色，映射终端主题色板），适合原样透传服务端带色原文。
 - `col` 可把控件对齐到行内指定起始字符列（`text`/`progress`/`link`/`button`/`list` 支持，`break`/`spacer` 不支持，`list` 内模板不声明 `col`）。
 - 未知控件显示占位；绑定缺失显示「—」；状态面板不进终端，也不进历史记录。
+
+```{tip}
+脚本作者要写状态面板：见 [状态面板](../scripting/status-panel.md)（机制）与
+[状态面板控件实战](../scripting/status-panel-widgets.md)（七类控件逐个怎么写 + 排错速查）。
+```
 
 ## 2. 会话概览表
 

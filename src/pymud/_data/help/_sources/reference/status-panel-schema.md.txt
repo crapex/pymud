@@ -1,7 +1,7 @@
 # 状态面板与概览 Schema 速查
 
 > 状态面板协议 v1 的载荷结构、7 种 widget、进度条算法、概览与补发规则（脚本作者向）。
-> 适用版本：api_version 0.24.0 · 包 0.27.dev 系列
+> 适用版本：api_version 0.26.0 · 包 0.27.dev 系列
 
 ## 本页覆盖
 
@@ -56,7 +56,7 @@
 
 - 解析顺序：`list` 子项模板内先查**当前数组元素**的属性，再回落顶层 `data`。
 - 绑定 key 缺失（或解析结果非法）→ 该 widget 进入**占位态**，其余 widget 正常。
-- `data` 值类型：`number` / `string` / `boolean` / `array`（`array` 仅供 `list.items` 绑定）。
+- `data` 值类型：`number` / `string` / `boolean` / `array`（`array` 仅供 `list.items` 绑定）/ Text 对象（仅供 list 元素属性值）。
 - 数组元素是**属性对象**（`{"path": "n", "label": "..."}`），属性名与含义由脚本自定，属性值为标量类型。
 
 ## 四、语义色 `tone`
@@ -100,6 +100,8 @@ Span 字段：
 | `tone` | `Tone \| Bind` | 否 | 语义色；缺省普通文本色 |
 
 - 片段之间不自动插入分隔符；**不允许 HTML**。
+- **文本可含 ANSI 颜色码**：只认 16 基本前景色（`30`–`37` / `90`–`97`），映射终端主题色板；
+  `0` / `39` 复位回该片段基础色；背景色、256 色、真彩色等其余序列一律剥除。
 - 面板换行用 `break`，`text` 里的 `\n` 不是面板换行原语。
 
 ### 5.3 `progress`
@@ -111,17 +113,22 @@ Span 字段：
 | `effSlot` | `number \| Bind` | 否 | 有效上限；**存在即为三值形态** |
 | `id` / `label` / `col` | — | 否 | — |
 | `width` | `number \| {"flex": N}` | 否 | 绝对宽度（CSS px）或弹性权重；缺省 `120px`；**不支持绑定** |
-| `height` | `compact` / `normal` / `large` | 否 | 缺省 `normal` |
+| `height` | `compact` / `normal` / `large` / number>0 | 否 | 条高：档位或**字高倍数**（`1` = 一字高），缺省 `normal` |
 | `showValue` | `boolean` | 否 | 缺省 `true` |
 | `displayFormat` | `value` / `percent` | 否 | 缺省 `value` |
+| `valuePosition` | `outside` / `inside` | 否 | 数值位置：条右侧（缺省）/ 写在条中间（背景色反色） |
 | `thresholds` | `array` | 否 | `[{value, tone}]`，`value ∈ [0,1)` 严格升序 |
 
 ### 5.4 `link` / `button`
 
 | widget | 必填字段 | 可选字段 | 说明 |
 |---|---|---|---|
-| `link` | `text`（`string \| Bind`）、`link`（Link Object） | `id` / `col` | 呈现为文本流中的可点文字 |
-| `button` | `label`（`string \| Bind`）、`link`（Link Object） | `id` / `col` | 呈现为独立按钮控件 |
+| `link` | `text`（`string \| Bind` \| Text 对象）、`link`（Link Object） | `id` / `col` | 呈现为文本流中的可点文字 |
+| `button` | `label`（`string \| Bind` \| Text 对象）、`link`（Link Object） | `id` / `col` | 呈现为独立按钮控件 |
+
+- **Text 对象**：`{"type":"text","spans":[...]}`，与 `text` widget 同形的富文本内容值；
+  作为内容值时只认 `spans`（`id` / `col` / `label` 无意义）。片段没写 `tone` 时用所在位置的缺省色
+  （`link` → accent，`button` → 按钮前景色）。
 
 **Link Object**：
 
@@ -165,6 +172,8 @@ Span 字段：
 
 - 模板内只允许叶子 widget（`text` / `progress` / `link` / `button` / `break` / `spacer`）；**禁止嵌套 `list`**；模板内**禁止 `col`**；模板内 `id` 只需模板内唯一。
 - 空数组渲染零项；`items` 缺失或非数组 → 该 `list` 进入占位态。
+- **data 侧的元素属性值可以是 Text 对象**（`{"type":"text","spans":[...]}`）—— 每一行都能有自己的分段着色；
+  属性值也可以是含 ANSI 颜色码的字符串（原样透传，客户端解析上色）。
 
 ## 六、列对齐 `col`
 
@@ -214,8 +223,9 @@ Span 字段：
 |---|---|
 | `width` 缺省 | 规范默认 `120px` |
 | `{"flex": N}` | 与同行其它 `progress` 按权重分配剩余空间 |
-| `height` | 仅 `compact` / `normal` / `large` 三档 |
+| `height` | 档位名（`compact` 0.35 / `normal` 0.65 / `large` 1.2）或字高倍数（正数）；像素高按当前字号换算 |
 | `showValue=false` | 不显示数值文本 |
+| `valuePosition=inside` | 数值写在条中间，颜色取背景色反色；条太窄放不下时退回条右侧 |
 | `displayFormat` | 二值 `80/100` 或 `80%`；三值 `70/75/100` 或 `70%/75%` |
 | 渲染顺序 | `label` → 条 → 数值文本 |
 | 原始值 | 数值文本始终显示原始值，不做 mod 折叠 |
@@ -245,7 +255,7 @@ Span 字段：
 | 未知字段 | 忽略 |
 | 未知 `tone`（含绑定缺失） | 降级为 `muted` |
 | 未知 `displayFormat` | 降级为 `value` |
-| 未知 `height` | 降级为 `normal` |
+| 未知 `height` / 非正数 | 降级为 `normal` |
 | 未知 `link.kind` | 不可点击（保留外观） |
 | 绑定 key 缺失 / `max` 值 `<= 0` | 该 widget 占位态，其余正常 |
 

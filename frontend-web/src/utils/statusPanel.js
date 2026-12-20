@@ -8,6 +8,7 @@
 // 组件（LinkedSessionStatus.vue）只负责把这里的模型画出来 ——
 // 算法单独可测，别的平台也能照同一套算法实现。
 import { normalizeCol } from './statusColumns.js'
+import { parseAnsiRuns } from './statusAnsi.js'
 
 /** 协议版本（§5.4）：客户端支持的最低版本。 */
 export const STATUS_PROTOCOL_VERSION = 1
@@ -24,6 +25,12 @@ export const TONE_COLORS = {
 }
 export const TEXT_PRIMARY = 'var(--pymud-text-primary)'
 export const TEXT_MUTED = 'var(--pymud-text-muted)'
+/**
+ * 面板的缺省前景色（宿主继承色）：按钮文字、list 分隔符等没有语义色的场合用它。
+ *
+ * link 的缺省色是 accent 而不是它 —— 链接不能看着像普通文本（§12.5）。
+ */
+export const UI_FG = 'var(--pymud-ui-fg)'
 /** 正向 4 档色环：绿 / 天青 / 蓝 / 紫，循环不回绕到负向灰（§8.5 / §12.2）。 */
 export const POSITIVE_RING = [
   'var(--pymud-progress-ring-positive-0)',
@@ -43,9 +50,52 @@ export const DAMAGED_COLOR = 'var(--pymud-progress-damaged)'
 export const TRACK_COLOR = 'transparent'
 export const TRACK_BORDER = 'var(--pymud-progress-track-border)'
 export const FOCUS_RING = 'var(--pymud-focus-ring)'
+/**
+ * 内嵌数值的反色前景（§8.9）：白色字 + difference 混合 = 背后背景色的反色。
+ *
+ * 必须是**不透明的白**：difference 混合的结果是 |前景 − 背景|，白字才等于纯反色。
+ * 写成变量是为了让主题层能统一管理（组件里不写死色值）。
+ */
+export const INNER_VALUE_FG = 'var(--pymud-progress-inner-value-fg)'
+/** 内嵌数值与条边缘的最小留白（px）：文字压边会显得挤，也难读。 */
+export const INNER_VALUE_PADDING = 8
 
-/** 高度档位（§12.3）：compact / normal / large。 */
-export const HEIGHT_PX = { compact: 4, normal: 8, large: 12 }
+/**
+ * 高度档位 → **字高倍数**（§12.3）。
+ *
+ * 为什么是倍数而不是像素：面板字号是用户可调的（12–20px），
+ * 固定像素的条高在 20px 字号下只有字高的 60% —— 条比字矮，
+ * 「数值写进条里」就没法做（§8.9）。倍数表达的是**比例**，
+ * 比例跨平台一致（与 spacer 用字符宽、col 用字符列位同一思路），
+ * 各平台按自己的字号换算即可。
+ *
+ * - compact 0.35：密集场景，一行塞很多条
+ * - normal 0.65：默认
+ * - large 1.2：**高于一字高** —— 内嵌数值的可读前提（§8.9）
+ */
+export const HEIGHT_FACTOR = { compact: 0.35, normal: 0.65, large: 1.2 }
+/**
+ * 客户端缺省字号（px）：面板跟随终端字号（termFont.js 的 TERM_FONT_SIZE_DEFAULT）。
+ *
+ * 协议层不知道当前字号，px 换算交给客户端；这里只是「拿不到字号」时的兜底。
+ */
+export const DEFAULT_PANEL_FONT_SIZE = 13
+
+/**
+ * 字高倍数 + 当前字号 → 实际像素高。
+ *
+ * @param {number} factor 字高倍数（> 0）
+ * @param {number} fontSize 当前字号（px）；拿不到（0 / 非法）→ 按默认字号算
+ */
+export function heightToPx(factor, fontSize) {
+  const size = typeof fontSize === 'number' && Number.isFinite(fontSize) && fontSize > 0
+    ? fontSize
+    : DEFAULT_PANEL_FONT_SIZE
+  const f = typeof factor === 'number' && Number.isFinite(factor) && factor > 0
+    ? factor
+    : HEIGHT_FACTOR.normal
+  return Math.max(1, Math.round(f * size))
+}
 /**
  * 未指定 width 时的默认宽度（§8.8 说「用规范默认宽度」，但规范没给具体值）。
  * 取 120px：与 §2.1 举例的「120 像素宽」一致。规范补值后改这里。
@@ -132,15 +182,46 @@ export function resolveSlot(field, data, scope) {
 }
 
 /**
- * 取「可绑定的文本字段」的值：字面量原样，绑定按 §5.5 求值。
+ * 是否是 Text 对象（可复用的文本内容）：{"type": "text", "spans": [...]}。
  *
- * 返回 { ok, text }：绑定缺失 → ok=false（调用方按占位态渲染）。
+ * 与 text widget 同形，但作为**内容值**使用（link.text / button.label /
+ * list 元素属性值）。作为内容值时只认 spans —— id / col / label 是 widget 层的
+ * 概念（对齐锚点、诊断标识），放进内容里没有意义。
  */
-function resolveText(field, data, scope) {
-  const resolved = resolveSlot(field, data, scope)
-  if (!resolved.ok) return { ok: false, text: '' }
-  const value = resolved.value
-  return { ok: true, text: value == null ? '' : String(value) }
+export function isTextObject(value) {
+  return isPlainObject(value) && value.type === 'text' && Array.isArray(value.spans)
+}
+
+/** runs → 纯文本（拼接各段）。 */
+function plainText(runs) {
+  return (Array.isArray(runs) ? runs : []).map((r) => r.text).join('')
+}
+
+/** 若干 span 的 runs 拍平成一条（Text 对象内嵌展开时用）。 */
+function flattenRuns(spans) {
+  const out = []
+  for (const span of spans) out.push(...span.runs)
+  return out
+}
+
+/**
+ * 一个文本值 → span 模型 { text, color, missing, runs }。
+ *
+ * runs 是渲染单元：一段同色文本。文本里若带 ANSI 颜色码（§6.3 的 ANSI 旁路），
+ * 会被切成多段，每段一个颜色；没有 ANSI 时就是单段。
+ *
+ * @param {*} value 字面文本 / 绑定求值结果
+ * @param {string} color 基础色：ANSI 之前、reset 之后都回到它
+ */
+function spanOf(value, color, data, scope) {
+  if (isTextObject(value)) {
+    // 绑定的值本身是 Text 对象 → 就地展开（片段各自的 tone 生效）
+    const runs = flattenRuns(computeText(value, data, scope, color))
+    return { text: plainText(runs), color, missing: false, runs }
+  }
+  const raw = value == null ? '' : String(value)
+  const runs = parseAnsiRuns(raw, color)
+  return { text: plainText(runs), color, missing: false, runs }
 }
 
 /**
@@ -215,30 +296,44 @@ function widthStyleOf(width) {
   return { width: `${DEFAULT_PROGRESS_WIDTH}px` }
 }
 
-/** progress 的高度档（§12.3）：未知档位降级 normal。 */
-function heightPxOf(height) {
-  return HEIGHT_PX[height] || HEIGHT_PX.normal
+/**
+ * progress 的高度档（§12.3）→ 字高倍数。
+ *
+ * height 可以是三档枚举名，也可以直接写**字高倍数**（正数）：
+ * "large" = 1.2（高于一字高），1.5 = 1.5 倍字号。
+ * 未知档位 / 非正数 / 非数字 → 降级 normal（§5.4 前端防御）。
+ */
+function heightFactorOf(height) {
+  if (typeof height === 'number') {
+    return Number.isFinite(height) && height > 0 ? height : HEIGHT_FACTOR.normal
+  }
+  return HEIGHT_FACTOR[height] || HEIGHT_FACTOR.normal
 }
 
 /**
  * progress 渲染模型（§8）。
  *
- * 返回 { state, band, segments, valueText, showValue, widthStyle, heightPx }：
+ * 返回 { state, band, segments, valueText, showValue, valuePosition, widthStyle, heightFactor }：
  * - segments：[{ role: 'fill' | 'underlay' | 'damaged', percent, color }]，percent 是条宽占比；
  * - state：'ok' | 'placeholder'（绑定缺失 / max ≤ 0 / 三值不变式被违反）。
+ * - valuePosition：'outside'（默认，数值在条右侧）/ 'inside'（数值写在条中间，§8.9）。
+ * - heightFactor：条高的**字高倍数**（§12.3）—— 像素高由客户端按当前字号换算。
  */
 export function computeProgress(widget, data, scope) {
   const item = isPlainObject(widget) ? widget : {}
-  const heightPx = heightPxOf(item.height)
+  const heightFactor = heightFactorOf(item.height)
   const widthStyle = widthStyleOf(item.width)
+  // 数值位置：只认 'inside'，其余（含未知值）→ outside（§5.4 前端防御）。
+  const valuePosition = item.valuePosition === 'inside' ? 'inside' : 'outside'
   const placeholder = {
     state: 'placeholder',
     band: 0,
     segments: [],
     valueText: '—',
     showValue: item.showValue !== false,
+    valuePosition,
     widthStyle,
-    heightPx,
+    heightFactor,
   }
 
   const currentRaw = resolveSlot(item.slot, data, scope)
@@ -313,30 +408,50 @@ export function computeProgress(widget, data, scope) {
     }
   }
 
-  return { state: 'ok', band, segments, valueText, showValue, widthStyle, heightPx }
+  return { state: 'ok', band, segments, valueText, showValue, valuePosition, widthStyle, heightFactor }
 }
 
 // ── text widget（§6.3）─────────────────────────────────────────
 
 /**
- * text 片段数组 → 渲染模型 [{ text, color, missing }]。
+ * text 片段数组 → 渲染模型 [{ text, color, missing, runs }]。
  *
  * text 与 $bind 二选一，同时给出时 $bind 优先；绑定的 key 缺失 → 该片段显示 —（§12.6）。
+ *
+ * runs 是真正的渲染单元：一段同色文本。文本里带 ANSI 颜色码时会被切成多段
+ * （§6.3 的 ANSI 旁路），没有时是单段。
+ *
+ * @param {string} baseColor 没有 tone 时的基础色（宿主决定：正文 / 链接 accent / 按钮前景）
  */
-export function computeText(widget, data, scope) {
+export function computeText(widget, data, scope, baseColor = TEXT_PRIMARY) {
   const spans = isPlainObject(widget) && Array.isArray(widget.spans) ? widget.spans : []
   return spans.map((span) => {
-    // tone 可绑定（§6.3）；未设置 → 普通文本色，非法 → muted（§5.4）。
+    // tone 可绑定（§6.3）；未设置 → 宿主缺省色，非法 → muted（§5.4）。
     const tone = resolveTone(isPlainObject(span) ? span.tone : undefined, data, scope)
-    const color = tone === null ? TEXT_PRIMARY : toneColor(tone)
+    const color = tone === null ? baseColor : toneColor(tone)
     if (isPlainObject(span) && typeof span.$bind === 'string' && span.$bind.length > 0) {
       const resolved = resolveSlot({ $bind: span.$bind }, data, scope)
-      if (!resolved.ok) return { text: '—', color, missing: true }
-      const value = resolved.value
-      return { text: value == null ? '' : String(value), color, missing: false }
+      if (!resolved.ok) return { text: '—', color, missing: true, runs: [{ text: '—', color }] }
+      return spanOf(resolved.value, color, data, scope)
     }
-    return { text: isPlainObject(span) && typeof span.text === 'string' ? span.text : '', color, missing: false }
+    return spanOf(isPlainObject(span) && typeof span.text === 'string' ? span.text : '', color, data, scope)
   })
+}
+
+/**
+ * 求值一个「内容字段」（link.text / button.label / list 元素属性值）。
+ *
+ * 内容字段可以是：字面量文本 / 绑定 / Text 对象（§6.5 / §6.6）。
+ * 绑定的值本身是 Text 对象时同样展开（list 的 data 侧靠这条生效，§6.9）。
+ *
+ * 返回 { ok, runs }：绑定缺失 → ok=false（调用方按占位态渲染 —）。
+ *
+ * @param {string} baseColor 宿主的缺省色（Text 对象里没写 tone 的片段用它）
+ */
+export function resolveContent(field, data, scope, baseColor = TEXT_PRIMARY) {
+  const resolved = resolveSlot(field, data, scope)
+  if (!resolved.ok) return { ok: false, runs: [] }
+  return { ok: true, runs: spanOf(resolved.value, baseColor, data, scope).runs }
 }
 
 // ── link / button 的动作（§6.7 / §9）───────────────────────────
@@ -411,29 +526,38 @@ function buildWidget(widget, key, data, scope) {
     }
   }
   if (type === 'progress') {
+    const label = typeof widget.label === 'string' ? widget.label : ''
     return {
       type,
       key,
-      label: typeof widget.label === 'string' ? widget.label : '',
+      label,
+      // 标签也是面板文本：同样过 ANSI 解析（§6.3 的 ANSI 旁路对所有文本生效）。
+      labelRuns: parseAnsiRuns(label, UI_FG),
       ...computeProgress(widget, data, scope),
     }
   }
   if (type === 'link') {
-    const text = resolveText(widget.text, data, scope)
+    // link.text 可以是字面量 / 绑定 / Text 对象（§6.5）；缺省色是 accent（链接不像普通文本）。
+    const content = resolveContent(widget.text, data, scope, TONE_COLORS.accent)
+    // 绑定缺失 → 占位符（§12.6）；不可点击但保留外观。
+    const runs = content.ok ? content.runs : [{ text: '—', color: TONE_COLORS.accent }]
     return {
       type,
       key,
-      // 绑定缺失 → 占位符（§12.6）；不可点击但保留外观。
-      text: text.ok ? text.text : '—',
+      text: plainText(runs),
+      runs,
       action: computeLinkAction(widget.link, data, scope),
     }
   }
   if (type === 'button') {
-    const label = resolveText(widget.label, data, scope)
+    // button.label 同 link.text（§6.6）；缺省色是按钮前景色。
+    const content = resolveContent(widget.label, data, scope, UI_FG)
+    const runs = content.ok ? content.runs : [{ text: '—', color: UI_FG }]
     return {
       type,
       key,
-      text: label.ok ? label.text : '—',
+      text: plainText(runs),
+      runs,
       action: computeLinkAction(widget.link, data, scope),
     }
   }
@@ -462,7 +586,9 @@ function buildList(widget, key, data) {
   const out = []
   resolved.value.forEach((element, index) => {
     if (index > 0 && separator) {
-      out.push({ type: 'separator', key: `${key}#sep${index}`, text: separator })
+      // 分隔符也是面板文本：同样过一遍 ANSI 解析（§6.3 的 ANSI 旁路对所有文本生效）。
+      const runs = parseAnsiRuns(separator, UI_FG)
+      out.push({ type: 'separator', key: `${key}#sep${index}`, text: plainText(runs), runs })
     }
     template.forEach((entry, tIndex) => {
       if (!isPlainObject(entry)) return

@@ -27,7 +27,14 @@ import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useSessionStore } from '../stores/session.js'
 import { useMudSocket } from '../composables/useMudSocket.js'
 import { termFontSize, termFontStack } from '../termFont.js'
-import { buildStatusWidgets, splitStatusRows, TRACK_BORDER } from '../utils/statusPanel.js'
+import {
+  buildStatusWidgets,
+  splitStatusRows,
+  TRACK_BORDER,
+  INNER_VALUE_FG,
+  INNER_VALUE_PADDING,
+  heightToPx,
+} from '../utils/statusPanel.js'
 import { computeColumnOffsets } from '../utils/statusColumns.js'
 
 const props = defineProps({
@@ -68,20 +75,31 @@ const widgetRows = computed(() => splitStatusRows(widgets.value))
 // 与 1 个标准字符宽，交给纯函数（utils/statusColumns.js）算左偏移，再套成 margin-left。
 // 行内没有任何自动间距（§12.4），这里补的是列位空白，不是 widget 之间的间隔。
 const widgetEls = new Map()
+// progress 的轨道与内嵌数值：量宽度用（判断数值能不能塞进条里，§8.9）
+const barEls = new Map()
+const innerValueEls = new Map()
 const refSetters = new Map()
 const widths = reactive({})
+// 内嵌数值是否放得下：放不下就退回条外（数值必须始终可见，§12.8）
+const innerFits = reactive({})
 const charWidth = ref(0)
 const charEl = ref(null)
 
-/** 每个 widget 一个稳定的 ref 回调：内联箭头每次渲染都是新函数，会让 Vue 反复重设 ref。 */
-function refSetter(key) {
-  let setter = refSetters.get(key)
+/**
+ * 每个元素一个稳定的 ref 回调：内联箭头每次渲染都是新函数，会让 Vue 反复重设 ref。
+ *
+ * @param {string} ns 命名空间（widget / bar / inner）—— 同一 widget 有多个待测元素
+ */
+function refSetter(ns, key) {
+  const id = `${ns}:${key}`
+  let setter = refSetters.get(id)
   if (!setter) {
     setter = (el) => {
-      if (el) widgetEls.set(key, el)
-      else widgetEls.delete(key)
+      const map = ns === 'bar' ? barEls : ns === 'inner' ? innerValueEls : widgetEls
+      if (el) map.set(key, el)
+      else map.delete(key)
     }
-    refSetters.set(key, setter)
+    refSetters.set(id, setter)
   }
   return setter
 }
@@ -99,6 +117,30 @@ function measure() {
     if (!(key in next)) delete widths[key]
   }
   Object.assign(widths, next)
+  measureInnerValues()
+}
+
+/**
+ * 内嵌数值能不能塞进条里（§8.9）。
+ *
+ * 塞不下时**不是隐藏数值**，而是把它挪到条右侧：数值必须始终可见
+ * （§12.8「颜色不能是唯一的信息载体」），位置变了，数值还在。
+ *
+ * 量不到宽度（0：测试环境或尚未布局）→ 假定放得下 —— 宁可让文字被条裁掉，
+ * 也不能凭空多出一个条外数值。
+ */
+function measureInnerValues() {
+  const next = {}
+  for (const [key, valueEl] of innerValueEls) {
+    const barEl = barEls.get(key)
+    const barWidth = barEl ? barEl.getBoundingClientRect().width : 0
+    const valueWidth = valueEl.getBoundingClientRect().width
+    next[key] = barWidth > 0 ? valueWidth + INNER_VALUE_PADDING <= barWidth : true
+  }
+  for (const key of Object.keys(innerFits)) {
+    if (!(key in next)) delete innerFits[key]
+  }
+  Object.assign(innerFits, next)
 }
 
 function scheduleMeasure() {
@@ -109,6 +151,8 @@ onMounted(scheduleMeasure)
 // 布局 / 数据变了 → 内容宽度变了 → 重量；字号变了同理。
 watch(widgetRows, scheduleMeasure)
 watch(termFontSize, scheduleMeasure)
+// 内嵌数值放不下 → 数值挪到条外 → 宽度变了 → 再量一次（收敛：挪出去后条更窄，只会更放不下）。
+watch(innerFits, scheduleMeasure)
 
 // 每行的左偏移（px）：break 之后每行独立，游标重置。
 const rowOffsets = computed(() => widgetRows.value.map(
@@ -122,17 +166,51 @@ function widgetStyle(ri, wi, extra) {
   return { marginLeft: `${offset}px`, ...(extra || {}) }
 }
 
+/**
+ * 条的实际像素高（§12.3）：协议给的是**字高倍数**，这里按当前字号换算。
+ *
+ * 面板字号跟随终端（12–20px 可调），条高用倍数表达才能一直跟着字走 ——
+ * 固定像素的条在 20px 字号下只有字高的一半。
+ */
+function barHeightPx(w) {
+  return heightToPx(w.heightFactor, termFontSize.value)
+}
+
 // 轨道：只有边框没有颜色（§12.5「空管」的视觉定义）。
 function barStyle(w) {
   return {
     ...w.widthStyle,
-    height: `${w.heightPx}px`,
+    height: `${barHeightPx(w)}px`,
     borderWidth: '1px',
     borderStyle: 'solid',
     borderColor: TRACK_BORDER,
     borderRadius: '2px',
     background: 'transparent',
     boxSizing: 'border-box',
+  }
+}
+
+/**
+ * 内嵌数值的行内样式（§8.9）。
+ *
+ * 前景色是**反色**：白字 + CSS difference 混合 = 背后背景色逐通道取反，
+ * 落在填充段上是填充色反色、落在空轨道上是面板底色反色 —— 自动跟随主题，
+ * 不必为每个档位色再配一个「压字色」。
+ *
+ * 字号：跟着条高走，但**不超过正文**——数值是面板文字的一部分，
+ * 比周围正文还大反而突兀；同时要扣掉边框才放得下。
+ *
+ * 放不下时用 visibility 隐藏而不是移除：元素留在 DOM 里才能量出宽度，
+ * 布局变化后可能又放得下。
+ */
+function innerValueStyle(w) {
+  const barPx = barHeightPx(w)
+  const fontSize = Math.max(1, Math.min(barPx - 2, termFontSize.value))
+  return {
+    color: INNER_VALUE_FG,
+    fontSize: `${fontSize}px`,
+    lineHeight: 1,
+    visibility: innerFits[w.key] === false ? 'hidden' : 'visible',
   }
 }
 
@@ -184,30 +262,44 @@ function onAction(action) {
         <template v-for="(w, wi) in row" :key="w.key">
           <span
             v-if="w.type === 'text'"
-            :ref="refSetter(w.key)"
+            :ref="refSetter('widget', w.key)"
             :style="widgetStyle(ri, wi)"
             data-testid="status-widget-text"
             class="inline-flex items-center"
           >
             <span
-              v-for="(s, si) in w.spans"
-              :key="si"
+              v-for="(s, sIdx) in w.spans"
+              :key="sIdx"
               data-testid="status-text-span"
               :style="{ color: s.color }"
-            >{{ s.text }}</span>
+            >
+              <span
+                v-for="(r, rIdx) in s.runs"
+                :key="rIdx"
+                data-testid="status-text-run"
+                :style="{ color: r.color }"
+              >{{ r.text }}</span>
+            </span>
           </span>
 
           <span
             v-else-if="w.type === 'separator'"
-            :ref="refSetter(w.key)"
+            :ref="refSetter('widget', w.key)"
             :style="widgetStyle(ri, wi)"
             data-testid="status-widget-separator"
             class="inline-flex items-center"
-          >{{ w.text }}</span>
+          >
+            <span
+              v-for="(r, rIdx) in w.runs"
+              :key="rIdx"
+              data-testid="status-separator-run"
+              :style="{ color: r.color }"
+            >{{ r.text }}</span>
+          </span>
 
           <span
             v-else-if="w.type === 'placeholder'"
-            :ref="refSetter(w.key)"
+            :ref="refSetter('widget', w.key)"
             :style="widgetStyle(ri, wi)"
             data-testid="status-widget-placeholder"
             class="inline-flex items-center"
@@ -215,65 +307,124 @@ function onAction(action) {
 
           <span
             v-else-if="w.type === 'progress'"
-            :ref="refSetter(w.key)"
+            :ref="refSetter('widget', w.key)"
             :style="widgetStyle(ri, wi)"
             data-testid="status-widget-progress"
             class="inline-flex items-center gap-1"
           >
-            <span v-if="w.label" data-testid="status-progress-label">{{ w.label }}</span>
-            <span data-testid="status-progress-bar" class="inline-flex overflow-hidden" :style="barStyle(w)">
+            <span v-if="w.label" data-testid="status-progress-label" class="inline-flex items-center">
               <span
-                v-for="(seg, si) in w.segments"
-                :key="si"
-                data-testid="status-progress-segment"
-                :data-role="seg.role"
-                class="inline-block h-full"
-                :style="{ flex: `0 0 ${seg.percent}%`, background: seg.color }"
-              ></span>
+                v-for="(r, rIdx) in w.labelRuns"
+                :key="rIdx"
+                data-testid="status-progress-label-run"
+                :style="{ color: r.color }"
+              >{{ r.text }}</span>
             </span>
-            <span v-if="w.showValue" data-testid="status-progress-value">{{ w.valueText }}</span>
+            <span
+              :ref="refSetter('bar', w.key)"
+              data-testid="status-progress-bar"
+              class="status-progress-bar inline-flex overflow-hidden"
+              :style="barStyle(w)"
+            >
+              <span data-testid="status-progress-segments" class="status-progress-segments">
+                <span
+                  v-for="(seg, si) in w.segments"
+                  :key="si"
+                  data-testid="status-progress-segment"
+                  :data-role="seg.role"
+                  class="inline-block h-full"
+                  :style="{ flex: `0 0 ${seg.percent}%`, background: seg.color }"
+                ></span>
+              </span>
+              <!-- 内嵌数值（§8.9）：压在条上，颜色用背景色反色。
+                   外层负责定位与混合，内层是文字本体（量宽度用：外层被 inset 拉伸，量不到文字宽）。 -->
+              <span
+                v-if="w.showValue && w.valuePosition === 'inside'"
+                data-testid="status-progress-inner-value"
+                class="status-progress-inner-value"
+                :style="innerValueStyle(w)"
+              >
+                <span
+                  :ref="refSetter('inner', w.key)"
+                  data-testid="status-progress-inner-text"
+                  class="status-progress-inner-text"
+                >{{ w.valueText }}</span>
+              </span>
+            </span>
+            <span
+              v-if="w.showValue && (w.valuePosition !== 'inside' || innerFits[w.key] === false)"
+              data-testid="status-progress-value"
+            >{{ w.valueText }}</span>
           </span>
 
           <a
             v-else-if="w.type === 'link' && w.action"
-            :ref="refSetter(w.key)"
+            :ref="refSetter('widget', w.key)"
             :style="widgetStyle(ri, wi)"
             data-testid="status-widget-link"
             class="status-link"
             href="#"
             @click.prevent="onAction(w.action)"
-          >{{ w.text }}</a>
+          >
+            <span
+              v-for="(r, rIdx) in w.runs"
+              :key="rIdx"
+              data-testid="status-link-run"
+              :style="{ color: r.color }"
+            >{{ r.text }}</span>
+          </a>
           <span
             v-else-if="w.type === 'link'"
-            :ref="refSetter(w.key)"
+            :ref="refSetter('widget', w.key)"
             :style="widgetStyle(ri, wi)"
             data-testid="status-widget-link"
             class="status-link"
             aria-disabled="true"
-          >{{ w.text }}</span>
+          >
+            <span
+              v-for="(r, rIdx) in w.runs"
+              :key="rIdx"
+              data-testid="status-link-run"
+              :style="{ color: r.color }"
+            >{{ r.text }}</span>
+          </span>
 
           <button
             v-else-if="w.type === 'button' && w.action"
-            :ref="refSetter(w.key)"
+            :ref="refSetter('widget', w.key)"
             :style="widgetStyle(ri, wi)"
             data-testid="status-widget-button"
             class="status-button"
             type="button"
             @click="onAction(w.action)"
-          >{{ w.text }}</button>
+          >
+            <span
+              v-for="(r, rIdx) in w.runs"
+              :key="rIdx"
+              data-testid="status-button-run"
+              :style="{ color: r.color }"
+            >{{ r.text }}</span>
+          </button>
           <span
             v-else-if="w.type === 'button'"
-            :ref="refSetter(w.key)"
+            :ref="refSetter('widget', w.key)"
             :style="widgetStyle(ri, wi)"
             data-testid="status-widget-button"
             class="status-button"
             aria-disabled="true"
-          >{{ w.text }}</span>
+          >
+            <span
+              v-for="(r, rIdx) in w.runs"
+              :key="rIdx"
+              data-testid="status-button-run"
+              :style="{ color: r.color }"
+            >{{ r.text }}</span>
+          </span>
 
           <!-- spacer：纯间隔，宽度以标准字符宽为单位（§6.10 / §12.5）。 -->
           <span
             v-else-if="w.type === 'spacer'"
-            :ref="refSetter(w.key)"
+            :ref="refSetter('widget', w.key)"
             :style="widgetStyle(ri, wi, { width: `${w.width}ch` })"
             data-testid="status-widget-spacer"
             class="inline-block"
@@ -281,7 +432,7 @@ function onAction(action) {
 
           <span
             v-else
-            :ref="refSetter(w.key)"
+            :ref="refSetter('widget', w.key)"
             :style="widgetStyle(ri, wi)"
             data-testid="status-widget-unknown"
             class="status-unknown"
@@ -297,6 +448,46 @@ function onAction(action) {
 </template>
 
 <style scoped>
+/* 进度条：内嵌数值的容器（§8.9）。
+   position: relative 是内嵌数值绝对定位的参照系。 */
+.status-progress-bar {
+  position: relative;
+}
+
+/* 轨道内的分段容器：铺满轨道，段宽百分比以它为基准。 */
+.status-progress-segments {
+  display: inline-flex;
+  width: 100%;
+  height: 100%;
+}
+
+/* 内嵌数值：压在条上居中（§8.9）。
+ *
+ * 反色的做法是「白字 + difference 混合」：混合结果 = |前景 − 背景|，
+ * 白字即等于背景色逐通道取反 —— 落在填充段上是填充色反色，
+ * 落在空轨道上是面板底色反色，且**自动跟随主题**（不必为每个档位色
+ * 另配一个「压字色」变量）。
+ *
+ * 代价：混合组不能被 isolation / filter / transform / opacity<1 隔断 ——
+ * 面板容器刻意不加这些属性；将来若加了，内嵌数值的可读性要重新评估。
+ */
+.status-progress-inner-value {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  mix-blend-mode: difference;
+  pointer-events: none;
+}
+
+/* 内嵌数值的文字本体：flex: none —— 不被压缩，量到的就是文字的自然宽度
+   （外层被 inset 拉伸成条宽，量它会永远得出「放得下」的结论）。 */
+.status-progress-inner-text {
+  flex: none;
+  white-space: nowrap;
+}
+
 /* 链接：accent 色 + 常显下划线（§12.5 / §12.9）。 */
 .status-link {
   color: var(--pymud-tone-accent);

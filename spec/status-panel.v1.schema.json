@@ -67,6 +67,41 @@
         }
       ]
     },
+    "TextObject": {
+      "description": "可复用的文本内容对象：与 text widget 同形（type 恒为 text），作为内容值使用（link.text / button.label / list 元素属性值）。只认 spans；id / col / label 是 widget 层概念，作为内容值时无意义。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "spans"
+      ],
+      "properties": {
+        "type": {
+          "const": "text"
+        },
+        "spans": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/TextSpan"
+          }
+        }
+      }
+    },
+    "ContentRef": {
+      "description": "内容字段：可为字面量文本、绑定，或 Text 对象。绑定求值的结果也可以是 Text 对象（list 元素属性值走这条）。",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Bind"
+        },
+        {
+          "$ref": "#/$defs/TextObject"
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
     "LinkObject": {
       "description": "统一链接对象。kind 为开放枚举；未知 kind 必须被忽略而非报错。command 支持绑定；url 只接受字面量（scheme 须由后端在出参处校验）。",
       "type": "object",
@@ -255,10 +290,19 @@
           "$ref": "#/$defs/Width"
         },
         "height": {
-          "enum": [
-            "compact",
-            "normal",
-            "large"
+          "description": "条高：枚举档位（compact / normal / large）或字高倍数（正数，1 = 一字高）。枚举档位本身也是字高倍数（compact 0.35 / normal 0.65 / large 1.2）——条高随字号缩放，比例跨平台一致。",
+          "oneOf": [
+            {
+              "enum": [
+                "compact",
+                "normal",
+                "large"
+              ]
+            },
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
           ]
         },
         "showValue": {
@@ -268,6 +312,13 @@
           "enum": [
             "value",
             "percent"
+          ]
+        },
+        "valuePosition": {
+          "description": "数值显示位置：outside = 条右侧（缺省）；inside = 写在条中间，颜色取背景色反色。",
+          "enum": [
+            "outside",
+            "inside"
           ]
         },
         "thresholds": {
@@ -297,7 +348,7 @@
           "$ref": "#/$defs/ColumnAnchor"
         },
         "text": {
-          "$ref": "#/$defs/TextRef"
+          "$ref": "#/$defs/ContentRef"
         },
         "link": {
           "$ref": "#/$defs/LinkObject"
@@ -323,7 +374,7 @@
           "$ref": "#/$defs/ColumnAnchor"
         },
         "label": {
-          "$ref": "#/$defs/TextRef"
+          "$ref": "#/$defs/ContentRef"
         },
         "link": {
           "$ref": "#/$defs/LinkObject"
@@ -469,14 +520,25 @@
       }
     },
     "Data": {
-      "description": "扁平 slot 表。未被引用的 key 允许存在，客户端忽略。数组值仅供 list.items 绑定使用，元素为属性对象。",
+      "description": "扁平 slot 表。未被引用的 key 允许存在，客户端忽略。数组值仅供 list.items 绑定使用，元素为属性对象；Text 对象仅作为 list 元素属性值使用。",
       "type": "object",
       "additionalProperties": {
-        "type": [
-          "number",
-          "string",
-          "boolean",
-          "array"
+        "oneOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "array"
+          },
+          {
+            "$ref": "#/$defs/TextObject"
+          }
         ]
       }
     },

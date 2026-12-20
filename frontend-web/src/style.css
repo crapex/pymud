@@ -49,6 +49,9 @@ body {
   --pymud-progress-ring-negative-2: #909090;
   --pymud-progress-damaged: #ef4444;
   --pymud-progress-track-border: #3c3c3c;
+  /* 内嵌数值的反色前景（§8.9）：白字 + difference 混合 = 背景色反色。
+     必须是纯白 —— difference 的结果是 |前景 − 背景|，非白就不是纯反色了。 */
+  --pymud-progress-inner-value-fg: #ffffff;
   --pymud-focus-ring: #007acc;
 
   /*
