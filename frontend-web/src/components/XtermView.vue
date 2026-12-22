@@ -25,8 +25,10 @@ import {
   anchorIndexFromRows,
   createSplitState,
   enterSplit,
+  fromAbsSplitState,
   moveAnchor,
   shiftSplit,
+  toAbsSplitState,
   wheelSteps,
   windowRange,
 } from '../utils/terminalSplit.js'
@@ -95,12 +97,44 @@ const atBottom = ref(true)
 const followBottom = ref(true)
 // 用户浏览历史时，视口距底部多少行（相对量：底部增长时这段历史整体往上走）
 const historyOffset = ref(0)
+
+/** 把当前视口意图写回会话 store（按会话持久化，切 tab/分栏后可恢复）。 */
+function persistViewportIntent(sid = props.sessionId) {
+  const target = sid ? store.eachSession[sid] : null
+  if (!target) return
+  target.viewportFollow = followBottom.value
+  target.viewportOffset = historyOffset.value
+}
+
+/** 从会话 store 恢复视口意图（缺省=跟随底部）。 */
+function restoreViewportIntent(sid = props.sessionId) {
+  const target = sid ? store.eachSession[sid] : null
+  followBottom.value = target?.viewportFollow !== false
+  historyOffset.value = Number.isFinite(target?.viewportOffset) ? target.viewportOffset : 0
+}
 // ── 分屏滚动（docs/design/terminal-split.md）──────────────────────────────
 // 分屏状态：{ expanded, anchorIndex, baseIndex }。anchorIndex 是消息在客户端缓存里的
 // 绝对下标（不是 xterm marker —— marker 会被 reflow 与缓存裁剪破坏，见 §5.3）。
 const split = ref(createSplitState())
 // 滚轮累计量（同一方向累加，方向翻转清零；见 terminalSplit.wheelSteps）
 let wheelCarry = 0
+
+/** 把当前分屏状态按绝对消息下标写回会话 store（切 tab / 缓存裁剪后仍可恢复）。 */
+function persistSplitState(sid = props.sessionId) {
+  const target = sid ? store.eachSession[sid] : null
+  if (!target) return
+  target.splitState = toAbsSplitState(split.value, target.droppedLines ?? 0)
+}
+
+/** 从会话 store 恢复分屏状态；连续模式下不展开。 */
+function restoreSplitState(sid = props.sessionId) {
+  if (config.scrollMode !== 'split') {
+    split.value = createSplitState()
+    return
+  }
+  const target = sid ? store.eachSession[sid] : null
+  split.value = fromAbsSplitState(target?.splitState, target?.droppedLines ?? 0)
+}
 // 上半屏渲染窗口最多显示多少条消息（只渲染窗口，不是全量 5000 条）
 const HISTORY_WINDOW = 200
 // 一格滚轮的像素阈值：一条消息 = 100px（deltaMode=1 时先按 40px/行换算）
@@ -205,6 +239,7 @@ function onWheel(event) {
     const { carry } = wheelSteps(dy, wheelCarry, WHEEL_STEP_PX)
     wheelCarry = carry
     split.value = enterSplit(initial)
+    persistSplitState()
     return false
   }
 
@@ -233,7 +268,10 @@ function onPaneWheel(event) {
 function advanceAnchor(dy) {
   const { steps, carry } = wheelSteps(dy, wheelCarry, WHEEL_STEP_PX)
   wheelCarry = carry
-  if (steps) split.value = moveAnchor(split.value, steps, lines.value.length)
+  if (steps) {
+    split.value = moveAnchor(split.value, steps, lines.value.length)
+    persistSplitState()
+  }
 }
 
 /**
@@ -258,6 +296,7 @@ function collapseSplit() {
   if (!split.value.expanded) return
   split.value = createSplitState()
   wheelCarry = 0
+  persistSplitState()
 }
 
 /** 分隔线拖动：只改本地比例；松手才落盘（高频 PUT 没必要）。 */
@@ -445,6 +484,23 @@ function bindViewportScroll() {
 function onViewportScroll() {
   // 先兜底：xterm 处理同一个 scroll 事件时可能把视口行号写成 NaN（见 repairViewportNaN）
   repairViewportNaN()
+  // 分屏模式：下半屏恒为实时尾部。滚轮已由 onWheel 接管，但滚动条拖拽仍会
+  // 产生 DOM scroll；这里不能把它当成“用户想浏览历史”，否则 followBottom 被
+  // 置 false，后续 reanchorViewport()/resize 会把下半屏钉在错误位置（违反需求 3）。
+  if (config.scrollMode === 'split') {
+    followBottom.value = true
+    historyOffset.value = 0
+    if (!rebuilding) persistViewportIntent()
+    if (!rebuilding) {
+      const buf = term?.buffer?.active
+      if (buf && Number.isFinite(buf.viewportY) && Number.isFinite(buf.baseY) && buf.viewportY < buf.baseY) {
+        term.scrollToBottom()
+      }
+    }
+    syncAtBottom()
+    updateTriggerMarks()
+    return
+  }
   syncAtBottom()
   updateFollowState()
   updateTriggerMarks()
@@ -536,11 +592,13 @@ function flush() {
     reset = true
   }
   if (reset) {
-    // 重排时用户正在翻历史 → 重建后别把他拽回底部（epochKind 区分「清空」与「重排」）。
+    // 重排/切换会话时用户正在翻历史 → 重建后别把他拽回底部。
+    // epochKind 区分「清空」与「重排」：清空是换内容，应贴底；重排是同内容换排版。
     // 纯样式变化（内容没动）同样要保住浏览位置。
+    // 切换会话（switched）恢复该会话自己的视口意图（需求 2b），不是一律贴底。
     const pureStyleChange = styleChanged && !contentChanged
     const keepBrowsing = !followBottom.value && (
-      pureStyleChange || (reflowed && session?.epochKind === 'reflow')
+      pureStyleChange || switched || (reflowed && session?.epochKind === 'reflow')
     )
     // ★ term.reset() 不丢弃 xterm 的 write 队列（实测：reset 后未写完的数据照样落盘）。
     // 重新订阅 backfill 时队列里积着大量未写完数据，切会话立刻 reset 会让它们落进
@@ -569,10 +627,13 @@ function flush() {
       metrics = null
       written = 0
       lastDropped = store.eachSession[sidAtReset]?.droppedLines ?? 0
-      // 换会话 / 清空缓冲 → 上半屏关闭（历史属于会话，不属于 pane）；
+      // 清空缓冲 → 上半屏关闭；换会话时上半屏由会话 watcher 恢复该会话自己的快照。
       // 同会话 reflow（改字号 / 改列数）不动上半屏 —— 锚点是消息下标，不依赖 marker；
       // 纯样式变化（BLINK 映射改了）内容没变 → 上半屏同样保持不动。
-      if (switched || (!pureStyleChange && session?.epochKind !== 'reflow')) split.value = createSplitState()
+      if (!switched && !pureStyleChange && session?.epochKind !== 'reflow') {
+        split.value = createSplitState()
+        persistSplitState(sidAtReset)
+      }
       nextRow = null
       nextCol = null
       // reset 分支（切会话 / 清 buffer）不触发 onScroll，这里兜底同步悬浮球状态
@@ -598,7 +659,10 @@ function flush() {
   lastDropped = dropped
   // 缓存头部裁掉几条，锚点（数组下标）就跟着回退几条 —— 否则同一个下标
   // 会指向更新的消息，上半屏随新数据一路前滑（§5.3）。
-  if (droppedDelta > 0) split.value = shiftSplit(split.value, droppedDelta)
+  if (droppedDelta > 0) {
+    split.value = shiftSplit(split.value, droppedDelta)
+    persistSplitState(sid)
+  }
   // reset 分支（切会话 / 清 buffer）不触发 onScroll，这里兜底同步悬浮球状态
   syncAtBottom()
   writePending()
@@ -675,19 +739,23 @@ function writePending(onWritten) {
     onWritten?.()
     // 写入完成后的视口定位（两种模式语义不同）：
     //   - 分屏模式：下半屏恒为实时尾部 → 视口由应用层钉底（reanchorViewport）；
-    //   - 连续模式：视口**完全交给 xterm 原生** —— 增量写入后**不能**再按应用
-    //     自己的锚点重定位。原生靠 BufferService.isUserScrolling 锁存器决定
-    //     「新内容是否推动视口」：用户在上滚时锁存器置位 → ydisp 不动（缓冲未满）；
-    //     缓冲已满时旧行被回收、xterm 自行做 `ydisp = max(ydisp - 1, 0)` 的裁剪补偿
-    //     → 用户正在看的那一段内容不动。
-    //     应用层原先按「距底部多少行」定位，底部长一行、目标行也跟着长一行 →
-    //     视口被**主动下推** → 用户看的内容随新内容一起滚动（实测缺陷）；
-    //     缓冲已满时目标行又成了陈旧值 → 裁剪补偿被拉回去 → 顶行内容错位跳变。
-    //     这里只刷新「当前浏览位置距底多少行」（重建后定位用），**不移动视口**。
+    //   - 连续模式：视口默认交给 xterm 原生（锁存器），增量写入后不按「距底部行数」
+    //     重定位（那会把视口主动下推，见 docs/design/terminal-split.md §6.10.2）。
+    //     这里只刷新「当前浏览位置距底多少行」（重建后定位用）。
+    //     例外：用户意图仍是跟随（followBottom=true，没有用户上滚事件），但视口实际
+    //     不在底部 —— 说明 xterm 的 isUserScrolling 锁存器误置。此时纠正回底部，
+    //     只修这一种异常，不把“用户正在浏览历史”误拉回底。
     if (config.scrollMode === 'split') {
       reanchorViewport()
     } else {
+      const intendedFollow = followBottom.value
       updateFollowState()
+      if (intendedFollow) {
+        const buf = term.buffer.active
+        if (Number.isFinite(buf.viewportY) && Number.isFinite(buf.baseY) && buf.viewportY < buf.baseY) {
+          stickToBottom()
+        }
+      }
     }
   })
 }
@@ -868,6 +936,7 @@ function updateFollowState() {
   })
   followBottom.value = next.follow
   historyOffset.value = next.offset
+  if (!rebuilding) persistViewportIntent()
 }
 
 /**
@@ -949,6 +1018,7 @@ function stickToBottom(attempt = 0) {
   term.scrollToBottom()
   followBottom.value = true
   historyOffset.value = 0
+  persistViewportIntent()
   syncAtBottom()
   if (attempt >= 3 || domAtBottom() !== false) return
   // 已在底部时 scrollToBottom() 是 no-op（scrollLines(0) 不发事件 → 不触发
@@ -968,6 +1038,7 @@ function scrollToBottom() {
   if (!term) return
   followBottom.value = true
   historyOffset.value = 0
+  persistViewportIntent()
   term.scrollToBottom()
   syncAtBottom()
 }
@@ -988,33 +1059,47 @@ function clearTerminal() {
   lastDropped = 0
   nextRow = null
   nextCol = null
-  // 清屏后视口是空的，跟随意图回到「跟随」
+  // 清屏后视口是空的，跟随意图回到「跟随」，分屏收起
   followBottom.value = true
   historyOffset.value = 0
+  persistViewportIntent()
+  split.value = createSplitState()
+  persistSplitState()
   syncAtBottom()
 }
 
 watch(
   () => props.sessionId,
   (sid, old) => {
-    if (old) unregisterTerminal(old, api)
+    if (old) {
+      persistViewportIntent(old)
+      persistSplitState(old)
+      unregisterTerminal(old, api)
+    }
     if (sid) registerTerminal(sid, api)
-    // 换会话 → 上半屏立刻收起：历史属于会话，不属于 pane。
+    // 换会话 → 恢复目标会话自己的分屏快照（未分屏会话则收起）；
     // 放在 watcher 里而不是只靠 flush 的 reset 分支，是因为新会话可能还没内容可写
     // （flush 不触发），此时若等 flush 会残留上一个会话的历史窗。
-    if (sid !== old) split.value = createSplitState()
+    if (sid !== old) {
+      restoreSplitState(sid)
+      wheelCarry = 0
+    }
     // 切会话时把当前列数写给新会话的 store 项（immediate 首跑时 term 还没建）
     if (sid && term) store.setTerminalCols(sid, term.cols)
     if (!sid) {
       // 关掉最后一个标签：清空显示
       clearTerminal()
     } else if (term) {
-      // 订阅即到底：切/打开会话直接滚到最底端。
-      // 真正贴底的时机在 flush() 的 reset 分支里 —— scrollToBottom 跑在 term.reset()
-      // 之前会被 reset 抵消（reset 把滚动带回第一行），所以那里重写完全量后再贴底。
-      // 换会话 = 换内容：新会话一律跟随最新，不继承上个会话的浏览位置。
-      followBottom.value = true
-      historyOffset.value = 0
+      // 分屏模式下下半屏恒为实时尾部；连续模式恢复该会话自己的视口意图（需求 2b）。
+      // 真正定位在 flush() 的 reset 分支里 —— scroll/定位跑在 term.reset()
+      // 之前会被 reset 抵消，所以那里重写完全量后再按意图定位。
+      if (config.scrollMode === 'split') {
+        followBottom.value = true
+        historyOffset.value = 0
+        persistViewportIntent(sid)
+      } else {
+        restoreViewportIntent(sid)
+      }
       syncAtBottom()
     }
   },
@@ -1156,6 +1241,7 @@ onMounted(async () => {
       fit.fit()
       measureMetrics()
       if (stick) term.scrollToBottom()
+      else reanchorViewport()
       syncAtBottom()
     })
     ro.observe(host.value)
@@ -1177,12 +1263,16 @@ watch(
   (mode) => {
     if (mode !== 'split') {
       split.value = createSplitState()
+      store.clearAllSplitStates()
       wheelCarry = 0
       return
     }
     wheelCarry = 0
+    split.value = createSplitState()
+    persistSplitState()
     followBottom.value = true
     historyOffset.value = 0
+    persistViewportIntent()
     stickToBottom()
   },
 )
@@ -1217,6 +1307,7 @@ watch([termFont, termFontSize], async ([font]) => {
     // 元素还没布局、算不出尺寸：保持原行列即可
   }
   if (stick) term.scrollToBottom()
+  else reanchorViewport()
   syncAtBottom()
   measureMetrics()
 })

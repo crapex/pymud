@@ -56,7 +56,9 @@ export const useSessionStore = defineStore('session', {
         // epochKind 记 renderEpoch 这次推进的**原因**：'clear' = 清空缓冲（换内容，应贴底）、
         // 'reflow' = 按新列数重排（同内容换排版，应保住用户正在浏览的历史位置）。
         // 两者都推进 renderEpoch，前端要靠它区分「重建后一律贴底」还是「保留浏览位置」。
-        this.eachSession[id] = { status: 'unknown', lastSeq: 0, bufferLines: [], lineSources: [], lineSegments: [], rawEvents: [], renderEpoch: 0, epochKind: 'clear', tabstop: 8, cols: 0, droppedLines: 0, statusContent: null, lastTraceSeq: -1, backfillPending: false, backfillQueue: [] }
+        // viewportFollow/viewportOffset 记住该会话的视口意图（距底行数的相对位置），
+        // 供切换 tab / 分栏移动后恢复（需求 2b）；清空缓冲时重置为跟随底部。
+        this.eachSession[id] = { status: 'unknown', lastSeq: 0, bufferLines: [], lineSources: [], lineSegments: [], rawEvents: [], renderEpoch: 0, epochKind: 'clear', tabstop: 8, cols: 0, droppedLines: 0, statusContent: null, lastTraceSeq: -1, backfillPending: false, backfillQueue: [], viewportFollow: true, viewportOffset: 0, splitState: { expanded: false, anchorAbs: -1, baseAbs: -1 } }
       }
       if (label && !this.sessions.some((s) => s.id === id)) {
         // overview 初始化用 undefined 而非 null：toEqual 忽略 undefined 值的键，
@@ -263,9 +265,19 @@ export const useSessionStore = defineStore('session', {
       target.droppedLines = 0
       target.renderEpoch += 1
       target.epochKind = 'clear'
+      // 清空是换内容：视口应回到底部，分屏也收起。
+      target.viewportFollow = true
+      target.viewportOffset = 0
+      target.splitState = { expanded: false, anchorAbs: -1, baseAbs: -1 }
       // lastTraceSeq 保留：清空的是显示内容，不是已读水位——
       // 否则下次订阅会把用户刚清掉的历史又灌回来
       return true
+    },
+    /** 全局切回连续模式：清掉所有会话的分屏快照，避免切回分屏时旧分屏复活。 */
+    clearAllSplitStates() {
+      for (const target of Object.values(this.eachSession)) {
+        target.splitState = { expanded: false, anchorAbs: -1, baseAbs: -1 }
+      }
     },
     /**
      * 写 seq 水位（直接赋值，不取 max）：纪元重置（后端重启导致 seq 归零）时要能调低。

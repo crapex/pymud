@@ -44,6 +44,33 @@ export function enterSplit(initialIndex) {
 }
 
 /**
+ * 把缓存下标快照转成绝对消息下标（缓存下标 + 已裁剪行数），
+ * 供会话间切换 / 缓存裁剪后恢复（绝对下标不随 droppedLines 变化）。
+ */
+export function toAbsSplitState(state, dropped = 0) {
+  if (!state?.expanded) return { expanded: false, anchorAbs: -1, baseAbs: -1 }
+  const d = Number.isFinite(dropped) && dropped > 0 ? dropped : 0
+  return {
+    expanded: true,
+    anchorAbs: state.anchorIndex + d,
+    baseAbs: state.baseIndex + d,
+  }
+}
+
+/**
+ * 从绝对下标快照恢复当前缓存下标。分裂起点或锚点已被裁掉 → 收起（退而贴底）。
+ */
+export function fromAbsSplitState(snapshot, dropped = 0) {
+  if (!snapshot?.expanded) return createSplitState()
+  const d = Number.isFinite(dropped) && dropped > 0 ? dropped : 0
+  const anchorIndex = snapshot.anchorAbs - d
+  const baseIndex = snapshot.baseAbs - d
+  if (!Number.isFinite(anchorIndex) || !Number.isFinite(baseIndex)) return createSplitState()
+  if (baseIndex < 0 || anchorIndex < 0 || anchorIndex > baseIndex) return createSplitState()
+  return { expanded: true, anchorIndex, baseIndex }
+}
+
+/**
  * 客户端缓存从头部裁掉 n 条后平移锚点：同一条消息的下标要减 n，否则锚点
  * 会随新消息往前滑（docs/design/terminal-split.md §5.3）。
  * 分裂瞬间的锚点（baseIndex）已被裁掉 → 这段历史不存在了，分屏失效收起。
