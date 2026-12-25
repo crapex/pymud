@@ -9,7 +9,7 @@ import { useSessionStore } from '../stores/session.js'
 import { useConfigStore } from '../stores/config.js'
 import { padGeometry } from '../utils/padGeometry.js'
 import SessionTabs from './SessionTabs.vue'
-import XtermView from './XtermView.vue'
+import TerminalView from './terminal/TerminalView.vue'
 import LinkedSessionStatus from './LinkedSessionStatus.vue'
 import DirectionPad from './DirectionPad.vue'
 import Splitter from './Splitter.vue'
@@ -35,8 +35,31 @@ const xtermBox = ref(null)
 // 几何计算不缓存 rect：每次重算都现读 DOM。这个 ref 只作为 computed 的重算触发源。
 const layoutTick = ref(0)
 
+/** 状态窗口显示位置：0=不显示，1=下方（默认），2=右侧（client.status_display）。 */
+const statusDisplay = computed(() => configStore.statusDisplay)
+const statusVisible = computed(() => statusDisplay.value !== 0)
+const statusRight = computed(() => statusDisplay.value === 2)
+
+/** 状态窗口尺寸样式：下方模式用高度，右侧模式用宽度；未手动调整时右侧给默认宽度。 */
+const statusStyle = computed(() => {
+  if (!statusVisible.value) return {}
+  if (statusRight.value) {
+    return { width: `${panes.statusHeight > 0 ? panes.statusHeight : 320}px` }
+  }
+  return panes.statusHeight > 0 ? { height: `${panes.statusHeight}px` } : {}
+})
+
+const statusClass = computed(() =>
+  statusRight.value
+    ? 'min-w-0 shrink-0 overflow-auto'
+    : 'min-h-0 shrink-0 overflow-y-auto',
+)
+
 function startStatusResize() {
-  if (panes.statusHeight === 0) panes.setStatusHeight(status.value?.$el.offsetHeight || 40)
+  if (panes.statusHeight !== 0) return
+  const el = status.value?.$el
+  const size = statusRight.value ? (el?.offsetWidth || 320) : (el?.offsetHeight || 40)
+  panes.setStatusHeight(size)
 }
 
 function readRect(el) {
@@ -59,12 +82,19 @@ const directions = computed(() => {
 const geometry = computed(() => {
   // 依赖 layoutTick：DOM 变了就由触发源递增它，避免「缓存 rect 过期」。
   void layoutTick.value
+  const bodyRect = readRect(bodyBox.value)
+  const xtermRect = readRect(xtermBox.value)
   const statusEl = status.value?.$el || status.value
+  let statusRect = statusVisible.value ? readRect(statusEl) : null
+  // 状态窗口在右侧或隐藏时，方向 Pad 仍以终端区底边为下界（状态窗口不在终端下方）。
+  if ((statusRight.value || !statusVisible.value) && xtermRect) {
+    statusRect = { ...xtermRect, top: xtermRect.bottom }
+  }
   // padGeometry 统一按视口绝对坐标计算，并返回可直接用于 CSS right/bottom 的偏移量。
   return padGeometry({
-    bodyRect: readRect(bodyBox.value),
-    xtermRect: readRect(xtermBox.value),
-    statusRect: readRect(statusEl),
+    bodyRect,
+    xtermRect,
+    statusRect,
     config: configStore.padConfig,
     directions: directions.value,
     hasActiveSession: !!activeSessionId.value,
@@ -131,7 +161,7 @@ onUnmounted(() => {
 
 // 布局/会话变化后重新测量（状态栏高度拖动、标签切换、方向变化都可能影响几何）。
 watch(
-  () => [activeSessionId.value, panes.statusHeight, directions.value.length, configStore.padConfig],
+  () => [activeSessionId.value, panes.statusHeight, directions.value.length, configStore.padConfig, statusDisplay.value],
   async () => {
     await nextTick()
     relayout()
@@ -189,7 +219,8 @@ function onXtermClick(event) {
     <div
       ref="bodyBox"
       :data-testid="`pane-body-${paneId}`"
-      class="relative flex min-h-0 flex-1 flex-col"
+      class="relative flex min-h-0 flex-1"
+      :class="statusRight ? 'flex-row' : 'flex-col'"
       @dragover.prevent="onDragOverBody"
       @dragleave="onDragLeaveBody"
       @drop.prevent="onDropBody"
@@ -197,23 +228,25 @@ function onXtermClick(event) {
       <div
         ref="xtermBox"
         :data-testid="`pane-xterm-${paneId}`"
-        class="min-h-0 flex-1"
+        class="min-h-0 min-w-0 flex-1"
         @click="onXtermClick"
       >
-        <XtermView :session-id="activeSessionId" />
+        <TerminalView :session-id="activeSessionId" />
       </div>
-      <Splitter
-        orientation="h"
-        :data-testid="`status-splitter-${paneId}`"
-        @start="startStatusResize"
-        @delta="panes.setStatusHeight(panes.statusHeight - $event)"
-      />
-      <LinkedSessionStatus
-        ref="status"
-        :session-id="activeSessionId"
-        class="min-h-0 shrink-0 overflow-y-auto"
-        :style="panes.statusHeight > 0 ? { height: panes.statusHeight + 'px' } : {}"
-      />
+      <template v-if="statusVisible">
+        <Splitter
+          :orientation="statusRight ? 'v' : 'h'"
+          :data-testid="`status-splitter-${paneId}`"
+          @start="startStatusResize"
+          @delta="panes.setStatusHeight(panes.statusHeight - $event)"
+        />
+        <LinkedSessionStatus
+          ref="status"
+          :session-id="activeSessionId"
+          :class="statusClass"
+          :style="statusStyle"
+        />
+      </template>
       <DirectionPad
         v-if="pane?.activeTabId === sessionStore.activeSessionId"
         :session-id="pane.activeTabId"

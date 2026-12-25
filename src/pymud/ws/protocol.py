@@ -191,7 +191,7 @@ class ErrorReportFrame(MudFrame, FrameworkErrorReportFrame):
 class ConfigReloadFrame(MudFrame):
     """``mud.app.config.reload``：配置已重载，前端据此重新拉取配置。
 
-    首页终端、编辑器页都读 ``client.*`` / ``styles.*``——配置变更后若不通知，
+    首页终端、编辑器页都读 ``terminal.*`` / ``client.*``——配置变更后若不通知，
     会出现「两个页面配置不一致」。前端收到本帧后重新拉 ``GET /config/schema``。
 
     ``generation`` 是重载代数（每次重载 +1），前端可据此判断自己拿到的

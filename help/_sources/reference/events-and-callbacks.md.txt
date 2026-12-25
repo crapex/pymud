@@ -1,7 +1,7 @@
 # 事件与回调速查
 
 > 会话对象回调签名、变量/条件事件、应用事件总线与会话事件类型速查。
-> 适用版本：api_version 0.26.0 · 包 0.27.dev 系列
+> 适用版本：api_version 0.33.0 · 包 0.27.dev 系列
 
 ## 本页覆盖
 
@@ -129,7 +129,7 @@
 | `history` | `dict[str, tuple[VarSample, ...]]` | 条件涉及的变量历史序列快照 |
 | `matched_at` | `float` | 命中时刻（墙钟秒） |
 
-**条件命中写入 Trace**（`watcher_fired`）：由 `client.trace_watchers`（默认 `True`）控制，占用 Trace `seq`、进环形缓冲、可补发重放；字段为 `watcher_id / group / condition(repr) / policy / key / change / direction / delta / old_value / new_value / values`；不可序列化的值降级为 `repr`，原样记录敏感值。前端渲染调试行由 `client.frontend.watcher_debug`（默认 `True`）单独控制，两个开关互相独立。
+**条件命中写入 Trace**（`watcher_fired`）：由 `client.trace_watchers`（默认 `True`）控制，占用 Trace `seq`、进环形缓冲、可补发重放；字段为 `watcher_id / group / condition(repr) / policy / key / change / direction / delta / old_value / new_value / values`；不可序列化的值降级为 `repr`，原样记录敏感值。前端渲染调试行由 `terminal.watcher_debug`（默认 `True`）单独控制，两个开关互相独立。
 
 ## 七、应用事件总线 `EventBus`
 

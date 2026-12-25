@@ -1,7 +1,7 @@
 # 常见问题（FAQ）
 
 > 按现象查原因与解决步骤：启动、账号、会话、配置、存档、脚本、回放与日志。
-> 适用版本：api_version 0.26.0 · 包 0.27.dev 系列
+> 适用版本：api_version 0.33.0 · 包 0.27.dev 系列
 
 ## 本页覆盖
 
@@ -24,7 +24,7 @@
 | 启动目录是什么？ | PyMUD 运行时的基准目录（`-s <目录>` 指定，默认当前目录）；配置、脚本、`app.db`、会话库都在这里，见 [安装与启动](getting-started/install-and-run.md) |
 | 如何后台常驻 / 注册为系统服务？ | 使用 `pymud service` 子命令（`install` / `list` / `status` / `enable` / `disable` / `start` / `stop` / `restart` / `uninstall`），支持 systemd（Linux）与 launchd（macOS） |
 | 启动日志在哪？ | 默认写入启动目录下的日志文件（`-l/--logfile` 指定，默认 `pymud.log`）；另有「服务端日志」页可查库内日志 |
-| 为什么会话库 / 存档目录不同？ | 会话库根目录由 `persistence.dir` 决定（当前默认 `save`，相对启动目录），`save/*.mud` 也是兼容存档目录，见 [配置（pymud.yaml）](getting-started/settings.md) |
+| 为什么会话库 / 存档目录不同？ | 会话库根目录由 `persistence.dir` 决定（当前默认 `save`，相对启动目录）；所有持久化统一在会话 SQLite 库中，见 [配置（pymud.yaml）](getting-started/settings.md) |
 
 ## 二、账号与登录
 
@@ -56,9 +56,9 @@
 |---|---|
 | 用户配置文件在哪、叫什么？ | 启动目录下按 `pymud.yaml` → `pymud.yml` → `pymud.cfg` → `pymud.json` 顺序查找；没有则用内置基线，首次保存时新建 `pymud.yaml` |
 | 为什么我改了 YAML 没生效？ | 确认文件在启动目录且文件名在查找顺序中；确认键写在正确段（如服务器 / 框架配置在 `fastapi:` 下，平铺写顶层会被忽略）；`: 后` 留空格；YAML 不支持算式（大小要写整数）；改的是 `fastapi.*` 则需重启 |
-| 配置页保存后何时生效？ | `fastapi.*` 重启后；`persistence.*` / `sessions` / `default` 下次建会话；`preset_servers` 重新拉取即见；`client.*` / `styles.*` / `network.*` 立即生效并广播；详见 [配置字段速查](reference/settings-schema.md) |
+| 配置页保存后何时生效？ | `fastapi.*` 重启后；`persistence.*` / `sessions` / `default` 下次建会话；`preset_servers` 重新拉取即见；`terminal.*` / `client.*` / `network.*` 立即生效并广播；详见 [配置字段速查](reference/settings-schema.md) |
 | 如何改监听端口？ | 配置页或 `pymud.yaml` 修改 `fastapi.port`，保存后**重启后端** |
-| 如何换终端主题？ | 菜单「视图 → 主题」快速切换，或配置 `styles.theme`（预设名 / `custom`）；自定义配色见 `styles.theme_custom`，见 [配置（pymud.yaml）](getting-started/settings.md) |
+| 如何换终端主题？ | 菜单「视图 → 主题」快速切换，或配置 `terminal.theme`（预设名 / `custom`）；自定义配色见 `terminal.theme_custom`，见 [配置（pymud.yaml）](getting-started/settings.md) |
 | 小键盘数字键怎么变成方向键了？ | 基线 `client.frontend.keys.pad_numpad.enabled=true`，小键盘数字区归方向 Pad 映射；想恢复原用途将其设为 `false`，见 [按键绑定](ui/key-bindings.md) |
 | 为什么配置页没有 `appinfo` / `default`？ | 这两个段为只读隐藏段，不在配置页显示；`appinfo` 在「关于」面板查看，`default.*` 不允许写入 |
 
@@ -66,13 +66,13 @@
 
 | 问题 | 回答 |
 |---|---|
-| 变量怎么保存和恢复？ | 运行期变量在会话库（SQLite）中保存快照；`#save` 额外写出 `save/<会话名>.mud`（pickle）；变量恢复需要 `client.var_autoload=true` 且持久化可用 |
+| 变量怎么保存和恢复？ | 运行期变量在会话库（SQLite）中保存快照；`#save` 也只写 SQLite 快照（不再生成 `.mud`）；变量恢复需要 `client.var_autoload=true` 且持久化可用 |
 | 为什么重启后变量没恢复？ | 检查 `client.var_autoload` 是否为 `true`、`persistence.enabled` 是否开启、变量是否被 `persistence.variables_exclude` 排除、是否为不可 pickle 的变量（只跳过该变量并告警）。另注意 `globals`、变量历史、运行期对象不会持久化 |
-| 旧版的 `save/<会话名>.mud` 会读吗？ | 会：当会话库中没有变量快照且 `save/<会话名>.mud` 存在时，会话初始化会自动导入并写一次 SQLite 快照（原文件保留）。旧版放在当前目录的 `<会话名>.mud` 会自动移到 `save/`；详见 [从旧版迁移](migration/from-0.22.md) |
+| 旧版的 `save/<会话名>.mud` 会读吗？ | 不会：所有持久化统一到 SQLite，旧 `.mud` 不再写入也不再自动加载；如仍需旧数据请先自行导入/转换 |
 | 会话库 `session.db` 在哪？ | 路径为 `{启动目录}/{persistence.dir}/{会话名}/session.db`（会话名会做清洗，冲突时附加哈希），默认即 `<启动目录>/save/<会话名>/session.db`；可用 [编辑器与 SQLite](ui/editor-and-sqlite.md) 查看 |
 | 回放页里没有内容？ | 默认 `persistence.trace_enabled=false`（Trace 不落库）；在配置页开启后再产生的新事件才会入库 |
 | 条件命中会进回放吗？ | 默认会：`client.trace_watchers=true` 时命中以 `watcher_fired` 写入 Trace（占用 `seq`、原样记录变量值）；关掉即可不记录 |
-| 如何备份 / 迁移数据？ | 备份启动目录下的 `pymud.yaml`、`app.db` 与 `save/`（会话库与存档）；恢复时放回同一启动目录 |
+| 如何备份 / 迁移数据？ | 备份启动目录下的 `pymud.yaml`、`app.db` 与 `save/`（会话 SQLite 库）；恢复时放回同一启动目录 |
 
 ## 六、脚本与触发
 
@@ -104,6 +104,7 @@
 | 问题 | 回答 |
 |---|---|
 | 怎么查看版本号？ | 浏览器标签页标题包含后端版本（如 `PYMUD - 0.27.dev+N`）；应用信息在「关于」面板只读展示；`api_version` 与包版本分别管理 |
+| PyMUD 使用什么许可证？ | 自 **0.27 版**起采用 **MIT License**（0.27 之前含 0.22.x 仍为 GPL-3.0-or-later）；随包字体、libghostty-vt 与依赖组件保留各自许可证，详见发行包/仓库中的 `LICENSE` 与 `THIRD_PARTY_NOTICES.md` |
 | 哪里查所有帮助文档？ | 本文档站首页；会话内也可输入 `#help`（部署默认把 `F2` 绑到 `#help`，直接按 F2 也能调出帮助） |
 | 旧的终端客户端脚本还能用吗？ | 大体兼容，但类名、设置写法、`@async_exception`、`status_maker` 等需按 [从旧版迁移](migration/from-0.22.md) 修改 |
 

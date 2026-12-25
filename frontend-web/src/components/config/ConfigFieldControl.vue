@@ -9,12 +9,13 @@
 // 下拉是「点一下就定值」的控件，直接提交即可。
 //
 // **特殊控件**由后端在 schema 里声明（``field.widget``）：
-// 目前只有 ``ansi_color`` —— ANSI 样式字段（styles.INFO_STYLE 等）用颜色
+// 目前只有 ``ansi_color`` —— ANSI 样式字段（terminal.info_style 等）用颜色
 // 选择器，控件自动生成转义序列（见 ConfigAnsiColor.vue）。
 import { computed, onMounted, ref, watch } from 'vue'
 
 import ConfigAnsiColor from './ConfigAnsiColor.vue'
 import ConfigColorPicker from './ConfigColorPicker.vue'
+import { normalizeNumericValue, precisionOfStep } from './numericField.js'
 import { useConfigStore } from '../../stores/config.js'
 import { resolveTheme } from '../../terminalTheme.js'
 
@@ -48,6 +49,9 @@ const options = computed(() => props.field.options || [])
 const isAnsiColor = computed(() => props.field.widget === 'ansi_color')
 const isColor = computed(() => props.field.widget === 'color')
 const isThemeSelect = computed(() => props.field.widget === 'terminal_theme')
+const numberPrecision = computed(() =>
+  props.field.type === 'int' ? 0 : precisionOfStep(props.field.step) ?? undefined,
+)
 
 const BLINK_OPTIONS = [
   { value: 'bold', label: '粗体' },
@@ -63,6 +67,17 @@ function themePreview(name) {
 
 
 // 开关 / 数字 / 下拉：点一下就定值，直接提交
+function commitNumber(value) {
+  const next = normalizeNumericValue(value, {
+    min: props.field.min,
+    max: props.field.max,
+    step: props.field.step,
+    fallback: props.field.default ?? props.modelValue,
+  })
+  draft.value = next
+  emit('update:modelValue', next)
+}
+
 function commitNow(value) {
   draft.value = value
   emit('update:modelValue', value)
@@ -133,8 +148,12 @@ function commitOnBlur(value) {
     :model-value="draft"
     :size="size || undefined"
     :disabled="disabled"
+    :min="field.min"
+    :max="field.max"
+    :step="field.step ?? 1"
+    :precision="numberPrecision"
     controls-position="right"
-    @update:model-value="(v) => commitNow(v)"
+    @update:model-value="(v) => commitNumber(v)"
   />
   <el-select
     v-else-if="field.type === 'enum'"

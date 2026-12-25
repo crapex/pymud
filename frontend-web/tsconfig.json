@@ -1,0 +1,27 @@
+{
+  // 类型检查的范围：**只覆盖新写的 TypeScript**（终端内核 src/terminal/ 与 tests/）。
+  //
+  // 为什么要单独划范围：frontend-web 是「复制来的旧 JS 工程 + 新写的 TS 内核」
+  // 的混合体。旧 JS（src/components、src/stores、src/utils 等）没有类型标注，
+  // 强行纳入检查会产出成百上千条与本次重建无关的历史噪音，反而把真问题淹掉。
+  //
+  // M7 收口时再把范围扩到整个 src/（届时旧 JS 已随终端层改造逐步退役）。
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["node", "vite/client"],
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
+    "allowJs": true,
+    "checkJs": false,
+    "isolatedModules": true,
+    "forceConsistentCasingInFileNames": true
+  },
+  "include": ["src/terminal/**/*.ts", "src/types/**/*.d.ts", "tests/**/*.ts"]
+}

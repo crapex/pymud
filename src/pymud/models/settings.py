@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import logging
-import importlib.metadata
 from dataclasses import dataclass, field
 from typing import Any, Dict, Union, Tuple, Optional, Annotated, List, Literal
 import yaml
@@ -134,7 +133,36 @@ DEFAULT_TERMINAL_COLORS: Dict[str, str] = {
 }
 
 _HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
-_DEFAULT_BLINK_STYLE = ["italic", "double_underline"]
+
+#: 闪烁（SGR 5/6）的**视觉形态**取值集合（M5 S5.1）。
+#:
+#: - ``inverse`` —— 前景/背景互换（**缺省**；纯终端版可用 ``reverse`` 精确复刻，
+#:   是唯一能让各端表现完全一致的形态）；
+#: - ``hidden`` —— 文字消失 / 出现（标准 ANSI 观感）；
+#: - ``background`` —— 只闪底色（字不变，底色明暗交替）。
+#:
+#: 用户 2026-12-23 裁定：「能否做成配置项，上面三种都可选可配置？未配置情况下，
+#: 默认为 A（前景/背景互换）」。
+_BLINK_MODES = ("inverse", "hidden", "background")
+_DEFAULT_BLINK_MODE = "inverse"
+
+#: 粗体（SGR 1）的显示形态（用户 2026-12-25 裁定）：
+#:
+#: - ``none``        —— 不显示粗体效果（不加粗、不映射亮色）；
+#: - ``bold``        —— 仅粗体字形（字体有真 700 face 时用真 face）；
+#: - ``bright``      —— 仅高亮（16 色普通前景 → 亮色槽位）；
+#: - ``bright_bold`` —— 高亮 + 粗体（缺省，保持现观感）。
+_BOLD_MODES = ("none", "bold", "bright", "bright_bold")
+_DEFAULT_BOLD_MODE = "bright_bold"
+
+#: 斜体（SGR 3）的显示形态（用户 2026-12-25 裁定）：
+#: ``none`` = 不显示斜体；``italic`` = 真斜体（缺省）。
+_ITALIC_MODES = ("none", "italic")
+_DEFAULT_ITALIC_MODE = "italic"
+_SPLIT_ANCHOR_POLICIES = ("seam", "bottom")
+_DEFAULT_SPLIT_ANCHOR_POLICY = "seam"
+_STATUS_DISPLAY_MODES = (0, 1, 2)
+_DEFAULT_STATUS_DISPLAY = 1
 
 
 class ThemeCustomSettings(BaseModel):
@@ -172,22 +200,91 @@ class ThemeCustomSettings(BaseModel):
         return default
 
 
-class StyleSettings(BaseModel):
+class TerminalPaddingSettings(BaseModel):
+    """终端绘制区四边内边距（像素）。"""
+
+    left: int = Field(4, ge=0, le=64, description="终端绘制区左边距（px，默认 4）")
+    right: int = Field(4, ge=0, le=64, description="终端绘制区右边距（px，默认 4）")
+    top: int = Field(0, ge=0, le=64, description="终端绘制区上边距（px，默认 0）")
+    bottom: int = Field(0, ge=0, le=64, description="终端绘制区下边距（px，默认 0）")
+
+
+class TerminalSettings(BaseModel):
+    """终端本身的配置：主题 / 渲染形态 / 网格 / 滚动 / 输出样式 / 显示开关。"""
+
+    # ── 主题与渲染形态 ──
     theme: str = Field("default", description="终端主题名（预设名或 custom）")
     theme_custom: ThemeCustomSettings = Field(
         default_factory=ThemeCustomSettings,
         description="自定义主题配置（theme=custom 时生效）",
     )
-    blink_style: List[Literal["bold", "italic", "underline", "double_underline"]] = Field(
-        default_factory=lambda: list(_DEFAULT_BLINK_STYLE),
-        description="BLINK 文本的替代显示样式（可多选；空列表表示不映射）",
+    #: 闪烁的**视觉形态**（M5 S5.1；默认前端自研渲染层的真闪烁形态）。
+    blink_mode: Literal["inverse", "hidden", "background"] = Field(
+        _DEFAULT_BLINK_MODE,
+        description=(
+            "闪烁（SGR 5/6）的视觉形态："
+            "inverse=前景/背景互换（默认）· hidden=文字消失/出现 · background=只闪底色"
+        ),
     )
-    INFO_STYLE : str = Field("\x1b[48;5;22m\x1b[38;5;252m", description="ANSI style for info lines")
-    WARN_STYLE : str = Field("\x1b[48;5;220m\x1b[38;5;238m", description="ANSI style for warning lines")
-    ERR_STYLE : str = Field("\x1b[48;5;160m\x1b[38;5;252m", description="ANSI style for error lines")
-    CMD_STYLE : str = Field("\x1b[48;5;22m\x1b[38;5;252m", description="ANSI style for command echo")
-    CLR_STYLE : str = Field("\x1b[0m", description="ANSI reset sequence")
-    custom : Dict[str, str] = Field(default_factory=dict, description="Custom styles (name -> ANSI sequence)")
+    #: 粗体（SGR 1）的显示形态：不显示 / 粗体显示 / 高亮显示 / 高亮粗体显示。
+    bold_mode: Literal["none", "bold", "bright", "bright_bold"] = Field(
+        _DEFAULT_BOLD_MODE,
+        description=(
+            "粗体（SGR 1）的显示形态：none=不显示 · bold=粗体显示 · "
+            "bright=高亮显示 · bright_bold=高亮粗体显示（默认）"
+        ),
+    )
+    #: 斜体（SGR 3）的显示形态：不显示 / 斜体显示。
+    italic_mode: Literal["none", "italic"] = Field(
+        _DEFAULT_ITALIC_MODE,
+        description="斜体（SGR 3）的显示形态：none=不显示 · italic=斜体显示（默认）",
+    )
+    #: 终端输出行 ANSI 样式（信息 / 警告 / 错误 / 命令回显 / 复位）。
+    info_style: str = Field("\x1b[48;5;22m\x1b[38;5;252m", description="信息行 ANSI 样式")
+    warn_style: str = Field("\x1b[48;5;220m\x1b[38;5;238m", description="警告行 ANSI 样式")
+    err_style: str = Field("\x1b[48;5;160m\x1b[38;5;252m", description="错误行 ANSI 样式")
+    cmd_style: str = Field("\x1b[48;5;22m\x1b[38;5;252m", description="命令回显 ANSI 样式")
+    clr_style: str = Field("\x1b[0m", description="ANSI 复位序列")
+    #: 终端内是否画光标（默认 **false**：终端是只读显示面）。
+    show_cursor: bool = Field(False, description="终端内是否画光标（默认不画；终端是只读显示面）")
+    #: 终端绘制区四边内边距（px）：左右默认各 4、上下默认 0。
+    padding: TerminalPaddingSettings = Field(
+        default_factory=TerminalPaddingSettings,
+        description="终端绘制区四边内边距（px；左右默认各 4，上下默认 0）",
+    )
+
+    # ── 网格 / 滚动 ──
+    buffer_lines: int = Field(5000, description="终端回滚缓冲行数")
+    naws_width: int = Field(150, description="NAWS 协商的终端宽度（列）")
+    naws_height: int = Field(40, description="NAWS 协商的终端高度（行）")
+    tabstop: int = Field(8, description="制表位宽度")
+    newline: str = Field("\n", description="终端输出换行符")
+    #: 终端滚动模式：continuous = 单视口连续滚动；split = 上下分屏滚动。
+    scroll_mode: Literal["continuous", "split"] = Field(
+        "continuous", description="终端滚动模式（continuous = 连续滚动，split = 分屏滚动）"
+    )
+    #: 上下分屏比例 = 上半屏（历史窗）占终端区域的比例（0.2–0.8，步进 0.05）。
+    split_ratio: float = Field(
+        0.5,
+        ge=0.2,
+        le=0.8,
+        description="终端上下分屏时上半屏（历史窗）占终端区域的比例（0.2–0.8，前端步进 0.05）",
+    )
+    split_anchor_policy: Literal["seam", "bottom"] = Field(
+        _DEFAULT_SPLIT_ANCHOR_POLICY,
+        description=(
+            "分屏锚点策略：seam=上下接缝（默认，回接缝合并）· "
+            "bottom=首次分屏在底部，可下翻到底，再下翻取消分屏"
+        ),
+    )
+
+    # ── 终端显示内容开关 ──
+    echo_input: bool = Field(False, description="是否回显本地输入到终端")
+    gmcp_info: bool = Field(True, description="是否显示后端推送的 GMCP 数据")
+    msdp_info: bool = Field(True, description="是否显示后端推送的 MSDP 数据")
+    mssp_info: bool = Field(True, description="是否显示后端推送的 MSSP 数据")
+    show_trigger_marks: bool = Field(False, description="是否显示终端行的「触发标记」")
+    watcher_debug: bool = Field(True, description="是否把条件命中（watcher_fired）渲染成终端调试行")
 
     @field_validator("theme", mode="before")
     @classmethod
@@ -196,17 +293,37 @@ class StyleSettings(BaseModel):
             return value.strip()
         return "default"
 
-    @field_validator("blink_style", mode="before")
+    @field_validator("blink_mode", mode="before")
     @classmethod
-    def _normalize_blink_style(cls, value: Any) -> List[str]:
-        allowed = {"bold", "italic", "underline", "double_underline"}
-        if not isinstance(value, list):
-            return list(_DEFAULT_BLINK_STYLE)
-        filtered = [item for item in value if isinstance(item, str) and item in allowed]
-        # Empty list is valid (no mapping). Only fallback when input had invalid values but none valid.
-        if not filtered and any(item not in allowed for item in value):
-            return list(_DEFAULT_BLINK_STYLE)
-        return filtered
+    def _normalize_blink_mode(cls, value: Any) -> str:
+        """非法形态**回落到缺省**，不抛校验错误。"""
+        if isinstance(value, str) and value.strip() in _BLINK_MODES:
+            return value.strip()
+        return _DEFAULT_BLINK_MODE
+
+    @field_validator("bold_mode", mode="before")
+    @classmethod
+    def _normalize_bold_mode(cls, value: Any) -> str:
+        """粗体形态：未知值回落缺省（高亮粗体），不抛校验错误。"""
+        if isinstance(value, str) and value.strip() in _BOLD_MODES:
+            return value.strip()
+        return _DEFAULT_BOLD_MODE
+
+    @field_validator("italic_mode", mode="before")
+    @classmethod
+    def _normalize_italic_mode(cls, value: Any) -> str:
+        """斜体形态：未知值回落缺省（斜体），不抛校验错误。"""
+        if isinstance(value, str) and value.strip() in _ITALIC_MODES:
+            return value.strip()
+        return _DEFAULT_ITALIC_MODE
+
+    @field_validator("split_anchor_policy", mode="before")
+    @classmethod
+    def _normalize_split_anchor_policy(cls, value: Any) -> str:
+        """非法策略回落缺省 seam（与 blink/bold 形态的容错口径一致）。"""
+        if isinstance(value, str) and value.strip() in _SPLIT_ANCHOR_POLICIES:
+            return value.strip()
+        return _DEFAULT_SPLIT_ANCHOR_POLICY
 
 
 class PanelSettings(BaseModel):
@@ -260,29 +377,19 @@ class CompletionSettings(BaseModel):
 
 
 class FrontendSettings(BaseModel):
-    """前端配置，包含前端界面相关的设置。"""
-    theme: str = Field("default", description="前端主题名（预留，暂未实现）")
-    refresh_interval: int = Field(100, description="状态窗口刷新推送周期（毫秒），0 = 关闭刷新推送")
-    overview_panel: bool = Field(True, description="是否显示概览面板")
+    """前端配置，包含前端界面相关的设置（终端本身的配置在 TerminalSettings）。"""
     right_panels: list[PanelSettings] = Field(default_factory=list, description="右侧面板配置列表（整体增删改）")
-    show_trigger_marks: bool = Field(False, description="前端是否显示终端行的「触发标记」")
-    watcher_debug: bool = Field(True, description="前端是否把条件命中（watcher_fired）渲染成调试行；默认显示，可关")
     pad: PadSettings = Field(default_factory=PadSettings, description="方向 Pad 显示配置")
     completion: CompletionSettings = Field(default_factory=CompletionSettings, description="补全策略默认值")
     keys: KeysSettings = Field(default_factory=KeysSettings, description="键盘按键绑定配置")
 
+
 class ClientSettings(BaseModel):
-    encoding: str = Field("utf8", description="终端编码")
-    encoding_errors: str = Field("ignore", description="编码转换失效时的处理方式（ignore / replace 等）")
+    """客户端行为配置：连接协商 / 命令输入 / 变量 / 持久化 / 历史 / 状态窗口。"""
+
+    encoding: str = Field("utf8", description="协议协商的客户端编码能力（CHARSET）")
     verbatim: bool = Field(False, description="是否逐字回显服务端数据（不过滤控制序列）")
-    lazy_mode: bool = Field(False, description="是否启用懒解析模式")
     cmd_prefix: str = Field("", description="命令前缀（为空表示无前缀）")
-    cursor: str = Field("BLINKING_BEAM", description="光标形状")
-    buffer_lines: int = Field(5000, description="终端回滚缓冲行数")
-    naws_width: int = Field(150, description="NAWS 协商的终端宽度（列）")
-    naws_height: int = Field(40, description="NAWS 协商的终端高度（行）")
-    newline: str = Field("\n", description="换行符")
-    tabstop: int = Field(8, description="制表位宽度")
     noparser: str = Field("/", description="不解析的前缀（用于原样显示服务器文本）")
     seperator: str = Field(";", description="命令分隔符")
     appcmdflag: str = Field("#", description="应用命令前缀（前端拦截并交给后端执行）")
@@ -293,36 +400,30 @@ class ClientSettings(BaseModel):
     reconnect_wait: int = Field(15, description="自动重连等待时长（秒）")
     var_autosave: bool = Field(True, description="变量是否自动保存")
     var_autoload: bool = Field(True, description="启动时是否自动加载变量")
-    remain_last_input: bool = Field(True, description="断线重连后是否保留上次输入")
-    echo_input: bool = Field(False, description="是否回显本地输入")
-    beautify: bool = Field(True, description="是否美化输出（对齐 / 高亮）")
-    # 后端推送的 GMCP 数据（server_gmcp 广播）是否显示到终端。
-    # 与 echo_input 同一套机制（client.* 段的布尔字段，前端「视图 → 显示 → GMCP信息」读写），
-    # 区别是默认**打开**：GMCP 数据默认可见，需要时再关。
-    gmcp_info: bool = Field(True, description="是否显示后端推送的 GMCP 数据")
-    # 后端推送的 MSDP / MSSP 数据（server_msdp / server_mssp 广播）是否显示到终端。
-    # 与 gmcp_info 同一套机制，默认**打开**；两者各自独立，可单独关掉其中一种。
-    msdp_info: bool = Field(True, description="是否显示后端推送的 MSDP 数据")
-    mssp_info: bool = Field(True, description="是否显示后端推送的 MSSP 数据")
     # 条件命中是否写进 Trace（占 seq、进 ring buffer、可被补发重放）。
-    # 默认开（以代码为准，2026-12-14 文档已同步）：命中事件与 MUD 文本共享 buffer_lines 容量，且变量值原样记录。
+    # 默认开：命中事件与 MUD 文本共享容量，且变量值原样记录。
     trace_watchers: bool = Field(True, description="条件命中是否写进 Trace（默认开；占用 seq、进环形缓冲、可补发重放）")
     history_records: int = Field(500, description="命令历史保留条数（环形缓冲容量）：实际容量 = max(9, 本值)")
     history_popup_records: int = Field(20, description="历史弹窗一次显示的条数")
     refresh_interval: int = Field(100, description="状态窗口刷新推送周期（毫秒），0 = 关闭刷新推送")
-    status_divider: bool = Field(True, description="是否显示状态栏分隔线")
-    status_display: int = Field(1, description="状态栏显示模式（1 = 单行，2 = 双行）")
-    status_width: int = Field(30, description="状态栏宽度（字符）")
-    status_height: int = Field(6, description="状态栏高度（行）")
-    # 语义于 2026-12-14 改写：原来的「终端与状态栏分割比」已无消费方，
-    # 现表示上下分屏时上半屏（历史窗）占终端区域的比例（见 docs/design/terminal-split.md §6.7）。
-    split_ratio: float = Field(0.5, description="终端上下分屏时上半屏（历史窗）占终端区域的比例")
-    # 终端滚动模式：continuous = 单视口连续滚动（现状）；split = 向上滚动时上下分屏，
-    # 下半部锁底跟随最新数据、上半部翻历史（见 docs/design/terminal-split.md §4）。
-    scroll_mode: Literal["continuous", "split"] = Field(
-        "continuous", description="终端滚动模式（continuous = 连续滚动，split = 分屏滚动）"
+    # 终端下方状态窗口的显示位置：0=不显示，1=下方（默认），2=右侧。
+    status_display: Literal[0, 1, 2] = Field(
+        _DEFAULT_STATUS_DISPLAY,
+        description="终端状态窗口显示位置：0=不显示 · 1=下方（默认） · 2=右侧",
     )
     frontend: FrontendSettings = Field(default_factory=FrontendSettings, description="前端界面配置")
+
+    @field_validator("status_display", mode="before")
+    @classmethod
+    def _normalize_status_display(cls, value: Any) -> int:
+        """状态窗口位置：非法值回落缺省（终端下方），不抛校验错误。"""
+        if isinstance(value, bool):
+            return _DEFAULT_STATUS_DISPLAY
+        try:
+            n = int(value)
+        except (TypeError, ValueError):
+            return _DEFAULT_STATUS_DISPLAY
+        return n if n in _STATUS_DISPLAY_MODES else _DEFAULT_STATUS_DISPLAY
 
 def _padCharinfo(v: Any) -> Any:
     if isinstance(v, (list, tuple)):
@@ -440,7 +541,7 @@ class PersistenceSettings(BaseModel):
     store_display: bool = Field(False, description="是否保留 ServerText.display（默认裁掉，由 raw 重算；trigger 改写 / beautify 结果不留存）")
     exclude_kinds: List[str] = Field(default_factory=lambda: ["telnet_command"], description="不落库的 Trace 载荷 kind 列表")
     redact_secrets: bool = Field(True, description="ClientInput 文本里出现登录密码时替换为 ***")
-    variables_enabled: bool = Field(True, description="是否把会话变量快照落库（替代 pickle 作为主存储）")
+    variables_enabled: bool = Field(True, description="是否把会话变量快照落库（SQLite）")
     variables_changelog: bool = Field(False, description="是否记录变量变更日志（var_changes 表）")
     variables_exclude: List[str] = Field(default_factory=list, description="不落库的变量名通配黑名单（如 *password*）")
     queue_size: int = Field(10000, description="写入队列容量（满则丢弃新事件并计数，不阻塞）")
@@ -460,7 +561,7 @@ class Settings(BaseModel):
     language: str = Field("zh-CN", description="界面语言")
     fastapi: FastAPISettings = Field(default_factory=FastAPISettings, description="服务器 / 框架配置（改后需重启）")
     appinfo: PYMUD_APP_INFO = Field(default_factory=PYMUD_APP_INFO, description="应用信息（只读）")
-    styles: StyleSettings = Field(default_factory=StyleSettings, description="终端配色样式")
+    terminal: TerminalSettings = Field(default_factory=TerminalSettings, description="终端配置（主题 / 渲染 / 网格 / 滚动 / 输出样式 / 显示开关）")
     sessions: Dict[str, MudServerSettings] = Field(default_factory=dict, description="已配置的 MUD 服务器（键 = 会话名）")
     preset_servers: Dict[str, PresetServerSettings] = Field(default_factory=dict, description="预设服务器（键 = 显示名）")
     auto_chars: list[str] = Field(default_factory=list, description="自动登录的角色名列表")

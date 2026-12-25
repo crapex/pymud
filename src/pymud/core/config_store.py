@@ -112,7 +112,7 @@ def _theme_options() -> List[str]:
 #: 下拉框不收紧 API 契约。
 DYNAMIC_ENUM_PATHS: Dict[str, Callable[[], List[str]]] = {
     "language": lambda: list(get_supported_locales()),
-    "styles.theme": _theme_options,
+    "terminal.theme": _theme_options,
 }
 
 #: 需要**颜色选择器**控件的字段（点号路径集合）。
@@ -122,21 +122,32 @@ DYNAMIC_ENUM_PATHS: Dict[str, Callable[[], List[str]]] = {
 #: 后端在这里声明「这个字段用颜色控件」，前端按 ``widget`` 选控件
 #: （见 ``docs/design/config-page-design.md`` §4.2 的类型→控件映射表）。
 #:
-#: ``styles.CLR_STYLE`` 是**复位序列**（``\x1b[0m``），不是颜色 → 不在此列。
+#: ``terminal.clr_style`` 是**复位序列**（``\x1b[0m``），不是颜色 → 不在此列。
 COLOR_WIDGET_PATHS = frozenset({
-    "styles.INFO_STYLE",
-    "styles.WARN_STYLE",
-    "styles.ERR_STYLE",
-    "styles.CMD_STYLE",
+    "terminal.info_style",
+    "terminal.warn_style",
+    "terminal.err_style",
+    "terminal.cmd_style",
 })
 
 #: 特殊控件声明（点号路径 → widget 名）。前端只认 widget，不认具体字段名。
 WIDGET_PATHS = {
-    "styles.theme": "terminal_theme",
-    "styles.theme_custom.colors": "color_map",
-    "styles.theme_custom.foreground": "color",
-    "styles.theme_custom.background": "color",
-    "styles.blink_style": "multi_select",
+    "terminal.theme": "terminal_theme",
+    "terminal.theme_custom.colors": "color_map",
+    "terminal.theme_custom.foreground": "color",
+    "terminal.theme_custom.background": "color",
+}
+
+#: 数值字段的**前端控件范围 / 步进**元数据（点号路径 → {min, max, step}）。
+#:
+#: 与后端校验（pydantic Field 的 ge/le）配套：后端负责拒绝越界值；这里把同一
+#: 口径额外暴露给配置页，让数字控件直接限制可调范围与步进。
+NUMERIC_UI_HINTS: Dict[str, Dict[str, float]] = {
+    "terminal.split_ratio": {"min": 0.2, "max": 0.8, "step": 0.05},
+    "terminal.padding.left": {"min": 0, "max": 64, "step": 1},
+    "terminal.padding.right": {"min": 0, "max": 64, "step": 1},
+    "terminal.padding.top": {"min": 0, "max": 64, "step": 1},
+    "terminal.padding.bottom": {"min": 0, "max": 64, "step": 1},
 }
 
 #: 顶层段 → 页面分类（前端按段渲染左栏）。
@@ -144,8 +155,8 @@ SECTION_CATEGORY = {
     "language": "基础",
     "appinfo": "基础",
     "fastapi": "服务器",
+    "terminal": "终端",
     "client": "客户端",
-    "styles": "样式",
     "network": "网络",
     "sessions": "会话服务器",
     "preset_servers": "会话服务器",
@@ -601,6 +612,8 @@ class ConfigStore:
             node["widget"] = "ansi_color"
         if path in WIDGET_PATHS:
             node["widget"] = WIDGET_PATHS[path]
+        if path in NUMERIC_UI_HINTS:
+            node.update(NUMERIC_UI_HINTS[path])
         # list[Literal[...]]：把元素枚举选项外露给前端 multi_select
         if type_name == "list":
             item_annotation = get_args(_strip_annotated(_split_optional(annotation)[0]))

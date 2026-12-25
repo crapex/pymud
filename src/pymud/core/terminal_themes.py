@@ -56,11 +56,15 @@ THEME_PRESETS: Dict[str, ThemePreset] = {
         foreground="#657b83",
         selection_background="#eee8d5",
         palette={
+            # 浅底主题的白色槽位必须换成可读的深色：原 #eee8d5 / #fdf6e3 与背景
+            # 几乎同色（对比度 1.14 / 1.00），亮白色（白色粗体）会完全看不见。
+            # 取 Solarized base01 (#586e75) / base02 (#073642)：
+            # 对 #fdf6e3 的对比度分别约 4.99 / 12.05（≥ WCAG AA 4.5）。
             "black": "#073642", "red": "#dc322f", "green": "#859900", "yellow": "#b58900",
-            "blue": "#268bd2", "magenta": "#d33682", "cyan": "#2aa198", "white": "#eee8d5",
+            "blue": "#268bd2", "magenta": "#d33682", "cyan": "#2aa198", "white": "#586e75",
             "brightBlack": "#002b36", "brightRed": "#cb4b16", "brightGreen": "#586e75",
             "brightYellow": "#657b83", "brightBlue": "#839496", "brightMagenta": "#6c71c4",
-            "brightCyan": "#93a1a1", "brightWhite": "#fdf6e3",
+            "brightCyan": "#93a1a1", "brightWhite": "#073642",
         },
     ),
     "dracula": ThemePreset(
@@ -141,7 +145,7 @@ THEME_PRESETS: Dict[str, ThemePreset] = {
             "brightCyan": "#56b6c2", "brightWhite": "#ffffff",
         },
     ),
-    # custom 是伪预设：色板/前景/背景来自 settings.styles.theme_custom。
+    # custom 是伪预设：色板/前景/背景来自 settings.terminal.theme_custom。
     "custom": ThemePreset(
         label="自定义",
         background="#1e1e1e",

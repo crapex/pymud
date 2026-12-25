@@ -3,14 +3,62 @@
 // 做成普通模块而不是 Pinia store：它只被这两个组件共享，没有网络与异步流程，
 // 与 src/fonts.js 同一层级（xterm 的 fontFamily 要字面量字符串，也在那里拼）。
 import { ref } from 'vue'
-import { MONO_FONT_STACK } from './fonts.js'
+import { MONO_FONT_FAMILY, MONO_FONT_STACK } from './fonts.js'
 import { fetchFonts } from './api/fonts.js'
 import { backendBase } from './api/backend.js'
+import { clearGlyphMeasureCache } from './terminal/view/canvas2d/measure.ts'
 
-// 默认档 = XtermView 构造 Terminal 用的字号，两者必须同源，否则菜单勾选会对不上
-export const TERM_FONT_SIZE_DEFAULT = 13
-// 档位覆盖 12–20（含默认档 13）
+// 默认档 = 终端构造用的字号，两者必须同源，否则菜单勾选会对不上。
+//
+// ⚠️ **默认档必须是偶数**（known-defects.md D5）：格宽 = 'M' 的实测 advance
+// （**不取整**，D-R1）→ 自托管等宽字体的 advance = 0.5em → 字号 13px → 格宽
+// **6.5px（半像素格）** → 每隔一列的字形原点在 ±0.5px → canvas 的笔画被摊到
+// 两个像素上（canvas 只有灰度抗锯齿，没有 xterm.js 那样的次像素定位）→
+// **字形发毛**；偶数档（14px → 格宽 7.0px）则笔画落在像素栅格上 → 干净。
+export const TERM_FONT_SIZE_DEFAULT = 14
+// 档位覆盖 12–20（含默认档 14）
 export const TERM_FONT_SIZE_OPTIONS = [12, 13, 14, 15, 16, 17, 18, 19, 20]
+
+/**
+ * 字号档的**菜单文案**。
+ *
+ * 奇数字号 → 格宽是半像素 → 字形发毛（known-defects.md D5）→ 标注出来，
+ * 让用户知道「这一档有代价」；偶数字号不加标注。
+ *
+ * @param size 字号档
+ */
+export function termFontSizeLabel(size) {
+  const value = Number(size)
+  return value % 2 === 0 ? String(value) : `${value}（半像素格）`
+}
+
+/**
+ * 「往宽回落」目标字体的族名。
+ *
+ * 必须与内核 `src/terminal/view/canvas2d/fontSpec.ts` 的 `DEFAULT_WIDE_FONT`
+ * 首选族名一致 —— 那是四象限「span = 2 格、当前字体字形不足 2 格 → 改用
+ * defaultFont 的 2 格字形直绘铺满」这条分支的**目标**。
+ *
+ * ⚠️ 目标字体**必须真的加载**（注册进 document.fonts）：没加载 → 量到的
+ * 是系统回退字体的宽度 → 判据失效 → 框线退成「居中」→ 被画成断续虚线。
+ * 该字体由**前端 CSS @font-face** 自托管（`src/fonts.css`）—— **不再走后端**。
+ *
+ * ⚠️ **2026-12-25 用户裁定**：目标从「后端托管的 Noto Sans Mono CJK SC」
+ *   改成「**自托管的合并字体 PymudMono SC**」（Sarasa Term SC 主体 + Noto 的
+ *   2 格宽符号字形，见渲染层规范 D-R20）：
+ *   ① **回落能力不降级** —— D-R20 的合并集判据（引擎跨度 = 2 ∧ 当前字体字形
+ *      < 1.5 格 ∧ Noto 字形 ≥ 1.5 格）**恰好**就是四象限「往宽回落」的触发
+ *      集合 → 合并字体在这些码位上**就是 2 格** → 目标仍然成立；
+ *   ② **不再走后端** —— 不必拉 `GET /api/v1/pymud/fonts` 清单、也不必下载
+ *      3MB 的 Noto OTF。
+ */
+export const WIDE_FALLBACK_FAMILY = 'PymudMono SC'
+
+/** 目标字体是否已就位（响应式）。迟到时组件据此重绘。 */
+export const wideFallbackReady = ref(false)
+
+/** 共享的加载 Promise —— 多处调用只发一次请求、只下载一次字体。 */
+let wideFallbackPromise = null
 
 const STORAGE_KEY = 'pymud.termFont'
 
@@ -23,6 +71,16 @@ export const termFontSize = ref(TERM_FONT_SIZE_DEFAULT)
 /** xterm 的 fontFamily：选了字体就把它放最前，后面仍接默认等宽栈兜底（缺字形也不掉列）。 */
 export function termFontStack(font = termFont.value) {
   return font && font.family ? `'${font.family}', ${MONO_FONT_STACK}` : MONO_FONT_STACK
+}
+
+/**
+ * 当前字体的**首个族名**（用户选的，或默认的 PymudMono SC）。
+ *
+ * 用它做 `document.fonts.load()` —— 栈形式在 FontFaceSet.load() 里匹配不到
+ * 自带的 @font-face（它只认单个族名）。
+ */
+export function termFontPrimaryFamily(font = termFont.value) {
+  return font && font.family ? font.family : MONO_FONT_FAMILY
 }
 
 function sameFont(a, b) {
@@ -128,10 +186,103 @@ export async function ensureTermFontLoaded(font) {
     const face = new FontFace(font.family, `url(${backendBase()}${font.url})`, desc)
     await face.load()
     document.fonts.add(face)
+    // 字体是**晚加载**的：就位前量过的字形宽度是「回退字体」的宽度 → 全部作废。
+    // 不清的话四象限的判据会一直按回退字体算（框线 → 断续虚线）。
+    clearGlyphMeasureCache()
     return true
   } catch {
     return false
   }
+}
+
+/**
+ * 把「往宽回落」的目标字体加载进 document.fonts。
+ *
+ * 为什么必须有这一步：四象限的「往宽回落」分支要求目标字体**已经就位**。
+ * 目标字体没加载 → 量到的是系统回退字体的宽度 → 判据失效 → 框线退成
+ * 「居中」→ 被画成**断续虚线**（专文记的「框线断成虚线」现象）。
+ *
+ * 目标字体 = **自托管的合并字体 PymudMono SC**（CSS `@font-face`，见
+ * `src/fonts.css`）→ **不拉后端清单、不下载 3MB 的 OTF**。
+ *
+ * **绝不阻塞调用方**：字体是网络资源（woff2），
+ * 终端挂载不能被它拖住 —— 调用方拿到的是「共享的同一个 Promise」，
+ * 字体迟到时由 `wideFallbackReady` 通知组件重绘。
+ *
+ * @returns Promise<boolean> true = 目标字体已就位
+ */
+export function ensureWideFallbackFontLoaded() {
+  if (wideFallbackPromise) return wideFallbackPromise
+  wideFallbackPromise = loadWideFallback()
+    .then((ok) => {
+      if (ok) {
+        wideFallbackReady.value = true
+        // 字体是晚加载的：就位前量过的字形宽度（回退字体的）全部作废
+        clearGlyphMeasureCache()
+      } else {
+        // 失败可重试（字体还没就位 / 环境还没准备好）
+        wideFallbackPromise = null
+      }
+      return ok
+    })
+    .catch(() => {
+      wideFallbackPromise = null
+      return false
+    })
+  return wideFallbackPromise
+}
+
+/**
+ * 该字体族是否**已注册**进 document.fonts（`@font-face` 与 `FontFace` API
+ * 注册的都在里面）。
+ */
+function isFamilyRegistered(set, family) {
+  try {
+    for (const face of set) {
+      if (normFamily(face.family) === family) return true
+    }
+  } catch {
+    // FontFaceSet 不可迭代（测试替身 / 老环境）→ 当作没注册
+  }
+  return false
+}
+
+/**
+ * 往宽回落目标字体要预加载的**三个 face**（与内核 `fontReady.ts` 同口径）。
+ *
+ * ⚠️ 只加载 400 那个 → 粗体 / 斜体格的往宽回落度量会量到**合成** face
+ *   （faux bold / faux italic）→ 量到的 advance 与实际绘制用的 face 不同源。
+ */
+function wideFallbackSpecs() {
+  const size = termFontSize.value
+  return [
+    `${size}px "${WIDE_FALLBACK_FAMILY}"`,
+    `bold ${size}px "${WIDE_FALLBACK_FAMILY}"`,
+    `italic ${size}px "${WIDE_FALLBACK_FAMILY}"`,
+  ]
+}
+
+/** 真正干活的内部实现（被 {@link ensureWideFallbackFontLoaded} 共享）。 */
+async function loadWideFallback() {
+  if (typeof document === 'undefined' || !document.fonts) return false
+  const set = document.fonts
+  if (typeof set.load !== 'function') return false
+  // ① 合并字体必须**已注册**（CSS @font-face）—— 没注册 → load() 匹配不到
+  //    → 目标字体不可用 → 往宽回落没有目标（分支形同虚设）。
+  if (!isFamilyRegistered(set, WIDE_FALLBACK_FAMILY)) return false
+  // ② 三个 face 都预加载（见 wideFallbackSpecs 的说明）。
+  try {
+    const results = await Promise.all(
+      wideFallbackSpecs().map((spec) => Promise.resolve(set.load(spec))),
+    )
+    // 常规 face 一个都没匹配上 → 字体不可用（别把「没匹配上」当成就位）。
+    const regular = results[0]
+    if (Array.isArray(regular) && regular.length === 0) return false
+  } catch {
+    // 下载失败 → 当作没就位，交给调用方走兜底
+    return false
+  }
+  return true
 }
 
 /** 选中字体：加载成功才切换，失败保持原样（调用方回退默认）。 */

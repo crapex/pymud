@@ -1,7 +1,7 @@
 # 条件（Conditions）速查
 
 > 条件对象的完整清单、构造签名与求值语义（Watcher 的判定语言）。
-> 适用版本：api_version 0.26.0 · 包 0.27.dev 系列
+> 适用版本：api_version 0.33.0 · 包 0.27.dev 系列
 
 ## 本页覆盖
 
@@ -30,9 +30,9 @@ from pymud.extras.history import VarSample        # 读历史样本时用
 | `EvalContext` | ❌ 未导出 | ✅ 可导入 |
 | `VarSample` | ❌ 未导出 | 在 `pymud.extras.history` |
 
-## 一、变化型（边沿触发，不可组合）
+## 一、变化型（边沿触发，组合受限）
 
-只看**这一次变化的事实**（`is_edge = True`）。**不能参与 `AllOf` / `AnyOf` / `Not`**，构造组合时会抛 `TypeError`。
+只看**这一次变化的事实**（`is_edge = True`）。组合规则：`AnyOf` 允许任意多个变化型；`AllOf` 直接子条件中最多一个含变化型（其余须为状态型/历史型）；`Not` 不接受含变化型子条件（违反时构造抛 `TypeError`）。含变化型的组合 `is_edge=True`、默认策略 `EDGE`。
 
 | 条件 | 构造签名 | 成立条件 |
 |---|---|---|
@@ -93,7 +93,8 @@ from pymud.extras.history import VarSample        # 读历史样本时用
 | `AnyOf` | `AnyOf(*conditions)` | 任一子条件成立 |
 | `Not` | `Not(condition)` | 子条件取反 |
 
-- 组合只能由**状态型 / 历史型 / 自定义（`is_edge=False`）**条件构成；含变化型会抛 `TypeError`。
+- 组合规则：`AnyOf` 可含任意多个变化型；`AllOf` 直接子条件最多一个含变化型（嵌套 `AnyOf` 视为一个边沿谓词）；`Not` 不接受含变化型子条件；违规抛 `TypeError`。
+- 含变化型的组合 `is_edge=True`，默认策略 `EDGE`；混合 `AnyOf(变化型, 状态型)` 在 `EDGE` 下状态分支每次求值为真都会触发。
 - 组合条件的 `keys` 是所有子条件 `keys` 的并集。
 
 ## 五、自定义条件
@@ -111,7 +112,7 @@ from pymud.extras.history import VarSample        # 读历史样本时用
 | `Custom` 的用途 | 需要读历史序列、或区分「变量不存在」与「值为 `None`」时用 |
 | `StorePredicate` 的 `keys` | 可省略；省略时为 **wildcard**：任意变量变化都求值，且**不保留任何历史** |
 | 判定函数抛异常 | 异常向上传播，由注册表隔离（记日志、不更新 latch），不影响其它订阅 |
-| `is_edge=True` | 将自定义条件声明为变化型（不可参与组合） |
+| `is_edge=True` | 将自定义条件声明为变化型（按 `AllOf` / `AnyOf` / `Not` 规则参与组合） |
 | `StorePredicate` 默认策略 | `RISING`（与状态型一致） |
 
 ## 六、求值上下文 `EvalContext`

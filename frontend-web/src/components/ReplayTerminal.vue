@@ -1,483 +1,472 @@
 <script setup>
-// 回放终端：只读 xterm，数据来自 stores/replay.js。
+// 回放终端：**新引擎宿主**（v2）—— 只读、无 WS、静态回看。
 //
-// 与实时 XtermView 共用终端宿主（useXtermHost.buildTerminal：同字体/主题/Unicode11/Canvas），
-// 差别：disableStdin、不接 WS、每次整体重写（静态回看）。
+// 与实时终端（`components/terminal/TerminalView.vue`）的差别只有三处：
+//   · **不接 WS**：内容全部来自 REST（`stores/replay.js` 的 items）；
+//   · **每次整体重写**：回放是静态回看 → 改筛选 / 改时间戳档位都要 RIS 复位
+//     后整段重写（与实时终端的 `rebuild()` 同一条路）；
+//   · **无分屏 / 无光标 / 不画命令型链接**。
 //
-// 触发标记：画在**行文本内**（行首标记槽，见 utils/replayRender.js），
-// 因此天然绑定行 —— 上下左右滚动都跟着行走；悬停触发行显示触发器详情。
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { SearchAddon } from '@xterm/addon-search'
-import { useReplayStore, REPLAY_SCROLLBACK } from '../stores/replay.js'
-import { buildTerminal, remeasureTerminal, waitForMonoFont } from '../composables/useXtermHost.js'
-import { advance } from '../utils/terminalAdvance.js'
+// **渲染口径与实时终端同源**（M6 / 专文 §7.6）：
+//   · 宽度裁决第一层（`width/replace.ts` 的 1:1 码位替换）在**写入引擎前**做；
+//   · 物理行 / 折行由**行来源层**（`terminal/source/replaySource.ts`）按引擎口径算；
+//   · 渲染时替身码位由渲染层反查回原字符（`view/renderOps.ts`）。
+//   → 同一段日志，回放里与实时里**逐行对齐**。
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useReplayStore } from '../stores/replay.js'
+import { useConfigStore } from '../stores/config.js'
+import { mountTerminal } from '../terminal/view/mount.ts'
+import { createViewportController } from '../terminal/view/viewport.ts'
+import { createReplaySource } from '../terminal/source/replaySource.ts'
+import { cellAtPoint } from '../terminal/view/selectionHit.ts'
+import { defaultReplacer } from '../terminal/width/replace.ts'
+import { createWheelScrollReader } from '../terminal/view/scroll.ts'
+import {
+  alignCellHeightToDevicePixels,
+  alignCellWidthToDevicePixels,
+  cellHeightFor,
+  cellWidthFor,
+  fitGridWithPadding,
+  lineBoxHeightOf,
+  measureCellWidth,
+  measureFontMetrics,
+} from '../terminal/view/canvas2d/geometry.ts'
+import { buildTooltipRows, TRIGGER_TIP_HIDE_DELAY_MS } from '../utils/triggerMarks.js'
 import { writeClipboard } from '../utils/clipboard.js'
 import { copyWithFeedback } from '../composables/copyFeedback.js'
-import { buildTooltipRows } from '../utils/triggerMarks.js'
-import { stripTriggerGutter } from '../utils/replayRender.js'
+import { useContextMenu, COPY_MENU_ITEMS_NO_VT } from '../composables/useContextMenu.js'
+import CopyContextMenu from './terminal/CopyContextMenu.vue'
+import TriggerTip from './terminal/TriggerTip.vue'
+import { markColumn, replayTriggerMarks } from '../terminal/view/triggerMark.ts'
+import { ensureTermFontLoaded, termFont, termFontSize, termFontStack } from '../termFont.js'
 import { MONO_FONT_STACK } from '../fonts.js'
-import { createBlinkMapper } from '../utils/blinkStyle.js'
-import { applyTheme } from '../terminalTheme.js'
-import { useConfigStore } from '../stores/config.js'
-import {
-  ensureTermFontLoaded,
-  readStoredTermFont,
-  termFont,
-  termFontSize,
-  termFontStack,
-} from '../termFont.js'
-
-const FONT_WAIT_TIMEOUT = 2500
 
 const store = useReplayStore()
 const config = useConfigStore()
-let blinkMapper = createBlinkMapper(config.blinkStyle, 'xterm')
-const root = ref(null)
-const host = ref(null)
-const atBottom = ref(true)
-const highlightedSeq = ref(null)
-const metrics = ref(null)
-const metricsTick = ref(0)
-const menu = ref({ open: false, x: 0, y: 0 })
-const tip = ref({ visible: false, left: 0, top: 0, rows: [], seq: null })
-const tipEl = ref(null)
 
-let term = null
-let fit = null
-let ro = null
-let searchAddon = null
-let lineMeta = []
-let unmounted = false
-let written = false
-//: 重写中（reset + 全量回写）：期间禁止自动向前翻页
-let rewriting = false
-//: 上一次滚动位置（判断滚动方向）
-let lastViewportY = 0
-//: 上一次 DOM 视口 scrollTop（判断滚动方向）
-let lastScrollTop = 0
-//: 触控板兜底检查的限流状态
-let wheelCheckTimer = null
-let lastWheelCheck = 0
-//: 触控板检查的最小间隔（ms）
-const WHEEL_CHECK_INTERVAL = 150
-//: 加载后的静默期（ms）：期间忽略滚动触发，避免「内容变多 → 视口到底 → 连锁加载」
-let loadGuardUntil = 0
-//: 加载静默期长度
-const LOAD_GUARD = 400
+const hostEl = ref(null)
+const canvasEl = ref(null)
+/** 画布相对宿主的偏移（由 padding + 纵向余量分摊决定；响应式供模板定位）。 */
+const canvasOffset = ref({ left: 0, top: 0 })
 
-function cursorRow() {
-  const buffer = term.buffer.active
-  return buffer.baseY + buffer.cursorY
+/** 终端宿主（`terminal/view/mount.ts`）。 */
+let terminal = null
+/** 视口控制器（引擎的原生滚动）。 */
+let viewport = null
+/** 回放源（引擎输入 + 客户端行映射）。 */
+let replaySource = null
+/** 几何量。 */
+let geometry = { cols: 80, rows: 24, cellWidth: 8, cellHeight: 16, leftOffset: 0, topOffset: 0 }
+/** 待画帧的句柄。 */
+let frameHandle = null
+/** 已卸载（异步回调里要判）。 */
+let disposed = false
+/** 高亮的 seq（行级高亮；null = 不高亮）。 */
+let highlightedSeq = null
+/** 上一次滚动后是否已经在顶部 / 底部（避免重复触发翻页）。 */
+let atTopEdge = true
+let atBottomEdge = true
+/** 拖选中。 */
+let dragging = false
+/** 最近一帧的触发标记（悬停命中用）。 */
+let lastMarks = []
+/** 滚轮读取器（**跨事件复用** —— 像素模式的余量要累积）。 */
+let wheelReader = null
+
+/**
+ * 悬停提示框的状态（`visible = false` = 不显示）。
+ *
+ * ⚠️ **与实时终端同一份组件**（`components/terminal/TriggerTip.vue`）→
+ *   格式与内容**结构上**一致，不是「抄一份模板」。
+ */
+const triggerTip = ref({ visible: false, anchorX: 0, anchorY: 0, rows: [] })
+
+/** 收起提示框的延时器（null = 没有待收起的）。 */
+let triggerTipHideTimer = null
+
+/** 设备像素比。 */
+function devicePixelRatio() {
+  return (typeof window !== 'undefined' && window.devicePixelRatio) || 1
 }
 
-function disposeMeta() {
-  for (const meta of lineMeta) meta.marker?.dispose?.()
-  lineMeta = []
-  hideTip()
+/** 量一次格宽（换字体 / 换字号后要重量）。量不到就退回口径兜底值。 */
+function measuredCellWidth() {
+  try {
+    return measureCellWidth(termFontStack(), termFontSize.value)
+  } catch {
+    return null
+  }
 }
 
-function measureMetrics() {
-  const screenEl = term?.element?.querySelector('.xterm-screen')
-  if (!screenEl || !root.value || !term?.cols || !term?.rows) {
-    metrics.value = null
+/** 量字体的行框高（格高下限）。量不到 → 0 → 不设下限。 */
+function measureLineBoxHeight() {
+  try {
+    return lineBoxHeightOf(measureFontMetrics(termFontStack(), termFontSize.value))
+  } catch {
+    return 0
+  }
+}
+
+/** 几何口径（与实时终端同一条：`terminal-render-layer-spec.md` §9 R1/R4/R8）。 */
+function cellMetrics() {
+  const fontSize = termFontSize.value
+  const baseCellWidth = measuredCellWidth() ?? fontSize * 0.5
+  return {
+    cellWidth: alignCellWidthToDevicePixels(cellWidthFor(baseCellWidth, 1), devicePixelRatio()),
+    // 格高也做设备像素对齐（D20，与实时终端同一条口径）。
+    cellHeight: alignCellHeightToDevicePixels(
+      cellHeightFor(fontSize, 1, measureLineBoxHeight()),
+      devicePixelRatio(),
+    ),
+  }
+}
+
+/** 按容器尺寸算列数 / 行数（扣除四边 padding，并记录网格原点）。 */
+function fitGeometry() {
+  const host = hostEl.value
+  const { cellWidth, cellHeight } = cellMetrics()
+  const fit = fitGridWithPadding(
+    host?.clientWidth ?? 0,
+    host?.clientHeight ?? 0,
+    config.terminalPadding,
+    cellWidth,
+    cellHeight,
+    devicePixelRatio(),
+  )
+  geometry = {
+    cols: fit.cols,
+    rows: fit.rows,
+    cellWidth,
+    cellHeight,
+    leftOffset: fit.leftOffset,
+    topOffset: fit.topOffset,
+  }
+  canvasOffset.value = { left: fit.leftOffset, top: fit.topOffset }
+  // 几何变了 → 滚轮读取器的环境量也变了 → 重建（否则按旧行高换算行数）。
+  wheelReader = null
+  return geometry
+}
+
+/** 当前生效的字体族（用户选的字体没就位 → 退回等宽栈）。 */
+function fontFamily() {
+  return termFont.value ? termFontStack() : MONO_FONT_STACK
+}
+
+/**
+ * 触发器标记的计算器（D31）—— 与实时终端**同一条路径**。
+ *
+ * **标记不再写进文本**（行首的「标记槽」已移除）→ 改成**渲染层装饰**：
+ * 画在**最后一列**、**消息的首行**（`terminal/view/triggerMark.ts` 的
+ * `replayTriggerMarks`）。
+ *
+ * **行号空间**：回放的内容**整段**写进引擎 → 客户端行号**就是**引擎的绝对行号
+ * → 视口行号 = 绝对行号 − 视口偏移。
+ */
+function triggerMarkProvider() {
+  if (!terminal || !replaySource) {
+    lastMarks = []
+    return []
+  }
+  // ⚠️ **开关与实时终端同一条**（`terminal.show_trigger_marks`）：
+  //   关闭 → 不产出标记（悬停提示一起消失）。
+  if (!config.showTriggerMarks) {
+    lastMarks = []
+    return []
+  }
+  const info = terminal.engine.viewportInfo()
+  const marks = replayTriggerMarks({
+    messages: replaySource.source.messages(),
+    triggeredAt: (index) => store.lineSources[index]?.triggered ?? [],
+    offset: info.offset,
+    rows: geometry.rows,
+    column: markColumn(geometry.cols),
+  })
+  lastMarks = marks
+  return marks
+}
+
+/** 排一帧（重画 + 画行级高亮）。 */
+function drawFrame() {
+  frameHandle = null
+  if (!terminal || disposed) return
+  terminal.render(triggerMarkProvider)
+  drawHighlight()
+}
+
+/** 排一帧（合并到下一帧动画）。 */
+function scheduleRender() {
+  if (frameHandle !== null) return
+  frameHandle = requestAnimationFrame(drawFrame)
+}
+
+/** 行级高亮（定位到的 seq 那一行）。 */
+function drawHighlight() {
+  const canvas = canvasEl.value
+  if (!canvas || highlightedSeq == null || !replaySource) return
+  const row = clientRowOfSeq(highlightedSeq)
+  if (row == null) return
+  const info = terminal.engine.viewportInfo()
+  const viewportRow = row - info.offset
+  const offset = terminal.displayRowOffset?.() ?? 0
+  const displayRow = viewportRow - offset
+  if (displayRow < 0 || displayRow >= geometry.rows) return
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  const dpr = devicePixelRatio()
+  ctx.save()
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  ctx.strokeStyle = '#d18616'
+  ctx.lineWidth = 1
+  ctx.strokeRect(
+    0.5,
+    displayRow * geometry.cellHeight + 0.5,
+    geometry.cols * geometry.cellWidth - 1,
+    geometry.cellHeight - 1,
+  )
+  ctx.restore()
+}
+
+/** 记录 → 它的首行（客户端行号）。 */
+function clientRowOfSeq(seq) {
+  if (!replaySource) return null
+  const target = Number(seq)
+  if (!Number.isFinite(target)) return null
+  const units = replaySource.source.messages()
+  for (const unit of units) {
+    const source = store.lineSources[unit.index]
+    if (source && Number(source.seq) === target) return unit.rowRange.start
+  }
+  return null
+}
+
+/** 整体重写：RIS 复位 + 整段写入 + 贴底。 */
+function rewrite() {
+  if (!terminal) return
+  const lines = store.bufferLines ?? []
+  // 宽度裁决第一层：**写入引擎前**做 1:1 码位替换（与实时终端同一条路径）。
+  const replaced = lines.map((line) => defaultReplacer.replaceText(line))
+  replaySource = createReplaySource(replaced, {
+    cols: geometry.cols,
+    widthOf: (cp) => terminal.widthOf(cp),
+    tabstop: store.tabstop > 0 ? store.tabstop : 8,
+  })
+  // RIS 复位（引擎的官方复位序列：清屏 + 清 scrollback）+ 整段重写。
+  terminal.writeText('\x1bc' + replaySource.text)
+  terminal.invalidateAll()
+  highlightedSeq = null
+  scheduleRender()
+  // 整体重写后贴底（回放是静态回看：新内容在下面）。
+  viewport?.jumpToBottom()
+  syncEdges()
+}
+
+/** 视口是否在顶部 / 底部（引擎的原生视口位置）。 */
+function syncEdges() {
+  if (!terminal) return
+  const info = terminal.engine.viewportInfo()
+  atTopEdge = info.offset <= 0
+  atBottomEdge = info.offset + info.len >= info.total
+}
+
+/** 滚到顶部 → 载更早；滚到底 → 载更新。 */
+function maybeLoadEdges() {
+  if (!terminal || !store.session || store.loading) return
+  if (atTopEdge && store.hasMore) {
+    store.loadOlder()
     return
   }
-  const screenRect = screenEl.getBoundingClientRect?.()
-  const rootRect = root.value.getBoundingClientRect?.()
-  if (!screenRect || !rootRect || !screenRect.width || !screenRect.height) {
-    metrics.value = null
-    return
+  if (atBottomEdge && store.hasNewer) {
+    store.loadNewer()
   }
-  metrics.value = {
-    cellW: screenRect.width / term.cols,
-    cellH: screenRect.height / term.rows,
-    originX: screenRect.left - rootRect.left,
-    originY: screenRect.top - rootRect.top,
-    cols: term.cols,
-    rows: term.rows,
-    screenWidth: screenRect.width,
-  }
-  syncViewport()
 }
 
-/** 视口变化后刷新依赖视口的派生 UI（行级高亮 / 悬停提示）。 */
-function syncViewport() {
-  metricsTick.value += 1
-}
-
-function syncAtBottom() {
-  if (!term) {
-    atBottom.value = true
-    return
+/**
+ * 滚轮 → 行数 → 引擎的原生滚动。
+ *
+ * ⚠️ **三条与实时终端同源的规矩**（D32）：
+ *   ① **滚完必须重绘** —— 引擎的视口是「状态」，画布是「快照」：
+ *      `scrollViewport()` 只改状态、不碰画布 → 必须紧接着 `render()`
+ *      （实时终端 2026-12-22 人工验收事故的同一根因：「滚轮能翻、内容纹丝不动」）。
+ *   ② **方向不取反** —— `viewport.scrollBy()` 的语义是「delta < 0 上翻、> 0 下翻」
+ *      （`terminal/view/viewport.ts` 的接口注释）→ 向下滚就传正的 `lines`。
+ *   ③ **滚轮读取器跨事件复用** —— 像素模式下「不足一行的余量」要累积
+ *      （`terminal/view/scroll.ts` 的 `_wheelPartialScroll` 同款口径）；
+ *      每次事件都新建 → 余量全丢 → 慢滚永远滚不动。
+ */
+function onWheel(event) {
+  if (!terminal || !viewport) return
+  if (!wheelReader) {
+    wheelReader = createWheelScrollReader({
+      rowHeight: geometry.cellHeight,
+      rows: geometry.rows,
+    })
   }
-  const buffer = term.buffer.active
-  atBottom.value = buffer.viewportY >= buffer.baseY
-}
-
-/** 整体重写已载入内容；kind='clear' 贴底，'reflow' 保持原视口顶部锚点。 */
-function rewrite(kind = 'reflow') {
-  if (!term) return
-  let anchorSeq = null
-  let anchorDelta = 0
-  if (kind === 'reflow' && lineMeta.length) {
-    const row = term.buffer.active.viewportY
-    const top = [...lineMeta].reverse().find((item) => item.marker?.line >= 0 && item.marker.line <= row)
-    if (top) {
-      anchorSeq = top.seq
-      anchorDelta = row - top.marker.line
-    }
-  }
-  // 重写期间不许自动翻页：term.reset() 会把视口打到顶部，onScroll 会把它误判成
-  // 「用户滚到了顶」→ 连锁触发 loadOlder，一次上翻变成连拉好几页（2026-12-16 修）。
-  rewriting = true
-  blinkMapper.reset?.()
-  term.reset()
-  disposeMeta()
-  metrics.value = null
-  written = false
-  const lines = store.bufferLines || []
-  const sources = store.lineSources || []
-  if (!lines.length) {
-    rewriting = false
-    syncAtBottom()
-    return
-  }
-  const tabstop = store.tabstop > 0 ? store.tabstop : 8
-  let row = 0
-  let col = 0
-  const starts = []
-  const rendered = []
-  for (let i = 0; i < lines.length; i++) {
-    starts.push(row)
-    ;[row, col] = advance(lines[i], row, col, term.cols, tabstop)
-    rendered.push(blinkMapper(lines[i]))
-  }
-  written = true
-  term.write(rendered.join(''), () => {
-    if (unmounted) {
-      rewriting = false
-      return
-    }
-    const actual = cursorRow()
-    for (let i = 0; i < lines.length; i++) {
-      const src = sources[i] || {}
-      lineMeta.push({
-        seq: src.seq ?? null,
-        raw: src.raw ?? null,
-        ts: src.ts ?? null,
-        triggered: Array.isArray(src.triggered) ? src.triggered : [],
-        marker: term.registerMarker(starts[i] - actual),
-        endsNL: /\r?\n$/.test(lines[i]),
-      })
-    }
-    if (!metrics.value) measureMetrics()
-    if (anchorSeq != null) {
-      const hit = lineMeta.find((item) => item.seq === anchorSeq)
-      if (hit && hit.marker?.line >= 0) {
-        term.scrollToLine(Math.max(0, hit.marker.line + anchorDelta))
-      } else {
-        term.scrollToBottom()
-      }
-    } else {
-      term.scrollToBottom()
-    }
-    syncAtBottom()
-    syncViewport()
-    lastViewportY = term.buffer.active.viewportY
-    lastScrollTop = viewportEl()?.scrollTop ?? 0
-    rewriting = false
+  const lines = wheelReader.linesFor(event)
+  if (!lines) return
+  event.preventDefault()
+  viewport.scrollBy(lines)
+  // 重绘必须紧跟在滚动**之后**：先画后滚 = 画面停在旧视口。
+  scheduleRender()
+  // 引擎的滚动是异步生效的 → 下一帧再判边缘。
+  requestAnimationFrame(() => {
+    syncEdges()
+    maybeLoadEdges()
   })
 }
 
-/**
- * 滚到顶部时自动向前翻一页。
- *
- * 只有「视口真的停在顶部」才触发：内容重写（reset）同样会把视口打到顶部，
- * 由 rewriting 标志挡住，避免一次上翻连锁拉多页。
- */
-// ── 滚动检测（以浏览器 DOM 滚动事实为准）─────────────────────
-
-/**
- * xterm 的滚动视口元素（DOM 事实来源）。
- *
- * 「视口在不在顶部」用它的 scrollTop 判断，而不是 buffer 坐标：
- * Firefox + macOS 触控板实测，xterm 自己的滚动事件转发并不可靠
- * （回放页的触发标记此前就因此「滚不动」），而浏览器的 DOM scroll 事件始终可靠。
- */
-function viewportEl() {
-  return term?.element?.querySelector('.xterm-viewport') || null
+/** 指针 → 网格格（视口坐标）。 */
+function cellAt(event) {
+  const host = hostEl.value
+  if (!host || !terminal) return null
+  const rect = host.getBoundingClientRect()
+  const cell = cellAtPoint({
+    pointX: event.clientX - rect.left,
+    pointY: event.clientY - rect.top,
+    originX: geometry.leftOffset,
+    originY: geometry.topOffset,
+    cellWidth: geometry.cellWidth,
+    cellHeight: geometry.cellHeight,
+    cols: geometry.cols,
+    rows: geometry.rows,
+  })
+  if (!cell) return null
+  // 连续模式末尾空行隐藏时显示行 → 引擎视口行要加 offset（-1）
+  const offset = terminal.displayRowOffset?.() ?? 0
+  return offset ? { col: cell.col, row: cell.row + offset } : cell
 }
 
-/**
- * 视口是否算「到了顶端」。
- *
- * 容差 2 行：触控板惯性滚动未必停在精确 0（Firefox 还有分数像素），
- * 差两行就当到了 —— 提前触发无副作用：前插后视口按锚点保位，用户看到的仍是同一段内容。
- */
-function atTop() {
-  const el = viewportEl()
-  if (el) {
-    const tolerance = Math.max(1, (metrics.value?.cellH || 0) * 2)
-    return el.scrollTop <= tolerance
+/** 单调时钟的纳秒时间戳（选区连击判定用）。 */
+function monotonicNowNs() {
+  return Math.round((typeof performance !== 'undefined' ? performance.now() : 0) * 1e6)
+}
+
+function onPointerDown(event) {
+  if (!terminal) return
+  // 右键留给 contextmenu（与实时终端同口径：不能先清选区）。
+  if (typeof event.button === 'number' && event.button !== 0) return
+  const cell = cellAt(event)
+  dragging = !!cell
+  terminal.selection.pointerDown(cell, monotonicNowNs())
+}
+
+function onPointerMove(event) {
+  if (!terminal) return
+  if (dragging) {
+    terminal.selection.pointerMove(cellAt(event))
+    scheduleRender()
   }
-  return !!term && term.buffer.active.viewportY <= 0
+  // ⚠️ 触发器标记的悬停提示（D31）：与实时终端同一条命中规则（标记所在的那一格）。
+  updateTriggerTip(event)
 }
 
-/** 视口是否算「到了底端」（容差 2 行，同 atTop）。 */
-function atBottomEdge() {
-  const el = viewportEl()
-  if (el) {
-    const tolerance = Math.max(1, (metrics.value?.cellH || 0) * 2)
-    return el.scrollTop >= el.scrollHeight - el.clientHeight - tolerance
-  }
-  if (!term) return false
-  const buffer = term.buffer.active
-  return buffer.viewportY >= buffer.baseY
+function onPointerUp(event) {
+  if (!terminal) return
+  terminal.selection.pointerUp(cellAt(event))
+  dragging = false
+  scheduleRender()
 }
 
 /**
- * 滚到顶部时自动向前翻一页。
+ * 指针位置 → 命中的触发器标记（null = 没命中）。
  *
- * 只有「视口真的停在顶部」才触发：内容重写（reset）同样会把视口打到顶部，
- * 由 rewriting 标志挡住，避免一次上翻连锁拉多页。
+ * ⚠️ **与实时终端同一条命中规则**（D16 / D31）：只有指针落在**标记所在的那一格**
+ *   （最后一列）才命中 → 提示框不会在划过正文时冒出来。
  */
-function maybeLoadOlder() {
-  if (rewriting || !term || !store.session) return
-  if (Date.now() < loadGuardUntil) return
-  if (!atTop()) return
-  if (!store.hasMore || store.loading) return
-  loadGuardUntil = Date.now() + LOAD_GUARD
-  store.loadOlder()
+function triggerMarkAt(event) {
+  const host = hostEl.value
+  if (!host || !lastMarks.length) return null
+  const rect = host.getBoundingClientRect()
+  const localX = event.clientX - rect.left - geometry.leftOffset
+  const localY = event.clientY - rect.top - geometry.topOffset
+  if (localX < 0 || localY < 0) return null
+  const column = markColumn(geometry.cols)
+  const col = Math.floor(localX / geometry.cellWidth)
+  const row = Math.floor(localY / geometry.cellHeight)
+  if (col !== column) return null
+  if (row < 0 || row >= geometry.rows) return null
+  const offset = terminal?.displayRowOffset?.() ?? 0
+  const viewportRow = row + offset
+  return lastMarks.find((mark) => mark.row === viewportRow) ?? null
 }
 
-/**
- * 滚到底端时自动加载更新的记录。
- *
- * 只在「窗口停在某个旧 seq 上」（工具栏跳转到旧 seq 之后）才有更新的记录可载；
- * 首屏取的是最新一页，那一路恒为 false。
- */
-function maybeLoadNewer() {
-  if (rewriting || !term || !store.session) return
-  if (Date.now() < loadGuardUntil) return
-  if (!atBottomEdge()) return
-  if (!store.hasNewer || store.loading) return
-  loadGuardUntil = Date.now() + LOAD_GUARD
-  store.loadNewer()
-}
-
-/**
- * DOM scroll 事件：浏览器的滚动事实。
- *
- * 向上（scrollTop 变小）且在顶端 → 载更早；向下（变大）且在底端 → 载更新。
- * 「内容变多导致视口移动」这类误触发由 rewriting 标志 + 加载后的静默期挡住。
- * xterm 的 onScroll 只作为补充通路 —— 有些浏览器下它不转发，多条路都留着。
- */
-function onViewportScroll() {
-  const el = viewportEl()
-  if (!el) return
-  const top = el.scrollTop
-  const dir = top < lastScrollTop ? -1 : top > lastScrollTop ? 1 : 0
-  lastScrollTop = top
-  if (dir < 0) maybeLoadOlder()
-  else if (dir > 0) maybeLoadNewer()
-  else maybeLoadOlder()
-}
-
-/**
- * 触控板 / 滚轮兜底：DOM scroll 事件万一也不触发，用 wheel 方向再判一次。
- *
- * 限流 150ms：一次连贯手势最多触发一次检查，不会把整库都拉下来。
- */
-function onWheel(event) {
-  const dir = event.deltaY < 0 ? -1 : event.deltaY > 0 ? 1 : 0
-  if (!dir) return
-  scheduleDirectionCheck(dir)
-}
-
-function scheduleDirectionCheck(dir) {
-  if (wheelCheckTimer) return
-  const delay = Math.max(0, WHEEL_CHECK_INTERVAL - (Date.now() - lastWheelCheck))
-  wheelCheckTimer = setTimeout(() => {
-    wheelCheckTimer = null
-    lastWheelCheck = Date.now()
-    if (dir < 0) maybeLoadOlder()
-    else maybeLoadNewer()
-  }, delay)
-}
-
-// ── 搜索 / 定位 ─────────────────────────────────────────────
-
-function searchNext(query, options = {}) {
-  if (!searchAddon || !query) return false
-  try {
-    return searchAddon.findNext(String(query), {
-      caseSensitive: !!options.caseSensitive,
-      regex: !!options.regex,
-      decorations: SEARCH_DECORATIONS,
-    })
-  } catch (e) {
-    return false
+/** 打开提示框（命中标记时）。 */
+function openTriggerTip(mark) {
+  cancelTriggerTipHide()
+  const offset = terminal?.displayRowOffset?.() ?? 0
+  triggerTip.value = {
+    visible: true,
+    anchorX: geometry.leftOffset + mark.column * geometry.cellWidth,
+    anchorY: geometry.topOffset + (mark.row - offset) * geometry.cellHeight,
+    rows: buildTooltipRows(mark.triggers ?? [], null),
   }
 }
 
-function searchPrevious(query, options = {}) {
-  if (!searchAddon || !query) return false
-  try {
-    return searchAddon.findPrevious(String(query), {
-      caseSensitive: !!options.caseSensitive,
-      regex: !!options.regex,
-      decorations: SEARCH_DECORATIONS,
-    })
-  } catch (e) {
-    return false
-  }
+/** 取消「收起提示框」的延时（指针进到提示框上时）。 */
+function cancelTriggerTipHide() {
+  if (triggerTipHideTimer === null) return
+  clearTimeout(triggerTipHideTimer)
+  triggerTipHideTimer = null
 }
 
-function clearSearch() {
-  try {
-    searchAddon?.clearDecorations?.()
-  } catch (e) {
-    // addon 未加载时忽略
-  }
-  highlightedSeq.value = null
-  metricsTick.value += 1
+/** 延时收起提示框（指针移开时；延时让指针能移进提示框而不闪）。 */
+function scheduleHideTriggerTip() {
+  cancelTriggerTipHide()
+  triggerTipHideTimer = setTimeout(() => {
+    triggerTipHideTimer = null
+    triggerTip.value = { ...triggerTip.value, visible: false, rows: [] }
+  }, TRIGGER_TIP_HIDE_DELAY_MS)
 }
 
-function highlightSeq(seq) {
-  highlightedSeq.value = seq ?? null
-  metricsTick.value += 1
-}
-
-/** 滚动到指定 seq 所在行；返回是否找到。 */
-function scrollToSeq(seq) {
-  if (!term) return false
-  const target = Number(seq)
-  const hit = lineMeta.find((item) => item.seq === target)
-    || lineMeta.find((item) => item.seq != null && item.seq >= target)
-  if (!hit || hit.marker?.line < 0) return false
-  term.scrollToLine(Math.max(0, hit.marker.line))
-  syncAtBottom()
-  syncViewport()
-  return true
-}
-
-function scrollToTop() {
-  if (!term) return
-  term.scrollToTop()
-  syncAtBottom()
-  syncViewport()
-}
-
-function scrollToBottom() {
-  if (!term) return
-  term.scrollToBottom()
-  syncAtBottom()
-  syncViewport()
-}
-
-// ── 触发标记悬停详情 ───────────────────────────────────────
-
-/**
- * 二分查找绝对行号对应的行记录。
- *
- * lineMeta 按写入顺序排列，marker.line 单调递增（buffer 回收时整体平移，
- * 相对顺序不变）；被回收的 marker.line < 0，只可能出现在头部。
- */
-function findMetaByLine(line) {
-  let lo = 0
-  let hi = lineMeta.length - 1
-  let best = null
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1
-    const markerLine = lineMeta[mid]?.marker?.line ?? -1
-    if (markerLine < 0) {
-      hi = mid - 1
-      continue
-    }
-    if (markerLine <= line) {
-      best = lineMeta[mid]
-      lo = mid + 1
-    } else {
-      hi = mid - 1
-    }
-  }
-  return best && best.marker.line === line ? best : null
-}
-
-function hideTip() {
-  if (tip.value.visible) {
-    tip.value = { ...tip.value, visible: false, rows: [], seq: null }
-  }
-}
-
-/**
- * 悬停在触发行上 → 显示该行命中的触发器快照。
- *
- * 只用库内快照（id / 分组 / 模式 / 捕获）：回放的是历史会话，
- * 当时的触发器可能已被改或删除，实时接口拿不到也没有意义。
- */
-function onMouseMove(event) {
-  if (!term || !metrics.value) return
-  const screenEl = term.element?.querySelector('.xterm-screen')
-  const rect = screenEl?.getBoundingClientRect?.()
-  if (!rect || !rect.width || !rect.height) {
-    hideTip()
+/** 指针移动 → 更新悬停提示。 */
+function updateTriggerTip(event) {
+  const mark = triggerMarkAt(event)
+  if (mark) {
+    openTriggerTip(mark)
     return
   }
-  const row = Math.floor((event.clientY - rect.top) / metrics.value.cellH)
-  const col = Math.floor((event.clientX - rect.left) / metrics.value.cellW)
-  if (row < 0 || row >= metrics.value.rows || col < 0 || col >= metrics.value.cols) {
-    hideTip()
-    return
-  }
-  const meta = findMetaByLine(term.buffer.active.viewportY + row)
-  const rows = meta?.triggered?.length ? buildTooltipRows(meta.triggered, null) : []
-  if (!rows.length) {
-    hideTip()
-    return
-  }
-  tip.value = { visible: true, left: 0, top: 0, rows, seq: meta.seq }
-  positionTip(event)
-  // 首次显示时提示框还没渲染，量不到尺寸 → 渲染完再摆一次
-  nextTick(() => positionTip(event))
-}
-
-/** 提示框摆在鼠标旁，靠近终端边缘时向内收。 */
-function positionTip(event) {
-  const rootRect = root.value?.getBoundingClientRect?.()
-  if (!rootRect) return
-  const width = tipEl.value?.offsetWidth || 260
-  const height = tipEl.value?.offsetHeight || 120
-  const maxX = metrics.value?.screenWidth || 400
-  const maxY = (metrics.value?.rows || 0) * (metrics.value?.cellH || 0)
-  let left = event.clientX - rootRect.left + 14
-  let top = event.clientY - rootRect.top + 18
-  if (left + width > maxX) left = Math.max(0, left - width - 28)
-  if (top + height > maxY) top = Math.max(0, top - height - 28)
-  tip.value = { ...tip.value, left, top }
-}
-
-function onMouseLeave() {
-  hideTip()
+  scheduleHideTriggerTip()
 }
 
 // ── 复制 ─────────────────────────────────────────────────────
 
+/** 当前选区（引擎视口坐标）。 */
+function activeSelection() {
+  return terminal?.selection.current() ?? null
+}
+
+/** 复制纯文本（引擎 formatter；替身码位由导出层还原成原字符）。 */
+async function copyText() {
+  if (!terminal) return { ok: false, reason: 'no-selection' }
+  const selection = activeSelection()
+  if (!selection) return { ok: false, reason: 'no-selection' }
+  const raw = terminal.format({
+    emit: 'plain',
+    selection: { start: selection.start, end: selection.end },
+  })
+  if (!raw) return { ok: false, reason: 'no-selection' }
+  // ⚠️ **D31**：行首不再有「标记槽」→ 复制出来**就是**干净正文（不再需要剥离）。
+  const text = defaultReplacer.restoreText(raw)
+  if (!text) return { ok: false, reason: 'no-selection' }
+  const ok = await writeClipboard(text)
+  if (!ok) return { ok: false, reason: 'clipboard' }
+  return { ok: true, chars: text.length, text }
+}
+
+/** 复制源 raw（选区覆盖到的那些记录的**服务端原文**，逐字节原样）。 */
 async function copyANSI() {
-  if (!term) return { ok: false, reason: 'no-selection' }
-  const pos = term.getSelectionPosition()
-  if (!pos) return { ok: false, reason: 'no-selection' }
-  const startY = Math.min(pos.start.y, pos.end.y)
-  const endY = Math.max(pos.start.y, pos.end.y)
-  const cursor = cursorRow()
+  if (!terminal || !replaySource) return { ok: false, reason: 'no-selection' }
+  const selection = activeSelection()
+  if (!selection) return { ok: false, reason: 'no-selection' }
+  const info = terminal.engine.viewportInfo()
+  const first = Math.min(selection.start.y, selection.end.y) + info.offset
+  const last = Math.max(selection.start.y, selection.end.y) + info.offset
   const raws = []
-  for (let i = 0; i < lineMeta.length; i++) {
-    const meta = lineMeta[i]
-    const s = meta.marker?.line ?? -1
-    const next = i < lineMeta.length - 1 ? lineMeta[i + 1].marker?.line ?? cursor : cursor
-    const e = next - (meta.endsNL ? 1 : 0)
-    if (e < 0 || s > endY || e < startY) continue
-    if (meta.raw !== null && meta.raw !== undefined) raws.push(meta.raw)
+  for (const unit of replaySource.source.messages()) {
+    const source = store.lineSources[unit.index]
+    if (!source || source.raw == null) continue
+    const end = unit.rowRange.end - 1
+    if (end < first || unit.rowRange.start > last) continue
+    raws.push(source.raw)
   }
   if (!raws.length) return { ok: false, reason: 'no-selection' }
   const text = raws.join('')
@@ -486,286 +475,230 @@ async function copyANSI() {
   return { ok: true, chars: text.length, messages: raws.length, text }
 }
 
-async function copyText() {
-  if (!term) return { ok: false, reason: 'no-selection' }
-  const pos = term.getSelectionPosition()
-  if (!pos) return { ok: false, reason: 'no-selection' }
-  const text = stripTriggerGutter(term.getSelection(), pos)
-  if (!text) return { ok: false, reason: 'no-selection' }
-  const ok = await writeClipboard(text)
-  if (!ok) return { ok: false, reason: 'clipboard' }
-  return { ok: true, chars: text.length, text }
-}
+// ── 复制的右键菜单（D17）─────────────────────────────────────────
+//
+// **口径与实时终端一致**（v1 `XtermView.vue`）：**有选区**才拦下右键；
+// **没有选区**保留浏览器原生菜单。
+//
+// ⚠️ 回放页**没有 VT 口径**（`copyVT` 不存在 —— v1 的回放终端也没有）→
+//   菜单只有「复制文本 / 复制 ANSI」两项。
 
-const api = {
-  copyText,
-  copyANSI,
-  hasSelection: () => !!term?.getSelectionPosition(),
-}
+/** 右键菜单的开合状态。 */
+const { menu: contextMenu, open: openContextMenu, close: closeContextMenu } = useContextMenu()
 
-// ── 右键菜单 ─────────────────────────────────────────────────
-
-function closeMenu() {
-  menu.value.open = false
-  window.removeEventListener('click', closeMenu)
-}
-
+/** 右键 → 有选区才弹菜单。 */
 function onContextMenu(event) {
-  if (!term || !term.hasSelection()) return
+  if (!activeSelection()) return
   event.preventDefault()
-  menu.value = { open: true, x: event.clientX || 0, y: event.clientY || 0 }
-  window.addEventListener('click', closeMenu)
+  openContextMenu(event.clientX, event.clientY)
 }
 
+/** 菜单项 → 复制（走统一的提示口径）。 */
 async function pickCopy(kind) {
-  closeMenu()
-  await copyWithFeedback(kind, api)
+  closeContextMenu()
+  await copyWithFeedback(kind, { copyText, copyANSI })
 }
 
-const SEARCH_DECORATIONS = {
-  matchBackground: '#515c6a',
-  matchBorder: '#d18616',
-  matchOverviewRuler: '#d18616',
-  activeMatchBackground: '#515c6a',
-  activeMatchBorder: '#d18616',
-  activeMatchColorOverviewRuler: '#d18616',
+// ── 定位 ─────────────────────────────────────────────────────
+
+/** 滚动到指定 seq 所在行。 */
+function scrollToSeq(seq) {
+  if (!terminal || !viewport || !replaySource) return false
+  const row = clientRowOfSeq(seq)
+  if (row == null) return false
+  viewport.scrollToRow(row)
+  highlightedSeq = Number(seq)
+  syncEdges()
+  scheduleRender()
+  return true
 }
 
-const highlightStyle = computed(() => {
-  void metricsTick.value
-  if (!metrics.value || !term || highlightedSeq.value == null) return null
-  const meta = lineMeta.find((item) => item.seq === highlightedSeq.value)
-  if (!meta || !metrics.value || meta.marker?.line < 0) return null
-  const row = meta.marker.line - term.buffer.active.viewportY
-  if (row < 0 || row >= metrics.value.rows) return null
-  return {
-    top: `${metrics.value.originY + row * metrics.value.cellH}px`,
-    height: `${metrics.value.cellH}px`,
-  }
-})
+/** 高亮指定 seq 所在行（不滚动）。 */
+function highlightSeq(seq) {
+  highlightedSeq = seq == null ? null : Number(seq)
+  scheduleRender()
+}
+
+function jumpToBottom() {
+  viewport?.jumpToBottom()
+  syncEdges()
+  scheduleRender()
+}
+
+function clearSearch() {
+  highlightedSeq = null
+  scheduleRender()
+}
 
 // ── 生命周期 ─────────────────────────────────────────────────
 
+/** 内容变化（筛选 / 时间戳 / 原始视图 / 翻页）→ 整体重写。 */
 watch(
   () => store.renderEpoch,
   () => {
-    nextTick(() => rewrite(store.epochKind))
+    nextTick(() => rewrite())
   },
 )
 
 watch(() => store.session, () => {
-  highlightedSeq.value = null
-  clearSearch()
+  highlightedSeq = null
+  cancelTriggerTipHide()
+  triggerTip.value = { ...triggerTip.value, visible: false, rows: [] }
 })
 
 watch([termFont, termFontSize], async ([font]) => {
   const usable = font ? await ensureTermFontLoaded(font) : true
-  if (!term || unmounted) return
-  term.options.fontFamily = usable ? termFontStack(font) : MONO_FONT_STACK
-  term.options.fontSize = termFontSize.value
-  remeasureTerminal(term)
-  await nextTick()
-  try {
-    fit?.fit()
-  } catch (e) {
-    // 元素还没布局时忽略
-  }
-  measureMetrics()
-  syncViewport()
+  if (!terminal || disposed) return
+  terminal.setFont(usable ? termFontStack() : MONO_FONT_STACK, termFontSize.value)
+  const next = fitGeometry()
+  terminal.resize(next)
+  rewrite()
 })
 
+watch(
+  () => config.terminalTheme,
+  (theme) => {
+    if (terminal) terminal.setTheme(theme)
+  },
+  { deep: true },
+)
 
-watch(() => config.terminalTheme, (theme) => {
-  if (term) applyTheme(term, theme)
-}, { deep: true })
+watch(
+  () => config.blinkMode,
+  (mode) => {
+    terminal?.setBlinkMode?.(mode)
+    scheduleRender()
+  },
+)
+watch(
+  () => config.boldMode,
+  (mode) => {
+    terminal?.setBoldMode?.(mode)
+    scheduleRender()
+  },
+)
+watch(
+  () => config.italicMode,
+  (mode) => {
+    terminal?.setItalicMode?.(mode)
+    scheduleRender()
+  },
+)
 
-// 上一次生效的 BLINK 样式（比对用）：配置重载会换掉 values 里的数组对象，
-// 不比对内容就会把「内容没变」误判成「样式变了」→ 白白重画一遍回放。
-let appliedBlinkStyle = Array.isArray(config.blinkStyle) ? [...config.blinkStyle] : []
-watch(() => config.blinkStyle, (styles) => {
-  const list = Array.isArray(styles) ? styles : []
-  const changed = appliedBlinkStyle.join('|') !== list.join('|')
-  appliedBlinkStyle = list
-  blinkMapper = createBlinkMapper(list, 'xterm')
-  if (!changed) return
-  if (term) nextTick(() => rewrite('reflow'))
-}, { deep: true })
+// padding 变了 → 重新计算可用尺寸 / 网格原点，重排并重画。
+watch(
+  () => {
+    const p = config.terminalPadding
+    return `${p.left},${p.right},${p.top},${p.bottom}`
+  },
+  () => {
+    if (!terminal || disposed) return
+    const next = fitGeometry()
+    terminal.resize({
+      cols: next.cols,
+      rows: next.rows,
+      cellWidth: next.cellWidth,
+      cellHeight: next.cellHeight,
+    })
+    rewrite()
+  },
+)
+
 onMounted(async () => {
-  readStoredTermFont()
-  const fontPromise = (async () => {
-    const mono = await waitForMonoFont()
-    if (!termFont.value) return mono
-    const loaded = await ensureTermFontLoaded(termFont.value)
-    return mono && loaded
-  })()
-  let timer = null
-  const timeoutPromise = new Promise((resolve) => {
-    timer = setTimeout(() => resolve(false), FONT_WAIT_TIMEOUT)
-  })
-  const fontReady = await Promise.race([fontPromise, timeoutPromise])
-  clearTimeout(timer)
-  if (unmounted) return
-
-  const built = buildTerminal({
-    scrollback: REPLAY_SCROLLBACK,
-    disableStdin: true,
-    logPrefix: '[ReplayTerminal]',
-  })
-  term = built.term
-  fit = built.fit
-  applyTheme(term, config.terminalTheme)
+  const canvas = canvasEl.value
+  if (!canvas) return
   try {
-    searchAddon = new SearchAddon()
-    term.loadAddon(searchAddon)
-  } catch (e) {
-    searchAddon = null
-    console.warn('[ReplayTerminal] search addon 不可用：', e?.message || e)
+    await ensureTermFontLoaded(termFont.value)
+  } catch {
+    // 拉不到就用当前字体兜底
   }
-  term.open(host.value)
-  term.onScroll(() => {
-    syncAtBottom()
-    syncViewport()
-    hideTip()
-    // 兜底通路：xterm 的滚动事件转发在部分浏览器不可靠，方向自己比
-    const y = term.buffer.active.viewportY
-    if (y < lastViewportY) maybeLoadOlder()
-    else if (y > lastViewportY) maybeLoadNewer()
-    lastViewportY = y
-  })
-  term.onResize(({ cols }) => {
-    store.setCols(cols)
-    measureMetrics()
-  })
-  fit.fit()
-  store.setCols(term.cols)
-  rewrite('clear')
-  measureMetrics()
-  if (!fontReady) {
-    fontPromise.then((ok) => {
-      if (!ok || unmounted) return
-      remeasureTerminal(term)
-      measureMetrics()
+  const metrics = fitGeometry()
+  try {
+    terminal = await mountTerminal(canvas, {
+      cols: metrics.cols,
+      rows: metrics.rows,
+      cellWidth: metrics.cellWidth,
+      cellHeight: metrics.cellHeight,
+      fontFamily: fontFamily(),
+      fontSize: termFontSize.value,
+      dpr: devicePixelRatio(),
+      theme: config.terminalTheme,
+      blinkMode: config.blinkMode,
+      boldMode: config.boldMode,
+      italicMode: config.italicMode,
+      scrollbackLines: 5000,
     })
+  } catch (error) {
+    console.error('回放终端挂载失败', error)
+    return
   }
-  if (typeof ResizeObserver !== 'undefined') {
-    ro = new ResizeObserver(() => {
-      const stick = atBottom.value
-      fit.fit()
-      measureMetrics()
-      if (stick) term.scrollToBottom()
-      syncAtBottom()
-    })
-    ro.observe(host.value)
-  }
-  window.addEventListener('resize', measureMetrics)
-  // 悬停触发行 → 显示触发器详情（标记本身画在行文本里，不依赖 overlay）
-  host.value.addEventListener('mousemove', onMouseMove)
-  host.value.addEventListener('mouseleave', onMouseLeave)
-  // 触控板 / 滚轮兜底：浏览器差异下 xterm 的滚动事件可能不触发
-  host.value.addEventListener('wheel', onWheel, { passive: true })
-  // DOM scroll 是滚动事实来源（xterm 的 onScroll 只作补充）
-  viewportEl()?.addEventListener('scroll', onViewportScroll)
+  viewport = createViewportController(terminal.engine)
+  // 列数变了 → 折行位置变了 → 记录的行区间要重算。
+  if (store.cols !== metrics.cols) store.setCols(metrics.cols)
+  rewrite()
 })
 
 onBeforeUnmount(() => {
-  closeMenu()
-  unmounted = true
-  if (ro) ro.disconnect()
-  window.removeEventListener('resize', measureMetrics)
-  host.value?.removeEventListener('mousemove', onMouseMove)
-  host.value?.removeEventListener('mouseleave', onMouseLeave)
-  host.value?.removeEventListener('wheel', onWheel)
-  viewportEl()?.removeEventListener('scroll', onViewportScroll)
-  if (wheelCheckTimer) {
-    clearTimeout(wheelCheckTimer)
-    wheelCheckTimer = null
+  disposed = true
+  if (frameHandle !== null) {
+    cancelAnimationFrame(frameHandle)
+    frameHandle = null
   }
-  if (term) {
-    disposeMeta()
-    term.dispose()
-  }
+  terminal?.dispose()
+  terminal = null
+  viewport = null
 })
 
 defineExpose({
-  getTerminal: () => term,
-  getLineMeta: () => lineMeta,
-  rewrite,
-  searchNext,
-  searchPrevious,
-  clearSearch,
-  highlightSeq,
-  scrollToSeq,
-  scrollToTop,
-  scrollToBottom,
   copyText,
   copyANSI,
-  hasSelection: api.hasSelection,
+  hasSelection: () => activeSelection() !== null,
+  scrollToSeq,
+  highlightSeq,
+  clearSearch,
+  jumpToBottom,
 })
 </script>
 
 <template>
-  <div ref="root" class="relative flex h-full w-full flex-col bg-[var(--pymud-window-bg)]" @contextmenu="onContextMenu">
-    <div class="relative min-h-0 flex-1">
-      <div ref="host" class="h-full w-full overflow-hidden bg-[var(--pymud-window-bg)] p-1" data-testid="replay-terminal-host" />
-      <!-- ANSI 模式搜索命中的行级高亮 -->
-      <div
-        v-if="highlightStyle"
-        class="pointer-events-none absolute left-0 right-0 z-10 bg-[var(--pymud-ui-warning-soft)]"
-        data-testid="replay-line-highlight"
-        :style="highlightStyle"
-      />
-      <!-- 触发行悬停详情：触发器 id / 分组 / 模式 / 捕获（库内快照） -->
-      <div
-        v-if="tip.visible"
-        ref="tipEl"
-        class="trigger-tip pointer-events-none"
-        data-testid="replay-trigger-tip"
-        :style="{
-          left: `${tip.left}px`,
-          top: `${tip.top}px`,
-          maxWidth: `${Math.min(380, metrics?.screenWidth || 380)}px`,
-          // 不吃鼠标事件：否则鼠标移到提示框上会让宿主触发 mouseleave → 提示闪没
-          pointerEvents: 'none',
-        }"
-      >
-        <div class="trigger-tip-title">触发 {{ tip.rows.length }} 个</div>
-        <div v-for="row in tip.rows" :key="row.id" class="trigger-tip-trigger">
-          <div class="trigger-tip-id">
-            {{ ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩'][row.index] || `${row.index + 1}.` }} {{ row.id }}
-          </div>
-          <div class="trigger-tip-field"><span>组</span><span>{{ row.group || '（无）' }}</span></div>
-          <div class="trigger-tip-field"><span>模式</span><span>{{ row.patterns }}</span></div>
-          <div class="trigger-tip-field">
-            <span>通配</span><span>{{ row.wildcards.map((value) => `⟨${value}⟩`).join(' ') }}</span>
-          </div>
-        </div>
-      </div>
-      <button
-        v-if="!atBottom"
-        type="button"
-        data-testid="replay-scroll-bottom"
-        aria-label="滚动到底部"
-        class="absolute bottom-3 left-1/2 z-10 flex h-7 w-7 -translate-x-1/2 items-center justify-center rounded-full border border-[var(--pymud-ui-border)] bg-[var(--pymud-ui-surface-2)] text-[12px] text-[var(--pymud-ui-fg)] shadow-lg hover:bg-[var(--pymud-ui-surface-2)]"
-        @click="scrollToBottom"
-      >▼</button>
-      <div
-        v-if="menu.open"
-        class="fixed z-[1100] min-w-32 border border-[var(--pymud-ui-border)] bg-[var(--pymud-ui-surface)] py-1 shadow-lg"
-        data-testid="replay-ctx-menu"
-        :style="{ left: menu.x + 'px', top: menu.y + 'px' }"
-        @click.stop
-      >
-        <button
-          class="flex w-full items-center gap-4 px-3 py-1 text-left text-[var(--pymud-ui-fg)] hover:bg-[var(--pymud-window-selected)]"
-          data-testid="replay-ctx-copy-text"
-          @click="pickCopy('text')"
-        >复制文本</button>
-        <button
-          class="flex w-full items-center gap-4 px-3 py-1 text-left text-[var(--pymud-ui-fg)] hover:bg-[var(--pymud-window-selected)]"
-          data-testid="replay-ctx-copy-ansi"
-          @click="pickCopy('ansi')"
-        >复制ANSI</button>
-      </div>
-    </div>
+  <div
+    ref="hostEl"
+    class="relative h-full w-full overflow-hidden"
+    @wheel="onWheel"
+    @pointerdown="onPointerDown"
+    @pointermove="onPointerMove"
+    @pointerup="onPointerUp"
+    @pointercancel="onPointerUp"
+    @pointerleave="scheduleHideTriggerTip"
+    @contextmenu="onContextMenu"
+  >
+    <canvas
+      ref="canvasEl"
+      class="absolute block"
+      :style="{ left: `${canvasOffset.left}px`, top: `${canvasOffset.top}px` }"
+    />
+    <!--
+      复制的**右键菜单**（D17）—— 与实时终端同款（只有文本 / ANSI 两种口径）。
+    -->
+    <CopyContextMenu
+      v-if="contextMenu.open"
+      :x="contextMenu.x"
+      :y="contextMenu.y"
+      :items="COPY_MENU_ITEMS_NO_VT"
+      @pick="pickCopy"
+    />
+    <!--
+      触发器标记的**悬停提示框**（D31）—— 与实时终端**共用同一份组件**
+      （`components/terminal/TriggerTip.vue`）→ 格式与内容结构上一致。
+    -->
+    <TriggerTip
+      v-if="triggerTip.visible"
+      :rows="triggerTip.rows"
+      :anchor-x="triggerTip.anchorX"
+      :anchor-y="triggerTip.anchorY"
+      :host="hostEl"
+      @mouseenter="cancelTriggerTipHide"
+      @mouseleave="scheduleHideTriggerTip"
+    />
   </div>
 </template>

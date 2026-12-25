@@ -15,7 +15,7 @@ useThemeMode()
 
 onMounted(() => {
   void syncAppTitle()
-  // 亮暗档位依赖 styles.theme —— 任何页面都要拿到它（主题是服务端全局的，
+  // 亮暗档位依赖 terminal.theme —— 任何页面都要拿到它（主题是服务端全局的，
   // 换客户端也要跟着变）。loadStyles 自带去重，与各页面自己的调用不冲突。
   void config.loadStyles()
 })

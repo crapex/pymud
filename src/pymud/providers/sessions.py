@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import json
 import re
 import sqlite3
 from datetime import datetime, timezone
@@ -153,6 +152,7 @@ class SessionProvider(RouterProvider):
                 encoding=ctx.server.encoding,
                 encoding_errors=ctx.server.encoding_errors,
                 scripts=list(ctx.scripts),
+                terminal=ctx.terminal,
                 client=ctx.client,
                 address=ctx.address,
             ))

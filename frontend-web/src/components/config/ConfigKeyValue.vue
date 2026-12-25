@@ -1,5 +1,5 @@
 <script setup>
-// 键值对编辑器：``mapping[str, scalar]``（如 styles.custom / network.proxies）。
+// 键值对编辑器：``mapping[str, scalar]``（如 terminal.theme_custom.colors / network.proxies）。
 //
 // 每个键一行，改键值 → save(路径, 值)；删键 → remove(路径)；新增键 → save(父路径.新键, 值)。
 import { ref } from 'vue'

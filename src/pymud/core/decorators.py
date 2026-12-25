@@ -3,14 +3,12 @@ import logging
 import functools
 import inspect
 import traceback
-import warnings
 from inspect import iscoroutinefunction
 from types import FunctionType, MethodType
 from typing import Any, Callable, List, Optional, Union, TYPE_CHECKING
 
 from pymud.i18n import t
 if TYPE_CHECKING:
-    from pymud.core import Settings
     from pymud.extras.conditions import Condition, TriggerPolicy
 
 def print_exception(session, e: Exception, func: Optional[Callable[..., Any]] = None):

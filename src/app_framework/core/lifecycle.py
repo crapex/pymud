@@ -20,16 +20,11 @@ def _reexec() -> None:
     """原地替换进程映像，实现"零停机重启"。
 
     ``os.execv`` 用当前解释器重新执行 ``sys.argv``，PID 不变、内存态全清
-    （模块全局变量、DB 连接池、WebSocket 连接表一律重建），无需任何外部
-    守护者（systemd / shell 循环）参与。
+    （模块全局变量、DB 连接池、WebSocket 连接表一律重建）。
 
-    代价：不执行 ``atexit``，因此 ASGI ``lifespan`` 的 shutdown 钩子不会跑
-    （SQLAlchemy 引擎不经过 ``engine.dispose()``）。但 Python 的 fd 默认带
-    CLOEXEC（PEP 446），exec 时内核会关闭套接字与数据库连接，无句柄泄漏。
-
-    ponytail: 未来若需要"先优雅收尾再换映像"，在 lifespan 的 finally 里
-    检查 ``app.state.restart_requested`` 标记；当前不需要——重启语义本就是
-    丢弃全部内存态。
+    由 ``FrameworkApp.lifespan`` 在优雅关停流程最后一步调用：此时 ASGI
+    lifespan 的 shutdown 钩子（业务持久化冲刷等）与资源释放均已完成，
+    避免旧实现直接 execv 跳过 shutdown 钩子造成数据丢失。
     """
     os.execv(sys.executable, [sys.executable, *sys.argv])
 
@@ -89,16 +84,19 @@ class LifecycleProvider(RouterProvider):
                         "message": t("lifecycle.server_unavailable"),
                     }
                 )
-            # execv 换映像即可重启，不必（也不能）置 should_exit——那会让
-            # 进程退出而不是重启。
-            #
-            # 用 BackgroundTask 而非 call_later(0.2)：BackgroundTask 在 ASGI
-            # 响应体 send 完毕之后才执行（starlette Response.__call__ 末尾），
-            # 天然保证"响应先 flush、进程映像后替换"，无需猜测延时。
+            # 优雅重启：响应发出后只置 should_exit 与重启标记，由 uvicorn 走
+            # 完整 lifespan shutdown（业务持久化冲刷 / 插件销毁）后，在
+            # FrameworkApp.lifespan 末尾统一 os.execv。
+            app_state = request.app.state
+
+            def _request_restart() -> None:
+                app_state.restart_requested = True
+                uvicorn_server.should_exit = True
+
             return JSONResponse(
                 content=ok(
                     data={"shutdown": True, "restart": True},
                     message=t("lifecycle.restart_scheduled"),
                 ).model_dump(),
-                background=BackgroundTask(_reexec),
+                background=BackgroundTask(_request_restart),
             )

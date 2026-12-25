@@ -1,7 +1,7 @@
 # Session API 速查
 
 > `Session` 对象常用属性与方法速查（脚本作者向），只列稳定、常用的公开接口。
-> 适用版本：api_version 0.26.0 · 包 0.27.dev 系列
+> 适用版本：api_version 0.33.0 · 包 0.27.dev 系列
 
 ## 本页覆盖
 
@@ -20,9 +20,9 @@
 
 | 方法 | 签名 | 说明 |
 |---|---|---|
-| `info` | `info(msg, title=None, style=None)` | 输出信息行；`title` 缺省为 `PYMUD INFO`；样式取全局 `styles.INFO_STYLE`（`style` 参数当前未参与渲染） |
-| `warning` | `warning(msg, title=None, style=None)` | 警告行；`title` 缺省 `PYMUD WARNING`；样式取 `styles.WARN_STYLE` |
-| `error` | `error(msg, title=None, style=None)` | 错误行；`title` 缺省 `PYMUD ERROR`；样式取 `styles.ERR_STYLE` |
+| `info` | `info(msg, title=None, style=None)` | 输出信息行；`title` 缺省为 `PYMUD INFO`；样式取全局 `terminal.info_style`（`style` 参数当前未参与渲染） |
+| `warning` | `warning(msg, title=None, style=None)` | 警告行；`title` 缺省 `PYMUD WARNING`；样式取 `terminal.warn_style` |
+| `error` | `error(msg, title=None, style=None)` | 错误行；`title` 缺省 `PYMUD ERROR`；样式取 `terminal.err_style` |
 | `broadcast` | `broadcast(panel, text_message, img_data="")` | 向右侧面板广播消息（`panel` 为面板 id，后端不校验；`img_data` 为 base64 data URL 字符串或列表）；不进终端、不进历史 |
 
 ## 向服务器发送

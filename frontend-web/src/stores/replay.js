@@ -2,6 +2,10 @@
 //
 // 三平行数组（bufferLines / lineSources / lineSegments）与实时 session store 同形，
 // 但回放是静态回看：每次变化整体重渲染（renderEpoch 推进），不做增量写游标。
+//
+// **本 store 是数据层**（M6 / 专文 §7.6）：只管「取数据 + 排版成行」，
+// **不含任何终端语义**（宽度矫正 / 折行推算 / 走位）—— 那些由替换层与
+// 行来源层承担（见 `terminal/source/replaySource.ts`）。
 import { defineStore } from 'pinia'
 import { fetchSessionEvents } from '../api/events.js'
 import { fetchSessionParams } from '../api/sessions.js'
@@ -69,7 +73,7 @@ export const useReplayStore = defineStore('replay', {
     lineSources: [],
     lineSegments: [],
     renderEpoch: 0,
-    epochKind: 'clear',
+    renderKind: 'clear',
     droppedLines: 0,
     search: initialSearch(),
   }),
@@ -109,7 +113,7 @@ export const useReplayStore = defineStore('replay', {
       if (!this.session) return
       // 会话已销毁时 params 端点可能失败 → 回落 8（与实时默认一致）
       const params = await fetchSessionParams(this.session).catch(() => null)
-      const value = Number(params?.client?.tabstop)
+      const value = Number(params?.terminal?.tabstop)
       this.tabstop = Number.isFinite(value) && value > 0 ? value : 8
     },
 
@@ -166,7 +170,7 @@ export const useReplayStore = defineStore('replay', {
       this.lineSegments = segments
       this.droppedLines += dropped
       this.renderEpoch += 1
-      this.epochKind = kind
+      this.renderKind = kind
     },
 
     async loadInitial() {

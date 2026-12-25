@@ -8,11 +8,17 @@
 两族语义（红线）
 ----------------
 - **变化型**（``Changed`` / ``Increased`` / ``Decreased`` / ``Deleted`` /
-  ``SetTo``）：边沿触发，只看这一次变更的事实。**不可组合**——两次变化不在
-  同一瞬间，组合起来没有良定义，构造时直接报错。
+  ``SetTo`` / ``Created``）：边沿触发，只看这一次变更的事实。组合规则：
+  - ``AnyOf`` 允许任意多个变化型子条件（任一事件谓词成立即可）；
+  - ``AllOf`` 直接子条件中最多一个变化型（嵌套 ``AnyOf`` 视为一个边沿谓词），
+    其余必须是状态型 / 历史型；
+  - ``Not`` 不允许任何变化型子条件。
 - **状态型 / 历史型**（``Equals`` / ``Below`` / ``Above`` / ``Between`` /
   ``Truthy`` / ``ConsecutiveRise`` / ``ConsecutiveFall`` / ``StableFor`` /
   ``ChangedRecently``）：电平触发，看当前状态与历史序列，**可以组合**。
+
+组合条件只要含变化型子条件，``is_edge`` 即向上传播为 ``True``，
+注册表默认按 ``EDGE`` 策略触发。
 
 条件求值是**纯函数**：给定上下文返回 ``True`` / ``False``，不产生副作用。
 「是否触发」由注册表的触发策略（``TriggerPolicy``）决定，不在条件里。
@@ -118,7 +124,7 @@ class Condition:
     #: 依赖的变量名（用于索引与按需保留历史）
     keys: frozenset[str] = frozenset()
 
-    #: 是否为「变化型」条件（边沿触发；不可参与组合）
+    #: 是否为「变化型」条件（边沿触发；组合时按 AllOf/AnyOf/Not 规则受限）
     is_edge: bool = False
 
     #: 是否为 wildcard（未声明依赖 → 任意变量变化都求值）
@@ -133,7 +139,7 @@ class Condition:
 
 
 ## -------------------------------------------------------------------
-## 变化型（边沿触发，不可组合）
+## 变化型（边沿触发，组合规则见 _Composite）
 ## -------------------------------------------------------------------
 class Changed(Condition):
     """该变量发生了写入（``set``）。"""
@@ -422,7 +428,8 @@ class Predicate(Condition):
       （与内置状态型一致；需要自己处理「不存在」请用 :class:`Custom`）
     - 返回值统一 ``bool()`` 归一化
     - 函数抛异常向上传播，由注册表隔离（记日志、不更新 latch）
-    - 默认是**状态型**（可组合）；``is_edge=True`` 声明为变化型（不可组合）
+    - 默认是**状态型**（可组合）；``is_edge=True`` 声明为变化型
+      （``AllOf`` 至多一个、``AnyOf`` 任意多个；不可放进 ``Not``）
 
     :param keys: 依赖的变量名：单个字符串或可迭代的字符串序列
     :param func: 判定函数，签名与 ``keys`` 一一对应，返回 True/False
@@ -478,7 +485,7 @@ class Custom(Condition):
 
     :param keys: 依赖的变量名：单个字符串或可迭代的字符串序列
     :param func: 判定函数，接收 ``EvalContext``，返回 True/False
-    :param is_edge: 是否为变化型（边沿）条件
+    :param is_edge: 是否为变化型（边沿）条件（组合规则同 Predicate）
     """
 
     def __init__(
@@ -557,44 +564,74 @@ class StorePredicate(Condition):
 
 
 ## -------------------------------------------------------------------
-## 组合型（只接受状态型 / 历史型）
+## 组合型（任意状态型 / 历史型可组合；变化型按组合类型受限）
 ## -------------------------------------------------------------------
 class _Composite(Condition):
-    """组合条件基类：只接受状态型 / 历史型子条件。"""
+    """组合条件基类。
+
+    组合规则（2026-12-25 用户裁定）：
+
+    - ``AnyOf``：允许任意多个变化型子条件（单次事件谓词的或，语义明确）；
+    - ``AllOf``：直接子条件中最多一个含变化型（嵌套的 ``AnyOf`` 视为
+      一个边沿事件谓词），其余须为状态型 / 历史型；
+    - ``Not``：不允许任何含变化型的子条件（否定瞬时边沿事实没有稳定语义）。
+
+    只要组合包含变化型子条件，``is_edge`` 就向上传播为 ``True``，
+    注册表据此选择默认 ``EDGE`` 策略（否则 ``RISING`` 的 latch 会吞掉
+    状态未变化时的第二次边沿触发）。
+    """
 
     def __init__(self, *conditions: Condition) -> None:
-        collected = list(conditions)
-
-        for condition in collected:
-            if condition.is_edge:
-                raise TypeError(
-                    "变化型条件不可参与组合："
-                    f"{type(condition).__name__} 依赖的是单次变化的事实，"
-                    "两次变化不在同一瞬间，组合起来没有良定义"
-                )
-
-        self.conditions = tuple(collected)
-        self.keys = frozenset().union(*(c.keys for c in collected)) if collected else frozenset()
+        self.conditions = tuple(conditions)
+        self.keys = (
+            frozenset().union(*(c.keys for c in self.conditions))
+            if self.conditions
+            else frozenset()
+        )
+        # 含任何变化型子条件即按边沿型选择默认策略
+        self.is_edge = any(bool(getattr(c, "is_edge", False)) for c in self.conditions)
 
 
 class AllOf(_Composite):
-    """全部子条件成立。"""
+    """全部子条件成立。
+
+    直接子条件中最多一个含变化型；多个独立边沿事件谓词无法在同一瞬间
+    同时成立，继续在构造期拒绝。
+    """
+
+    def __init__(self, *conditions: Condition) -> None:
+        edge_children = [
+            c for c in conditions if bool(getattr(c, "is_edge", False))
+        ]
+        if len(edge_children) > 1:
+            raise TypeError(
+                "AllOf 最多只能包含一个变化型子条件："
+                f"收到 {', '.join(type(c).__name__ for c in edge_children)}；"
+                "一次写入只有一个变化事件，多个变化型条件无法同时成立"
+            )
+        super().__init__(*conditions)
 
     def evaluate(self, ctx: EvalContext) -> bool:
         return all(condition.evaluate(ctx) for condition in self.conditions)
 
 
 class AnyOf(_Composite):
-    """任一子条件成立。"""
+    """任一子条件成立；允许任意多个变化型子条件。"""
 
     def evaluate(self, ctx: EvalContext) -> bool:
         return any(condition.evaluate(ctx) for condition in self.conditions)
 
 
 class Not(_Composite):
-    """子条件取反。"""
+    """子条件取反；不允许包含变化型子条件。"""
 
     def __init__(self, condition: Condition) -> None:
+        if bool(getattr(condition, "is_edge", False)):
+            raise TypeError(
+                "Not 不支持变化型条件："
+                f"{type(condition).__name__} 依赖单次变化事实，"
+                "否定后没有稳定的成立时机"
+            )
         super().__init__(condition)
         self.condition = condition
 

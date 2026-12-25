@@ -1,6 +1,10 @@
 <script setup>
 // 日志回放页（/replay）：独立路由、只读终端、数据全部来自持久化会话库。
 // 状态（会话 / 筛选 / 搜索 / 视图开关 / 定位 seq）写入 URL，刷新与分享可复现现场。
+//
+// **M6 迁移**（专文 §7.6）：终端宿主已从 xterm.js 换成**新引擎**
+// （`components/ReplayTerminal.vue` + `terminal/view/mount.ts`）→ 回放与实时
+// 终端**同一套渲染口径**（宽度裁决第一层 + 行来源层 + 渲染层反查）。
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -182,22 +186,16 @@ async function locateSeq(seq) {
     await store.jumpToSeq(seq)
   }
   await nextTick()
-  // 等 rewrite 的 term.write 回调跑完（marker 注册在回调里）
-  await new Promise((resolve) => setTimeout(resolve, 60))
+  // 等终端把这一帧重写完（内容变了 → 行区间要重算 → 才能定位）。
+  await new Promise((resolve) => requestAnimationFrame(() => resolve()))
   const terminal = terminalRef.value
   if (!terminal) return
   const s = store.search
-  if (s.mode === 'raw' && !store.rawView) {
-    terminal.scrollToSeq(seq)
-    terminal.highlightSeq(seq)
-  } else if (s.query) {
-    terminal.scrollToSeq(seq)
-    terminal.highlightSeq(null)
-    terminal.searchNext(s.query)
-  } else {
-    terminal.scrollToSeq(seq)
-    terminal.highlightSeq(seq)
-  }
+  // ⚠️ v2 的回放终端**没有** xterm 的 SearchAddon：命中定位统一走
+  //   「滚到该 seq 所在行 + 行级高亮」（搜索本身在 items 层做，见
+  //   `stores/replay.js` 的 `searchFor`）。
+  terminal.scrollToSeq(seq)
+  terminal.highlightSeq(seq)
 }
 
 async function stepSearch(delta) {
@@ -222,7 +220,8 @@ async function onJump(seq) {
     ElMessage.warning?.(`未找到 seq ${seq}（可能不在当前筛选条件内）`)
     return
   }
-  await new Promise((resolve) => setTimeout(resolve, 60))
+  await nextTick()
+  await new Promise((resolve) => requestAnimationFrame(() => resolve()))
   terminalRef.value?.scrollToSeq(seq)
   terminalRef.value?.highlightSeq(seq)
   locationSeq.value = seq

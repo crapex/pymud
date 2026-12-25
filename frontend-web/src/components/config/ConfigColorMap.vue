@@ -1,5 +1,5 @@
 <script setup>
-// 16 色终端调色板（styles.theme_custom.colors）：左列普通色、右列亮色，一一对应。
+// 16 色终端调色板（terminal.theme_custom.colors）：左列普通色、右列亮色，一一对应。
 // 每格：色块（点击弹出取色器）+ hex 输入框；选色后自动关闭。
 import { computed } from 'vue'
 import ConfigColorPicker from './ConfigColorPicker.vue'

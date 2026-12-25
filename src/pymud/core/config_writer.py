@@ -13,8 +13,8 @@ json 没有注释问题，整体读出 → 改 → 写回即可（``indent=2``�
 
 支持的路径语义（与 :mod:`pymud.core.config_merge` 的点号路径一致）：
 
-- ``client.echo_input`` —— 改已有叶子
-- ``client.beautify`` —— 在已有父节点下新增叶子
+- ``terminal.echo_input`` —— 改已有叶子
+- ``terminal.padding.left`` —— 在已有父节点下新增叶子
 - ``client.frontend.pad.max_size`` —— 父节点缺失时逐层创建
 - ``sessions.evennia`` —— 新增容器项（值为 dict）
 - 删除同理：删叶子、删容器项

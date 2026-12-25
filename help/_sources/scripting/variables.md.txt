@@ -1,7 +1,7 @@
 # 变量、展开与持久化
 
 > 会话变量与全局变量的读写、代码中的 `%`/`@` 展开规则，以及哪些变量会被保存。
-> 适用版本：api_version 0.26.0 · 包 0.27.dev 系列
+> 适用版本：api_version 0.33.0 · 包 0.27.dev 系列
 
 ## 本页覆盖
 - 会话变量：`session.vars` 与读写/删除 API
@@ -90,7 +90,7 @@ session.globals.token = "abc"
 | `_` 开头的变量 | **不保存**（临时变量约定，如 `_menpaiLoaded`） |
 | `%line` / `%raw` / `%copy` | **不保存**（系统变量；`%line`、`%raw` 随服务器文本实时更新） |
 | `persistence.variables_exclude` | 通配黑名单（按 `fnmatch` 匹配变量名，如 `["*password*"]`）；在写入持久化快照时过滤 |
-| 其它可序列化变量 | 写入会话 SQLite 变量快照；`#save` 同时写 `save/<会话名>.mud`（pickle 兼容文件） |
+| 其它可序列化变量 | 写入会话 SQLite 变量快照；`#save` 也只写 SQLite 快照（不再生成 `.mud` 文件） |
 
 - 变量值支持任意 Python 类型，但为了持久化建议使用可序列化类型（pickle 保留 tuple/set 等类型；namedtuple 等自定义类型重载后比较可能不一致）。
 - `session.vars` 在会话复位（`#reset`）时会清空。
@@ -99,12 +99,12 @@ session.globals.token = "abc"
 
 - 配置项 `persistence.enabled` 为总开关，`persistence.variables_enabled` 控制变量快照是否落库；`persistence.flush_interval`（默认 `1.0` 秒）控制后台批量刷盘间隔。写入先入有界队列，不阻塞 MUD 解析热路径；刷盘窗口内崩溃可能丢最近记录。
 - **自动保存**：断线时若 `client.var_autosave=True`（默认）会保存变量；会话销毁/应用关停时也会写变量快照。
-- **自动加载**：新建会话时若 `client.var_autoload=True`（默认），先读取该会话的 SQLite 变量快照，库为空时回退读取旧的 `save/<会话名>.mud`；加载为静默导入（不触发变量事件、不补历史）。重启只恢复变量，不会自动重建会话或重连服务器。
+- **自动加载**：新建会话时若 `client.var_autoload=True`（默认），从该会话的 SQLite 变量快照加载；加载为静默导入（不触发变量事件、不补历史）。重启只恢复变量，不会自动重建会话或重连服务器。
 - **运行时开关**：`#persist on` / `#persist off` / `#persist`（或 `#persist status`）控制当前会话是否写入持久化（关闭期间不落 trace / 变量快照 / 变更日志）。总开关关闭时提示不可用。
-- **`#save`**：立即保存当前会话可导出变量到 `save/<会话名>.mud`（pickle），并在持久化启用时同时写 SQLite 变量快照。
+- **`#save`**：立即保存当前会话可导出变量到 SQLite 变量快照（需持久化可用）。
 
 ```{note}
-`#save` 的 pickle 文件与 SQLite 快照的过滤口径不同：前者只排除 `_` 开头与 `%line/%raw/%copy`；`persistence.variables_exclude` 在写入持久化快照时生效。需要敏感变量不落库时，请同时配合 `_` 前缀或 `variables_exclude`。
+所有持久化统一在 SQLite 会话库中；旧版 `.mud` pickle 文件不再写入，也不会被自动加载。需要保留旧存档请自行备份；`persistence.variables_exclude` 在写入变量快照时过滤。
 ```
 
 ## 5. 相关命令

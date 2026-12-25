@@ -27,6 +27,7 @@ import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useSessionStore } from '../stores/session.js'
 import { useMudSocket } from '../composables/useMudSocket.js'
 import { termFontSize, termFontStack } from '../termFont.js'
+import { statusPanelLineHeightEm } from '../termMetrics.js'
 import {
   buildStatusWidgets,
   splitStatusRows,
@@ -45,6 +46,21 @@ const store = useSessionStore()
 const { sendLinkClick } = useMudSocket()
 
 const targetId = computed(() => props.sessionId || store.activeSessionId)
+
+/**
+ * 状态面板的行高（em）—— 与终端的格高口径**同源**（D-R7）。
+ *
+ * 格高 = max(字号 × 行高倍数, 字体行框高)（D-R4）→ 面板行高取同一个式子
+ * （字号那项在 HTML 里是「1 倍」→ 行高倍数直接就是系数）。
+ *
+ * ⚠️ 口径本体在 `termMetrics.js` 的 `statusPanelLineHeightEm()`（纯函数）——
+ *   放这里是为了能**直接断言口径**而不必读 DOM 的 inline style（M7 / S7.1）。
+ */
+const statusLineHeight = computed(() => statusPanelLineHeightEm())
+
+/** 族名 / 字号（同样与终端同源；一并 expose 出来供测试断言「同源」而非读 DOM）。 */
+const statusFontFamily = computed(() => termFontStack())
+const statusFontSize = computed(() => termFontSize.value)
 
 const rows = computed(() => {
   const s = targetId.value ? store.eachSession[targetId.value] : null
@@ -226,14 +242,26 @@ function onAction(action) {
     window.open(action.url, '_blank', 'noopener,noreferrer')
   }
 }
+/**
+ * 暴露面板的排版口径（族名 / 字号 / 行高）—— **组件契约**。
+ *
+ * 用途：让测试能断言「面板排版与终端同源」**而不必读 DOM 的 inline style** ——
+ * inline style 是**视觉断言**（改一次样式就红，与行为无关），已被 M7 / S7.1
+ * 的出口判据「没有一条断言 DOM 结构」排除。
+ */
+defineExpose({ statusFontFamily, statusFontSize, statusLineHeight })
 </script>
 
 <template>
   <div
     class="bg-[var(--pymud-window-bg)] px-3 py-1 font-mono-stack"
     :style="{
-      fontFamily: termFontStack(),
-      fontSize: `${termFontSize}px`,
+      fontFamily: statusFontFamily,
+      fontSize: `${statusFontSize}px`,
+      // ⚠️ **行高显式声明**（D-R7）：不写 → 落到 Tailwind preflight 的 1.5em
+      //   → 面板行高与终端格高**不同源**。口径 = max(行高倍数, 行框下限)
+      //   （与终端的格高口径 D-R4 同源）。
+      lineHeight: `${statusLineHeight}em`,
       color: 'var(--pymud-ui-fg)',
     }"
   >

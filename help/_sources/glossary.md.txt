@@ -1,7 +1,7 @@
 # 术语表
 
 > 文档与会话中出现的关键概念、缩写与默认值速查。
-> 适用版本：api_version 0.26.0 · 包 0.27.dev 系列
+> 适用版本：api_version 0.33.0 · 包 0.27.dev 系列
 
 ## 本页覆盖
 
@@ -36,7 +36,7 @@
 | 事件类型 | `EventType` | `session_data` / `session_text` / `session_view` / `session_image` / `app_message` / `app_control` |
 | `MudEvent` | — | 统一事件封装：`type`、`raw_data`（JSON）、`timestamp`、`seq` |
 | Trace | — | 会话历史事件记录；`server_text`、`client_input`、`watcher_fired` 等 kind 见下 |
-| TraceHistory | — | 服务端会话内的环形缓冲（容量 `client.buffer_lines`），供重连补发与回放 |
+| TraceHistory | — | 服务端会话内的环形缓冲（容量 `terminal.buffer_lines`），供重连补发与回放 |
 | `seq` | Sequence | 会话内单调递增的 Trace 序号；`SESSION_TEXT` 事件携带；`SESSION_DATA` / `SESSION_VIEW` 不占 `seq` |
 | 补发 | Backfill / `since_seq` | 订阅时按 `since_seq` 增量补发错过的事件；状态面板 / 概览另有快照补发 |
 | 点键 | Dot key | `session_data` 载荷 `{"点键": 值}` 的键，如 `session.status`、`session.overview`、`session.directions`、`session.connected` |
@@ -71,7 +71,7 @@
 | 变量变化事件 | `VarChangedEvent` | 字段：`scope / key / old_value / new_value / change / direction / delta / seq / at` |
 | 触发策略 | `TriggerPolicy` | `EDGE` / `RISING` / `FALLING` / `ANY`；缺省随条件族自动选 |
 | latch | — | `RISING` / `FALLING` 记忆的上次求值结果，用于去抖；注册时静默求值一次建立基线 |
-| 变化型条件 | Edge condition | 只看本次变化（`is_edge=True`），不可组合：`Changed` / `Increased` / `Decreased` / `Deleted` / `Created` / `SetTo` |
+| 变化型条件 | Edge condition | 只看本次变化（`is_edge=True`）：`AnyOf` 可任意组合；`AllOf` 至多一个（其余为状态型）；`Not` 禁止。含变化型的组合默认 `EDGE`：`Changed` / `Increased` / `Decreased` / `Deleted` / `Created` / `SetTo` |
 | 状态型条件 | Level condition | 看当前值，可组合：`Equals` / `Below` / `Above` / `Between` / `Truthy` |
 | 历史型条件 | History condition | 依赖历史样本，可组合：`ConsecutiveRise` / `ConsecutiveFall` / `StableFor` / `ChangedRecently` |
 | 历史样本 | `VarSample` | `(at, value)`；`at` 为单调时刻；每变量最多 32 个样本，按需保留 |
@@ -101,8 +101,8 @@
 | 命令补全 | Completion | 输入预测函数 `setCompletionPredictor`；`CompletionResult` 可覆盖 `auto_show` / `digit_select` |
 | 按键绑定 | Key bindings | `client.frontend.keys.bindings` 静态绑定 + `pad_numpad` 小键盘→方向 Pad 映射 |
 | 右侧面板 | Right panel | 由 `session.broadcast` 推送消息 / 图片的侧栏区域（`client.frontend.right_panels`） |
-| 触发标记 | Trigger mark | 回放页行首 3 格标记槽中的 ⚡，悬停看触发器详情 |
-| 条件命中调试行 | Watcher debug | 前端把 `watcher_fired` 渲染为调试行；受 `client.frontend.watcher_debug` 控制 |
+| 触发标记 | Trigger mark | 终端与回放页**行尾**最后一列的 ⚡（渲染层装饰，不占正文列），悬停看触发器详情 |
+| 条件命中调试行 | Watcher debug | 前端把 `watcher_fired` 渲染为调试行；受 `terminal.watcher_debug` 控制 |
 
 ## 六、配置与数据
 

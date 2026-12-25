@@ -1,7 +1,7 @@
 # 匹配对象
 
 > Trigger / Alias / Timer / GMCPTrigger / Command / Watcher 及 `Simple*` 变体的构造、回调与生命周期。
-> 适用版本：api_version 0.26.0 · 包 0.27.dev 系列
+> 适用版本：api_version 0.33.0 · 包 0.27.dev 系列
 
 ## 本页覆盖
 - 六类对象的用途、构造与回调签名

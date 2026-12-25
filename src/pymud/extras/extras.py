@@ -1,7 +1,7 @@
 from __future__ import annotations
 import asyncio
 from wcwidth import wcswidth
-from typing import TYPE_CHECKING, Optional, Tuple
+from typing import Optional, Tuple
 
 from dataclasses import dataclass
 from pymud.constants import PLAIN_TEXT_REGX

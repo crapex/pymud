@@ -1,7 +1,7 @@
 // #help 主题列表 / 主题详情排版：后端只传数据，前端按本地终端列数排。
 // 列表布局（标题 / 每行 20 格 / 别名绿色 / 填充符）由前端统一决定，
 // 后端不再硬编码宽度（原先 _print_all_help 的 120 列排版已迁到 SessionView）。
-import { displayWidth } from './textWidthCorrection.js'
+import { displayWidth } from './displayWidth.js'
 
 export const HELP_CELL_WIDTH = 20
 

@@ -82,6 +82,10 @@ class PyMudApp:
         self._background_tasks: set[asyncio.Task] = set()
         #: 等待前端答复的关闭确认：request_id → Future，结果为是否确认关闭。
         self._close_confirmations: dict[str, asyncio.Future] = {}
+        #: 正在收尾的会话名（防止并发关闭重复执行销毁/持久化）。
+        self._finalizing_sessions: set[str] = set()
+        #: 是否已在执行退出流程（阻止重复 #exit 并发收尾）。
+        self._exiting: bool = False
 
         # 状态窗口刷新是刷新循环的一个具名回调（§2.4）
         self.addRefreshCallback("session_status", self.refresh_session_status)
@@ -220,16 +224,30 @@ class PyMudApp:
             return
         self._refresh_task = self.create_background_task(self._persistent_refresh_tick())
 
+    async def finalize_all_sessions(self) -> None:
+        """应用关停：对所有仍存在的会话统一走 ``_finalize_close`` 收尾。
+
+        并行收尾以避免多会话时逐个等待断开超过 ``lifecycle_timeout``；
+        单个会话失败不影响其余会话。
+        """
+        sessions = list(self.sessions.values())
+        if not sessions:
+            return
+        results = await asyncio.gather(
+            *(self._finalize_close(session) for session in sessions),
+            return_exceptions=True,
+        )
+        for session, result in zip(sessions, results):
+            if isinstance(result, BaseException):
+                self.log.error(
+                    "关闭会话收尾失败（会话 %s）：%r",
+                    getattr(session, "name", "?"),
+                    result,
+                )
+
     async def close_all_persistence(self) -> None:
-        """应用关停：逐会话冲刷并关闭持久化端口（单个失败不影响其余）。"""
-        for session in list(self.sessions.values()):
-            close_persistence = getattr(session, "close_persistence", None)
-            if not callable(close_persistence):
-                continue
-            try:
-                await close_persistence()
-            except Exception:  # noqa: BLE001 - 关停期尽力而为
-                self.log.exception("关闭会话持久化失败（会话 %s）", session.name)
+        """兼容旧入口：应用关停时统一收尾全部会话（含持久化冲刷）。"""
+        await self.finalize_all_sessions()
 
     async def stop_refresh_loop(self) -> None:
         """停止刷新循环（幂等）。"""
@@ -384,47 +402,102 @@ class PyMudApp:
         future.set_result(confirmed)
         return True
 
-    async def _finalize_close(self, session) -> None:
-        """关闭会话的统一收尾路径（WS #close 与 REST DELETE 共用）。"""
-        if session.connected:
+    async def _shutdown_session_connection(self, session) -> None:
+        """收尾前主动断开指定会话的 MUD 连接（有界等待，避免 10 秒轮询）。"""
+        if not getattr(session, "connected", False):
+            return
+
+        if isinstance(session, Session):
+            session.close_connection()
+        else:
+            # 测试替身可能只实现 disconnect()
             session.disconnect()
 
-            # 增加延时等待确保会话关闭
-            wait_time = 0
-            while session.connected:
-                await asyncio.sleep(0.1)
-                wait_time += 1
-                if wait_time > 100:
-                    session.onDisconnected(None)
-                    break
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + 1.0
+        while getattr(session, "connected", False) and loop.time() < deadline:
+            await asyncio.sleep(0.05)
 
-        for plugin in self._plugins.values():
-            if isinstance(plugin, Plugins):
-                plugin.onSessionDestroy(session)
+        if getattr(session, "connected", False):
+            callback = getattr(session, "onDisconnected", None)
+            if callable(callback):
+                try:
+                    callback(None)
+                except Exception:  # noqa: BLE001 - 强制收尾失败不阻断清理
+                    self.log.exception(
+                        "强制触发断开回调失败（会话 %s）",
+                        getattr(session, "name", "?"),
+                    )
 
-        name = session.name
-        session.closeLoggers()
-        session.clean()
-        # 退订应用级总线，否则会话会被总线引用住无法回收
-        session.destroy()
-        # 冲刷并关闭持久化端口（写最后一次变量快照）
-        close_persistence = getattr(session, "close_persistence", None)
-        if callable(close_persistence):
-            await close_persistence()
+    async def _finalize_close(self, session) -> None:
+        """关闭会话的统一收尾路径（#close / REST DELETE / #exit / 应用关停共用）。"""
+        name = getattr(session, "name", None)
+        if name in self._finalizing_sessions:
+            return
+        self._finalizing_sessions.add(name)
+        try:
+            if isinstance(session, Session):
+                # 收尾期由本方法统一保存变量，onDisconnected 不再重复触发自动保存
+                session._closing = True
 
-        self.sessions.pop(name, None)
-        await self._publisher.publish_sessions(self._session_state())
+            try:
+                await self._shutdown_session_connection(session)
+            except Exception:  # noqa: BLE001 - 断开失败仍继续收尾
+                self.log.exception("断开会话连接失败（会话 %s）", name)
 
-        # self.set_status(f"会话 {name} 已关闭")
-        if len(self.sessions.keys()) > 0:
-            new_sess = list(self.sessions.keys())[0]
-            self.activate_session(new_sess)
-            # self.set_status(f"当前会话已切换为 {self.current_session.name}")
-        else:
-            self.current_session = None
+            # 变量快照在插件销毁 / 清理之前落一次（按 client.var_autosave 门控）
+            if isinstance(session, Session):
+                try:
+                    session.autosave_variables()
+                    session._closing_saved = True
+                except Exception:  # noqa: BLE001
+                    self.log.exception("保存会话变量快照失败（会话 %s）", name)
 
-        import gc
-        gc.collect()
+            for plugin in list(self._plugins.values()):
+                if isinstance(plugin, Plugins):
+                    try:
+                        plugin.onSessionDestroy(session)
+                    except Exception:  # noqa: BLE001 - 插件异常不阻断收尾
+                        self.log.exception(
+                            "插件会话销毁回调失败（会话 %s，插件 %s）",
+                            name,
+                            getattr(plugin, "name", "?"),
+                        )
+
+            for method_name in ("closeLoggers", "clean", "destroy"):
+                method = getattr(session, method_name, None)
+                if callable(method):
+                    try:
+                        method()
+                    except Exception:  # noqa: BLE001
+                        self.log.exception(
+                            "会话收尾步骤 %s 失败（会话 %s）", method_name, name
+                        )
+        finally:
+            # 冲刷并关闭持久化端口（无论 var_autosave 与否都必须执行）
+            close_persistence = getattr(session, "close_persistence", None)
+            if callable(close_persistence):
+                try:
+                    await close_persistence()
+                except Exception:  # noqa: BLE001
+                    self.log.exception("关闭会话持久化失败（会话 %s）", name)
+
+            self.sessions.pop(name, None)
+            self._finalizing_sessions.discard(name)
+
+            try:
+                await self._publisher.publish_sessions(self._session_state())
+            except Exception:  # noqa: BLE001 - 关停期广播失败不阻断
+                self.log.exception("广播会话状态失败（会话 %s）", name)
+
+            if len(self.sessions.keys()) > 0:
+                new_sess = list(self.sessions.keys())[0]
+                self.activate_session(new_sess)
+            else:
+                self.current_session = None
+
+            import gc
+            gc.collect()
 
     async def close_session_now(self, name: str) -> bool:
         """立即关闭指定会话（REST DELETE 用）：不弹确认，收尾与 WS #close 一致。
@@ -465,46 +538,45 @@ class PyMudApp:
         asyncio.ensure_future(coroutine(session))  # type: ignore
 
     def act_exit(self):
-        """菜单：退出；一次对话框确认全部仍连接的会话。"""
+        """退出应用：一次确认所有已连接会话，然后统一收尾全部会话并请求优雅关停。"""
+        if self._exiting:
+            return
+        self._exiting = True
 
         async def coroutine():
-            con_sessions = list()
-            for session in self.sessions.values():
-                if session.connected:
-                    con_sessions.append(session.name)
+            try:
+                con_sessions = [
+                    session.name
+                    for session in list(self.sessions.values())
+                    if getattr(session, "connected", False)
+                ]
 
-            if len(con_sessions) > 0:
-                ok = await self.confirm_close(con_sessions, "exit")
-                if not ok:
-                    for ss_name in con_sessions:
-                        self.sessions[ss_name].warning(
-                            t("session.exit.cancelled", session=ss_name)
-                        )
-                    return
-                for ss_name in con_sessions:
-                    ss = self.sessions[ss_name]
-                    ss.disconnect()
-                    # 增加日志记录器处置
-                    ss.clean()
-                    # 退订应用级总线，否则会话会被总线引用住无法回收
-                    ss.destroy()
-                    ss.closeLoggers()
+                if con_sessions:
+                    ok = await self.confirm_close(con_sessions, "exit")
+                    if not ok:
+                        for ss_name in con_sessions:
+                            session = self.sessions.get(ss_name)
+                            if session is not None:
+                                session.warning(
+                                    t("session.exit.cancelled", session=ss_name)
+                                )
+                        self._exiting = False
+                        return
 
-                    # 增加延时等待确保会话关闭
-                    wait_time = 0
-                    while ss.connected:
-                        await asyncio.sleep(0.1)
-                        wait_time += 1
-                        if wait_time > 100:
-                            ss.onDisconnected(None)
-                            break
+                # 所有内存会话（含已断开但仍存在的）统一走 _finalize_close
+                await self.finalize_all_sessions()
 
-                    for plugin in self._plugins.values():
-                        if isinstance(plugin, Plugins):
-                            plugin.onSessionDestroy(ss)
-
-            # TODO: add shutdown for FastAPIServer, no function for now.
-            self.fastapi.shutdown()
+                request_shutdown = getattr(self.fastapi, "request_shutdown", None)
+                if callable(request_shutdown):
+                    request_shutdown()
+                else:
+                    # 兼容旧测试替身 / 外部调用方
+                    legacy_shutdown = getattr(self.fastapi, "shutdown", None)
+                    if callable(legacy_shutdown):
+                        legacy_shutdown()
+            except Exception:
+                self.log.exception("退出应用收尾失败")
+                self._exiting = False
 
         asyncio.ensure_future(coroutine())
 
@@ -541,6 +613,7 @@ class PyMudApp:
                 password = password,
                 scripts = scripts,
                 server = server,
+                terminal = self.settings.terminal,
                 client = client,
                 address = address
                 )
@@ -557,6 +630,7 @@ class PyMudApp:
         context = SessionContext(
             name = name,
             server = server,
+            terminal = self.settings.terminal,
             client = client,
             address = address
         )

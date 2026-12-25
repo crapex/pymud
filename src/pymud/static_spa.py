@@ -41,7 +41,14 @@ _SPA_EXCLUDED_PATHS = {
 }
 
 # 前端未构建时兜底响应（503 + 提示），保证服务可起、客户端能感知
-_DIST_MISSING_MSG = "前端尚未构建，请先运行 cd frontend-web && npm run build"
+# ⚠️ 文案里的目录名**不能写死**：被 APP_SPA_DIST_DIR 切到其它目录时，写死
+#    "cd frontend-web" 会把用户引到错误的目录去构建。
+_DIST_MISSING_MSG = "前端尚未构建，请先在 {dist_dir} 下执行 npm run build"
+
+
+def _dist_missing_msg(dist_dir: Path) -> str:
+    """未构建提示语 —— 指向**实际**的构建目录（可被 APP_SPA_DIST_DIR 切走）。"""
+    return _DIST_MISSING_MSG.format(dist_dir=dist_dir)
 
 # 入口 HTML 的缓存指令：必须每次回源校验（no-cache 允许 304，但不许直接用缓存）。
 # 带 hash 的 assets 文件名就是内容指纹，可长缓存，不受影响。
@@ -157,7 +164,7 @@ def mount_spa(
         index_html = dist_dir / "index.html"
     else:
         logger.warning(
-            "静态资源目录不存在，跳过 SPA 挂载：%s（开发期请先构建 frontend-web/dist）",
+            "静态资源目录不存在，跳过 SPA 挂载：%s（开发期请先在该目录执行 npm run build）",
             dist_dir,
         )
 
@@ -181,5 +188,5 @@ def mount_spa(
                 headers={"Cache-Control": _INDEX_CACHE_CONTROL},
             )
 
-        # 前端未构建：返回 503 + 明确提示
-        return JSONResponse({"detail": _DIST_MISSING_MSG}, status_code=503)
+        # 前端未构建：返回 503 + 明确提示（指向实际构建目录）
+        return JSONResponse({"detail": _dist_missing_msg(dist_dir)}, status_code=503)

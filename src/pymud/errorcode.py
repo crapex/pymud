@@ -1,5 +1,3 @@
-from pymud.i18n import t
-
 class ErrorCode:
     ERR_SESSION_NAME_DUPLICATED = 23101
     ERR_USER_PREF_KEY_INVALID = 23201

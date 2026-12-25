@@ -391,7 +391,7 @@ defineExpose({ setText, selectText, focus })
 </script>
 
 <template>
-  <div ref="root" class="relative flex items-center gap-2 border-t border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-3 py-2">
+  <div ref="root" data-command-line class="relative flex items-center gap-2 border-t border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-3 py-2">
     <el-select
       :model-value="store.activeSessionId ?? ''"
       placeholder="选择会话"

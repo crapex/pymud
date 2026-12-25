@@ -24,17 +24,30 @@ import { useMudSocket, setCloseRequestHandler } from '../composables/useMudSocke
 import { getTerminal } from '../composables/terminalRegistry.js'
 import { copyWithFeedback } from '../composables/copyFeedback.js'
 import { matchesShortcut, shortcutLabel, isInEditor } from '../utils/shortcuts.js'
+import {
+  isFullscreen as isBrowserFullscreen,
+  toggleFullscreen,
+  onFullscreenChange,
+  fullscreenErrorMessage,
+} from '../utils/fullscreen.js'
 import { useKeyBindings } from '../composables/useKeyBindings.js'
 import { useThemeVars } from '../composables/useThemeVars.js'
 import {
   TERM_FONT_SIZE_OPTIONS,
+  ensureWideFallbackFontLoaded,
   loadTermFontList,
   selectTermFont,
   selectTermFontSize,
   termFont,
   termFontSize,
   termFonts,
+  termFontSizeLabel,
 } from '../termFont.js'
+import {
+  TERM_LINE_HEIGHT_OPTIONS,
+  selectTermLineHeight,
+  termLineHeight,
+} from '../termMetrics.js'
 import AppShell from '../components/AppShell.vue'
 import MenuBar from '../components/MenuBar.vue'
 import GlobalToolbar from '../components/GlobalToolbar.vue'
@@ -44,6 +57,7 @@ import LoginDialog from '../components/LoginDialog.vue'
 import DefaultAccountDialog from '../components/DefaultAccountDialog.vue'
 import NewSessionDialog from '../components/NewSessionDialog.vue'
 import TriggerTestDialog from '../components/TriggerTestDialog.vue'
+import SearchBar from '../components/SearchBar.vue'
 import CommandLineInput from '../components/CommandLineInput.vue'
 import RightSidebar from '../components/RightSidebar.vue'
 import StatusBar from '../components/StatusBar.vue'
@@ -97,6 +111,11 @@ const newSessionVisible = ref(false)
 const triggerTestVisible = ref(false)
 // 浮窗实例：⌘/Ctrl+/ 需要聚焦它的「测试内容」输入框
 const triggerTestRef = ref(null)
+// 搜索面板（M5 S5.6-b）：会话菜单「搜索消息」打开；跨会话搜前端消息缓存。
+const searchVisible = ref(false)
+// 浏览器全屏状态（「视图 → 全屏」菜单的标签与切换依据）。
+const isFullscreen = ref(false)
+let stopFullscreenWatch = null
 
 // 已登录判据含 refresh：access 只在内存，刷新页面后必然为 null，
 // 但 refresh 还在 localStorage，此时点重启应该直接走续期而不是弹登录框。
@@ -163,7 +182,13 @@ const staticMenus = computed(() => {
       { key: 'close', label: '关闭当前会话', disabled: !hasSession },
       { key: 'copy_text', label: '复制文本', shortcut: shortcutLabel('copyText') },
       { key: 'copy_ansi', label: '复制ANSI', shortcut: shortcutLabel('copyAnsi') },
+      // 「复制为 VT」：引擎重建的 **VT 序列**（屏幕快照 + SGR 样式）。
+      // 与「复制ANSI」（服务端原文）不是一回事 —— 后者逐字节等于源 raw。
+      { key: 'copy_vt', label: '复制为 VT' },
       { key: 'clear_buffer', label: '清空会话缓冲', disabled: !hasSession },
+      // 搜索消息（M5 S5.6-b）：**跨会话**搜前端消息缓存 → 命中可跳过去。
+      // 不限当前会话（搜的就是所有会话的缓存）→ 不按 hasSession 禁用。
+      { key: 'search', label: '搜索消息' },
       { key: 'reload', label: '重新加载脚本配置', disabled: !hasSession },
       { key: 'trigger_test', label: '触发器测试', shortcut: shortcutLabel('triggerTest'), disabled: !hasSession },
     ] },
@@ -174,23 +199,26 @@ const staticMenus = computed(() => {
       shortcut: 'V',
       items: [
         {
-          // 「显示」：7 个**全局**开关。checked → 菜单项右侧打 √。
+          // 「显示（全局）」：7 个全局开关（对所有会话生效并落盘）。checked → 菜单项右侧打 √。
           key: 'display',
-          label: '显示',
+          label: '显示（全局）',
           children: [
             { key: 'echo_input', label: '输入回显', checked: config.echoInput },
             { key: 'show_trigger_marks', label: '触发标记', checked: config.showTriggerMarks },
-            { key: 'beautify', label: '美化', checked: config.beautify },
             { key: 'watcher_debug', label: '命中调试', checked: config.watcherDebug },
             // GMCP 信息：控制后端推送的 GMCP 内容是否显示到终端（默认开）。
             { key: 'gmcp_info', label: 'GMCP信息', checked: config.gmcpInfo },
             // MSDP / MSSP 信息：与 GMCP 同机制，各自独立（默认开）。
             { key: 'msdp_info', label: 'MSDP信息', checked: config.msdpInfo },
             { key: 'mssp_info', label: 'MSSP信息', checked: config.msspInfo },
+            // 光标：终端内是否画光标（terminal.show_cursor，默认**不画** ——
+            // 终端是只读显示面，见渲染层规范 D-R11）。
+            // ⚠️ 渲染层的「画光标」分支尚未实现（TODO）→ 本项当前只落配置。
+            { key: 'show_cursor', label: '光标', checked: config.showCursor },
           ],
         },
         {
-          // 终端主题：与 /config 的 styles.theme 同源，便于快速切换。
+          // 终端主题：与 /config 的 terminal.theme 同源，便于快速切换。
           key: 'theme',
           label: '主题',
           children: [
@@ -224,8 +252,20 @@ const staticMenus = computed(() => {
           label: '字号',
           children: TERM_FONT_SIZE_OPTIONS.map((size) => ({
             key: `size:${size}`,
-            label: String(size),
+            // 奇数字号 → 格宽是半像素 → 字形发毛（known-defects.md D5）→ 标注出来
+            label: termFontSizeLabel(size),
             checked: termFontSize.value === size,
+          })),
+        },
+        {
+          // 行高倍数：**只作用于终端网格**（格子高 = 字号 × 倍数）。
+          // 1.0 = 原口径（格子 2:1）；调大 = 行与行之间留白更多。
+          key: 'term_line_height',
+          label: '行高',
+          children: TERM_LINE_HEIGHT_OPTIONS.map((value) => ({
+            key: `lineHeight:${value}`,
+            label: `${value.toFixed(1)}×`,
+            checked: termLineHeight.value === value,
           })),
         },
         // 布局（2026-11-30 从顶级菜单降级而来）：结构与「终端字体」的 children 同款，
@@ -233,7 +273,7 @@ const staticMenus = computed(() => {
         { key: 'layout', label: '布局', children: LAYOUT_MENU_ITEMS },
         {
           // 「终端滚动」：连续 / 分屏两种模式，互斥单选（checked 打 √）。
-          // 落盘 client.scroll_mode（见 docs/design/terminal-split.md §6.9）。
+          // 落盘 terminal.scroll_mode（见 docs/design/terminal/terminal-split.md §6.9）。
           key: 'scroll',
           label: '终端滚动',
           children: [
@@ -242,11 +282,17 @@ const staticMenus = computed(() => {
           ],
         },
         {
-          // 「取消分屏」：等价于滚轮下滚回到初始锚点的合并动作（docs/design/terminal-split.md §4.3）。
+          // 「取消分屏」：等价于滚轮下滚回到初始锚点的合并动作（docs/design/terminal/terminal-split.md §4.3）。
           // 不做 disabled：未分屏时点了没有副作用，禁用态反而要额外维护响应式状态。
           key: 'split_collapse',
           label: '取消分屏',
           shortcut: shortcutLabel('splitCollapse'),
+        },
+        {
+          // 浏览器全屏：标准 / webkit / moz / ms 前缀由 utils/fullscreen.js 统一兼容；
+          // 已全屏时标签切换为「退出全屏」，再次点击退出。
+          key: 'fullscreen',
+          label: isFullscreen.value ? '退出全屏' : '全屏',
         },
       ],
     },
@@ -265,13 +311,23 @@ const staticMenus = computed(() => {
 onMounted(async () => {
   layout.start()
   layout.hydrate()
+  // 浏览器全屏状态同步（含全屏变化事件：Esc 退出也要把菜单标签改回「全屏」）。
+  isFullscreen.value = isBrowserFullscreen()
+  stopFullscreenWatch = onFullscreenChange(() => {
+    isFullscreen.value = isBrowserFullscreen()
+  })
   // 右侧面板集合由 client.frontend.right_panels 决定：配置可能登录后才到达
   // （未登录 GET /config 401），所以跟随 rightPanels 变化建面板；
   // immediate 覆盖「挂载时已登录」，未登录时 rightPanels 为 [] → 右栏空属正常（L1）。
-  // 终端历史缓存上限跟随后端 client.buffer_lines（三处同源，见 docs/design/terminal-split.md §6.8）：
+  // 终端历史缓存上限跟随后端 terminal.buffer_lines（三处同源，见 docs/design/terminal/terminal-split.md §6.8）：
   // 配置异步到达 → 写入 session store，已挂载的 XtermView 会把新值同步给 xterm scrollback。
   void config.loadStyles().then(() => store.setBufferLimit(config.bufferLines))
+  // 字体清单（「视图 → 字体」菜单用）。
   void loadTermFontList()
+  // 「往宽回落」的目标字体（自托管的合并字体 PymudMono SC）必须就位：
+  // 没有它，四象限的往宽回落没有目标 → 框线被画成断续虚线。
+  // ⚠️ 与字体清单**解耦**：目标字体由 CSS @font-face 提供，不再走后端。
+  void ensureWideFallbackFontLoaded()
   watch(() => config.rightPanels, (list) => panels.initFromConfig(list), { immediate: true })
   window.addEventListener('keydown', onSplitCollapseShortcut)
   window.addEventListener('keydown', onCopyShortcut)
@@ -328,6 +384,8 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onCopyShortcut)
   window.removeEventListener('keydown', onTriggerTestShortcut)
   window.removeEventListener('keydown', onLogsEscapeShortcut)
+  stopFullscreenWatch?.()
+  stopFullscreenWatch = null
   setCloseRequestHandler(null)
   disconnect()
 })
@@ -359,6 +417,7 @@ watch(
       // 字体清单走带鉴权的 GET /fonts：挂载时未登录 401 → []，登录后必须重拉，
       // 否则字体子菜单只剩「默认」一项（与 rightPanels / 世界菜单同类问题）。
       void loadTermFontList()
+      void ensureWideFallbackFontLoaded()
       connect()
       void loadWorldData()
       await refreshServerSessions()
@@ -558,10 +617,10 @@ function onAccountReset(data) {
 }
 
 /**
- * 视图 → 显示 的 5 个全局开关。
+ * 视图 → 显示（全局）的 8 个全局开关。
  *
- * 它们写的是 client.* / client.frontend.* 全局配置，**对所有会话同时生效**，
- * 所以放在「视图」而不是「会话」菜单下（原先放在会话菜单里是误导）。
+ * 它们写的是 client.* / client.frontend.* 全局配置（落盘到用户配置层），
+ * **对所有会话同时生效**（含之后新建的会话）→ 放在「视图」而不是「会话」菜单下。
  * 切换后要重建会话缓冲：已渲染的行要按新开关重画。
  */
 const displayToggles = {
@@ -575,23 +634,18 @@ const displayToggles = {
     write: (v) => config.setShowTriggerMarks(v),
     error: '更新触发标记设置失败',
   },
-  beautify: {
-    read: () => config.beautify,
-    write: (v) => config.setBeautify(v),
-    error: '更新美化设置失败',
-  },
   watcher_debug: {
     read: () => config.watcherDebug,
     write: (v) => config.setWatcherDebug(v),
     error: '更新命中调试设置失败',
   },
-  // GMCP 信息：后端推送的 GMCP 内容是否显示到终端（client.gmcp_info，默认开）。
+  // GMCP 信息：后端推送的 GMCP 内容是否显示到终端（terminal.gmcp_info，默认开）。
   gmcp_info: {
     read: () => config.gmcpInfo,
     write: (v) => config.setGmcpInfo(v),
     error: '更新GMCP信息设置失败',
   },
-  // MSDP / MSSP 信息：与 GMCP 同机制，各自独立（client.msdp_info / client.mssp_info，默认开）。
+  // MSDP / MSSP 信息：与 GMCP 同机制，各自独立（terminal.msdp_info / terminal.mssp_info，默认开）。
   msdp_info: {
     read: () => config.msdpInfo,
     write: (v) => config.setMsdpInfo(v),
@@ -601,6 +655,12 @@ const displayToggles = {
     read: () => config.msspInfo,
     write: (v) => config.setMsspInfo(v),
     error: '更新MSSP信息设置失败',
+  },
+  // 光标：终端内是否画光标（terminal.show_cursor，默认 false）。
+  show_cursor: {
+    read: () => config.showCursor,
+    write: (v) => config.setShowCursor(v),
+    error: '更新光标设置失败',
   },
 }
 
@@ -647,8 +707,8 @@ function onMenuClick({ menu, item }) {
     }
     return
   }
-  if (menu === 'session' && (item === 'copy_text' || item === 'copy_ansi')) {
-    void runCopy(item === 'copy_ansi' ? 'ansi' : 'text')
+  if (menu === 'session' && (item === 'copy_text' || item === 'copy_ansi' || item === 'copy_vt')) {
+    void runCopy(item === 'copy_ansi' ? 'ansi' : item === 'copy_vt' ? 'vt' : 'text')
     return
   }
   if (menu === 'session' && item === 'clear_buffer') {
@@ -657,6 +717,10 @@ function onMenuClick({ menu, item }) {
   }
   if (menu === 'session' && item === 'trigger_test') {
     triggerTestVisible.value = true
+    return
+  }
+  if (menu === 'session' && item === 'search') {
+    searchVisible.value = true
     return
   }
   if (menu === 'service' && item === 'editor') {
@@ -676,7 +740,7 @@ function onMenuClick({ menu, item }) {
     void handleReloadConfig()
     return
   }
-  // 视图：显示开关（4 个全局开关）/ 字体 / 字号。
+  // 视图：显示开关（8 个全局开关）/ 字体 / 字号。
   // MenuBar emit 的 menu 是**顶级 key**，「显示」是视图的子项 → item 就是子项的 key。
   // 显示开关必须排在 font:/size: 分支之前 —— 那两个分支结尾有无条件 return，
   // 放后面就永远轮不到显示开关。
@@ -712,12 +776,14 @@ function onMenuClick({ menu, item }) {
     }
     return
   }
-  // 视图：终端滚动模式（连续 / 分屏）。落盘到 client.scroll_mode 并立即生效
-  // （见 docs/design/terminal-split.md §6.9）。必须排在下面「字体 / 字号」分支之前 ——
+  // 视图：终端滚动模式（连续 / 分屏）。落盘到 terminal.scroll_mode 并立即生效
+  // （见 docs/design/terminal/terminal-split.md §6.9）。必须排在下面「字体 / 字号」分支之前 ——
   // 那个分支对任意 view 子项都无条件 return，放后面就永远轮不到。
-  // 视图：取消分屏（等价于滚轮下滚回到初始锚点）
+  // 视图：取消分屏（等价于滚轮下滚回到初始锚点）。
+  // ⚠️ 走**会话 store** 的接口，不走 v1 时代的终端注册表 —— v2 的自研终端
+  // 没有注册进去，注册表里零条目 → 走它必然是死路径（点了没反应）。
   if (menu === 'view' && item === 'split_collapse') {
-    getTerminal(store.activeSessionId)?.collapseSplit?.()
+    store.collapseSplit(store.activeSessionId)
     return
   }
   if (menu === 'view' && typeof item === 'string' && item.startsWith('theme:')) {
@@ -730,6 +796,20 @@ function onMenuClick({ menu, item }) {
     config
       .setScrollMode(mode)
       .catch((err) => ElMessage.error(err?.message || '更新终端滚动模式失败'))
+    return
+  }
+  // 视图：浏览器全屏（标准 / 各浏览器前缀由 utils/fullscreen.js 兼容；
+  // 必须在点击事件同步调用链里发起请求，满足用户手势要求）。
+  if (menu === 'view' && item === 'fullscreen') {
+    void toggleFullscreen()
+      .then((result) => {
+        if (result?.ok) {
+          isFullscreen.value = result.active === true
+        } else {
+          ElMessage.warning(fullscreenErrorMessage(result))
+        }
+      })
+      .catch((err) => ElMessage.error(err?.message || '全屏操作失败'))
     return
   }
   // 视图：字体 / 字号。子菜单 emit 的 item 是 font:<下标> / size:<档位>。
@@ -750,6 +830,12 @@ function onMenuClick({ menu, item }) {
     }
     if (item.startsWith('size:')) {
       selectTermFontSize(Number(item.slice(5)))
+      return
+    }
+    // 视图：行高倍数（以字体行框标准值为基准 0.8–1.2 倍）。只影响终端网格（src/termMetrics.js）。
+    if (item.startsWith('lineHeight:')) {
+      selectTermLineHeight(Number(item.slice('lineHeight:'.length)))
+      return
     }
     return
   }
@@ -792,6 +878,20 @@ async function runCopy(kind) {
   return copyWithFeedback(kind, getTerminal(store.activeSessionId))
 }
 
+/**
+ * 搜索面板点了某条命中（M5 S5.6-b）→ **切到那个会话**并跳过去。
+ *
+ * ⚠️ **顺序要紧**：先把会话开出来（`ensureTab` 幂等 —— 已经在某一栏里就就地激活），
+ *   再登记跳转请求 —— 终端组件换会话后会重建（RIS + 全量重写），
+ *   跳转请求必须在**重建之后**被消费，否则算出来的绝对行号是旧内容的。
+ *   登记在 store 上、由那个会话的终端组件取走 → 天然满足这个顺序。
+ */
+function onSearchGoto({ sessionId, messageIndex } = {}) {
+  if (!sessionId) return
+  panes.ensureTab(sessionId)
+  store.requestGoto(sessionId, messageIndex)
+}
+
 /** ⌘/Ctrl+C 复制文本、⌘/Ctrl+R 复制 ANSI；平台由快捷键表判定，带 Alt 一律忽略。 */
 /**
  * 取消当前会话的上下分屏（等价于滚轮下滚回初始锚点）。
@@ -804,13 +904,14 @@ function onSplitCollapseShortcut(event) {
   if (isInEditor(event)) return
   // 对话框里的输入框仍归它自己（弹窗内的撤销不能被抢）
   if (event.target?.closest?.('.el-dialog, [role="dialog"]')) return
-  const terminal = getTerminal(store.activeSessionId)
-  if (!terminal || typeof terminal.isSplitExpanded !== 'function' || !terminal.isSplitExpanded()) return
+  const sid = store.activeSessionId
+  // 状态查询走 store（v2 的自研终端不在 v1 的终端注册表里）
+  if (!store.isSplitExpanded(sid)) return
   // 分屏态下**连命令输入框也让路**：点终端后焦点一定在命令行（TerminalPane 会把焦点交回去），
   // 若继续按「输入框内不抢」的老规则，快捷键实际永远按不响（2026-12-14 实测）。
   // 只在分屏态才拦，其余时刻输入框的撤销行为不变。
   event.preventDefault()
-  terminal.collapseSplit?.()
+  store.collapseSplit(sid)
 }
 
 function onCopyShortcut(event) {
@@ -862,7 +963,7 @@ async function openOrFocusTriggerTest() {
 /**
  * 重新加载配置：后端重读用户配置文件 → 合并 → 校验 → 写回内存 → 广播。
  *
- * 首页读的是 client.* / styles.*，所以重载后要把首页这份缓存也刷新掉
+ * 首页读的是 terminal.* / client.*，所以重载后要把首页这份缓存也刷新掉
  * （store.loadStyles 的一次性 loaded 标志要能被绕过）。
  */
 async function handleReloadConfig() {
@@ -964,5 +1065,10 @@ async function handleRestart() {
       @created="onSessionCreated"
     />
     <TriggerTestDialog ref="triggerTestRef" v-model="triggerTestVisible" :session-name="store.activeSessionId || ''" />
+    <!--
+      搜索面板（M5 S5.6-b）：AppShell 的**兄弟**节点 —— 浮在终端之上，
+      不能被 AppShell 的 overflow-hidden 裁掉（与触发器测试浮窗同款）。
+    -->
+    <SearchBar v-if="searchVisible" @goto="onSearchGoto" @close="searchVisible = false" />
   </div>
 </template>

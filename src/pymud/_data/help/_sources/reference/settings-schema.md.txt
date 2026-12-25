@@ -1,7 +1,7 @@
 # 配置字段速查（pymud.yaml）
 
 > 全部配置段与字段的类型、默认值、生效时机，以及配置页读写规则（参考表）。
-> 适用版本：api_version 0.26.0 · 包 0.27.dev 系列
+> 适用版本：api_version 0.33.0 · 包 0.27.dev 系列
 
 ## 本页覆盖
 
@@ -9,7 +9,7 @@
 |---|---|
 | 加载 | 配置文件查找顺序、深合并、生效时机 |
 | 配置页规则 | 来源、只读、隐藏、密钥、需重启、错误码 |
-| 字段表 | `language` / `fastapi` / `appinfo` / `styles` / `sessions` / `preset_servers` / `auto_chars` / `client` / `network` / `default` / `persistence` |
+| 字段表 | `language` / `fastapi` / `appinfo` / `terminal` / `sessions` / `preset_servers` / `auto_chars` / `client` / `network` / `default` / `persistence` |
 | 差异 | 模型默认值与 `config/default.yaml` 生效值不同的字段 |
 
 > 面向使用者的配置说明与修改方式见 [配置（pymud.yaml）](../getting-started/settings.md)；配置页界面见 [配置页](../ui/config-page.md)。
@@ -33,7 +33,7 @@
 | `persistence.*` | 下次创建会话（L1） |
 | `sessions` / `default` | 下次创建会话 |
 | `preset_servers` | 界面重新拉取列表即见 |
-| `client.*` / `styles.*` / `network.*` | 写内存并 WS 广播 `mud.app.config.reload`，立即生效；少数在会话初始化时拷贝的字段（`client.seperator` / `newline` / `buffer_lines` / `history_records` / `var_autoload` / `auto_connect`）对已有会话下次建会话生效 |
+| `terminal.*` / `client.*` / `network.*` | 写内存并 WS 广播 `mud.app.config.reload`，立即生效；少数在会话初始化时引用的字段（`terminal.newline` 等）对已有会话下次建会话生效 |
 | `language` | 仅 CLI 启动时读取 locale（运行时切换行为待核对） |
 
 ## 二、配置页读写规则（`ConfigStore`）
@@ -67,7 +67,7 @@
 | `language` | `str`，默认 `"zh-CN"` | 界面语言（动态枚举，取值为已注册 i18n 语言） |
 | `fastapi` | 模型 | 服务器 / 框架配置（改后需重启） |
 | `appinfo` | 模型（全 frozen） | 应用信息（只读，不在配置页显示） |
-| `styles` | 模型 | 终端主题与系统行样式 |
+| `terminal` | 模型 | 终端本身配置（主题 / 渲染形态 / 输出样式 / 网格 / 滚动 / 显示开关） |
 | `sessions` | `Dict[str, 会话配置]`，基线 `{}` | 已配置的 MUD 服务器（键 = 会话名） |
 | `preset_servers` | `Dict[str, 预设配置]` | 预设服务器（键 = 显示名） |
 | `auto_chars` | `list[str]`，默认 `[]` | 自动登录角色名列表（当前代码无其它消费方） |
@@ -88,7 +88,7 @@
 | `log_level` | `info` | 基线 | 日志级别 |
 | `default_locale` | `zh-CN` | 基线 / 模型 | 默认语言 |
 | `app_name` | `pymud` | 基线 | 服务名（模型默认 `PYMUD`，基线覆盖为 `pymud`） |
-| `api_version` | `0.21.0` | 基线 | 对外 API 版本（OpenAPI 元数据） |
+| `api_version` | `0.33.0` | 基线 | 对外 API 版本（OpenAPI 元数据） |
 | `api_description` | `PyMUD FastAPI ASGI` | 模型 | API 描述 |
 | `jwt_secret` | 占位值（`change-me-in-prod-...`） | 基线 | JWT 签名密钥（只写不读；生产走环境变量 `APP_JWT_SECRET`） |
 | `jwt_access_expire_minutes` | `30` | 框架默认 | 访问令牌有效期（分钟） |
@@ -128,7 +128,10 @@
 | `website` | `https://www.pymud.cn/doc/` |
 | `forum` | `https://bbs.pymud.cn/` |
 
-## 六、`styles`
+## 六、`terminal`
+
+终端本身的配置统一由 `terminal` 段承载（`TerminalSettings`）；原顶层 `styles` 段已删除，
+旧 `styles.*` 键不再兼容。输出样式键统一为小写 snake_case。
 
 | 字段 | 默认值 | 说明 |
 |---|---|---|
@@ -136,15 +139,42 @@
 | `theme_custom.colors` | xterm/Tango 16 色（见下） | 16 色映射（基本色 8 + 亮色 8） |
 | `theme_custom.foreground` | `#d4d4d4` | 默认前景色 |
 | `theme_custom.background` | `#1e1e1e` | 默认背景色 |
-| `blink_style` | `["italic", "double_underline"]` | BLINK 文本替代样式，可选 `bold` / `italic` / `underline` / `double_underline`；空列表表示不映射 |
-| `INFO_STYLE` | `\x1b[48;5;22m\x1b[38;5;252m` | info 行 ANSI 样式 |
-| `WARN_STYLE` | `\x1b[48;5;220m\x1b[38;5;238m` | warning 行 ANSI 样式 |
-| `ERR_STYLE` | `\x1b[48;5;160m\x1b[38;5;252m` | error 行 ANSI 样式 |
-| `CMD_STYLE` | `\x1b[48;5;22m\x1b[38;5;252m` | 命令回显样式 |
-| `CLR_STYLE` | `\x1b[0m` | 复位序列 |
-| `custom` | `{}` | 自定义样式（名称 → ANSI 序列） |
+| `blink_mode` | `inverse` | 闪烁（SGR 5/6）的**视觉形态**：`inverse` = 前景/背景互换（缺省）· `hidden` = 文字消失/出现 · `background` = 只闪底色；非法值回落 `inverse` |
+| `bold_mode` | `bright_bold` | 粗体（SGR 1）的显示形态：`none` / `bold` / `bright` / `bright_bold`（缺省） |
+| `italic_mode` | `italic` | 斜体（SGR 3）的显示形态：`none` / `italic`（缺省） |
+| `info_style` | `\x1b[48;5;22m\x1b[38;5;252m` | info 行 ANSI 样式 |
+| `warn_style` | `\x1b[48;5;220m\x1b[38;5;238m` | warning 行 ANSI 样式 |
+| `err_style` | `\x1b[48;5;160m\x1b[38;5;252m` | error 行 ANSI 样式 |
+| `cmd_style` | `\x1b[48;5;22m\x1b[38;5;252m` | 命令回显样式 |
+| `clr_style` | `\x1b[0m` | 复位序列 |
+| `show_cursor` | `false` | 终端内是否画光标（默认不画；终端是只读显示面） |
+| `padding.left` / `.right` | `4` | 终端绘制区左右内边距（px，范围 0–64） |
+| `padding.top` / `.bottom` | `0` | 终端绘制区上下内边距（px，范围 0–64） |
+| `buffer_lines` | `5000` | 终端回滚缓冲行数（Trace 容量 / 前端消息上限 / scrollback 同源） |
+| `naws_width` | `150` | NAWS 协商终端宽度（列） |
+| `naws_height` | `40` | NAWS 协商终端高度（行） |
+| `tabstop` | `8` | 制表位宽度 |
+| `newline` | `"\n"` | 终端输出换行符 |
+| `scroll_mode` | `continuous` | 终端滚动模式：`continuous`（连续滚动）/ `split`（上下分屏滚动） |
+| `split_ratio` | `0.5` | 上下分屏时上半屏（历史窗）占终端区域的比例（0.2–0.8，配置页步进 0.05） |
+| `split_anchor_policy` | `seam` | 分屏锚点策略：`seam`（默认，首次分屏在接缝，回接缝合并）/ `bottom`（首次在底部，可下翻到底，再下翻取消分屏） |
+| `echo_input` | `false` | 是否回显本地输入到终端 |
+| `gmcp_info` | `true` | 是否显示后端推送的 GMCP 数据 |
+| `msdp_info` | `true` | 是否显示后端推送的 MSDP 数据 |
+| `mssp_info` | `true` | 是否显示后端推送的 MSSP 数据 |
+| `show_trigger_marks` | `false` | 是否显示终端行的「触发标记」（实时终端与回放页共用） |
+| `watcher_debug` | `true` | 是否把条件命中（`watcher_fired`）渲染成终端调试行 |
 
 16 色默认值：`black #2e3436`、`red #cc0000`、`green #4e9a06`、`yellow #c4a000`、`blue #3465a4`、`magenta #75507b`、`cyan #06989a`、`white #d3d7cf`、`brightBlack #555753`、`brightRed #ef2929`、`brightGreen #8ae234`、`brightYellow #fce94f`、`brightBlue #729fcf`、`brightMagenta #ad7fa8`、`brightCyan #34e2e2`、`brightWhite #eeeeec`。
+
+> 旧字段已删除或迁移：`styles.custom`、`styles.blink_style`、`client.lazy_mode`、`client.cursor`、
+> `client.cmd_prefix` 之外的终端字段（`client.echo_input` / `client.gmcp_info` / `client.msdp_info` /
+> `client.mssp_info` / `client.buffer_lines` / `client.tabstop` / `client.newline` / `client.naws_*` /
+> `client.scroll_mode` / `client.split_ratio` / `client.split_anchor_policy` / `client.show_cursor` /
+> `client.padding` / `client.frontend.show_trigger_marks` / `client.frontend.watcher_debug`）均已迁入
+> `terminal.*`；`client.remain_last_input`、`client.encoding_errors`、`client.status_divider`、
+> `client.status_width`、`client.status_height`、`client.frontend.overview_panel`、
+> `client.frontend.refresh_interval` 已删除。
 
 ## 七、`sessions` / `preset_servers` / `default`（MUD 服务器配置）
 
@@ -176,56 +206,34 @@
 
 ## 八、`client`
 
+`client` 只保留客户端行为配置（终端本身配置见 `terminal` 段）。
+
 | 字段 | 默认值 | 说明 |
 |---|---|---|
-| `encoding` | `utf8` | 终端编码 |
-| `encoding_errors` | `ignore` | 编码转换失败时的处理 |
+| `encoding` | `utf8` | 协议协商的客户端编码能力（CHARSET） |
 | `verbatim` | `false` | 逐字回显服务端数据（不过滤控制序列） |
-| `lazy_mode` | `false` | 懒解析模式（当前代码未消费） |
-| `cmd_prefix` | `""` | 命令前缀（当前代码未消费） |
-| `cursor` | `BLINKING_BEAM` | 光标形状（当前代码未消费） |
-| `buffer_lines` | `5000` | 终端回滚缓冲行数（三处同源：Trace 容量 / 前端消息上限 / xterm scrollback） |
-| `naws_width` | `150` | NAWS 协商终端宽度（列） |
-| `naws_height` | `40` | NAWS 协商终端高度（行） |
-| `newline` | `"\n"` | 换行符 |
-| `tabstop` | `8` | 制表位宽度（当前代码未消费） |
+| `cmd_prefix` | `""` | 命令前缀（为空表示无前缀） |
 | `noparser` | `"/"` | 不解析的前缀 |
 | `seperator` | `";"` | 命令分隔符（原文拼写） |
 | `appcmdflag` | `"#"` | 应用命令前缀（前端拦截交后端执行） |
 | `var_eval` | `"@"` | 变量求值前缀 |
 | `interval` | `10` | 数据推送间隔（毫秒） |
-| `auto_connect` | `true` | 启动后自动连接上次会话 |
-| `auto_reconnect` | `false` | 断线后自动重连 |
-| `reconnect_wait` | `15` | 自动重连等待（秒） |
-| `var_autosave` | `true` | 变量自动保存 |
-| `var_autoload` | `true` | 启动时自动加载变量 |
-| `remain_last_input` | `true` | 断线重连后保留上次输入（当前代码未消费） |
-| `echo_input` | `false` | 回显本地输入 |
-| `beautify` | `true` | 美化输出（对齐 / 高亮） |
-| `gmcp_info` | `true` | 终端是否显示后端推送的 GMCP 数据 |
-| `msdp_info` | `true` | 终端是否显示后端推送的 MSDP 数据 |
-| `mssp_info` | `true` | 终端是否显示后端推送的 MSSP 数据 |
+| `auto_connect` | `true` | 启动后是否自动连接上次会话 |
+| `auto_reconnect` | `false` | 断线后是否自动重连 |
+| `reconnect_wait` | `15` | 自动重连等待时长（秒） |
+| `var_autosave` | `true` | 变量是否自动保存 |
+| `var_autoload` | `true` | 启动时是否自动加载变量 |
 | `trace_watchers` | `true` | 条件命中是否写进 Trace（占 `seq`、可补发重放；变量值原样记录） |
 | `history_records` | `500` | 命令历史保留条数；实际容量 `max(9, 本值)` |
 | `history_popup_records` | `20` | 历史弹窗一次显示条数 |
 | `refresh_interval` | `100` | 状态窗口刷新推送周期（毫秒，`0` = 关闭） |
-| `status_divider` | `true` | 状态栏分隔线（当前代码未消费） |
-| `status_display` | `1` | 状态栏显示模式（当前代码未消费） |
-| `status_width` | `30` | 状态栏宽度（当前代码未消费） |
-| `status_height` | `6` | 状态栏高度（当前代码未消费） |
-| `split_ratio` | `0.5` | 上下分屏时上半屏（历史窗）占终端区域的比例 |
-| `scroll_mode` | `continuous` | 终端滚动模式：`continuous` / `split` |
+| `status_display` | `1` | 状态窗口显示位置：`0`=不显示 · `1`=终端下方（默认） · `2`=终端右侧；非法值回落 `1` |
 
 ### 8.1 `client.frontend`
 
 | 字段 | 默认值（基线生效） | 说明 |
 |---|---|---|
-| `theme` | `default` | 前端主题名（预留，暂未实现） |
-| `refresh_interval` | `100` | 状态窗口刷新推送周期（毫秒，`0` = 关闭） |
-| `overview_panel` | `true` | 是否显示概览面板 |
 | `right_panels` | 基线 `[{system, 系统消息}, {chat, 聊天消息}]` | 右侧面板列表（模型默认 `[]`）；每项 `{id, title}` |
-| `show_trigger_marks` | `false` | 前端是否显示终端行的触发标记 |
-| `watcher_debug` | `true` | 前端是否把条件命中渲染成调试行（与 `trace_watchers` 独立） |
 | `pad.enabled` | **基线 `true`**（模型默认 `false`） | 是否显示方向 Pad |
 | `pad.max_size` | `160` | 方向 Pad 最大外圆直径（px） |
 | `pad.right_gap` | `12` | 距终端右边界距离（px） |
@@ -270,7 +278,7 @@
 | `store_display` | `false` | 是否保留 `ServerText.display`（默认裁掉，由 raw 重算） |
 | `exclude_kinds` | `["telnet_command"]` | 不落库的 Trace 载荷 kind 列表 |
 | `redact_secrets` | `true` | `ClientInput` 中登录密码替换为 `***` |
-| `variables_enabled` | `true` | 变量快照落库（替代 pickle 作为主存储） |
+| `variables_enabled` | `true` | 变量快照落库（唯一持久化存储） |
 | `variables_changelog` | `false` | 是否记录变量变更日志（`var_changes` 表） |
 | `variables_exclude` | `[]` | 不落库的变量名通配黑名单（如 `["*password*"]`） |
 | `queue_size` | `10000` | 写入队列容量（满则丢弃新事件并计数，不阻塞） |
@@ -287,6 +295,6 @@
 ## 待补充（需实测 / 核对）
 
 - `language` 在运行期经配置页修改后是否需要刷新页面 / 重启前端生效，需实测。
-- 「当前代码未消费」的字段（`lazy_mode`、`cmd_prefix`、`cursor`、`tabstop`、`remain_last_input`、`status_divider`、`status_display`、`status_width`、`status_height`、`auto_chars`）是否会在后续版本清理或重新接入，需核对。
+- 已删除字段（`client.lazy_mode`、`client.cursor`、`client.remain_last_input`、`client.encoding_errors`、`client.status_divider`、`client.status_width`、`client.status_height`、`client.frontend.overview_panel`、`client.frontend.refresh_interval`、`client.frontend.theme`、`styles.custom`）不再出现在配置页 schema 中。
 - `fastapi.jwt_secret` 经 `APP_JWT_SECRET` 环境变量注入时的配置页来源徽标显示，需截图确认。
 - `.json` 用户配置文件经配置页写入后的格式保留策略（整体重写）需实测确认注释 / 键序行为。

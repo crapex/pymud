@@ -1,0 +1,23 @@
+{
+  "//": "libghostty-vt 官方产物的版本锁定清单。构建期下载与运行时加载都以这里为准（web-frontend-rewrite.md §4.6 / §11 R7）。",
+  "library": "libghostty-vt",
+  "version": "1.1.0",
+  "wasm": {
+    "url": "https://release.files.ghostty.org/libghostty-vt/1.1.0/ghostty-vt-1.1.0-small.wasm",
+    "sha256": "88a0576be140e0e2202b8308973f72dc4a218a0802f3223593fadcb816a2101b",
+    "bytes": 875305,
+    "localPath": "vendor/wasm/ghostty-vt-1.1.0-small.wasm",
+    "publicPath": "wasm/ghostty-vt-1.1.0-small.wasm"
+  },
+  "headers": {
+    "tag": "vt-1.1.0",
+    "source": "https://raw.githubusercontent.com/ghostty-org/ghostty/vt-1.1.0/include/ghostty/vt/",
+    "localDir": "vendor/ghostty-vt-1.1.0/include/ghostty/vt",
+    "manifest": "vendor/ghostty-vt-1.1.0/HEADERS.json"
+  },
+  "license": "MIT",
+  "notes": [
+    "版本必须与 vendor 下的头文件严格一致 —— 头文件与二进制错配时，ABI 交叉校验会先炸。",
+    "sha256 与体积双校验：任一不符都必须构建失败，不允许静默降级。"
+  ]
+}

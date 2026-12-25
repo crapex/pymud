@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import importlib.metadata
 import re
-from typing import Literal, Final
+from typing import Literal
 from pydantic import BaseModel, Field
 
 PLAIN_TEXT_REGX = re.compile(

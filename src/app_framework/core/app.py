@@ -239,6 +239,24 @@ class FrameworkApp:
                 await self.log_store.stop()
                 self.log_store = None
             await engine.dispose()
+            # 重启标记在 lifespan 末尾处理：确保 shutdown 钩子（含业务持久化冲刷）
+            # 与资源释放全部完成后才替换进程映像。
+            if getattr(_app.state, "restart_requested", False):
+                from app_framework.core.lifecycle import _reexec
+
+                _reexec()
+
+    def request_shutdown(self) -> bool:
+        """请求优雅关停（置 uvicorn ``should_exit``）。
+
+        返回是否已通知到 uvicorn server；无 server（如测试 / 嵌入式 ASGI）
+        返回 ``False`` 而不抛异常。业务侧（如 pymud ``#exit``）统一走此入口。
+        """
+        uvicorn_server = getattr(self.app.state, "uvicorn_server", None)
+        if uvicorn_server is None:
+            return False
+        uvicorn_server.should_exit = True
+        return True
 
     def _start_ws_heartbeat(self) -> None:
         """启动周期心跳任务（三条件齐备才开，缺一即视为关闭）。

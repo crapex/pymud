@@ -10,13 +10,12 @@ import inspect
 import logging
 import math
 import os
-import pickle
 import re
 import json
 import sysconfig
 import time
 import tracemalloc
-from collections import OrderedDict, deque
+from collections import OrderedDict
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Type, Union
@@ -26,10 +25,10 @@ from urllib.parse import urlparse, unquote
 from contextlib import AsyncExitStack
 import base64
 
-from pymud.models.trace import Trace, TraceHistory, ConnectionOpened, ConnectionClosed, ServerText, ServerGMCP, TriggeredInfo
+from pymud.models.trace import Trace, TraceHistory, TriggeredInfo
 
 from pymud.core.decorators import exception
-from pymud.extras import DotDict, RingBuffer, SessionBuffer, StringRingBuffer
+from pymud.extras import DotDict, RingBuffer
 from pymud.extras.observable import ObservableDict, VarChangedEvent
 from pymud.core.modules import ModuleInfo, Plugins
 from pymud.core.logger import Logger
@@ -424,6 +423,8 @@ class Session:
         self._eof = False
         self._uid = 0
         self._ignore = False
+        self._closing = False
+        self._closing_saved = False
         self._events = dict()
         self._events["connected"] = None
         self._events["disconnected"] = None
@@ -438,7 +439,7 @@ class Session:
         self.seperator = context.client.seperator
         self.newline   = context.server.newline
         self.encoding  = context.server.encoding
-        self.newline_cli = context.client.newline
+        self.newline_cli = context.terminal.newline
 
         self.last_command = ""
 
@@ -446,7 +447,7 @@ class Session:
         trace_index_restore = (
             persistence.max_seq() if persistence is not None else 1
         )
-        self._traces = TraceHistory(context.client.buffer_lines, index_restore=trace_index_restore, publisher=self.publishTrace)
+        self._traces = TraceHistory(context.terminal.buffer_lines, index_restore=trace_index_restore, publisher=self.publishTrace)
 
         # 扩展调用字典，用于支持脚本/插件注册的扩展功能
         self._exhandlers : dict[str, Callable[..., Any] | None] = dict()
@@ -481,51 +482,17 @@ class Session:
 
         self._modules: OrderedDict[str, ModuleInfo] = OrderedDict()
 
-        # 将变量加载和脚本加载调整到会话创建时刻
-        if context.client.var_autoload:
-            loaded_from_db = False
-            if self._persistence is not None:
-                try:
-                    loaded = self._persistence.load_variables()
-                except Exception as e:
-                    self.warning(t("var.autoload.fail", file = "session.db", ex= e))
-                    loaded = {}
-                if loaded:
-                    with self._variables.quiet():
-                        self._variables.update(loaded)
-                    self.info(t("var.autoload.success", file = "session.db"))
-                    loaded_from_db = True
-
-            if not loaded_from_db:
-                muddir = Path.cwd().joinpath("save")
-                if not muddir.exists() or not muddir.is_dir():
-                    muddir.mkdir()
-
-                # 处理老版本当前目录的.mud文件，移动到save目录下
-                file = f"{self.name}.mud"
-                new_loc_file = muddir.joinpath(file)
-                if not os.path.exists(new_loc_file):
-                    if os.path.exists(file):
-                        os.rename(file, new_loc_file)
-                else:
-                    if os.path.exists(file):
-                        os.remove(file)
-
-                if os.path.exists(new_loc_file):
-                    with open(new_loc_file, "rb") as fp:
-                        try:
-                            vars = pickle.load(fp)
-                            # 静默导入：不发事件、不补历史（此时订阅者还没就位）
-                            with self._variables.quiet():
-                                self._variables.update(vars)
-                            self.info(t("var.autoload.success", file = file))
-                            # 一次性迁移：把老 pickle 存档写入 SQLite 快照
-                            if self._persistence is not None:
-                                self._persistence.snapshot_variables(
-                                    self._exportable_variables()
-                                )
-                        except Exception as e:
-                            self.warning(t("var.autoload.fail", file = file, ex= e))
+        # 将变量加载和脚本加载调整到会话创建时刻（所有持久化统一在 SQLite）
+        if context.client.var_autoload and self._persistence is not None:
+            try:
+                loaded = self._persistence.load_variables()
+            except Exception as e:
+                self.warning(t("var.autoload.fail", file = "session.db", ex= e))
+                loaded = {}
+            if loaded:
+                with self._variables.quiet():
+                    self._variables.update(loaded)
+                self.info(t("var.autoload.success", file = "session.db"))
 
         if self._auto_script:
             self.info(t("auto.load.scripts", scripts = self._auto_script))
@@ -588,16 +555,33 @@ class Session:
         saved.pop("%copy", None)
         return saved
 
-    async def close_persistence(self) -> None:
-        """会话销毁 / 应用关停：写一次变量快照并冲刷关闭持久化端口。"""
+    def autosave_variables(self) -> None:
+        """自动保存变量快照（仅 SQLite）：受 ``client.var_autosave`` 控制。
+
+        供断线、会话关闭、应用关停等自动路径复用；显式 ``#save`` 不走这里。
+        失败只记日志，不阻断收尾流程。
+        """
+        if not self.context.client.var_autosave:
+            return
         persistence = getattr(self, "_persistence", None)
         if persistence is None:
             return
         try:
-            if self.context.client.var_autosave:
-                persistence.snapshot_variables(self._exportable_variables())
+            persistence.snapshot_variables(self._exportable_variables())
         except Exception:  # noqa: BLE001 - 关停期尽力而为
-            logger.exception("关闭会话前写变量快照失败（会话 %s）", self.name)
+            logger.exception("自动保存变量快照失败（会话 %s）", self.name)
+
+    async def close_persistence(self) -> None:
+        """会话销毁 / 应用关停：按需写最后一次变量快照并冲刷关闭持久化端口。
+
+        变量快照是否写入由 ``client.var_autosave`` 决定；队列冲刷与端口关闭
+        始终执行（trace / 变更日志不因 var_autosave 关闭而丢失）。
+        """
+        persistence = getattr(self, "_persistence", None)
+        if persistence is None:
+            return
+        if not getattr(self, "_closing_saved", False):
+            self.autosave_variables()
         try:
             await persistence.close()
         except Exception:  # noqa: BLE001
@@ -797,15 +781,37 @@ class Session:
         self.create_task(self._publisher.publish_event(self.name, event))
 
     def disconnect(self):
-        "断开到服务器的连接。"
+        "断开到服务器的连接（发送 EOF，等待对端/协议回调）。"
         if self.connected:
             self.write_eof()
 
+    def close_connection(self) -> None:
+        """主动关闭到服务器的传输连接（会话收尾用，避免长时间等待 EOF 回显）。"""
+        protocol = getattr(self, "_protocol", None)
+        closer = getattr(protocol, "close", None)
+        if callable(closer):
+            try:
+                closer()
+            except Exception:  # noqa: BLE001 - 收尾期关闭失败不阻断后续清理
+                logger.exception("关闭协议连接失败（会话 %s）", self.name)
+        transport = getattr(self, "_transport", None)
+        if transport is not None:
+            try:
+                if not transport.is_closing():
+                    transport.close()
+            except Exception:  # noqa: BLE001
+                logger.exception("关闭传输连接失败（会话 %s）", self.name)
+
     def onDisconnected(self, protocol):
         "当从服务器连接断开时执行的操作。包括保存变量(若设置)、打印断开时间、执行自定义事件(若设置)等。"
-        # 断开时自动保存变量数据
-        if self.context.client.var_autosave:
-            self.handle_save()
+        # 断开时自动保存变量数据（会话收尾流程中由统一收尾保存，避免重复）
+        if (
+            self.context.client.var_autosave
+            and not getattr(self, "_closing", False)
+        ):
+            autosave = getattr(self, "autosave_variables", None)
+            if callable(autosave):
+                autosave()
 
         self.clean()
         now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -2852,7 +2858,7 @@ class Session:
         :param newstr: 替换后的内容
         """
         if len(newstr) > 0:
-            newstr += self.context.client.newline
+            newstr += self.context.terminal.newline
         self.display_line = newstr
 
     ## ###################
@@ -4528,7 +4534,7 @@ class Session:
 
     def handle_save(self, code: Optional[CodeLine] = None, *args, **kwargs):
         """
-        嵌入命令 #save 的执行函数，保存当前会话变量（系统变量和临时变量除外）至文件。该命令不带参数。
+        嵌入命令 #save 的执行函数，保存当前会话变量（系统变量和临时变量除外）至会话库（SQLite）。该命令不带参数。
         系统变量包括 %line, %copy 和 %raw 三个，临时变量是指变量名已下划线开头的变量
         该函数不应该在代码中直接调用。
 
@@ -4536,8 +4542,8 @@ class Session:
             - #save: 保存当前会话变量
 
         注意:
-            1. 文件保存在当前目录下，文件名为 {会话名}.mud
-            2. 变量保存使用了python的pickle模块，因此所有变量都应是类型自省的
+            1. 所有持久化统一写入会话 SQLite 库（``persistence.dir`` 下 ``session.db``）
+            2. 变量值以 pickle BLOB 保存，因此所有变量都应是类型自省的
             3. 虽然变量支持所有的Python类型，但是仍然建议仅在变量中使用可以序列化的类型。
             4. namedtuple不建议使用，因为加载后在类型匹配比较时会失败，不认为两个相同定义的namedtuple是同一种类型。
 
@@ -4545,21 +4551,14 @@ class Session:
             - #variable
         """
 
-        muddir = Path.cwd().joinpath("save")
-        if not muddir.exists() or not muddir.is_dir():
-            muddir.mkdir()
-
-        file = muddir.joinpath(f"{self.name}.mud")
+        persistence = getattr(self, "_persistence", None)
+        if persistence is None:
+            self.info(t("persist.unavailable"))
+            return
 
         saved = self._exportable_variables()
-        with open(file, "wb") as fp:
-            pickle.dump(saved, fp)
-            self.info(t("variables.saved", file=file))
-
-        # 同时写 SQLite 变量快照（主存储；pickle 文件保留作兼容 / 回退）
-        persistence = getattr(self, "_persistence", None)
-        if persistence is not None:
-            persistence.snapshot_variables(saved)
+        persistence.snapshot_variables(saved)
+        self.info(t("variables.saved", file="session.db"))
 
     def handle_clear(self, code: CodeLine, *args, **kwargs):
         """
@@ -5152,38 +5151,38 @@ class Session:
 
     def info(self, msg, title=None, style = None):
         """
-        使用默认的INFO_STYLE（绿色）输出信息，并自动换行。信息格式类似 [title] msg
+        使用默认的 terminal.info_style（绿色）输出信息，并自动换行。信息格式类似 [title] msg
 
         :param msg: 要输出的信息
         :param title: 要显示在前面的标题，不指定时默认为 PYMUD INFO
-        :param style: 要输出信息的格式(ANSI)， 默认为 INFO_STYLE, \x1b[32m
+        :param style: 要输出信息的格式(ANSI)， 默认为 terminal.info_style, \x1b[32m
         """
         title = title or t("info.title")
-        style = style or self.application.settings.styles.INFO_STYLE
+        style = style or self.application.settings.terminal.info_style
         self._traces.appendInfoMessage(title, msg, "info")
 
     def warning(self, msg, title=None, style = None):
         """
-        使用默认的WARN_STYLE（黄色）输出信息，并自动换行。信息格式类似 [title] msg
+        使用默认的 terminal.warn_style（黄色）输出信息，并自动换行。信息格式类似 [title] msg
 
         :param msg: 要输出的信息
         :param title: 要显示在前面的标题，不指定时默认为 PYMUD WARNING
-        :param style: 要输出信息的格式(ANSI)， 默认为 WARN_STYLE, \x1b[33m
+        :param style: 要输出信息的格式(ANSI)， 默认为 terminal.warn_style, \x1b[33m
         """
         title = title or t("warning.title")
-        style = style or self.application.settings.styles.WARN_STYLE
+        style = style or self.application.settings.terminal.warn_style
         self._traces.appendInfoMessage(title, msg, "warning")
 
     def error(self, msg, title=None, style = None):
         """
-        使用默认的ERR_STYLE（红色）输出信息，并自动换行。信息格式类似 [title] msg
+        使用默认的 terminal.err_style（红色）输出信息，并自动换行。信息格式类似 [title] msg
 
         :param msg: 要输出的信息
         :param title: 要显示在前面的标题，不指定时默认为 PYMUD ERROR
-        :param style: 要输出信息的格式(ANSI)， 默认为 ERR_STYLE, \x1b[31m
+        :param style: 要输出信息的格式(ANSI)， 默认为 terminal.err_style, \x1b[31m
         """
         title = title or t("error.title")
-        style = style or self.application.settings.styles.ERR_STYLE
+        style = style or self.application.settings.terminal.err_style
         self._traces.appendInfoMessage(title, msg, "error")
 
     def handle_log(self, code: CodeLine, *args, **kwargs):

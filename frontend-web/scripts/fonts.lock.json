@@ -1,0 +1,24 @@
+{
+  "//": "前端字体资产的锁定清单。字体不入库（体积大），由 scripts/fetch-fonts.mjs 下载并做 sha256 + 体积双校验。",
+  "outDir": "vendor/fonts",
+  "fonts": [
+    {
+      "name": "Noto Sans Mono CJK SC Regular",
+      "file": "NotoSansMonoCJKsc-Regular.otf",
+      "url": "https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/Mono/NotoSansMonoCJKsc-Regular.otf",
+      "sha256": "ec04cc376b34887cedbdf84074e2e226ed2761eeabdcb9173fc1dd7bfd153ef7",
+      "bytes": 16393784,
+      "license": "SIL Open Font License 1.1 (OFL-1.1)",
+      "role": "合并字体的符号来源（2 格宽的全角符号 § ¶ × © ® …）；兼作「往宽回落」的来源"
+    },
+    {
+      "name": "Noto Sans Mono CJK SC Bold",
+      "file": "NotoSansMonoCJKsc-Bold.otf",
+      "url": "https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/Mono/NotoSansMonoCJKsc-Bold.otf",
+      "sha256": "a452fedfc0619e43e080b7b861ce34cbd3ec4fbcea495bf8c402a5a02a5dcbdc",
+      "bytes": 16958476,
+      "license": "SIL Open Font License 1.1 (OFL-1.1)",
+      "role": "合并字体的**粗体 face** 的符号来源（真粗体，不是 faux bold）"
+    }
+  ]
+}

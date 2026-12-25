@@ -51,7 +51,14 @@ def fonts_dir() -> Path:
 
 
 def spa_dist_dir() -> Path:
-    """SPA 构建产物：源码树 frontend-web/dist > 包内 _data/frontend-web/dist。"""
+    """SPA 构建产物：APP_SPA_DIST_DIR > 源码树 frontend-web/dist > 包内 _data/。
+
+    ``frontend-web/`` 是唯一前端工程。环境变量 ``APP_SPA_DIST_DIR`` 用于
+    部署时覆盖产物目录（例如指向另行构建的 dist）；不设置时走源码树/包内默认产物。
+    """
+    override = os.environ.get("APP_SPA_DIST_DIR")
+    if override:
+        return Path(override).resolve()
     return _resolve("frontend-web/dist", "frontend-web/dist")
 
 

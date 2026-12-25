@@ -3,14 +3,12 @@ from __future__ import annotations
 
 import logging
 import os
-import asyncio
 from pathlib import Path
-from typing import Any, Optional, TYPE_CHECKING
+from typing import Any, Optional
 
 from app_framework.core import FrameworkApp
 from pymud.i18n import register_python_language
 from pymud.auth import PyMudAuthProvider
-from pymud.event import MudEvent
 from pymud.providers import (
     PyMudProvider,
     SessionProvider,
@@ -23,16 +21,10 @@ from pymud.providers import (
 from pymud.models import Settings, SessionContext
 from pymud.paths import config_dir, fonts_dir, spa_dist_dir, userscripts_dir
 from pymud.persistence import SessionSink, session_db_path, sessions_root
-from pymud.extras import DotDict
 from pymud.core.pymud import PyMudApp
-from pymud.core.modules import Plugins
-from pymud.core.objects import CodeBlock
 from pymud.core.config_store import ConfigStore
 from pymud.ws.downstream import MudFramePublisher
 from pymud.ws.manager import MudWSManager
-
-# 为兼容 ws 模块导入 PymudApp 的习惯（re-export）
-from pymud.core.pymud import PyMudApp
 
 
 logger = logging.getLogger(__name__)
@@ -112,8 +104,8 @@ class PymudFastAPIApp(FrameworkApp):
         self.pymud.start_refresh_loop()
 
     async def _stop_refresh_loop(self, _app: "FrameworkApp") -> None:
-        """停止状态刷新循环（lifespan 关闭钩子）。"""
-        await self.pymud.close_all_persistence()
+        """停止状态刷新循环（lifespan 关闭钩子）：先统一收尾全部会话，再停循环。"""
+        await self.pymud.finalize_all_sessions()
         await self.pymud.stop_refresh_loop()
 
     def register_default_routes(self) -> None:

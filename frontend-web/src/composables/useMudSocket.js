@@ -6,7 +6,6 @@ import { useSessionStore } from '../stores/session.js'
 import { useAuthStore } from '../stores/auth.js'
 import { useConfigStore } from '../stores/config.js'
 import { usePanelsStore } from '../stores/panels.js'
-import { lineCorrection, correctSegments } from '../utils/textWidthCorrection.js'
 import { renderSessionView } from '../utils/sessionView.js'
 import { STATUS_PROTOCOL_VERSION } from '../utils/statusPanel.js'
 import { wsBase } from '../api/backend.js'
@@ -53,7 +52,7 @@ export function mudSocketUrl(token = null) {
  */
 function formatInfoLine(caption, message, styleKey, styles) {
   const style = styles[styleKey] || ''
-  const clear = style ? (styles.CLR_STYLE || '') : ''
+  const clear = style ? (styles.clr_style || '') : ''
   return `${style}${caption ? `〔${caption}〕` : ''}${message}${clear}\n`
 }
 
@@ -133,13 +132,11 @@ function classifyEvent(e, styles, opts) {
     const rendered = renderSessionView(view, opts)
     if (!rendered) return null // 未知 kind 暂不处理（静默忽略）
     const { text, segments } = rendered
-    // 有 segments 走段感知矫正（D6），否则走 lineCorrection 纯文本路径。
-    if (segments) {
-      const tabstop = opts.tabstop > 0 ? opts.tabstop : 8
-      const corrected = styles.beautify ? correctSegments(segments, tabstop) : segments
-      return record(corrected.map((s) => s.text).join(''), null, corrected)
-    }
-    return record(styles.beautify ? lineCorrection(text, opts.tabstop > 0 ? opts.tabstop : 8) : text)
+    // v2：前端不再做宽度 / 制表矫正 —— 宽度由「码位替换层」在写入引擎前处理，
+    // 制表由引擎自己展开（见 web-frontend-rewrite.md §7.2.4(3) 与 §7.2.5）。
+    // 消息层保持原文，替换是 1:1 的（不改字符数），原文一致性不破。
+    if (segments) return record(segments.map((s) => s.text).join(''), null, segments)
+    return record(text)
   }
   const data = String(e.raw_data ?? '')
   const plain = data
@@ -156,43 +153,43 @@ function classifyEvent(e, styles, opts) {
     return record(plain)
   }
   if (payload.kind === 'info') {
-    const styleKey = { info: 'INFO_STYLE', warning: 'WARN_STYLE', error: 'ERR_STYLE' }[payload.level]
+    const styleKey = { info: 'info_style', warning: 'warn_style', error: 'err_style' }[payload.level]
     // info 内容不自带换行，补一个才能独立成行。
     return record(formatInfoLine(String(payload.caption ?? ''), String(payload.message ?? ''), styleKey, styles))
   }
   if (payload.kind === 'client_input') {
     if (!styles.echo_input) return null
-    return record(`${styles.CMD_STYLE || ''}${styles.cmd_prefix || ''}${String(payload.text ?? '')}${styles.CLR_STYLE || ''}\n`)
+    return record(`${styles.cmd_style || ''}${styles.cmd_prefix || ''}${String(payload.text ?? '')}${styles.clr_style || ''}\n`)
   }
   if (payload.kind === 'server_gmcp') {
-    // GMCP 信息开关（client.gmcp_info，默认开）：关掉后后端推送的 GMCP 内容不进终端。
+    // GMCP 信息开关（terminal.gmcp_info，默认开）：关掉后后端推送的 GMCP 内容不进终端。
     // 只认「显式 false」——配置里没这个键时按默认（显示）处理。
     if (styles.gmcp_info === false) return null
     // 后端把 GMCP 数据从 self.info 改成了独立广播，这里沿用旧实现的显示样式：
-    // INFO_STYLE + 〔GMCP〕标题 + "name: value"。
+    // info_style + 〔GMCP〕标题 + "name: value"。
     return record(formatInfoLine(
       'GMCP',
       `${String(payload.name ?? '')}: ${String(payload.data ?? '')}`,
-      'INFO_STYLE',
+      'info_style',
       styles,
     ))
   }
   if (payload.kind === 'server_msdp' || payload.kind === 'server_mssp') {
     // MSDP / MSSP 的载荷是**组合对象**（data 为整条子协商的全部数据）：
-    // 整块转成 JSON 后按 INFO_STYLE + 〔MSDP〕/〔MSSP〕标题显示。
-    // 显示开关与 GMCP 同机制（client.msdp_info / client.mssp_info，默认开），
+    // 整块转成 JSON 后按 info_style + 〔MSDP〕/〔MSSP〕标题显示。
+    // 显示开关与 GMCP 同机制（terminal.msdp_info / terminal.mssp_info，默认开），
     // 只认「显式 false」——配置里没这个键时按默认（显示）处理。
     const isMsdp = payload.kind === 'server_msdp'
     if (styles[isMsdp ? 'msdp_info' : 'mssp_info'] === false) return null
     return record(formatInfoLine(
       isMsdp ? 'MSDP' : 'MSSP',
       formatJsonValue(payload.data ?? {}),
-      'INFO_STYLE',
+      'info_style',
       styles,
     ))
   }
   if (payload.kind === 'watcher_fired') {
-    // 条件命中调试行：默认显示，可关（client.frontend.watcher_debug）。
+    // 条件命中调试行：默认显示，可关（terminal.watcher_debug）。
     // 后端是否产生该事件由 client.trace_watchers 控制（默认开）——这里是纯渲染开关。
     if (styles.watcher_debug === false) return null
     const group = payload.group ? `[${payload.group}] ` : ''
@@ -201,23 +198,19 @@ function classifyEvent(e, styles, opts) {
     const change = String(payload.change ?? '')
     const delta = payload.delta === null || payload.delta === undefined ? '' : ` (${payload.delta})`
     const message = `${group}${id} ${key} ${change} ${formatJsonValue(payload.old_value)}→${formatJsonValue(payload.new_value)}${delta}`
-    return record(formatInfoLine('WATCHER', message, 'INFO_STYLE', styles))
+    return record(formatInfoLine('WATCHER', message, 'info_style', styles))
   }
   if (payload.kind !== 'server_text') return null // 其它 kind 已识别，暂不进终端
   // display 为 null 表示没有后处理过的文本，回落 raw。换行原样保留。
   const raw = String(payload.raw ?? '')
   const segs = normalizeSegments(payload.segments)
-  // 有 segments 时它是权威；segments 存在则按段感知矫正（D6）。
+  // 有 segments 时它是权威；v2 不再在此处矫正（替换层在写入引擎前做，1:1 替身）。
   if (segs) {
-    const tabstop = opts.tabstop > 0 ? opts.tabstop : 8
-    const corrected = styles.beautify ? correctSegments(segs, tabstop) : segs
-    const text = corrected.map((s) => s.text).join('')
-    return record(text, raw, corrected, payload.triggered)
+    const text = segs.map((s) => s.text).join('')
+    return record(text, raw, segs, payload.triggered)
   }
   const text = String(payload.display ?? payload.raw ?? '')
-  // 宽字符对齐矫正已从前端接管：后端不再矫正，开关走全局 styles（frameConfig），tabstop 走会话。
-  if (!styles.beautify) return record(text, raw, null, payload.triggered)
-  return record(lineCorrection(text, opts.tabstop > 0 ? opts.tabstop : 8), raw, null, payload.triggered)
+  return record(text, raw, null, payload.triggered)
 }
 
 /** 每行附带来源：seq 是真消息序号，raw 仅 server_text 有值。 */

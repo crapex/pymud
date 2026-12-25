@@ -1,36 +1,30 @@
 from __future__ import annotations
 
 import asyncio
-import os
 import logging
 import platform
 import re
-from typing import TYPE_CHECKING, Union, Dict, Optional, Any, get_args
+from typing import TYPE_CHECKING, Dict, Optional, Any, get_args
 
-from fastapi import Body, Depends, HTTPException, Response, WebSocket
-from pydantic import BaseModel, RootModel, TypeAdapter, ValidationError
-from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import Body, Depends, Response, WebSocket
+from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from app_framework.response.errors import BusinessError
 from app_framework.response import ApiResponse, ok, fail, from_error
 from app_framework.auth.dependencies import get_current_user
 from app_framework.core.router_provider import RouterProvider
-from app_framework.persistence.engine import get_db_session
 from app_framework.persistence.models import User
-from app_framework.persistence.repositories import UserRepository
-from app_framework.response import ok, fail, ApiResponse
 from app_framework.websocket.auth import make_ws_auth_hook
 
 from pymud.i18n import t
 from pymud.errorcode import ErrorCode, ErrorMessage
 from pymud.core.helper import Helper
-from pymud.core.config_store import ConfigError, ConfigStore
+from pymud.core.config_store import ConfigError
 from pymud.core.dep_info import collect_python_dependencies
 
 from pymud.models.settings import (
     Settings,
     MudServerSettingsResponse,
-    MudServerSettings,
     NetworkListsResponse,
     PresetServerSettings,
     ProxyInfo,
@@ -39,7 +33,6 @@ from pymud.models.sessions import (
     SessionCreateByConfigModel,
     SessionCreateByInputModel,
     SessionCreatePayload,
-    SessionContext,
     SessionCreateModelBase,
     SessionStateList,
     RegexGroup,
@@ -164,10 +157,10 @@ class PyMudProvider(RouterProvider):
 
         @router.get("/config", response_model=ApiResponse[Dict[str, Any]])
         async def get_config(keys: Optional[str] = None, user: User = Depends(get_current_user)) -> ApiResponse:
-            """按点号路径读取配置；只暴露 styles.* / client.*，未知键静默跳过。"""
+            """按点号路径读取配置；只暴露 terminal.* / client.*，未知键静默跳过。"""
             exposed = {
                 f"{section}.{name}": value
-                for section in ("styles", "client")
+                for section in ("terminal", "client")
                 for name, value in getattr(self.settings, section).model_dump().items()
             }
             if keys is None:

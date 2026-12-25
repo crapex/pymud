@@ -2,7 +2,7 @@
 // 后端只推语义数据（type / lines / enabled / blocked / disabled），
 // 框线宽度、标题居中、分段全在前端按本地终端列数算 —— 口径与 helpLayout 的房屋风格一致：
 // 顶部标题线 = '='*left + caption + '='*right（按显示宽度居中），底部线 = '='*width。
-import { displayWidth } from './textWidthCorrection.js'
+import { displayWidth } from './displayWidth.js'
 import { helpWidth } from './helpLayout.js'
 
 // 模式名：后端 type 字段 → 中文标签

@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from typing import Dict, Literal, Tuple
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 
 # 仅允许 http/https（D10，前端再兜一层）
 _ALLOWED_SCHEMES = {"http", "https"}

@@ -1,7 +1,7 @@
 # 条件订阅（Watcher）
 
 > 基于变量/条件的订阅：当条件成立时触发回调或 `await` 返回，而不是逐行匹配文本。
-> 适用版本：api_version 0.26.0 · 包 0.27.dev 系列
+> 适用版本：api_version 0.33.0 · 包 0.27.dev 系列
 
 ## 本页覆盖
 - 何时用 Watcher、支持哪些条件
@@ -16,7 +16,7 @@
 - 当你要响应的是**变量状态/变化**（气血低于阈值、房间名等于某地、连续掉血、某变量被删除）而非某一行服务器文本时，用 Watcher。
 - 典型的“文本触发器解析 → 写入变量 → Watcher 做决策”组合：触发器负责把 MUD 文本转成变量，Watcher 负责对变量做条件判断与派生动作。
 - 条件对象从 `pymud` 顶层或 `pymud.extras.conditions` 导入：`Below` / `Above` / `Between` / `Equals` / `Truthy` / `Changed` / `Increased` / `Decreased` / `Deleted` / `Created` / `SetTo` / `ConsecutiveRise` / `ConsecutiveFall` / `StableFor` / `ChangedRecently` / `Predicate` / `Custom` / `StorePredicate`，组合类 `AllOf` / `AnyOf` / `Not`。完整语义见 [条件速查](../reference/conditions.md)。
-- **变化型条件（`Changed`/`Increased`/`Decreased`/`Deleted`/`SetTo`/`Created`）不可参与 `AllOf`/`AnyOf`/`Not` 组合**（构造会抛 `TypeError`）；组合条件只能由状态型/历史型子条件构成。
+- **变化型条件组合规则**：`AnyOf` 允许任意多个变化型条件；`AllOf` 直接子条件中最多一个含变化型（其余须为状态型/历史型）；`Not` 不接受含变化型子条件（均构造期抛 `TypeError`）。含变化型的组合默认触发策略为 `EDGE`。
 
 ## 2. 四种订阅方式
 
@@ -140,7 +140,7 @@ w = session.watch(condition, handler=None, *, id=None, group="", enabled=True,
 
 - **`#watcher` 不能创建订阅**：条件需要条件对象，命令行只能查看、启停、删除；创建请用 `@watcher`、`Watcher`/`SimpleWatcher` 构造或 `session.watch(...)`。
 - 命中记录：`client.trace_watchers`（默认开）为真时，每次命中会向会话 Trace 追加一条 `watcher_fired` 记录（占用 seq、进入环形缓冲、可被补发重放）；变量变化本身不进 Trace。
-- 前端调试行显示由 `client.frontend.watcher_debug` 单独开关控制（默认开）；两个开关相互独立，都开启才能看到命中调试行。
+- 前端调试行显示由 `terminal.watcher_debug` 单独开关控制（默认开）；两个开关相互独立，都开启才能看到命中调试行。
 - 命中事件中的变量值原样记录，敏感值（token/密码）可能进入历史；需要避免时不要依赖 `trace_watchers`，或改用 `Custom` 条件只暴露安全字段并关闭该开关。
 
 ## 待补充（需实测 / 截图）

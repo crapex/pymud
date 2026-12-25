@@ -19,8 +19,9 @@
 
 language: zh-CN
 
-# 终端/输出样式（终端主题 + BLINK 映射 + 系统行 ANSI 样式）
-styles:
+# 终端配置（终端本身的全部配置：主题 / 渲染形态 / 输出样式 / 网格 / 滚动 / 显示开关）
+terminal:
+  # 终端配色主题（预设名或 custom）与其自定义调色板
   theme: default
   theme_custom:
     colors:
@@ -42,9 +43,48 @@ styles:
       brightWhite: "#eeeeec"
     foreground: "#d4d4d4"
     background: "#1e1e1e"
-  blink_style:
-    - italic
-    - double_underline
+  # 闪烁（SGR 5/6）的视觉形态：inverse（前景/背景互换，缺省）/ hidden / background
+  blink_mode: inverse
+  # 粗体（SGR 1）的显示形态：none / bold / bright / bright_bold（缺省）
+  bold_mode: bright_bold
+  # 斜体（SGR 3）的显示形态：none / italic（缺省）
+  italic_mode: italic
+  # 终端输出行 ANSI 样式（信息 / 警告 / 错误 / 命令回显 / 复位）
+  info_style: "\x1b[48;5;22m\x1b[38;5;252m"
+  warn_style: "\x1b[48;5;220m\x1b[38;5;238m"
+  err_style: "\x1b[48;5;160m\x1b[38;5;252m"
+  cmd_style: "\x1b[48;5;22m\x1b[38;5;252m"
+  clr_style: "\x1b[0m"
+  # 终端内是否画光标（默认 false：终端是只读显示面）
+  show_cursor: false
+  # 终端绘制区四边内边距（像素）：左右默认各 4px，上下默认 0
+  padding:
+    left: 4
+    right: 4
+    top: 0
+    bottom: 0
+  # 终端回滚缓冲行数（TraceHistory 容量 / 前端消息缓存上限 / scrollback 同源）
+  buffer_lines: 5000
+  # NAWS 协商的终端尺寸
+  naws_width: 150
+  naws_height: 40
+  # 制表位宽度（列）
+  tabstop: 8
+  # 终端输出换行符
+  newline: "\n"
+  # 终端滚动模式：continuous（连续滚动）/ split（上下分屏滚动）
+  scroll_mode: continuous
+  # 分屏锚点策略：seam（首次分屏在接缝，下翻回接缝合并）/ bottom（首次在底部）
+  split_anchor_policy: seam
+  # 上下分屏比例 = 上半屏（历史窗）占终端区域的比例（0.2–0.8，步进 0.05）
+  split_ratio: 0.5
+  # 终端显示内容开关（视图 → 显示（全局）与回放页共用）
+  echo_input: false
+  gmcp_info: true
+  msdp_info: true
+  mssp_info: true
+  show_trigger_marks: false
+  watcher_debug: true
 
 # ── 框架 / 服务器侧配置 ────────────────────────────────────────────────
 fastapi:
@@ -81,7 +121,7 @@ fastapi:
   #           改为动态枚举下拉（新增 options + type=enum，取值为已注册的
   #           i18n 语言清单）；`appinfo` 段（应用信息，只读）不再出现在
   #           schema 里，改由「关于」面板展示（写 / 删仍 10038 只读）。
-  # v0.11.0 —— 终端分屏滚动（pymud/docs/design/terminal-split.md）：schema 新增
+  # v0.11.0 —— 终端分屏滚动（pymud/docs/design/terminal/terminal-split.md）：schema 新增
   #           client.scroll_mode（continuous / split）与 client.buffer_lines；
   #           client.split_ratio 的语义与描述改写为「上半屏占终端区域的比例」
   #           （原「终端与状态栏分割比」无消费方）。无新增端点 = MINOR。
@@ -169,7 +209,34 @@ fastapi:
   #           改动理由：固定像素的条高在放大字号后会比字矮，「数值写进条里」不可行。
   #           字段形状放宽（枚举 → 枚举 | 正数），旧脚本的 "large" 照旧可用。
   #           向下兼容的新功能 = MINOR。
-  api_version: "0.26.0"
+  # v0.27.0 —— 新增 client.show_cursor（终端内是否画光标，默认 false）：
+  #           GET /config 的 client 段多出该布尔字段（响应形状变更，向下兼容）；
+  #           终端是只读显示面 → 默认不画光标是设计决定（渲染层的绘制分支留 TODO）。
+  #           向下兼容的新功能 = MINOR。
+  # v0.28.0 —— 新增 styles.blink_mode（闪烁视觉形态，默认 inverse）：
+  #           GET /config 的 styles 段多出该枚举字段（响应形状变更，向下兼容）；
+  #           三种形态 inverse / hidden / background，非法值回落缺省。
+  #           向下兼容的新功能 = MINOR。
+  # v0.29.0 —— 新增 styles.bold_mode / styles.italic_mode（粗体 / 斜体的显示形态）：
+  #           GET /config 的 styles 段多出两个枚举字段（响应形状变更，向下兼容）。
+  #           向下兼容的新功能 = MINOR。
+  # v0.30.0 —— 前端六项显示/交互收口（2026-12-25）：
+  #           移除 client.beautify（宽度替换始终开启，仅留内部调试开关）与
+  #           styles.blink_style（触发器预览改 CSS 闪烁）；新增
+  #           client.split_anchor_policy（seam / bottom）控制分屏锚点策略。
+  #           GET /config、schema 形状变更；按本仓惯例记 MINOR。
+  # v0.31.0 —— 终端绘制区 padding 与界面细节（2026-12-25）：
+  #           新增 terminal.padding（left / right 默认 4px，top / bottom 默认 0，
+  #           范围 0–64）；terminal.theme=solarized-light 的白色槽位调整为可读深色；
+  #           前端「视图」菜单新增「全屏」。GET /config、schema 形状变更；MINOR。
+  # v0.32.0 —— 配置归并（2026-12-25）：新增顶层 terminal 段（TerminalSettings）
+  #           承载终端本身的全部配置，原顶层 styles 段删除；原 client.* /
+  #           client.frontend.* 中属终端本身的字段迁入 terminal.*；ANSI 样式键
+  #           改小写 snake_case；client.status_display 保留（0=不显示/1=下方/2=右侧）；
+  #           删除若干遗留字段。GET /config、schema、session params 形状变更；MINOR。
+  # v0.33.0 —— 移除 client.frontend.theme（前端界面样式统一跟随终端主题，
+  #           不再保留独立前端主题配置）。schema / GET /config 形状变更；MINOR。
+  api_version: "0.33.0"
 
   # 认证 / JWT
   # 一人使用项目；dev 兜底占位值，仍建议按需覆盖。
@@ -284,35 +351,15 @@ network:
   proxies: {}
 
 client:
-  # 条件命中是否写进 Trace（watcher_fired payload）。默认关（opt-in）：
+  # 条件命中是否写进 Trace（watcher_fired payload）。默认开：
   # 开启后每次命中占 seq、进 ring buffer、可被补发重放；变量变化仍不进 Trace。
   # ⚠ 变量值原样记录 —— 敏感值（token / 密码）会进历史。
   trace_watchers: true
-  # 后端推送的 GMCP 数据是否显示到终端（默认开，可关）。
-  # 前端「视图 → 显示 → GMCP信息」读写的就是这个字段。
-  gmcp_info: true
-  # 后端推送的 MSDP / MSSP 数据是否显示到终端（默认开，可关，各自独立）。
-  # 前端「视图 → 显示 → MSDP信息 / MSSP信息」读写的就是这两个字段。
-  # 一条 MSDP / MSSP 子协商 = 一个组合对象 = 一条记录（整块 JSON 显示）。
-  msdp_info: true
-  mssp_info: true
-  # 终端回滚缓冲行数。三处同源（pymud/docs/design/terminal-split.md §5.4）：
-  # 服务端 TraceHistory 容量、前端每会话消息缓存上限、xterm scrollback。
-  buffer_lines: 5000
-  # 终端滚动模式：continuous = 连续滚动（现状）；split = 向上滚动时上下分屏，
-  # 下半部锁底跟随最新数据、上半部翻历史（pymud/docs/design/terminal-split.md §4）。
-  scroll_mode: continuous
-  # 上下分屏比例 = 上半屏（历史窗）占终端区域的比例。分隔线可拖动并写回这里。
-  split_ratio: 0.5
-  # 前端配置
+  # 终端下方状态窗口的显示位置：0=不显示，1=下方（默认），2=右侧。
+  status_display: 1
+  # 前端界面配置（终端本身的配置见上方 terminal 段）
   frontend:
-    # 主题名（预留字段，暂未实现：前端当前不消费该配置）
-    theme: default
-    refresh_interval: 100
-    overview_panel: true
-    # 命中调试行是否渲染（默认显示，可关）；与 trace_watchers 独立
-    watcher_debug: true
-    right_panels: 
+    right_panels:
       - id: system
         title: 系统消息
       - id: chat

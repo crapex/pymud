@@ -1,7 +1,7 @@
 # 配置页
 
 > 面向修改配置的玩家与脚本作者：说明 `/config` 配置页的入口、字段渲染与来源徽标、落盘方式、只读/需重启规则，以及敏感字段处理。
-> 适用版本：api_version 0.26.0 · 包 0.27.dev 系列
+> 适用版本：api_version 0.33.0 · 包 0.27.dev 系列
 
 ## 本页覆盖
 - 进入配置页与页面结构
@@ -53,7 +53,7 @@
 - 16 色表：整表逐键写入，每个色槽单独编辑。
 - 单色选择：用于自定义主题的前景与背景。
 - 多选复选：用于闪光样式（加粗/斜体/下划线/双下划线），可带效果示意，允许全不选。
-- ANSI 颜色选择器：用于 `INFO_STYLE`、`WARN_STYLE`、`ERR_STYLE`、`CMD_STYLE`，存储值仍是 ANSI 转义序列；`CLR_STYLE` 是复位序列，仍为普通文本框。
+- ANSI 颜色选择器：用于 `terminal.info_style`、`terminal.warn_style`、`terminal.err_style`、`terminal.cmd_style`，存储值仍是 ANSI 转义序列；`terminal.clr_style` 是复位序列，仍为普通文本框。
 - 界面语言：下拉选项来自后端支持的界面语言清单，不在前端写死。
 
 ### 4.2 只读与需重启

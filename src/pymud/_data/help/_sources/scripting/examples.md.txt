@@ -1,7 +1,7 @@
 # 实战示例清单
 
 > 按常见场景列出可组合的脚本要点：每个场景只给关键 API 与注意事项，长逻辑请回对应专页查阅。
-> 适用版本：api_version 0.26.0 · 包 0.27.dev 系列
+> 适用版本：api_version 0.33.0 · 包 0.27.dev 系列
 
 ## 本页覆盖
 - 七个常见脚本场景的入口 API 与注意点
@@ -56,7 +56,7 @@ class MainConfig(IConfig):
   - `@gmcp("Char.Vitals")`（对象 `id` 固定等于包名；或直接构造 `GMCPTrigger(session, name="Char.Vitals", ...)`）的 `value` 是原始文本，`value_exp` 是尝试 `json.loads` 后的结果；
   - 回调签名 `(self, id, value, value_exp)`，把解析后的字段写入变量：`self.session.setVariable("hp", value_exp["hp"])`。
 - 变量驱动响应：
-  - 告警用 `@watcher(AllOf(Below("hp", 30), ...), id="wri_low", group="alert")`；变更型条件（`Changed` / `Increased` 等）不可参与组合，且触发策略默认 `EDGE`；
+  - 告警用 `@watcher(AllOf(Below("hp", 30), ...), id="wri_low", group="alert")`；变化型条件（`Changed` / `Increased` 等）可放入 `AnyOf`（任意多个）或作为 `AllOf` 的唯一变化型子条件（其余为状态型），含变化型的组合默认策略 `EDGE`；
   - 条件成立立即动作需要异步等待时，回调写成 `async def`（自动建任务）；同步回调内避免阻塞操作。
 - 战斗触发器组：
   - 给战斗相关触发器统一 `group="combat"`（或分组如 `combat.heal`、`combat.attack`）；
@@ -71,7 +71,7 @@ class MainConfig(IConfig):
   - 停止用 `timer.enabled = False` 或 `session.delObject(timer)`；`#unload` / 会话清理会复位；
   - 回调内发命令和等待响应请用 `async def` + `await session.waitfor(...)`，不要同步阻塞。
 - 持久化：
-  - `#save` 把当前会话变量写入 `save/<会话名>.mud`（pickle 格式），同时写入 `persistence.dir`（默认 `save/`）下会话库中的变量快照；
+  - `#save` 把当前会话变量写入 SQLite 会话库中的变量快照（`persistence.dir` 默认 `save/`，不再生成 `.mud` 文件）；
   - 以下变量不会被保存：`_` 开头的变量、`%line` / `%raw` / `%copy` 内置变量；不可 pickle 的对象也会被跳过；
   - 运行中可用 `#persist on|off|status` 切换会话的变量持久化；
   - 自动保存（`client.var_autosave`，默认开）在断线时触发，会话销毁/应用关停时也会写快照；自动加载（`client.var_autoload`，默认开）在会话创建时恢复变量；

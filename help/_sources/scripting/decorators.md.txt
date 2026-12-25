@@ -1,7 +1,7 @@
 # 装饰器
 
 > 用装饰器在 `IConfig` 中声明式创建对象：`@alias` / `@trigger` / `@timer` / `@gmcp` / `@watcher` / `@exception`。
-> 适用版本：api_version 0.26.0 · 包 0.27.dev 系列
+> 适用版本：api_version 0.33.0 · 包 0.27.dev 系列
 
 ## 本页覆盖
 - 六个装饰器的参数与回调签名

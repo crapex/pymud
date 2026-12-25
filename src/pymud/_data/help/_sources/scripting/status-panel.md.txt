@@ -1,7 +1,7 @@
 # 状态面板
 
 > 用 layout（结构）+ data（数据）两个生成器驱动终端下方的状态栏：布局尽量固定，数据每次刷新。
-> 适用版本：api_version 0.26.0 · 包 0.27.dev 系列
+> 适用版本：api_version 0.33.0 · 包 0.27.dev 系列
 
 ## 本页覆盖
 - `setStatusLayout` / `setStatusData` 双生成器与注册方式

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, List, Dict, Union, Optional
+from typing import TYPE_CHECKING, Optional
 
 import logging
 import re
@@ -772,13 +772,13 @@ class MudClientProtocol(Protocol):
             self.write(IAC + WILL + NAWS)
             self.log.debug("发送选项协商, 同意NAWS协商 IAC WILL NAWS.")
             # 2. 发送子协商确认尺寸
-            width_bytes = self.context.client.naws_width.to_bytes(2, "big")
-            height_bytes = self.context.client.naws_height.to_bytes(2, "big")
+            width_bytes = self.context.terminal.naws_width.to_bytes(2, "big")
+            height_bytes = self.context.terminal.naws_height.to_bytes(2, "big")
             sb_cmd = IAC + SB + NAWS + width_bytes + height_bytes + IAC + SE
             self.write(sb_cmd)
             self.log.debug(
                 "发送NAWS选项子协商, 明确窗体尺寸。IAC SB NAWS (width = %d, height = %d) IAC SE"
-                % (self.context.client.naws_width, self.context.client.naws_height)
+                % (self.context.terminal.naws_width, self.context.terminal.naws_height)
             )
         elif cmd == DONT:
             nohandle = True

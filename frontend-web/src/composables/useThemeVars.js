@@ -10,7 +10,7 @@
 // 几组，拆开就会出现「replay 忘了取 ui 组」的漏挂。合成一处，三页各自整份挂上，
 // 漏不掉。
 //
-// ⚠️ 编辑器页（/editor）**刻意不用**它 —— 那页保持原样（见 docs/design/terminal-theme.md §14）。
+// ⚠️ 编辑器页（/editor）**刻意不用**它 —— 那页保持原样（见 docs/design/terminal/terminal-theme.md §14）。
 import { computed } from 'vue'
 import { useConfigStore } from '../stores/config.js'
 import { windowThemeStyle } from '../terminalTheme.js'

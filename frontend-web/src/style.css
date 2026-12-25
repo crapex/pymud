@@ -212,28 +212,62 @@ html:not(.dark) {
 }
 
 /*
- * 触发器提示框（实时终端 / 回放终端共用）。
+ * 触发器提示框（**实时终端 / 回放页共用**同一份组件：
+ * `components/terminal/TriggerTip.vue`）。
  *
  * 2026-12-16 从 XtermView.vue 的 scoped 样式提到全局：回放页也要显示同一份
  * 触发器详情（id / 分组 / 模式 / 捕获），scoped 样式跨组件用不了。
+ *
+ * ⚠️ **D31（2026-12-24）**：回放页原先**另写**了一套（tailwind 的
+ *   `replay-trigger-tip`：纯文本行、无分栏、值不是等宽字体）→ 已改成
+ *   **共用组件** → 两边格式与内容结构上一致。
+ *
+ * ⚠️ **版式（D30，2026-12-24）**：原先 `max-width: 380px` + 三个字段各占一行
+ *   → 实测盒子 314×204（**宽高比 1.54**，偏高偏窄），长正则被拆成多行 →
+ *   内容难辨识。改为：
+ *   · **更宽**（`min-width: 360px` / `max-width: 560px`）→ 宽高比 ≥ 2；
+ *   · **「组」并到 id 那一行**（每条触发器少一行 → 盒子更矮）；
+ *   · 「模式 / 通配」的值用**等宽字体**（正则是等宽才读得动）；
+ *   · 收窄行距与内边距（`line-height: 1.5`、字段列 30px）。
  */
 .trigger-tip {
   position: absolute;
   z-index: 20;
-  max-width: 380px;
+  min-width: 360px;
+  max-width: 560px;
   overflow-y: auto;
   overflow-wrap: anywhere;
-  padding: 8px 10px;
+  padding: 6px 12px 8px;
   border: 1px solid #3c3c3c;
   background: #252526;
   color: #d4d4d4;
   box-shadow: 0 4px 12px #0008;
   font-size: 12px;
+  line-height: 1.5;
   user-select: none;
   pointer-events: auto;
 }
-.trigger-tip-title { padding-bottom: 5px; border-bottom: 1px solid #3c3c3c; }
-.trigger-tip-trigger { padding: 5px 0; }
+.trigger-tip-title { padding-bottom: 4px; border-bottom: 1px solid #3c3c3c; }
+.trigger-tip-trigger { padding: 4px 0; }
 .trigger-tip-trigger + .trigger-tip-trigger { border-top: 1px solid #3c3c3c; }
-.trigger-tip-id { margin-bottom: 3px; }
-.trigger-tip-field { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 6px; }
+/* id 与「组」并排（少一行 → 盒子更矮；宽盒子下不再挤成竖条）。 */
+.trigger-tip-id { margin-bottom: 2px; display: flex; gap: 12px; align-items: baseline; }
+.trigger-tip-group { color: #9cdcfe; }
+/* 字段：左边的标签列固定宽度，右边的值占满剩下的宽度。 */
+.trigger-tip-field { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 8px; }
+/* 「模式 / 通配」的值用等宽字体 —— 正则与通配命中读起来才准。 */
+.trigger-tip-mono { font-family: var(--font-mono, monospace); }
+
+/*
+ * 触发器测试窗口的终端预览：闪烁（SGR 5/6）用 CSS 动画表示
+ * （不再依赖已移除的 styles.blink_style 降级样式映射）。
+ */
+.ansi-blink {
+  animation: pymud-ansi-blink 1s steps(1, end) infinite;
+}
+
+@keyframes pymud-ansi-blink {
+  50% {
+    opacity: 0;
+  }
+}

@@ -2,13 +2,27 @@
 // eachSession[session_id] = { status, lastSeq, bufferLines, lineSources, rawEvents, renderEpoch }
 // wsStatus 是传输层状态（connecting / open / closed / error），与 session.status 无关。
 import { defineStore } from 'pinia'
+import {
+  appendTwoSegment,
+  createTwoSegmentState,
+  freezeTwoSegment,
+  thawTwoSegment,
+  trimTwoSegment,
+} from '../terminal/source/twoSegmentCache.ts'
+import {
+  createSplitState,
+  enterSplit as enterSplitState,
+  moveAnchor,
+  shiftSplit,
+} from '../terminal/view/splitState.ts'
+import { searchSessions } from '../terminal/view/search.ts'
 
 // ponytail: 每会话只留最近 N 行，超出丢最旧；真要做全量回放就找后端 ring buffer 拉历史。
 //
-// N 的权威值是后端 client.buffer_lines（默认 5000），由 Home 启动时调 setBufferLimit
+// N 的权威值是后端 terminal.buffer_lines（默认 5000），由 Home 启动时调 setBufferLimit
 // 写入 store；配置缺失 / 非法时回落下面这个兜底值。
 // 三处必须同源：服务端 TraceHistory 容量、前端每会话缓存上限、xterm scrollback
-// （见 pymud/docs/design/terminal-split.md §5.4）—— 否则「翻页看得到的历史」会比重连后补回的多。
+// （见 pymud/docs/design/terminal/terminal-split.md §5.4）—— 否则「翻页看得到的历史」会比重连后补回的多。
 const DEFAULT_BUFFER_LIMIT = 5000
 
 /** 上限归一化：只接受正数并向下取整；其余一律回落兜底值。 */
@@ -21,6 +35,50 @@ function normalizeBufferLimit(value) {
 // 供「终端宽度变化 → 该会话自行重排」使用。放模块级而非 state：函数不适合进 Pinia state，
 // 也让 store 不必 import composable（避免循环依赖）。
 let layoutContext = null
+
+// 待跳转请求的全局序号（M5 S5.6-b）：同一条消息连跳两次也要能被认出来 →
+// 序号递增即可（组件侧记住「已消费的序号」就不会重复跳）。
+let gotoSeq = 0
+
+/**
+ * 某条消息的**身份**：seq（跨三级容量的稳定坐标，专文 §5.2）+ 原文兜底。
+ *
+ * 重建缓冲时缓存整体换新 → 锚点下标不再指向同一条消息 → 重建前后靠这个身份
+ * 把锚点搬回去（known-defects.md D3）。
+ *
+ * @param target 会话状态
+ * @param index  消息下标
+ */
+function messageIdentity(target, index) {
+  const source = target?.lineSources?.[index]
+  const seq = source && typeof source.seq === 'number' ? source.seq : null
+  const text = typeof target?.bufferLines?.[index] === 'string' ? target.bufferLines[index] : null
+  return { seq, text }
+}
+
+/**
+ * 在（重建后的）缓存里找**同一条消息**的下标；找不到 → -1。
+ *
+ * seq 优先（稳定坐标）；seq 缺失时用原文兜底。
+ *
+ * @param target   会话状态
+ * @param identity 目标消息的身份
+ */
+function findMessageIndex(target, identity) {
+  if (!identity) return -1
+  if (identity.seq !== null) {
+    const sources = target?.lineSources ?? []
+    for (let i = 0; i < sources.length; i += 1) {
+      const seq = sources[i]?.seq
+      if (typeof seq === 'number' && seq === identity.seq) return i
+    }
+  }
+  if (identity.text !== null) {
+    const index = (target?.bufferLines ?? []).indexOf(identity.text)
+    if (index >= 0) return index
+  }
+  return -1
+}
 
 export const useSessionStore = defineStore('session', {
   state: () => ({
@@ -39,7 +97,7 @@ export const useSessionStore = defineStore('session', {
     // 世界菜单「创建新会话…」弹窗的预设服务器：[{name, host, port, encoding, encoding_errors}]
     presetServers: [],
     sessionParams: {},
-    // 每会话历史缓存上限（跟随后端 client.buffer_lines）。见文件头的 DEFAULT_BUFFER_LIMIT。
+    // 每会话历史缓存上限（跟随后端 terminal.buffer_lines）。见文件头的 DEFAULT_BUFFER_LIMIT。
     bufferLimit: DEFAULT_BUFFER_LIMIT,
   }),
   getters: {
@@ -48,17 +106,25 @@ export const useSessionStore = defineStore('session', {
     activeBufferLines: (state) =>
       (state.activeSessionId && state.eachSession[state.activeSessionId]?.bufferLines) || [],
     lineCount: (state) => (id) => state.eachSession[id]?.bufferLines.length || 0,
+    /**
+     * 某会话当前是否**处于分屏态**（分屏状态机已展开）。
+     *
+     * 「取消分屏」的入口（菜单项 / Ctrl+Z）用它判断**要不要生效**：
+     * 没分屏时不拦 Ctrl+Z —— 否则会无声吞掉用户在终端里的撤销键。
+     *
+     * 参数化 getter：传会话 id 返回布尔（不存在的会话 → false，不抛）。
+     */
+    isSplitExpanded: (state) => (id) => state.eachSession[id]?.splitState?.expanded === true,
   },
   actions: {
     ensureSession(id, label) {
       if (!id) return null
       if (!this.eachSession[id]) {
-        // epochKind 记 renderEpoch 这次推进的**原因**：'clear' = 清空缓冲（换内容，应贴底）、
-        // 'reflow' = 按新列数重排（同内容换排版，应保住用户正在浏览的历史位置）。
-        // 两者都推进 renderEpoch，前端要靠它区分「重建后一律贴底」还是「保留浏览位置」。
-        // viewportFollow/viewportOffset 记住该会话的视口意图（距底行数的相对位置），
-        // 供切换 tab / 分栏移动后恢复（需求 2b）；清空缓冲时重置为跟随底部。
-        this.eachSession[id] = { status: 'unknown', lastSeq: 0, bufferLines: [], lineSources: [], lineSegments: [], rawEvents: [], renderEpoch: 0, epochKind: 'clear', tabstop: 8, cols: 0, droppedLines: 0, statusContent: null, lastTraceSeq: -1, backfillPending: false, backfillQueue: [], viewportFollow: true, viewportOffset: 0, splitState: { expanded: false, anchorAbs: -1, baseAbs: -1 } }
+        // splitCache = 两段缓存的结构状态（主区条数 + 是否冻结），
+        //   见 terminal/source/twoSegmentCache.ts；
+        // splitState = 分屏状态机（展开与否 + 锚点 + 合并阈值），
+        //   见 terminal/view/splitState.ts。
+        this.eachSession[id] = { status: 'unknown', lastSeq: 0, bufferLines: [], lineSources: [], lineSegments: [], rawEvents: [], renderEpoch: 0, tabstop: 8, cols: 0, droppedLines: 0, statusContent: null, lastTraceSeq: -1, backfillPending: false, backfillQueue: [], splitCache: createTwoSegmentState(), splitState: createSplitState(), pendingGoto: null }
       }
       if (label && !this.sessions.some((s) => s.id === id)) {
         // overview 初始化用 undefined 而非 null：toEqual 忽略 undefined 值的键，
@@ -66,6 +132,65 @@ export const useSessionStore = defineStore('session', {
         this.sessions.push({ id, label, overview: undefined })
       }
       return this.eachSession[id]
+    },
+    /**
+     * 跨会话搜索**消息缓存**（M5 S5.6）。
+     *
+     * ⚠️ **搜的是缓存里的原文** —— 宽度裁决的替身码位是「写入引擎前」才换的
+     *   （1:1 码点替换，见 width/replace.ts）→ 缓存里没有替身 → 命中位置
+     *   天然落在**原文**上 ✓。
+     *
+     * @param query   查询串（用户输入的可见文本）
+     * @param options 选项（大小写 / 整词 / 上限）
+     * @returns 命中列表（含会话 id + 消息下标 + 原文下标）
+     */
+    searchMessages(query, options = {}) {
+      const sessions = []
+      for (const id of Object.keys(this.eachSession || {})) {
+        const session = this.eachSession[id]
+        if (!session) continue
+        const meta = this.sessions.find((item) => item.id === id)
+        sessions.push({
+          id,
+          label: meta?.label,
+          // ⚠️ **原文**（含 ANSI）；内核负责剥 ANSI 并把命中位置映射回原文。
+          messages: (session.bufferLines || []).map((text, index) => ({ index, text })),
+        })
+      }
+      return searchSessions(sessions, query, options)
+    },
+    /**
+     * 请求跳到某条消息（M5 S5.6-b 的搜索跳转）。
+     *
+     * **为什么走 store 而不是直接调终端**：命中的会话**可能不是当前显示的那一个**
+     * （搜索是跨会话的）→ 终端实例可能还不存在 → 请求先落在 store 上，
+     * 由那个会话的终端组件**取走**（`takeGoto`）。
+     *
+     * @param sessionId   目标会话 id
+     * @param messageIndex 目标消息在该会话里的下标
+     * @returns 是否登记成功
+     */
+    requestGoto(sessionId, messageIndex) {
+      const target = this.ensureSession(sessionId)
+      if (!target) return false
+      const index = Number(messageIndex)
+      if (!Number.isFinite(index) || index < 0) return false
+      gotoSeq += 1
+      // ⚠️ **带 seq**：同一个消息连跳两次也要能被认出来 → 序号递增即可。
+      target.pendingGoto = { messageIndex: Math.floor(index), seq: gotoSeq }
+      return true
+    },
+    /**
+     * 取走该会话的待跳转请求（**取走即消费** —— 终端组件取过一次就不再重复跳）。
+     *
+     * @returns `{ messageIndex, seq }`；没有待跳转时返回 null
+     */
+    takeGoto(sessionId) {
+      const target = this.eachSession[sessionId]
+      if (!target || !target.pendingGoto) return null
+      const pending = target.pendingGoto
+      target.pendingGoto = null
+      return pending
     },
     /** 记住渲染上下文：composable 收帧时写入，终端宽度变化后据此重排。 */
     rememberLayoutContext(styles, renderEvents) {
@@ -80,7 +205,7 @@ export const useSessionStore = defineStore('session', {
       if (!target) return
       if (target.cols === cols) return
       target.cols = cols
-      this.rebuildSession(id)
+      this.rebuildBuffer(id)
     },
     setPresetSessions(dict) {
       this.presetSessions = dict && typeof dict === 'object' ? dict : {}
@@ -116,10 +241,10 @@ export const useSessionStore = defineStore('session', {
     setSessionParams(name, params) {
       if (!name) return
       this.sessionParams = { ...this.sessionParams, [name]: params || null }
-      // 美化开关走全局 config store；会话只留 tabstop，失败时回落后端默认值 8。
-      const client = params?.client || {}
+      // 会话只留 tabstop，失败时回落后端默认值 8。
+      const terminal = params?.terminal || {}
       const target = this.ensureSession(name)
-      target.tabstop = client.tabstop > 0 ? client.tabstop : 8
+      target.tabstop = terminal.tabstop > 0 ? terminal.tabstop : 8
     },
     /**
      * 用服务端列表（GET /api/v1/pymud/session）增量同步本地 sessions。
@@ -194,31 +319,127 @@ export const useSessionStore = defineStore('session', {
       const normalizedSegments = Array.isArray(segments) && segments.length === lines.length
         ? segments
         : lines.map(() => null)
+      const totalBefore = target.bufferLines.length
       target.bufferLines.push(...lines)
       target.lineSources.push(...normalized)
       target.lineSegments.push(...normalizedSegments)
       // 每收到一条事件推进 lastSeq（状态窗口的近似值，与真 seq 无关）
       target.lastSeq += lines.length
-      this.trimSession(target)
+      // 两段缓存（专文 §6.4）：分屏冻结态 → 新条目进**增量区**，主区冻结、
+      // 一条都不裁 → 上半屏看到的历史不漂移；未冻结 → 进主区，超容量裁最旧的。
+      const result = appendTwoSegment(target.splitCache, lines.length, totalBefore, this.bufferLimit)
+      target.splitCache = result.state
+      if (result.dropped > 0) this.dropHead(id, target, result.dropped)
+    },
+    /**
+     * 裁掉最旧的 `count` 条（三组平行数组必须同步裁 —— 下标错位会让
+     * 「复制 ANSI」取到别人的 raw），并把裁掉的条数记进 droppedLines。
+     *
+     * 裁剪同时**平移分屏锚点**（专文 §5.3：下标是会动的，一律用绝对序号做
+     * 不变量）—— 合并阈值被裁掉 → 分屏失效收起（known-defects.md D3）。
+     */
+    dropHead(id, target, count) {
+      if (!target || count <= 0) return 0
+      const n = Math.min(count, target.bufferLines.length)
+      target.bufferLines.splice(0, n)
+      target.lineSources.splice(0, n)
+      target.lineSegments.splice(0, n)
+      target.droppedLines += n
+      // 锚点跟着回退（同一条消息的下标要减 n）
+      this.shiftSplitAnchor(id, n)
+      return n
+    },
+    /**
+     * 进入分屏（专文 §4.3）：锚点与合并阈值钉在初始位置，
+     * 同时**冻结**消息缓存的主区（两段结构 → 分屏期间历史不漂移）。
+     */
+    enterSplitMode(id, initialIndex) {
+      const target = this.ensureSession(id)
+      if (!target) return false
+      target.splitState = enterSplitState(initialIndex)
+      this.freezeSplit(id)
+      return true
+    },
+    /**
+     * 推进分屏锚点（滚轮一条消息）。返回新状态。
+     * 合并回单屏时**自动解冻**缓存（增量区并回主区）。
+     */
+    moveSplitAnchor(id, delta, options = {}) {
+      const target = this.eachSession[id]
+      if (!target) return null
+      const wasExpanded = target.splitState?.expanded ?? false
+      const next = moveAnchor(target.splitState, delta, target.bufferLines.length, options)
+      target.splitState = next
+      if (wasExpanded && !next.expanded) this.thawSplit(id)
+      return next
+    },
+    /**
+     * **主动收起**分屏（不等滚轮回到合并阈值）。
+     *
+     * 场景：分屏展开时用户把 `terminal.scroll_mode` 切回「连续」→ 分屏必须
+     * 立刻收起，否则缓存一直冻着（新消息全堆进增量区，主区再也不接收）。
+     *
+     * 收起 = 状态复位 + **解冻**缓存（增量区并回主区，按容量裁剪）。
+     */
+    collapseSplit(id) {
+      const target = this.eachSession[id]
+      if (!target) return null
+      const wasExpanded = target.splitState?.expanded ?? false
+      target.splitState = createSplitState()
+      if (wasExpanded) this.thawSplit(id)
+      return target.splitState
+    },
+    /**
+     * 缓存头部裁掉 n 条 → 锚点与合并阈值同步回退（专文 §5.3）。
+     * 合并阈值已被裁掉 → 分屏失效收起（并解冻缓存）。
+     */
+    shiftSplitAnchor(id, dropped) {
+      const target = this.eachSession[id]
+      if (!target) return null
+      const wasExpanded = target.splitState?.expanded ?? false
+      const next = shiftSplit(target.splitState, dropped)
+      target.splitState = next
+      if (wasExpanded && !next.expanded) this.thawSplit(id)
+      return next
+    },
+    /**
+     * 进入分屏冻结态（主区冻结：不再接收新条目，也不再被裁剪）。
+     * 由分屏状态机（M4/S4.4）调用。
+     */
+    freezeSplit(id) {
+      const target = this.ensureSession(id)
+      if (!target) return false
+      target.splitCache = freezeTwoSegment(target.splitCache, target.bufferLines.length)
+      return true
+    },
+    /**
+     * 退出分屏：增量区合并回主区 → 按容量裁掉最旧的（专文 §6.4）。
+     * 由分屏状态机（M4/S4.4）调用。
+     */
+    thawSplit(id) {
+      const target = this.eachSession[id]
+      if (!target) return false
+      const result = thawTwoSegment(target.splitCache, target.bufferLines.length, this.bufferLimit)
+      target.splitCache = result.state
+      if (result.dropped > 0) this.dropHead(id, target, result.dropped)
+      return true
     },
     /**
      * 按当前上限裁剪单个会话的平行数组；返回裁掉的 bufferLines 条数。
      *
      * bufferLines / lineSources / lineSegments 必须同下标等长 ——
      * 三者错位会让「复制 ANSI」取到别人的 raw。裁掉的条数要记进 droppedLines：
-     * XtermView 的写游标是绝对计数，不记账就会在到达旧上限后冻结。
+     * 终端组件的写游标是绝对计数，不记账就会在到达旧上限后冻结。
      */
-    trimSession(target) {
+    trimSession(id, target) {
       if (!target) return 0
       const limit = this.bufferLimit
-      let excess = 0
-      if (target.bufferLines.length > limit) {
-        excess = target.bufferLines.length - limit
-        target.bufferLines.splice(0, excess)
-        target.lineSources.splice(0, excess)
-        target.lineSegments.splice(0, excess)
-        target.droppedLines += excess
-      }
+      // 两段缓存（专文 §6.4）：冻结态（分屏）→ 主区冻结，**不裁**；
+      // 未冻结 → 超出容量就裁掉最旧的。
+      const result = trimTwoSegment(target.splitCache, target.bufferLines.length, limit)
+      target.splitCache = result.state
+      const excess = result.dropped
+      if (excess > 0) this.dropHead(id, target, excess)
       // rawEvents 是重排的原料，同样不该无限增长；裁掉的条数不进 droppedLines
       // （droppedLines 只描述「终端里少了多少行」，与重排原料不是一回事）。
       if (target.rawEvents.length > limit) {
@@ -227,7 +448,7 @@ export const useSessionStore = defineStore('session', {
       return excess
     },
     /**
-     * 设置每会话历史缓存上限（跟随后端 client.buffer_lines）。
+     * 设置每会话历史缓存上限（跟随后端 terminal.buffer_lines）。
      *
      * 变小要**立即裁剪已有缓存**并记账 —— 否则当前会话会一直停在旧上限，
      * 直到下次 append 才生效。
@@ -236,7 +457,7 @@ export const useSessionStore = defineStore('session', {
     setBufferLimit(value) {
       this.bufferLimit = normalizeBufferLimit(value)
       for (const id of Object.keys(this.eachSession)) {
-        this.trimSession(this.eachSession[id])
+        this.trimSession(id, this.eachSession[id])
       }
       return this.bufferLimit
     },
@@ -263,21 +484,13 @@ export const useSessionStore = defineStore('session', {
       target.lineSegments = []
       target.rawEvents = []
       target.droppedLines = 0
+      target.splitCache = createTwoSegmentState()
+      // 清屏 → 上半屏立即关闭并回到 collapsed（专文 §4.6）
+      target.splitState = createSplitState()
       target.renderEpoch += 1
-      target.epochKind = 'clear'
-      // 清空是换内容：视口应回到底部，分屏也收起。
-      target.viewportFollow = true
-      target.viewportOffset = 0
-      target.splitState = { expanded: false, anchorAbs: -1, baseAbs: -1 }
       // lastTraceSeq 保留：清空的是显示内容，不是已读水位——
       // 否则下次订阅会把用户刚清掉的历史又灌回来
       return true
-    },
-    /** 全局切回连续模式：清掉所有会话的分屏快照，避免切回分屏时旧分屏复活。 */
-    clearAllSplitStates() {
-      for (const target of Object.values(this.eachSession)) {
-        target.splitState = { expanded: false, anchorAbs: -1, baseAbs: -1 }
-      }
     },
     /**
      * 写 seq 水位（直接赋值，不取 max）：纪元重置（后端重启导致 seq 归零）时要能调低。
@@ -323,11 +536,26 @@ export const useSessionStore = defineStore('session', {
     clearAllBackfillState() {
       for (const id of Object.keys(this.eachSession)) this.clearBackfillState(id)
     },
-    /** 按当前渲染上下文重排单个会话；无 rawEvents 或未注册渲染函数时跳过。 */
-    rebuildSession(id) {
+    /**
+     * 按当前渲染上下文重排单个会话；无 rawEvents 或未注册渲染函数时跳过。
+     *
+     * 名字刻意避开专文 §2.3 列的**滚动补丁层标记名** —— 结构断言
+     * （tests/m3/no-scroll-patch.test.ts）要求那组名字在源码里一个都不剩，
+     * 连注释里也不留（省得 grep 误报）。
+     */
+    rebuildBuffer(id) {
       const target = this.eachSession[id]
       if (!target || !target.rawEvents.length || !layoutContext) return
       const { styles, renderEvents } = layoutContext
+      // 重建 = 内容整体换新 → 锚点下标不再指向同一条消息（known-defects.md D3）。
+      // 重建**前**记住锚点与合并阈值的身份（seq 优先），重建后搬回同一条消息。
+      const splitBefore = target.splitState
+      const anchorIdentity = splitBefore?.expanded
+        ? messageIdentity(target, splitBefore.anchorIndex)
+        : null
+      const baseIdentity = splitBefore?.expanded
+        ? messageIdentity(target, splitBefore.baseIndex)
+        : null
       const rendered = renderEvents(target.rawEvents, styles, {
         tabstop: target.tabstop,
         cols: target.cols > 0 ? target.cols : 80,
@@ -351,18 +579,36 @@ export const useSessionStore = defineStore('session', {
       const keptLines = lines.slice(-limit)
       const keptSources = sources.slice(-limit)
       const keptSegments = segments.slice(-limit)
-      // 与 appendLines 同理：裁剪量要记下来，XtermView 才知道游标该回退多少
-      target.droppedLines += Math.max(0, lines.length - keptLines.length)
+      // 整段重建 = **新的一代**：终端被 RIS 复位后全量重写 → 终端里一条都不少
+      // → droppedLines 归零（**不是**累加）。累加会把「重排时被裁掉的条数」与
+      // 「终端里少了多少行」两个语义混进同一个计数器，写游标就算不准了
+      // （known-defects.md D1 的两条前置）。
+      target.droppedLines = 0
       target.bufferLines = keptLines
       target.lineSources = keptSources
       target.lineSegments = keptSegments
+      // 整段重建 → 主区条数跟着换新（冻结态保留：分屏期间仍不许新条目进主区）
+      target.splitCache = {
+        mainCount: keptLines.length,
+        frozen: target.splitCache?.frozen ?? false,
+      }
+      // 分屏锚点：搬到新缓存里的**同一条消息**上（专文 §4.6「reflow 不影响上半屏」）。
+      // 找不到那条消息 → **收起分屏**（宁可不显示，也不显示错位的内容）。
+      if (anchorIdentity) {
+        const anchorIndex = findMessageIndex(target, anchorIdentity)
+        const baseIndex = findMessageIndex(target, baseIdentity)
+        if (anchorIndex > 0 && baseIndex > 0 && anchorIndex <= baseIndex) {
+          target.splitState = { expanded: true, anchorIndex, baseIndex }
+        } else {
+          target.splitState = createSplitState()
+          target.splitCache = { ...target.splitCache, frozen: false }
+        }
+      }
       target.renderEpoch++
-      // 重排不是「换内容」：前端要保住用户正在浏览的那段历史位置，而不是一律贴底
-      target.epochKind = 'reflow'
     },
     rebuildBuffers(config, renderEvents) {
       this.rememberLayoutContext(config, renderEvents)
-      for (const id of Object.keys(this.eachSession)) this.rebuildSession(id)
+      for (const id of Object.keys(this.eachSession)) this.rebuildBuffer(id)
     },
     setStatus(id, status) {
       const target = this.ensureSession(id)

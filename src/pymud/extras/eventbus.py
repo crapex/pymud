@@ -5,7 +5,7 @@ import asyncio
 import inspect
 import logging
 from collections.abc import Awaitable, Callable
-from typing import Protocol, TypeVar, cast
+from typing import TypeVar, cast
 
 logger = logging.getLogger(__name__)
 

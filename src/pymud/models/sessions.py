@@ -1,15 +1,11 @@
 
 
 
-import importlib.metadata
-from typing import Any, Dict, Union, Tuple, Optional, Annotated, List
-import yaml
-import json
-from pathlib import Path
+from typing import Union, Optional, List
 
-from pydantic import BaseModel, RootModel, Field, BeforeValidator, computed_field, model_validator
+from pydantic import BaseModel, RootModel, Field, computed_field, model_validator
 
-from pymud.models.settings import MudServerSettings, ClientSettings
+from pymud.models.settings import MudServerSettings, ClientSettings, TerminalSettings
 
 class SessionCreateModelBase(BaseModel):
     """会话的地址参数（出口地址 / 代理）。
@@ -57,6 +53,7 @@ class SessionContext(BaseModel):
     password: str = ""
     scripts: list[str] = Field(default_factory=list)
     server: MudServerSettings = Field(default_factory=MudServerSettings)
+    terminal: TerminalSettings = Field(default_factory=TerminalSettings)
     client: ClientSettings = Field(default_factory=ClientSettings)
     address: SessionCreateModelBase = Field(default_factory=SessionCreateModelBase)
 
@@ -73,6 +70,7 @@ class SessionParamsResponse(BaseModel):
     encoding: str
     encoding_errors: str
     scripts: list[str]
+    terminal: TerminalSettings
     client: ClientSettings
     address: SessionCreateModelBase
 

@@ -113,7 +113,7 @@ my-mud/                  # 启动目录
 ├── plugins/             # 插件目录（可选）
 │   └── myplugin.py
 ├── fonts/               # 本地字体目录（可选）
-├── save/                # 会话数据库目录（默认位置）与 #save 的 pickle 存档（自动创建）
+├── save/                # 会话数据库目录（默认位置，自动创建）
 └── app.db               # 应用数据库（自动创建）
 ```
 
@@ -127,7 +127,7 @@ my-mud/                  # 启动目录
 | `script/`（或其他 `.py`/包） | 你的脚本代码。启动目录已在模块搜索路径中，可放单文件模块（如 `myscript.py`）或包（如 `script/`），用 `#load` 按 Python 导入名加载（如 `#load myscript`、`#load script.myscript`）；也可在配置中绑定角色自动加载。 |
 | `plugins/` | 插件目录。PyMUD 启动时会加载启动目录下 `plugins/` 中的 `.py` 插件（同时也会加载包内自带插件）。 |
 | `fonts/` | 本地字体目录。放在启动目录下的字体可作为 Web 终端的本地可选字体使用（系统也自带默认字体）。 |
-| `save/` | **会话数据库目录**（默认位置，由配置 `persistence.dir` 决定，默认 `save`；相对路径相对启动目录，也可写绝对路径）：每个会话一个 SQLite 库 `save/<会话名>/session.db`，保存 Trace 事件、变量快照与变量变更日志。这里同时存放 **`#save` 的 pickle 变量存档** `save/<会话名>.mud`。旧版终端客户端的 `save/*.mud` 也在此目录：会话库为空且 `save/<会话名>.mud` 存在时，新建该会话会自动导入旧 pickle 并写入一次 SQLite 快照（原文件保留），详见 [从旧版迁移](../migration/from-0.22.md)。 |
+| `save/` | **会话数据库目录**（默认位置，由配置 `persistence.dir` 决定，默认 `save`；相对路径相对启动目录，也可写绝对路径）：每个会话一个 SQLite 库 `save/<会话名>/session.db`，保存 Trace 事件、变量快照与变量变更日志。所有持久化统一在此库中；旧版 `.mud` pickle 存档不再写入也不会自动加载，详见 [从旧版迁移](../migration/from-0.22.md)。 |
 | `app.db` | 应用数据库文件（SQLite，自动创建于启动目录）。用于保存应用运行数据（用户账号、配置、日志等）。 |
 
 > `script/` 只是推荐的脚本组织方式，目录名可按自己的项目习惯调整；只要模块能被 Python 按导入名找到即可。

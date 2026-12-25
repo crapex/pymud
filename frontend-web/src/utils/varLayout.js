@@ -8,7 +8,7 @@
 //   会把下一个变量紧贴到行尾、既不换行也不对齐任何列位）；
 // - complex 组按类型逐个独占成块：宽度够单行，不够才按 dict / list / 其它展开；
 // - splitByPrintableWidth 的切分语义是「显示宽度 >= 上限时切一刀（含触发字符）」。
-import { displayWidth } from './textWidthCorrection.js'
+import { displayWidth } from './displayWidth.js'
 import { helpWidth } from './helpLayout.js'
 
 const MIN_MARGIN = 4

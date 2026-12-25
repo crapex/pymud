@@ -1,22 +1,29 @@
 // 回放渲染纯函数：item → 伪事件 → 行记录；时间戳前缀；原始视图显形；连接事件行；导出序列化。
 //
-// 复用实时渲染链（composables/useMudSocket.js 的 toLineRecords）：
+// **本模块是数据层**（M6 / 专文 §7.6）：只做「录制数据 → 行文本」的加工，
+// **不含任何终端语义** ——
+//   · **不做宽度矫正 / 不补字符**（v1 的 `utils/textWidthCorrection.js` 一整套
+//     都不要了）：宽度由「码位替换层」（`width/replace.ts`，1:1 替换）在**写入
+//     引擎前**处理，制表由引擎自己展开（专文 §7.2.4(3) / §7.2.5）；
+//   · **不算折行 / 不推进行号**（v1 的 `utils/terminalAdvance.js` 的 `advance`）：
+//     物理行由行来源层（`terminal/source/rowsource.ts`）按**引擎口径**排，
+//     与实时终端同一条路径；
+//   · **不引 xterm**：回放宿主已换成新引擎（`terminal/view/mount.ts`）。
+//
+// 复用实时渲染链（`composables/useMudSocket.js` 的 `toLineRecords`）：
 // /events 的 item {seq, ts, kind, payload} 包成 {type:'session_text', seq, raw_data} 即可。
 import { normalizeTriggered } from './triggerMarks.js'
 
-// 时间戳前缀样式：只改前景色、不发 ESC[0m —— xterm 的 SGR 状态跨 write 延续，
+// 时间戳前缀样式：只改前景色、不发 ESC[0m —— SGR 状态跨 write 延续，
 // reset 会清掉上一条未闭合的颜色/粗体，导致回放与实时不一致。
 export const ANSI_STAMP = '\x1b[38;5;244m'
 export const ANSI_STAMP_END = '\x1b[39m'
 
-// 行内触发标记：画进终端文本本身，因此**真正绑定在行上** —— 上下滚动随行走，
-// 左右滚动随内容走，不需要任何 overlay 定位（2026-12-16 用户反馈后改版）。
-//
-// 行首「标记槽」固定 3 格（⚡ 占 2 格 + 1 空格），未触发行用 3 个空格占位，
-// 这样所有行的时间戳与正文起始列都保持对齐（触发行只是多了一个 ⚡）。
-export const TRIGGER_MARK = '\x1b[38;5;220m⚡\x1b[39m '
-//: 未触发行的标记槽占位（3 格，与 ⚡+空格 同宽）
-export const TRIGGER_GUTTER = '   '
+// ⚠️ **D31（2026-12-24）**：行首的「触发标记槽」已**整体移除** ——
+//   触发标记改成**渲染层装饰**（画在**最后一列**，与实时终端同一条路径：
+//   `terminal/view/triggerMark.ts` 的 `markColumn` + 宿主的 `RowMark`）。
+//   → 文本里不再有 ⚡ / 等宽空格 → 所有行的正文都从第 0 列开始，
+//     回放页与实时终端的正文起始列也**一致**了。
 
 // 去 ANSI：OSC / CSI / 两字节转义（与后端 persistence/export.py 同口径）
 const ANSI_RE = /\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b[@-Z\\-_]/g
@@ -102,8 +109,8 @@ function valueText(value) {
 /** 连接 / 断开事件 → 一行 info 风格文本（实时终端不显示这两类，回放专用）。 */
 export function connectionLine(item, styles = {}) {
   const payload = item?.payload ?? {}
-  const style = styles.INFO_STYLE || ''
-  const clear = style ? (styles.CLR_STYLE || '') : ''
+  const style = styles.info_style || ''
+  const clear = style ? (styles.clr_style || '') : ''
   let body = ''
   if (item?.kind === 'connection_opened') {
     const parts = []
@@ -119,35 +126,12 @@ export function connectionLine(item, styles = {}) {
 }
 
 /**
- * 剔除行首标记槽（3 格）。
+ * items → 可直接写入引擎的行记录数组。
  *
- * 标记槽是界面标记（触发行 ⚡ / 其余 3 空格），不属于日志正文 ——
- * 复制文本要给出干净正文，与实时终端、导出文件同口径。
- * 选区从行首开始时才剔除首行；中途起选不动用户选中的内容。
+ * 每行文本 = 时间戳前缀 + 正文。
  *
- * @param {string} text 选区文本（xterm 取出的可见文本，不含 ANSI）
- * @param {{start?: {x: number}}} pos 选区起点（x = 列号）
- */
-export function stripTriggerGutter(text, pos) {
-  const lines = String(text ?? '').split('\n')
-  const fromLineStart = !pos || pos.start?.x === 0
-  return lines
-    .map((line, index) => {
-      if (index > 0 || fromLineStart) {
-        if (line.startsWith('⚡ ')) return line.slice(2)
-        if (line.startsWith('⚡')) return line.slice(1)
-        if (line.startsWith(TRIGGER_GUTTER)) return line.slice(TRIGGER_GUTTER.length)
-      }
-      return line
-    })
-    .join('\n')
-}
-
-/**
- * items → 可直接写入 xterm 的行记录数组。
- *
- * 每行文本 = 行首标记槽（触发行 ⚡ / 其余空格）+ 时间戳前缀 + 正文。
- * 标记画在文本里 → 随行滚动，天然绑定行（不再用 overlay 定位）。
+ * ⚠️ **D31**：行首**不再**有「触发标记槽」—— 触发标记改成**渲染层装饰**
+ *   （画在最后一列，与实时终端同一条路径）→ 文本里没有 ⚡、也没有占位空格。
  *
  * @param {Array} items /events 的 item 列表（seq 升序）
  * @param {object} styles 回放 styles（frameConfig 的副本；echo_input 默认 true）
@@ -179,11 +163,10 @@ export function renderReplayItems(items, styles = {}, opts = {}, renderEvents) {
     prevDateKey = stamp.dateKey
     for (const rec of records) {
       const content = rawView ? escapeControl(rec.text ?? '') : String(rec.text ?? '')
-      // 行首标记槽：触发行画 ⚡，其余行留同宽空位 → 行内绑定 + 列对齐
+      // ⚠️ **D31**：不再拼行首标记槽（触发行 / 普通行都一样）→ 正文从第 0 列开始。
       const triggered = normalizeTriggered(rec.triggered)
-      const gutter = triggered.length ? TRIGGER_MARK : TRIGGER_GUTTER
       out.push({
-        text: gutter + stamp.prefix + content,
+        text: stamp.prefix + content,
         seq: rec.seq ?? item.seq ?? null,
         raw: rec.raw ?? null,
         segments: rec.segments ?? null,

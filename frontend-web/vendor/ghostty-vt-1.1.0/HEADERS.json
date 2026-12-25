@@ -1,0 +1,185 @@
+{
+  "upstream": "ghostty-org/ghostty",
+  "tag": "vt-1.1.0",
+  "source": "https://raw.githubusercontent.com/ghostty-org/ghostty/vt-1.1.0/",
+  "libraryVersion": "1.1.0",
+  "license": "MIT",
+  "note": "与官方 WASM 产物 libghostty-vt 1.1.0 版本严格匹配的头文件；用于 ABI 交叉校验（头文件 × 二进制）。",
+  "files": [
+    {
+      "path": "include/ghostty/vt/allocator.h",
+      "sha256": "af1a215712f4fe4a8144837142b307c584e231bf639a5e1f92b13f47814e74a3",
+      "bytes": 9474
+    },
+    {
+      "path": "include/ghostty/vt/build_info.h",
+      "sha256": "440539a7e05c53e4749bff00ce6d2a4ae3aa8e736db21bab783e99a176c857ac",
+      "bytes": 7539
+    },
+    {
+      "path": "include/ghostty/vt/color.h",
+      "sha256": "3afe15f5e2b68b37c460e548470a60be2c510d4ef995f855d57ceaebb7aa8b53",
+      "bytes": 12623
+    },
+    {
+      "path": "include/ghostty/vt/color_scheme.h",
+      "sha256": "9f4688a63f7fdbfaa379314b030c1c6b8c1c8e72570b18a3cd7865c7875e5527",
+      "bytes": 2390
+    },
+    {
+      "path": "include/ghostty/vt/device.h",
+      "sha256": "5c3e2bd5ae2b54470b6b9c2acc23ac5483c495a1d47906ffc3cb1301a798faa5",
+      "bytes": 4674
+    },
+    {
+      "path": "include/ghostty/vt/focus.h",
+      "sha256": "10a964de585b4267f706b4e1dc33a8097094f739cc9a08961ccda4735f01d9d9",
+      "bytes": 2206
+    },
+    {
+      "path": "include/ghostty/vt/formatter.h",
+      "sha256": "6d78c553fbdaaba7958c4c393de9c262a06ac251a63891f67fadc579e33d6085",
+      "bytes": 16313
+    },
+    {
+      "path": "include/ghostty/vt/grid_ref.h",
+      "sha256": "3618e00e9d1637481b0662f327b5363783d6fcc0f1fbd16fc6e0a32247198d31",
+      "bytes": 8635
+    },
+    {
+      "path": "include/ghostty/vt/grid_ref_tracked.h",
+      "sha256": "57cdc4f349de150a944d4dd7b6f17bf604b15d8368563102f577253098482e5a",
+      "bytes": 4762
+    },
+    {
+      "path": "include/ghostty/vt/io.h",
+      "sha256": "276b27886d563ca3f3006eabefd6d2d6b21d3a791f4e5bff3242ac95c9e03dd4",
+      "bytes": 5413
+    },
+    {
+      "path": "include/ghostty/vt/key.h",
+      "sha256": "abd51ebd2eea8ea053f68dfa26759ded280466da6970189d94855a3fd4c343a0",
+      "bytes": 857
+    },
+    {
+      "path": "include/ghostty/vt/key/encoder.h",
+      "sha256": "7ff68df66ecc1200026e7af27d45130c0d2830044c0b873391f3cdd0bc96f944",
+      "bytes": 12268
+    },
+    {
+      "path": "include/ghostty/vt/key/event.h",
+      "sha256": "6a15e1dd0769416718ae3419d000a9e60bcbd9f7a36aee5c333b6680e35492b4",
+      "bytes": 24641
+    },
+    {
+      "path": "include/ghostty/vt/kitty_graphics.h",
+      "sha256": "6e2fd91d7b390f65a8aece3ed8104d53e28a07a91f1e254e05f9c1a535da0ae0",
+      "bytes": 33577
+    },
+    {
+      "path": "include/ghostty/vt/modes.h",
+      "sha256": "e3a1b78e65d5bd03ac32c519265d3dda1ca2b635fdf783b1d4c05ec9afee964f",
+      "bytes": 8769
+    },
+    {
+      "path": "include/ghostty/vt/mouse.h",
+      "sha256": "7b9cd231878d3959de9b7d2762b3531c1dcf858dd5ffe95125283ab96342ef3c",
+      "bytes": 2427
+    },
+    {
+      "path": "include/ghostty/vt/mouse/encoder.h",
+      "sha256": "a13880ad9d53912324bfd41c2a46ca3ca6a4914ccc892321d8f233818fe4c0fe",
+      "bytes": 10635
+    },
+    {
+      "path": "include/ghostty/vt/mouse/event.h",
+      "sha256": "8b2006dc2f82701db2998966733b87167f3664dbf8c44b1559722e7e03979216",
+      "bytes": 6634
+    },
+    {
+      "path": "include/ghostty/vt/osc.h",
+      "sha256": "b5aa3d38426f013b0c0c9935aa4d456956d89461043925d181a2770951b50f84",
+      "bytes": 15637
+    },
+    {
+      "path": "include/ghostty/vt/paste.h",
+      "sha256": "844127fef490443117b3bebc18bb0405f703c4379fa6c9f029d310807ae74db5",
+      "bytes": 8702
+    },
+    {
+      "path": "include/ghostty/vt/point.h",
+      "sha256": "c7e0803840253812a889424997225d47f4fa33c405804f151f38662daca9f332",
+      "bytes": 2232
+    },
+    {
+      "path": "include/ghostty/vt/render.h",
+      "sha256": "6a8776ab477083230041c41078d6c26e2050c209d14921557b8f96f6ec4c1bed",
+      "bytes": 52112
+    },
+    {
+      "path": "include/ghostty/vt/screen.h",
+      "sha256": "5b1c2f644d5648f5039112a532314be17c4db40b4de5e1af0c4b66d511a07261",
+      "bytes": 12878
+    },
+    {
+      "path": "include/ghostty/vt/search.h",
+      "sha256": "c6f77f31e2b3b6a5fef0fef0bd0026a8b69fb7dc438ea6e45930295634ec97d8",
+      "bytes": 17941
+    },
+    {
+      "path": "include/ghostty/vt/selection.h",
+      "sha256": "d8e8b718350a0d2f044dc9bb61479ea669627052c779d64a6cd52e1ed17126e8",
+      "bytes": 41407
+    },
+    {
+      "path": "include/ghostty/vt/sgr.h",
+      "sha256": "9c7f489a07360ec466a9888b487a1bd3527779427a96e0434ab40e42f607662e",
+      "bytes": 10502
+    },
+    {
+      "path": "include/ghostty/vt/size_report.h",
+      "sha256": "2f2670b38a35c46ec90533716afc8d7da8cf530583ca3d3126b20aba53409117",
+      "bytes": 3473
+    },
+    {
+      "path": "include/ghostty/vt/snapshot.h",
+      "sha256": "06458be017740d0a3637f090b07097179bdf97fc4b12f7fe5e21690712f97790",
+      "bytes": 30792
+    },
+    {
+      "path": "include/ghostty/vt/style.h",
+      "sha256": "6d7ddf28df06bfa2c8a60689928d02ebb0639b6161df9249cf224a0215a1f5c6",
+      "bytes": 7755
+    },
+    {
+      "path": "include/ghostty/vt/sys.h",
+      "sha256": "075dfb3f05c5a96bec1e37beada45ee5c73d08ee52f88228dceb7798ede6114c",
+      "bytes": 10445
+    },
+    {
+      "path": "include/ghostty/vt/terminal.h",
+      "sha256": "c75dec238d8086bb06b96efe3f70fab4db41f72fac34e0b373121fc71df792af",
+      "bytes": 130684
+    },
+    {
+      "path": "include/ghostty/vt/types.h",
+      "sha256": "0839958c8d4c967d6d8a0f89b963e4623b89e9c2206dae8ed0bbd9b3bc1c5415",
+      "bytes": 22070
+    },
+    {
+      "path": "include/ghostty/vt/unicode.h",
+      "sha256": "2bbffab612cc2deedd67d49dfce1661670aed3a8627bcf671b5cf38e33db850a",
+      "bytes": 6877
+    },
+    {
+      "path": "include/ghostty/vt/version.h",
+      "sha256": "d8776da32a68bca159defe0b153bf14b9a1cc15988ee596ab2a3fcfd8d72d814",
+      "bytes": 2935
+    },
+    {
+      "path": "include/ghostty/vt/wasm.h",
+      "sha256": "af256558795c9675dbec5b76af924c2b2e78c5aacede2fc0affdfedad1980096",
+      "bytes": 6082
+    }
+  ]
+}

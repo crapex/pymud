@@ -26,7 +26,7 @@ PyMUD 的用户配置保存在**启动目录**下的配置文件中。推荐在 
 | 层 | 入口 | 作用范围 | 生效时机 | 典型例子 |
 |---|---|---|---|---|
 | **持久化配置（L1）** | 启动目录下的用户配置文件 / `/config` 配置页 | 进程级 | **下次创建会话**或**重启服务** | `sessions`、`preset_servers`、`persistence.*`、`network.*` |
-| **运行时开关（L2）** | `settings.client.*`（脚本里用 `session.application.settings.client.xxx = ...` 改，类型校验立即生效） | 进程级所有会话 | **立即** | `client.verbatim`、`client.echo_input`、`client.gmcp_info` |
+| **运行时开关（L2）** | `settings.terminal.*` / `settings.client.*`（脚本里用 `session.application.settings.terminal.xxx = ...` 改，类型校验立即生效） | 进程级所有会话 | **立即** | `terminal.blink_mode`、`terminal.echo_input`、`terminal.gmcp_info` |
 | **单会话操作（L3）** | 脚本调用 `session.xxx(...)` 或嵌入命令 | 单个会话 | **立即** | `#clear`、`#persist on\|off`、`session.setStatusLayout(...)` |
 
 > 配置页里标注“需重启”的字段（如 `fastapi.host` / `fastapi.port`）修改后必须重启后端服务；标注“只读”的字段（如 `fastapi.files_root_dir`、`fastapi.db_url`、`default.*`）不可在页面上修改。
@@ -39,11 +39,11 @@ PyMUD 的用户配置保存在**启动目录**下的配置文件中。推荐在 
 language: zh-CN          # 界面语言
 fastapi: { ... }         # 服务/框架配置（多项需重启）
 appinfo: { ... }         # 应用信息（只读）
-styles: { ... }          # 终端配色与样式
+terminal: { ... }        # 终端本身配置（主题 / 渲染 / 样式 / 网格 / 滚动 / 显示开关）
 sessions: { ... }        # 已配置的 MUD 会话/服务器（键 = 会话名）
 preset_servers: { ... }  # 预设服务器（键 = 显示名）
 auto_chars: []           # 自动登录的角色名列表
-client: { ... }          # 客户端行为与前端界面配置
+client: { ... }          # 客户端行为与前端界面配置（不含终端本身配置）
 network: { ... }         # 网络/出口/代理配置
 default: { ... }         # 新建 MUD 会话的默认参数模板
 persistence: { ... }     # 会话数据持久化（SQLite）
@@ -64,8 +64,10 @@ sessions:
       myid: ["登录名", "密码", "myscript"]
     default_script: "my"
 
-client:
+terminal:
   echo_input: false
+
+client:
   auto_reconnect: false
 ```
 
@@ -84,7 +86,7 @@ client:
 | 字段 | 默认值 | 说明 |
 |---|---:|---|
 | `app_name` | `pymud` | 服务名（OpenAPI 标题与日志前缀）。 |
-| `api_version` | `0.1.0` | 对外 API 版本（OpenAPI 元数据）。 |
+| `api_version` | `0.33.0` | 对外 API 版本（OpenAPI 元数据）；由 `config/default.yaml` 显式声明。 |
 | `api_description` | `PyMUD FastAPI ASGI` | API 描述。 |
 | `default_locale` | `zh-CN` | 默认语言（i18n 回退语言）。 |
 | `host` | `0.0.0.0` | 监听地址；**改后需重启**。 |
@@ -129,21 +131,38 @@ client:
 
 > 该段**不在 `/config` 配置页中展示**；界面上的「关于」面板会只读显示应用信息（含版本与依赖包清单）。
 
-## 4. `styles`（终端配色与样式）
+## 4. `terminal`（终端配置）
 
-控制终端显示样式（ANSI 颜色/主题）。
+终端本身的配置统一放在 `terminal` 段（`TerminalSettings`）；原顶层 `styles` 段已删除，旧 `styles.*` 键不再兼容。终端输出样式键统一为小写 snake_case。
 
 | 字段 | 默认值 | 说明 |
 |---|---:|---|
 | `theme` | `default` | 终端主题名（预设名或 `custom`）。 |
 | `theme_custom` | （见下） | 自定义主题（`theme=custom` 时生效）。 |
-| `blink_style` | `["italic", "double_underline"]` | BLINK 文本的替代显示样式（可多选；空列表表示不映射）。可选：`bold` / `italic` / `underline` / `double_underline`。 |
-| `INFO_STYLE` | `\x1b[48;5;22m\x1b[38;5;252m` | 信息行 ANSI 样式。 |
-| `WARN_STYLE` | `\x1b[48;5;220m\x1b[38;5;238m` | 警告行 ANSI 样式。 |
-| `ERR_STYLE` | `\x1b[48;5;160m\x1b[38;5;252m` | 错误行 ANSI 样式。 |
-| `CMD_STYLE` | `\x1b[48;5;22m\x1b[38;5;252m` | 命令回显 ANSI 样式。 |
-| `CLR_STYLE` | `\x1b[0m` | ANSI 重置序列。 |
-| `custom` | `{}` | 自定义样式（名称 -> ANSI 序列）。 |
+| `blink_mode` | `inverse` | 闪烁（SGR 5/6）的**视觉形态**：`inverse` = 前景/背景互换（缺省）· `hidden` = 文字消失/出现 · `background` = 只闪底色；非法值回落到 `inverse`。详见 [终端显示](../ui/terminal.md)。 |
+| `bold_mode` | `bright_bold` | 粗体（SGR 1）显示形态：`none` / `bold` / `bright` / `bright_bold`（缺省）。 |
+| `italic_mode` | `italic` | 斜体（SGR 3）显示形态：`none` / `italic`（缺省）。 |
+| `info_style` | `[48;5;22m[38;5;252m` | 信息行 ANSI 样式。 |
+| `warn_style` | `[48;5;220m[38;5;238m` | 警告行 ANSI 样式。 |
+| `err_style` | `[48;5;160m[38;5;252m` | 错误行 ANSI 样式。 |
+| `cmd_style` | `[48;5;22m[38;5;252m` | 命令回显 ANSI 样式。 |
+| `clr_style` | `[0m` | ANSI 复位序列。 |
+| `show_cursor` | `false` | 终端内是否画光标（默认不画：终端是只读显示面）。 |
+| `padding` | `{left: 4, right: 4, top: 0, bottom: 0}` | 终端绘制区四边内边距（px，范围 0–64）。 |
+| `buffer_lines` | `5000` | 终端回滚缓冲行数（三处同源：Trace 容量 / 前端消息上限 / scrollback）。 |
+| `naws_width` | `150` | NAWS 协商终端宽度（列）。 |
+| `naws_height` | `40` | NAWS 协商终端高度（行）。 |
+| `tabstop` | `8` | 制表位宽度。 |
+| `newline` | `\n` | 终端输出换行符。 |
+| `scroll_mode` | `continuous` | 终端滚动模式：`continuous`（连续滚动）/ `split`（上下分屏滚动）。 |
+| `split_ratio` | `0.5` | 上下分屏时上半屏（历史窗）占终端区域的比例（0.2–0.8，配置页步进 0.05）。 |
+| `split_anchor_policy` | `seam` | 分屏锚点策略：`seam`（默认，首次分屏在接缝）/ `bottom`（首次在底部，再下翻取消分屏）。 |
+| `echo_input` | `false` | 是否回显本地输入到终端。 |
+| `gmcp_info` | `true` | 是否显示后端推送的 GMCP 数据。 |
+| `msdp_info` | `true` | 是否显示后端推送的 MSDP 数据。 |
+| `mssp_info` | `true` | 是否显示后端推送的 MSSP 数据。 |
+| `show_trigger_marks` | `false` | 是否显示终端行的触发标记（实时终端与回放页共用）。 |
+| `watcher_debug` | `true` | 条件命中（`watcher_fired`）是否渲染为调试行。 |
 
 `theme_custom`：
 
@@ -154,6 +173,8 @@ client:
 | `background` | `#1e1e1e` | 默认背景色。 |
 
 > 颜色值需为 `#RRGGBB`；非法值会回退到默认值。
+>
+> 已删除字段：`styles.custom`、`client.lazy_mode`、`client.cursor`、`client.remain_last_input`、`client.encoding_errors`、`client.status_divider`、`client.status_width`、`client.status_height`、`client.frontend.overview_panel`、`client.frontend.refresh_interval`、`client.frontend.theme`（前端界面样式跟随终端主题，不再有独立的前端主题配置）。
 
 ## 5. `sessions`（已配置的 MUD 服务器）
 
@@ -225,7 +246,7 @@ preset_servers:
 
 ## 8. `client`（客户端行为配置）
 
-控制终端/会话行为与前端界面。
+控制客户端行为与前端界面（终端本身配置见第 4 节 `terminal`）。
 
 ```{warning}
 命令分隔符的字段名是 **`seperator`**（不是 `separator`），按直觉拼成 `separator` 不会报错，但也不会生效。
@@ -235,17 +256,9 @@ preset_servers:
 
 | 字段 | 默认值 | 说明 |
 |---|---:|---|
-| `encoding` | `utf8` | 终端编码。 |
-| `encoding_errors` | `ignore` | 编码转换失效时的处理方式（`ignore` / `replace` 等）。 |
+| `encoding` | `utf8` | 协议协商的客户端编码能力（CHARSET）。 |
 | `verbatim` | `false` | 是否逐字回显服务端数据（不过滤控制序列）。 |
-| `lazy_mode` | `false` | 是否启用懒解析模式。 |
 | `cmd_prefix` | `""` | 命令前缀（为空表示无前缀）。 |
-| `cursor` | `BLINKING_BEAM` | 光标形状。 |
-| `buffer_lines` | `5000` | 终端回滚缓冲行数。 |
-| `naws_width` | `150` | NAWS 协商终端宽度（列）。 |
-| `naws_height` | `40` | NAWS 协商终端高度（行）。 |
-| `newline` | `\n` | 换行符。 |
-| `tabstop` | `8` | 制表位宽度。 |
 | `noparser` | `/` | 不解析前缀（原样显示服务器文本）。 |
 | `seperator` | `;` | 命令分隔符。 |
 | `appcmdflag` | `#` | 判定“不计入上次命令（`#repeat`）”的输入前缀；与嵌入命令的 `#` 前缀保持一致即可。 |
@@ -256,34 +269,18 @@ preset_servers:
 | `reconnect_wait` | `15` | 自动重连等待时长（秒）。 |
 | `var_autosave` | `true` | 变量是否自动保存。 |
 | `var_autoload` | `true` | 启动时是否自动加载变量。 |
-| `remain_last_input` | `true` | 断线重连后是否保留上次输入。 |
-| `echo_input` | `false` | 是否回显本地输入。 |
-| `beautify` | `true` | 是否美化输出（对齐/高亮）。 |
-| `gmcp_info` | `true` | 是否显示后端推送的 GMCP 数据。 |
-| `msdp_info` | `true` | 是否显示后端推送的 MSDP 数据。 |
-| `mssp_info` | `true` | 是否显示后端推送的 MSSP 数据。 |
 | `trace_watchers` | `true` | 条件命中（watcher）是否写入 Trace（占用 seq/环形缓冲，可补发重放）。 |
 | `history_records` | `500` | 命令历史保留条数（实际容量 = `max(9, 本值)`）。 |
 | `history_popup_records` | `20` | 历史弹窗一次显示的条数。 |
 | `refresh_interval` | `100` | 状态窗口刷新推送周期（毫秒），0 = 关闭。 |
-| `status_divider` | `true` | 是否显示状态栏分隔线。 |
-| `status_display` | `1` | 状态栏显示模式（1 = 单行，2 = 双行）。 |
-| `status_width` | `30` | 状态栏宽度（字符）。 |
-| `status_height` | `6` | 状态栏高度（行）。 |
-| `split_ratio` | `0.5` | 终端上下分屏时，上半屏（历史窗）占终端区域比例。 |
-| `scroll_mode` | `continuous` | 终端滚动模式：`continuous`（连续滚动）/ `split`（分屏滚动）。 |
+| `status_display` | `1` | 状态窗口显示位置：`0` = 不显示，`1` = 终端下方（默认），`2` = 终端右侧。 |
 | `frontend` | （见下） | 前端界面配置。 |
 
 ### 8.1 `client.frontend`
 
 | 字段 | 默认值 | 说明 |
 |---|---:|---|
-| `theme` | `default` | 前端主题名（预留）。 |
-| `refresh_interval` | `100` | 状态窗口刷新推送周期（毫秒），0 = 关闭。 |
-| `overview_panel` | `true` | 是否显示概览面板。 |
 | `right_panels` | `[]` | 右侧面板配置列表（整体增删改），每项含 `id`、`title`。 |
-| `show_trigger_marks` | `false` | 终端行是否显示触发标记。 |
-| `watcher_debug` | `true` | 条件命中（`watcher_fired`）是否渲染为调试行。 |
 | `pad` | （见下） | 方向 Pad 显示配置。 |
 | `completion` | （见下） | 补全策略默认值。 |
 | `keys` | （见下） | 键盘按键绑定配置。 |
@@ -321,13 +318,21 @@ preset_servers:
 示例：
 
 ```yaml
+terminal:
+  echo_input: false
+  scroll_mode: split
+  show_trigger_marks: true
+  padding:
+    left: 4
+    right: 4
+    top: 0
+    bottom: 0
+
 client:
   seperator: ";"
   appcmdflag: "#"
-  echo_input: false
-  scroll_mode: split
+  status_display: 1
   frontend:
-    show_trigger_marks: true
     pad:
       enabled: true
     keys:
@@ -337,9 +342,6 @@ client:
           enabled: true
           repeat: false
           note: "看周围"
-      pad_numpad:
-        enabled: true
-        hub: true
 ```
 
 ## 9. `network`（网络/出口配置）
@@ -382,7 +384,7 @@ network:
 | 字段 | 默认值 | 说明 |
 |---|---:|---|
 | `enabled` | `true` | 持久化总开关（关 = 不建库、不写库）。 |
-| `dir` | `save` | 会话库根目录；相对路径相对 `fastapi.files_root_dir`（即启动目录），也可写绝对路径。该目录同时也是 `#save` 的 `save/<会话名>.mud` 存放处。 |
+| `dir` | `save` | 会话库根目录；相对路径相对 `fastapi.files_root_dir`（即启动目录），也可写绝对路径。所有持久化均写入该目录下的会话 SQLite 库（不再生成 `.mud`）。 |
 | `trace_enabled` | `false` | 是否把 TraceHistory 内容落库。 |
 | `store_display` | `false` | 是否保留 `ServerText.display`（默认裁掉，由 raw 重算）。 |
 | `exclude_kinds` | `["telnet_command"]` | 不落库的 Trace 载荷 kind 列表。 |
