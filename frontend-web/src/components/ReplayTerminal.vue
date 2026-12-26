@@ -38,7 +38,14 @@ import { useContextMenu, COPY_MENU_ITEMS_NO_VT } from '../composables/useContext
 import CopyContextMenu from './terminal/CopyContextMenu.vue'
 import TriggerTip from './terminal/TriggerTip.vue'
 import { markColumn, replayTriggerMarks } from '../terminal/view/triggerMark.ts'
-import { ensureTermFontLoaded, termFont, termFontSize, termFontStack } from '../termFont.js'
+import {
+  ensureDefaultFontLoaded,
+  ensureTermFontLoaded,
+  termFont,
+  termFontSize,
+  termFontStack,
+  wideFallbackReady,
+} from '../termFont.js'
 import { MONO_FONT_STACK } from '../fonts.js'
 
 const store = useReplayStore()
@@ -556,6 +563,16 @@ watch([termFont, termFontSize], async ([font]) => {
   rewrite()
 })
 
+// 默认字体（PymudMono SC 三个 face）迟到就位 / 切换后端后重载完成：
+// 按回退字体量得的格宽作废 → 重算几何（可能改列数/行数）→ 整屏重写重绘。
+watch(wideFallbackReady, (ready) => {
+  if (!ready || !terminal || disposed) return
+  terminal.setFont(termFontStack(), termFontSize.value)
+  const next = fitGeometry()
+  terminal.resize(next)
+  rewrite()
+})
+
 watch(
   () => config.terminalTheme,
   (theme) => {
@@ -608,6 +625,8 @@ watch(
 onMounted(async () => {
   const canvas = canvasEl.value
   if (!canvas) return
+  // 按当前 backendBase() 动态注册默认字体三个 face（与实时终端同源）。
+  void ensureDefaultFontLoaded()
   try {
     await ensureTermFontLoaded(termFont.value)
   } catch {

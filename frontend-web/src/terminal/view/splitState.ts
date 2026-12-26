@@ -16,23 +16,33 @@
 //   > 下标是会移动的（缓存超上限后从头部裁剪）→ 实现上一律用**绝对序号**
 //   > （写入时的「下标 + 已丢弃数」）作为不变量，渲染时才换算回当前下标。
 //
-// 术语：
-//   anchorIndex —— 上半屏最底部那条消息在客户端缓存里的下标；
-//   baseIndex   —— 分裂瞬间的锚点（合并阈值），向下回到它就合并回单屏；
-//   delta > 0   —— 向上（更早），delta < 0 —— 向下（更晚）。
+// 方案 A（2026-12-26）：滚动单位从「一条消息」改为**终端物理行**。
+// 锚点用 `(anchorIndex, anchorOffset)` 表达：
+//   anchorIndex  —— seam 所在的消息下标（缓存下标空间）；
+//   anchorOffset —— 在该消息内**包含的物理行数**（1..消息行数）；
+//   baseIndex/baseOffset —— 分裂瞬间的 seam（合并阈值）；
+//   delta > 0    —— 向上（更早，seam 行号减小），delta < 0 —— 向下（更晚）。
+// 同时保留旧的「消息下标」数值入口：`enterSplit(n)` / `moveAnchor(..., total)`
+// 在单行消息测试与简单调用里等价于一条消息一行（offset=1）。
 //
 // 本模块是**纯函数**：不碰 store、不碰引擎、不碰 DOM —— 组件层只负责接线。
 //
 // 本模块属终端内核（src/terminal/），**不 import Vue**。
 
+import type { RowAnchor } from '../source/messageList.ts'
+
 /** 分屏状态。 */
 export interface SplitState {
   /** 是否展开（分屏中）。 */
   expanded: boolean
-  /** 锚点消息下标（**缓存下标空间**；绝对序号见 {@link toAbsSplitState}）。 */
+  /** 锚点所在消息下标（**缓存下标空间**；绝对序号见 {@link toAbsSplitState}）。 */
   anchorIndex: number
-  /** 合并阈值 = 分裂瞬间的锚点。 */
+  /** 锚点在消息内的**行偏移**（从消息首行起包含的行数，1..消息行数）。 */
+  anchorOffset: number
+  /** 合并阈值：分裂瞬间的锚点消息下标。 */
   baseIndex: number
+  /** 合并阈值在消息内的行偏移。 */
+  baseOffset: number
 }
 
 /** 分屏状态的**绝对序号**快照（跨会话切换 / 裁剪后恢复用）。 */
@@ -42,20 +52,75 @@ export interface AbsSplitSnapshot {
   anchorAbs: number
   /** 合并阈值的绝对序号。 */
   baseAbs: number
+  /** 锚点在消息内的行偏移（旧快照缺省按 1 处理）。 */
+  anchorOffset?: number
+  /** 合并阈值在消息内的行偏移。 */
+  baseOffset?: number
 }
 
 /** 初始（未展开）状态。 */
 export function createSplitState(): SplitState {
-  return { expanded: false, anchorIndex: -1, baseIndex: -1 }
+  return { expanded: false, anchorIndex: -1, anchorOffset: 0, baseIndex: -1, baseOffset: 0 }
+}
+
+/** 行锚点几何：把 (消息下标, 消息内偏移) 与全局 seam 行号互转。 */
+export interface AnchorGeometry {
+  readonly rowCount: number
+  rowOfAnchor(anchor: RowAnchor): number
+  anchorAtRow(row: number): RowAnchor
+}
+
+/**
+ * 单行消息的兼容几何（测试 / 未注入真实行来源时的兜底）：一条消息占一行。
+ *
+ * @param totalMessages 消息条数（也等于总行数）
+ */
+export function unitRowGeometry(totalMessages: number): AnchorGeometry {
+  const total = Number.isFinite(totalMessages) ? Math.max(0, Math.floor(totalMessages)) : 0
+  return {
+    get rowCount(): number {
+      return total
+    },
+    rowOfAnchor(anchor: RowAnchor): number {
+      if (!anchor || !Number.isFinite(anchor.index) || anchor.index < 0 || total <= 0) return 0
+      const index = Math.max(0, Math.min(total - 1, Math.floor(anchor.index)))
+      const offset = Number.isFinite(anchor.offset) ? anchor.offset : 1
+      return Math.min(total, index + (offset > 0 ? 1 : 0))
+    },
+    anchorAtRow(row: number): RowAnchor {
+      const r = Math.max(0, Math.min(total, Math.floor(Number(row) || 0)))
+      if (r <= 0 || total <= 0) return { index: -1, offset: 0 }
+      return { index: Math.min(total - 1, r - 1), offset: 1 }
+    },
+  }
+}
+
+function normalizeAnchor(initial: number | RowAnchor): RowAnchor {
+  if (typeof initial === 'number') {
+    const n = Number.isFinite(initial) ? Math.floor(initial) : -1
+    return { index: n, offset: n >= 0 ? 1 : 0 }
+  }
+  const index = Number.isFinite(initial?.index) ? Math.floor(initial.index) : -1
+  if (index < 0) return { index: -1, offset: 0 }
+  const rawOffset = Number(initial?.offset)
+  const offset = Number.isFinite(rawOffset) && rawOffset > 0 ? Math.floor(rawOffset) : 1
+  return { index, offset }
 }
 
 /**
  * 进入分屏：锚点与合并阈值同时钉在初始位置。
  *
- * @param initialIndex 初始锚点（视口顶行所在的那条消息）
+ * @param initial 初始行锚点（`{index, offset}`）；数字为单行消息兼容写法（消息下标）
  */
-export function enterSplit(initialIndex: number): SplitState {
-  return { expanded: true, anchorIndex: initialIndex, baseIndex: initialIndex }
+export function enterSplit(initial: number | RowAnchor): SplitState {
+  const anchor = normalizeAnchor(initial)
+  return {
+    expanded: true,
+    anchorIndex: anchor.index,
+    anchorOffset: anchor.offset,
+    baseIndex: anchor.index,
+    baseOffset: anchor.offset,
+  }
 }
 
 /** 分屏锚点策略（terminal.split_anchor_policy）。 */
@@ -63,53 +128,93 @@ export type SplitAnchorPolicy = 'seam' | 'bottom'
 
 /** {@link moveAnchor} 的可选参数。 */
 export interface MoveAnchorOptions {
-  /** 上滚下限锚点（A 方案；缺省 0）。超出当前基准时按基准夹取。 */
+  /** 上滚下限 seam 行（行级，A 方案；缺省 1）。超出当前基准时按基准夹取。 */
+  minRow?: number
+  /** 旧消息级下限锚点（消息下标；兼容旧调用，按该消息末尾换算成行）。 */
   minAnchor?: number
   /** 锚点策略：seam（默认）/ bottom。 */
   policy?: SplitAnchorPolicy
+  /** 行锚点几何；未提供且第三参为数字时用单行消息兼容几何。 */
+  geometry?: AnchorGeometry
 }
 
 /**
  * 推进锚点。
  *
  * @param state 当前状态
- * @param delta > 0 向上（更早），< 0 向下（更晚）；单位 = **一条消息**
- * @param total 客户端缓存里的消息条数
- * @param options 下限锚点 / 锚点策略
+ * @param delta > 0 向上（更早），< 0 向下（更晚）；单位 = **物理行**
+ * @param geometryOrTotal 真实行来源几何（`AnchorGeometry`）；数字为单行消息兼容写法（消息条数）
+ * @param options 下限（`minRow` 行级 / `minAnchor` 兼容旧消息下标）/ 锚点策略
  * @returns 新状态；合并时返回**全新对象**（调用方用引用比较即可发现归零）
  */
 export function moveAnchor(
   state: SplitState,
   delta: number,
-  total: number,
+  geometryOrTotal: AnchorGeometry | number,
   options: MoveAnchorOptions = {},
 ): SplitState {
   if (!state || !state.expanded) return state
-  if (!Number.isFinite(total) || total <= 0) return createSplitState()
-  // 初始锚点已在最顶 = 视口上方没有历史，分屏没有意义 → 不分裂
-  if (state.baseIndex <= 0) return createSplitState()
+  const geometry =
+    typeof geometryOrTotal === 'number'
+      ? unitRowGeometry(geometryOrTotal)
+      : geometryOrTotal
+  if (!geometry || !(geometry.rowCount > 0)) return createSplitState()
   const step = Number.isFinite(delta) ? delta : 0
   const policy: SplitAnchorPolicy = options?.policy === 'bottom' ? 'bottom' : 'seam'
-  const rawMin = Number(options?.minAnchor)
-  const minAnchor = Number.isFinite(rawMin) ? Math.max(0, Math.floor(rawMin)) : 0
-  // 锚点「后移」= 下标变大 = 更晚
-  const next = state.anchorIndex - step
+
+  const anchorRow = geometry.rowOfAnchor({
+    index: state.anchorIndex,
+    offset: state.anchorOffset,
+  })
+  const baseRow = geometry.rowOfAnchor({
+    index: state.baseIndex,
+    offset: state.baseOffset,
+  })
+  // 初始 seam 就在第 0 行 → 上方没有历史，分屏没有意义 → 不分裂
+  if (baseRow <= 0) return createSplitState()
+
+  let minRow = 1
+  const rawMinRow = Number(options?.minRow)
+  if (Number.isFinite(rawMinRow)) {
+    minRow = Math.max(0, Math.floor(rawMinRow))
+  } else {
+    const rawMinAnchor = Number(options?.minAnchor)
+    if (Number.isFinite(rawMinAnchor)) {
+      // 旧口径：minAnchor = 消息下标下限，对应「该消息末尾」的 seam 行
+      minRow = Math.max(
+        0,
+        Math.floor(
+          geometry.rowOfAnchor({
+            index: Math.floor(rawMinAnchor),
+            offset: Number.MAX_SAFE_INTEGER,
+          }),
+        ),
+      )
+    }
+  }
+  if (geometry.rowCount > 0) minRow = Math.max(1, minRow)
+
+  // 锚点「后移」= seam 行号变大 = 更晚；step > 0 向上（更早）= seam 变小
+  const next = anchorRow - step
   if (policy === 'bottom') {
     // 已在底部再向下翻 → 取消分屏（等价于接缝策略的回接缝合并）
-    if (step < 0 && state.anchorIndex >= state.baseIndex) return createSplitState()
+    if (step < 0 && anchorRow >= baseRow) return createSplitState()
     // 越过基准：先夹到底部锚点并保持展开，下一次下翻才取消
-    if (next >= state.baseIndex) return { ...state, anchorIndex: state.baseIndex }
-    const lower = Math.max(0, Math.min(state.baseIndex, minAnchor))
-    const clamped = Math.max(lower, Math.min(state.baseIndex, next))
-    return { ...state, anchorIndex: clamped }
+    if (next >= baseRow) {
+      return { ...state, anchorIndex: state.baseIndex, anchorOffset: state.baseOffset }
+    }
+    const lower = Math.max(0, Math.min(baseRow, minRow))
+    const clamped = Math.max(lower, Math.min(baseRow, next))
+    const anchor = geometry.anchorAtRow(clamped)
+    return { ...state, anchorIndex: anchor.index, anchorOffset: anchor.offset }
   }
-  // seam：回到（或越过）初始锚点 → 合并回 collapsed
-  if (next >= state.baseIndex) return createSplitState()
-  // 上滚下限：A 方案（整消息窗口顶部回到第 1 行）；下限不越过当前基准
-  const lower = Math.max(0, Math.min(state.baseIndex, minAnchor))
-  const clamped = Math.max(lower, Math.min(total - 1, next))
-  // 下限高于当前接缝锚点时夹回接缝本身（仍保持展开，不误触发合并）
-  return { ...state, anchorIndex: clamped }
+  // seam：回到（或越过）初始 seam → 合并回 collapsed
+  if (next >= baseRow) return createSplitState()
+  // 上滚下限：顶部回到第 1 行（窗口填满容量）→ 下限不越过当前基准
+  const lower = Math.max(0, Math.min(baseRow, minRow))
+  const clamped = Math.max(lower, Math.min(baseRow, next))
+  const anchor = geometry.anchorAtRow(clamped)
+  return { ...state, anchorIndex: anchor.index, anchorOffset: anchor.offset }
 }
 
 /**
@@ -123,7 +228,14 @@ export function shiftSplit(state: SplitState, dropped: number): SplitState {
   if (!Number.isFinite(dropped) || dropped <= 0) return state
   const baseIndex = state.baseIndex - dropped
   if (baseIndex < 0) return createSplitState()
-  return { ...state, anchorIndex: Math.max(0, state.anchorIndex - dropped), baseIndex }
+  // 消息下标平移，消息内行偏移保持不变（偏移只与该消息自身内容有关）
+  return {
+    ...state,
+    anchorIndex: Math.max(0, state.anchorIndex - dropped),
+    anchorOffset: state.anchorOffset,
+    baseIndex,
+    baseOffset: state.baseOffset,
+  }
 }
 
 /**
@@ -138,6 +250,8 @@ export function toAbsSplitState(state: SplitState, dropped = 0): AbsSplitSnapsho
     expanded: true,
     anchorAbs: state.anchorIndex + d,
     baseAbs: state.baseIndex + d,
+    anchorOffset: state.anchorOffset,
+    baseOffset: state.baseOffset,
   }
 }
 
@@ -156,7 +270,16 @@ export function fromAbsSplitState(
   const baseIndex = snapshot.baseAbs - d
   if (!Number.isFinite(anchorIndex) || !Number.isFinite(baseIndex)) return createSplitState()
   if (baseIndex < 0 || anchorIndex < 0 || anchorIndex > baseIndex) return createSplitState()
-  return { expanded: true, anchorIndex, baseIndex }
+  const anchorOffset =
+    Number.isFinite(snapshot.anchorOffset) && Number(snapshot.anchorOffset) > 0
+      ? Math.floor(Number(snapshot.anchorOffset))
+      : 1
+  const baseOffset =
+    Number.isFinite(snapshot.baseOffset) && Number(snapshot.baseOffset) > 0
+      ? Math.floor(Number(snapshot.baseOffset))
+      : 1
+  if (anchorIndex === baseIndex && anchorOffset > baseOffset) return createSplitState()
+  return { expanded: true, anchorIndex, anchorOffset, baseIndex, baseOffset }
 }
 
 /**

@@ -1,6 +1,7 @@
 // Pad 位置与尺寸计算：实测 body / xterm / status 的视口绝对 rect + 后端配置 → 几何结果。
 // 公式与显示判定链见 docs/design/direction-pad.md §8.2～§8.4。纯函数，不碰 DOM。
-import { BASE_H, MIN_D, PAD_LIMITS } from './directionConst.js'
+import { MIN_D, PAD_BAR_HEIGHT_RATIO, PAD_LIMITS } from './directionConst.js'
+import { splitDirectionTokens } from './directionTokens.js'
 
 const HIDDEN = { visible: false, diameter: 0, right: 0, bottom: 0 }
 
@@ -51,10 +52,16 @@ export function padGeometry({
 
   const widthAvail = xtermRect.right - xtermRect.left - rightGap
   const heightAvail = statusRect.top - xtermRect.top - bottomGap
-  // 底栏带高仅在含 enter/out 时计入。
-  const baseHeight = directions.includes('enter') || directions.includes('out') ? BASE_H : 0
+  // 底栏（enter/out 或「更多方向」触发器）高度 = D/8（四环全满时单环的径向厚度）。
+  // 总高 = D + D/8，必须不超过可用高度 → D <= H_avail / (1 + 1/8)。
+  const split = splitDirectionTokens(directions)
+  const hasBar =
+    split.standard.includes('enter') ||
+    split.standard.includes('out') ||
+    split.extra.length > 0
+  const heightLimit = hasBar ? heightAvail / (1 + PAD_BAR_HEIGHT_RATIO) : heightAvail
 
-  const diameter = Math.min(maxSize, widthAvail, heightAvail - baseHeight)
+  const diameter = Math.min(maxSize, widthAvail, heightLimit)
   if (diameter < MIN_D) return HIDDEN
 
   // right/bottom 是 CSS position:absolute 的偏移量：距 pane-body 右/下边缘的距离。

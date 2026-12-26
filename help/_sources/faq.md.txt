@@ -1,7 +1,7 @@
 # 常见问题（FAQ）
 
 > 按现象查原因与解决步骤：启动、账号、会话、配置、存档、脚本、回放与日志。
-> 适用版本：api_version 0.37.1 · 包 0.27.dev 系列
+> 适用版本：api_version 0.38.0 · 自 0.27 起
 
 ## 1. 本页覆盖
 
@@ -19,12 +19,12 @@
 
 | 问题 | 回答 |
 |---|---|
-| 启动时提示端口被占用？ | 错误码通常为 `33103` / `10703`。停掉占用端口的进程，或在配置 / 配置页修改 `fastapi.port`（改后需重启），或先用「服务端日志」确认是否有旧进程仍在运行 |
+| 启动时提示端口被占用？ | 当前启动失败通常由 Uvicorn 抛异常 / 启动日志体现（`33103` / `10703` 为预留登记码，当前未实际发射）。停掉占用端口的进程，或在配置 / 配置页修改 `fastapi.port`（改后需重启），或先用「服务端日志」确认是否有旧进程仍在运行 |
 | 浏览器打开是黑屏 / 白屏？ | 新版已修复 Windows 下 `.js` 被识别为 `text/plain` 导致页面黑屏的缺陷（按扩展名强制 `Content-Type`）。仍出现时：清浏览器缓存后重试；确认用的是最新版本；若经反向代理，检查是否被代理改写了 `Content-Type` |
-| 启动目录是什么？ | PyMUD 运行时的基准目录（`-s <目录>` 指定，默认当前目录）；配置、脚本、`app.db`、会话库都在这里，见 [安装与启动](getting-started/install-and-run.md) |
+| 启动目录是什么？ | PyMUD 运行时的基准目录（`-s <目录>` 指定，默认当前目录），配置与脚本查找以此为基准；`app.db` 与会话库位于 `fastapi.files_root_dir`——启动目录命中用户配置文件时就是启动目录，否则落到程序侧 `userscripts_dir()`，见 [安装与启动](getting-started/install-and-run.md) |
 | 如何后台常驻 / 注册为系统服务？ | 使用 `pymud service` 子命令（`install` / `list` / `status` / `enable` / `disable` / `start` / `stop` / `restart` / `uninstall`），支持 systemd（Linux）与 launchd（macOS） |
-| 启动日志在哪？ | 默认写入启动目录下的日志文件（`-l/--logfile` 指定，默认 `pymud.log`）；另有「服务端日志」页可查库内日志 |
-| 为什么会话库 / 存档目录不同？ | 会话库根目录由 `persistence.dir` 决定（当前默认 `save`，相对启动目录）；所有持久化统一在会话 SQLite 库中，见 [配置（pymud.yaml）](getting-started/settings.md) |
+| 启动日志在哪？ | 系统日志按配置写入 `fastapi.db_url` 指向的 `app.db`（默认随 `fastapi.files_root_dir`），可在「服务端日志」页查看；`-l/--logfile` 当前仅解析参数、不生效 |
+| 为什么会话库 / 存档目录不同？ | 会话库根目录由 `persistence.dir` 决定（当前默认 `save`），相对 `fastapi.files_root_dir`（启动目录命中用户配置时为启动目录，否则为 `userscripts_dir()`）；所有持久化统一在会话 SQLite 库中，见 [配置（pymud.yaml）](getting-started/settings.md) |
 
 ## 3. 账号与登录
 
@@ -32,7 +32,7 @@
 |---|---|
 | 默认管理员账号是什么？ | 用户名 `admin`，密码 `admin123`（首次启动自动创建，受 `fastapi.create_default_admin` 控制）。登录后请立即改密，见 [首次登录](getting-started/first-login.md) |
 | 在哪里改用户名 / 密码？ | 主界面菜单「系统 → 修改用户名/密码」；该入口仅对默认账号生效 |
-| 忘记密码怎么办？ | 没有命令行重置用户密码的接口：停服后删除启动目录 `app.db`（会丢失账号 / 日志等活动数据）重启可重新生成 `admin/admin123`；或用其它仍可登录的账号 / 临时开启注册建号 |
+| 忘记密码怎么办？ | 没有命令行重置用户密码的接口：停服后删除 `fastapi.files_root_dir` 下的 `app.db`（通常为启动目录，未命中用户配置时在 `userscripts_dir()`；会丢失账号 / 日志等活动数据）重启可重新生成 `admin/admin123`；或用其它仍可登录的账号 / 临时开启注册建号 |
 | 如何关闭自助注册？ | 配置 `fastapi.register_enabled=false` 并重启服务 |
 | 刷新页面要重新登录吗？ | 通常不用：refresh 令牌保存在浏览器 `localStorage`，未过期时自动续期；access 令牌只在内存中 |
 | 修改 `fastapi.jwt_secret` 会怎样？ | 所有已签发令牌立即失效，全部设备需要重新登录 |
@@ -69,10 +69,10 @@
 | 变量怎么保存和恢复？ | 运行期变量在会话库（SQLite）中保存快照；`#save` 也只写 SQLite 快照（不再生成 `.mud`）；变量恢复需要 `client.var_autoload=true` 且持久化可用 |
 | 为什么重启后变量没恢复？ | 检查 `client.var_autoload` 是否为 `true`、`persistence.enabled` 是否开启、变量是否被 `persistence.variables_exclude` 排除、是否为不可 pickle 的变量（只跳过该变量并告警）。另注意 `globals`、变量历史、运行期对象不会持久化 |
 | 旧版的 `save/<会话名>.mud` 会读吗？ | 不会：所有持久化统一到 SQLite，旧 `.mud` 不再写入也不再自动加载；如仍需旧数据请先自行导入/转换 |
-| 会话库 `{会话名}.db` 在哪？ | 路径为 `{启动目录}/{persistence.dir}/{会话名}.db`（会话名会做清洗，冲突时附加哈希，如 `{slug}-{hash}.db`），默认即 `<启动目录>/save/<会话名>.db`；旧 `save/<会话名>/session.db` 自动迁移；可用 [编辑器与 SQLite](ui/editor-and-sqlite.md) 查看 |
+| 会话库 `{会话名}.db` 在哪？ | 路径为 `{files_root_dir}/{persistence.dir}/{会话名}.db`（会话名会做清洗，冲突时附加哈希，如 `{slug}-{hash}.db`）；`files_root_dir` 通常为启动目录（需有用户配置文件，否则为 `userscripts_dir()`），默认即 `<files_root_dir>/save/<会话名>.db`；旧 `save/<会话名>/session.db` 自动迁移；可用 [编辑器与 SQLite](ui/editor-and-sqlite.md) 查看 |
 | 回放页里没有内容？ | 默认 `persistence.trace_enabled=false`（Trace 不落库）；在配置页开启后再产生的新事件才会入库 |
 | 条件命中会进回放吗？ | 默认会：`client.trace_watchers=true` 时命中以 `watcher_fired` 写入 Trace（占用 `seq`、原样记录变量值）；关掉即可不记录 |
-| 如何备份 / 迁移数据？ | 备份启动目录下的 `pymud.yaml`、`app.db` 与 `save/`（会话 SQLite 库）；恢复时放回同一启动目录 |
+| 如何备份 / 迁移数据？ | 备份启动目录下的 `pymud.yaml`，以及 `fastapi.files_root_dir` 下的 `app.db` 与 `save/`（会话 SQLite 库）；恢复时放回同一 `files_root_dir` |
 
 ## 7. 脚本与触发
 

@@ -1,11 +1,11 @@
 // 分屏的**滚轮交互**（专文 §6.3 的滚轮拦截 + §6.2 的下半屏口径 + §4.3 的进入分屏）。
 //
-// 专文 §6.3：
+// 专文 §6.3（方案 A 修订 2026-12-26：滚动单位从「消息」改为「终端物理行」）：
 //   > 只在 `scroll_mode === "split"` 且该 pane 的 xterm 处于活动状态时拦截；
 //   > 连续模式完全不拦截，行为零变化。
-//   > ΔY < 0 = 向上，ΔY > 0 = 向下；一格滚轮事件推进一条消息
-//   > （多次小滚轮事件按累计量折算成消息条数，**带阈值**，避免触控板惯性
-//   > 滚动一次跳过几百条）。
+//   > ΔY < 0 = 向上，ΔY > 0 = 向下；滚轮按**物理行**推进
+//   > （多次小滚轮事件按累计量折算成行数，**带阈值**，避免触控板惯性
+//   > 滚动一次跳过几百行）。
 //
 // 专文 §6.2：
 //   > 下半屏 | `EngineViewportSource`（ACTIVE 区） | **不响应滚轮**；永远实时最新
@@ -19,8 +19,8 @@
 //
 // 本模块属终端内核（src/terminal/），**不 import Vue**。
 
-/** 一条消息对应的滚轮像素阈值（v1 既有口径）。 */
-export const WHEEL_STEP_PX = 100
+/** 一行对应的滚轮像素阈值（沿用行模式口径 40px/行）。 */
+export const WHEEL_STEP_PX = 40
 
 /** 行模式滚轮一行折算多少像素（v1 既有口径）。 */
 export const WHEEL_LINE_PX = 40
@@ -43,7 +43,7 @@ export interface SplitInteractionState {
   /** 是否已展开（分屏中）。 */
   expanded: boolean
   /**
-   * 初始锚点（未展开时用）—— 视口顶行所在的那条消息的缓存下标。
+   * 初始 seam 行（未展开时用）—— 上半屏窗口的 exclusive end 行号。
    * `<= 0` = 视口上方没有历史 → 不分裂（交还原生）。
    */
   initialAnchor: number
@@ -55,7 +55,7 @@ export interface SplitInteractionDeps {
   engine: ScrollableEngine
   /** 读当前状态。 */
   state(): SplitInteractionState
-  /** 推进锚点（正 = 更早 / 向上，负 = 更晚 / 向下）。 */
+  /** 推进锚点（单位 = 物理行；正 = 更早 / 向上，负 = 更晚 / 向下）。 */
   moveAnchor(steps: number): void
   /** 进入分屏（冻结缓存 + 展开上半屏）。 */
   enterSplit(initialAnchor: number): void
@@ -84,12 +84,12 @@ export interface SplitInteraction {
 /**
  * 滚轮累计量 → 消息条数。
  *
- * 阈值折算：累计每满 {@link WHEEL_STEP_PX} 像素算一条消息，余量带到下一次；
+ * 阈值折算：累计每满 {@link WHEEL_STEP_PX} 像素算一行，余量带到下一次；
  * **方向翻转丢弃旧余量**（触控板惯性反向时不能拿上滚的余量抵下滚）。
  *
  * @param deltaY 滚轮纵向量（像素；负 = 向上）
  * @param carry  上一次的累计余量（带符号）
- * @param stepPx 一条消息的像素阈值
+ * @param stepPx 一行的像素阈值
  * @returns `steps > 0` = 向上（更早）；`carry` = 新的余量
  */
 export function wheelSteps(

@@ -62,7 +62,7 @@ class PymudFastAPIApp(FrameworkApp):
             ws_heartbeat_manager=self.ws,
             ws_heartbeat_frame_factory=MudFramePublisher.build_heartbeat,
             on_startup=[self._start_refresh_loop],
-            on_shutdown=[self._stop_refresh_loop, self._stop_ws],
+            on_shutdown=[self._stop_refresh_loop, self._stop_ws, self._stop_memory],
             **fastapi_kwargs,
         )
 
@@ -112,6 +112,10 @@ class PymudFastAPIApp(FrameworkApp):
         """关闭 WebSocket 出站发送任务（lifespan 关闭钩子）。"""
         await self.ws.aclose()
 
+    async def _stop_memory(self, _app: "FrameworkApp") -> None:
+        """停止进程级内存监控（lifespan 关闭钩子）。"""
+        self.pymud.memory.stop()
+
     def register_default_routes(self) -> None:
         # 业务路由统一通过 RouterProvider 装配（启动期路由装配原语）
         # 必须在 FrameworkApp.__init__ 完成后调用
@@ -146,8 +150,15 @@ class PymudFastAPIApp(FrameworkApp):
         mount_spa(self, spa_dist_dir())
 
 
-def create_app(init_dir: Optional[str] = None) -> PymudFastAPIApp:
-    """基于环境配置构建 pymud 应用。"""
+def create_app(
+    init_dir: Optional[str] = None, *, force_memory: bool = False
+) -> PymudFastAPIApp:
+    """基于环境配置构建 pymud 应用。
+
+    :param init_dir: 启动目录（加载其中的用户配置文件并作为工作目录）。
+    :param force_memory: ``-m/--memory`` 启动参数：强制本次启动开启内存监控，
+        覆盖配置文件中的 ``memory.enabled``。
+    """
     VALID_CONFIGS = ["pymud.yaml", "pymud.yml", "pymud.cfg", "pymud.json"]
 
     user_settings = None
@@ -195,6 +206,10 @@ def create_app(init_dir: Optional[str] = None) -> PymudFastAPIApp:
             _CONFIG_DIR,
         )
     settings, source = Settings.load_from_file_with_source(default_yaml, user_settings)
+
+    if force_memory:
+        # -m 强制开启本次启动的内存监控，忽略配置里的 memory.enabled
+        settings.memory.enabled = True
 
     # 配置读写中枢：落盘目标 = 启动时命中的用户配置文件（格式跟随其后缀）；
     # 没有命中任何用户配置文件则落在**启动目录**的 pymud.yaml（按 yaml 规则写）。

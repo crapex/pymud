@@ -123,10 +123,13 @@ onBeforeUnmount(() => {
   display: inline-flex;
 }
 .pad-more-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: 24px;
-  height: 22px;
+  height: var(--pymud-pad-bar-height, 22px);
   padding: 0 6px;
-  font-size: var(--pymud-ui-font-size-xs, 11px);
+  font-size: var(--pymud-pad-label-font-size, var(--pymud-ui-font-size-xs, 11px));
   line-height: 1;
   font-family: var(--pymud-ui-font-family, system-ui, sans-serif);
   color: var(--pymud-ui-fg);

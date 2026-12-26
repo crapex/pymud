@@ -10,7 +10,7 @@ import App from './App.vue'
 import { router } from './router/index.js'
 import { useAuthStore } from './stores/auth.js'
 import { MONO_FONT_STACK } from './fonts.js'
-import { readStoredTermFont } from './termFont.js'
+import { ensureDefaultFontLoaded, readStoredTermFont } from './termFont.js'
 import { readStoredTermMetrics } from './termMetrics.js'
 
 // 把等宽字体栈注入 CSS 变量，让 DOM 侧与 xterm.js 用同一份定义（见 src/fonts.js 注释）。
@@ -20,6 +20,8 @@ document.documentElement.style.setProperty('--font-mono', MONO_FONT_STACK)
 // 挂在之后才恢复会先按默认值渲染一帧再跳变。
 readStoredTermFont()
 readStoredTermMetrics()
+// 默认字体按当前 backendBase() 动态注册/加载（不等它，字体迟到后由组件重算格宽并重绘）。
+void ensureDefaultFontLoaded()
 
 const app = createApp(App)
 app.use(createPinia())

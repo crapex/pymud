@@ -14,7 +14,6 @@ import re
 import json
 import sysconfig
 import time
-import tracemalloc
 from collections import OrderedDict
 from collections.abc import Iterable, Mapping
 from pathlib import Path
@@ -35,6 +34,7 @@ from pymud.core.logger import Logger
 from pymud.core.registry import WatcherRegistry
 from pymud.core.ports import SessionEventPublisher, SessionPersistencePort
 from pymud.core.helper import AddressSelectorError, Helper, address_error_message
+from pymud.core.memory import format_mib, format_signed_mib
 from pymud.i18n import t
 
 if TYPE_CHECKING:
@@ -5053,132 +5053,221 @@ class Session:
             self.error(t("python.exception", error=e))
 
     def _format_trace_location(self, frame):
-        path = Path(frame.filename)
-        cwd = Path.cwd()
+        return self.application.memory.format_location(frame)
 
-        stdlib_dir = Path(sysconfig.get_paths()["stdlib"])
-        import site
+    def _memory_parse_positive(self, value: str) -> int | None:
+        try:
+            parsed = int(value)
+        except (TypeError, ValueError):
+            parsed = 0
+        if parsed <= 0:
+            self.warning(t("memory.invalid_number", value=value))
+            return None
+        return parsed
 
-        site_dirs = [Path(p) for p in site.getsitepackages()]
-        is_std = str(path).startswith(str(stdlib_dir) + os.sep)
-        is_site = any(str(path).startswith(str(d) + os.sep) for d in site_dirs)
+    def _memory_show_top(self, monitor, limit: int) -> None:
+        if not monitor.is_tracing:
+            self.info(t("memory.not_started"), "MEMORY")
+            return
+        self.info(t("memory.top", limit=limit), "MEMORY")
+        for stat in monitor.top_stats(limit):
+            self.info(monitor.format_stat(stat), "MEMORY")
 
-        if is_std or is_site:
-            parts = path.parts
-            if len(parts) >= 2:
-                short = os.path.join(parts[-2], parts[-1])
-            else:
-                short = path.name
-            prefix = "lib"
-        else:
-            try:
-                rel = path.relative_to(cwd)
-                short = str(rel)
-            except ValueError:
-                short = path.name
-            prefix = "app"
+    def _memory_show_diff(self, monitor, limit: int) -> None:
+        if not monitor.is_tracing:
+            self.info(t("memory.not_started"), "MEMORY")
+            return
+        if not monitor.has_baseline:
+            self.warning(t("memory.baseline_missing"))
+            return
+        self.info(t("memory.diff", limit=limit), "MEMORY")
+        for stat in monitor.diff_stats(limit):
+            self.info(monitor.format_stat(stat, with_diff=True), "MEMORY")
 
-        max_len = 40
-        if len(short) > max_len:
-            short = "…" + short[-(max_len - 1) :]
+    def _memory_sample(self, code: CodeLine, monitor) -> None:
+        parts = code.commandText.split(None, 2)
+        if len(parts) < 3 or not parts[2].strip():
+            self.warning(t("memory.sample.usage"))
+            return
+        command = parts[2]
+        if not monitor.is_tracing:
+            self.info(t("memory.not_started"), "MEMORY")
+            return
+        if re.search(r"#mem(?:ory)?\b", command, re.IGNORECASE):
+            self.warning(t("memory.sample.forbidden"))
+            return
 
-        return f"[{prefix}] {short}"
+        before_snapshot = monitor.snapshot()
+        before_bytes = monitor.traced_memory()[0]
+        try:
+            # 强制同步执行，确保采样区间覆盖目标命令本身的处理过程
+            CodeBlock(command).execute(self, sync=True)
+        except Exception as exc:  # noqa: BLE001 - 采样目标异常时仍输出已观测的差异
+            self.warning(t("memory.sample.error", error=exc))
+
+        after_snapshot = monitor.snapshot()
+        if after_snapshot is None:
+            self.warning(t("memory.sample.interrupted"))
+            return
+        after_bytes = monitor.traced_memory()[0]
+        stats = monitor.diff_between(before_snapshot, after_snapshot, limit=5)
+        self.info(
+            t(
+                "memory.sample",
+                command=command,
+                delta=format_signed_mib(after_bytes - before_bytes),
+            ),
+            "MEMORY",
+        )
+        if not stats:
+            self.info(t("memory.sample.no_growth"), "MEMORY")
+            return
+        for stat in stats:
+            self.info(monitor.format_stat(stat, with_diff=True), "MEMORY")
 
     def handle_memory(self, code: CodeLine, *args, **kwargs):
         """
-        嵌入命令 #memory / #mem 的执行函数，显示当前会话的内存使用情况。
+        嵌入命令 #memory / #mem 的执行函数，查看或控制进程级内存监控（tracemalloc）。
         该函数不应该在代码中直接调用。
-        为了完整查看内存占用情况，建议在运行时增加 -m 参数启动内存监控。如果是在命令行执行 #mem on 启动的内存监控，在启动监控前的内存分配将不会被显示出来。
-        但要注意的一点是，内存监控会增加一定的性能开销，特别是运行时增加 -m 参数开销更大，因此请自行平衡性能开销与内存占用问题定位。
+
+        内存监控是进程级的（整个 pymud 进程共享，不按会话隔离），默认关闭；
+        也可以通过配置 memory.enabled 或启动参数 -m 在进程启动时开启。
+        开启监控会增加一定的性能开销；运行期 #mem on 启动前已分配的内存不会显示。
 
         使用:
-            - #mem on|start: 启动内存监控
+            - #mem / #mem top [N]: 显示当前内存占用最大的 N 个位置（默认 5）
+            - #mem diff [N]: 显示相对基线内存增长最大的 N 个位置（默认 5）
+            - #mem reset: 把当前快照设为新基线
+            - #mem on|start [nframe]: 启动内存监控并建立基线（默认 10 层栈帧）
             - #mem off|stop: 关闭内存监控
-            - #mem filename|lineno|traceback: 切换处理方式为按文件名或者按行号或者按traceback的累计
-            - #mem diff: 显示当前内存占用与上次对比差异
-            - #mem: 显示当前内存占用最大的5个位置
+            - #mem filename|lineno|traceback: 切换统计维度为按文件名/行号/调用栈
+            - #mem status: 显示监控状态（模式、栈帧深度、当前/峰值内存、基线时间）
+            - #mem gc: 执行垃圾回收并报告回收对象数与当前对象数
+            - #mem objects [N]: 按类型统计 GC 追踪对象数（默认 20）
+            - #mem rss: 显示进程 RSS（非 Linux 平台可能为峰值近似或不可用）
+            - #mem sample <command>: 执行一条命令并对比其前后内存变化
 
+        相关命令:
+            - #task
+            - #py
         """
         args = code.code[2:]
+        monitor = self.application.memory
 
-        if len(args) == 1:
-            if args[0] in ("filename", "lineno", "traceback"):
-                self.application._tracemalloc_mode = args[0]  # type: ignore
-                self.info(t("memory.mode", mode=args[0]), "MEMORY")
+        if len(args) == 0:
+            self._memory_show_top(monitor, 5)
+            return
 
-            elif args[0] in ("on", "start"):
-                tracemalloc.start()
-                self.application._tracemalloc = True  # type: ignore
-                self.application._snapshot_base = tracemalloc.take_snapshot()  # type: ignore
-                self.info(t("memory.start"), "MEMORY")
+        sub = args[0]
+        if sub in ("filename", "lineno", "traceback"):
+            monitor.set_mode(sub)
+            self.info(t("memory.mode", mode=sub), "MEMORY")
 
-            elif args[0] in ("off", "stop"):
-                tracemalloc.stop()
-                self.application._tracemalloc = False  # type: ignore
+        elif sub in ("on", "start"):
+            nframe = None
+            if len(args) >= 2:
+                nframe = self._memory_parse_positive(args[1])
+                if nframe is None:
+                    return
+            started = monitor.start(nframe)
+            if started:
+                self.info(t("memory.start", frames=monitor.nframe), "MEMORY")
+            else:
+                self.info(t("memory.already_running", frames=monitor.nframe), "MEMORY")
+
+        elif sub in ("off", "stop"):
+            if monitor.stop():
                 self.info(t("memory.stop"), "MEMORY")
-
-            elif args[0] == "diff":
-                if self.application._tracemalloc:  # type: ignore
-                    snapshot = tracemalloc.take_snapshot()
-                    cumulative = True
-                    if self.application._tracemalloc_mode == "traceback":  # type: ignore
-                        cumulative = False
-                    snap_diff = snapshot.compare_to(
-                        self.application._snapshot_base,  # type: ignore
-                        self.application._tracemalloc_mode,  # type: ignore
-                        cumulative,
-                    )
-                    # self.application._last_snapshot = snapshot
-
-                    increased = [stat for stat in snap_diff if stat.size_diff > 0]
-                    self.info(t("memory.diff"), "MEMORY")
-                    for stat in increased[:5]:
-                        tb = stat.traceback
-                        if tb:
-                            frame = tb[0]
-                            base = self._format_trace_location(frame)
-                            if frame.lineno > 0:
-                                location = f"{base}, Line {frame.lineno}"
-                            else:
-                                location = base
-                        else:
-                            location = ""
-                        size_mib = stat.size / 1048576
-                        size_diff_mib = stat.size_diff / 1048576
-                        self.info(
-                            f"{stat.count:>6d}({stat.count_diff:+6d}) "
-                            f"{size_mib:4.1f}MiB({size_diff_mib:+6.1f}MiB) "
-                            f"{location}",
-                            "MEMORY",
-                        )
-
-        else:
-            if self.application._tracemalloc:  # type: ignore
-                snapshot = tracemalloc.take_snapshot()
-                cumulative = True
-                if self.application._tracemalloc_mode == "traceback":  # type: ignore
-                    cumulative = False
-                top_stats = snapshot.statistics(self.application._tracemalloc_mode, cumulative)  # type: ignore
-
-                self.info(t("memory.top"), "MEMORY")
-                for stat in top_stats[:5]:
-                    tb = stat.traceback
-                    if tb:
-                        frame = tb[0]
-                        base = self._format_trace_location(frame)
-                        if frame.lineno > 0:
-                            location = f"{base}, Line {frame.lineno}"
-                        else:
-                            location = base
-                    else:
-                        location = ""
-                    self.info(
-                        f"{stat.count:>6d} {stat.size / 1048576:4.1f} MiB {location}",
-                        "MEMORY",
-                    )
-
             else:
                 self.info(t("memory.not_started"), "MEMORY")
+
+        elif sub == "status":
+            status = monitor.status()
+            if status.tracing:
+                baseline = (
+                    time.strftime(
+                        "%Y-%m-%d %H:%M:%S", time.localtime(status.baseline_at)
+                    )
+                    if status.baseline_at
+                    else "-"
+                )
+                self.info(
+                    t(
+                        "memory.status.running",
+                        mode=status.mode,
+                        nframe=status.nframe,
+                        current=format_mib(status.current_bytes),
+                        peak=format_mib(status.peak_bytes),
+                        baseline=baseline,
+                    ),
+                    "MEMORY",
+                )
+            else:
+                self.info(
+                    t(
+                        "memory.status.stopped",
+                        mode=status.mode,
+                        nframe=status.nframe,
+                    ),
+                    "MEMORY",
+                )
+
+        elif sub == "reset":
+            if monitor.reset_baseline():
+                self.info(t("memory.reset"), "MEMORY")
+            else:
+                self.info(t("memory.not_started"), "MEMORY")
+
+        elif sub == "top":
+            limit = 5
+            if len(args) >= 2:
+                limit = self._memory_parse_positive(args[1])
+                if limit is None:
+                    return
+            self._memory_show_top(monitor, limit)
+
+        elif sub == "diff":
+            limit = 5
+            if len(args) >= 2:
+                limit = self._memory_parse_positive(args[1])
+                if limit is None:
+                    return
+            self._memory_show_diff(monitor, limit)
+
+        elif sub == "gc":
+            collected = monitor.collect_garbage()
+            objects = monitor.object_count()
+            self.info(
+                t("memory.gc", collected=collected, objects=objects), "MEMORY"
+            )
+
+        elif sub == "objects":
+            limit = 20
+            if len(args) >= 2:
+                limit = self._memory_parse_positive(args[1])
+                if limit is None:
+                    return
+            stats = monitor.object_stats(limit)
+            self.info(
+                t("memory.objects", count=len(stats), limit=limit), "MEMORY"
+            )
+            for name, count in stats:
+                self.info(f"{count:>8d}  {name}", "MEMORY")
+
+        elif sub == "rss":
+            rss, approximate = monitor.rss_bytes()
+            if rss is None:
+                self.info(t("memory.rss.unavailable"), "MEMORY")
+            elif approximate:
+                self.info(t("memory.rss.approx", rss=format_mib(rss)), "MEMORY")
+            else:
+                self.info(t("memory.rss", rss=format_mib(rss)), "MEMORY")
+
+        elif sub == "sample":
+            self._memory_sample(code, monitor)
+
+        else:
+            self.warning(t("memory.unknown", arg=sub))
 
     def handle_info(self, code: CodeLine, *args, **kwargs):
         """

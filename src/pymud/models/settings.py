@@ -566,6 +566,20 @@ class UpdateSettings(BaseModel):
     )
 
 
+class MemorySettings(BaseModel):
+    """内存监控（tracemalloc，调试用；改动在重启后生效）。"""
+
+    enabled: bool = Field(
+        False,
+        description="是否在启动时开启内存监控（tracemalloc；开启会增加性能开销）",
+    )
+    frames: int = Field(
+        10,
+        ge=1,
+        description="tracemalloc 追踪栈帧深度（默认 10；越大越能定位调用链，性能开销也越高）",
+    )
+
+
 class Settings(BaseModel):
     """
     pymud 业务配置，包含与FastAPI服务器相关配置（FastAPISettings）、PyMUD自身配置、对MUD服务器和客户端的默认配置等。
@@ -583,6 +597,7 @@ class Settings(BaseModel):
     default: MudServerSettings = Field(default_factory=MudServerSettings, description="MUD 服务器默认参数（新建会话的初始值）")
     persistence: PersistenceSettings = Field(default_factory=PersistenceSettings, description="会话数据持久化（SQLite）")
     update: UpdateSettings = Field(default_factory=UpdateSettings, description="版本更新检查（仅探查 PyPI，不自动更新）")
+    memory: MemorySettings = Field(default_factory=MemorySettings, description="内存监控（tracemalloc，调试用；改动后需重启）")
 
     @classmethod
     def _read_file_to_dict(cls, file_path: Union[str, Path]) -> dict[str, Any]:

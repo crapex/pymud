@@ -1,7 +1,7 @@
 # 从旧版（0.22.x）迁移
 
 > 旧版终端客户端用户迁到新版 Web 架构的对照清单：架构差异、脚本改法、存档与命令变化。
-> 适用版本：api_version 0.37.1 · 包 0.27.dev 系列
+> 适用版本：api_version 0.38.0 · 自 0.27 起
 
 ## 1. 本页覆盖
 
@@ -46,7 +46,7 @@
 | `PyMudApp` | `PyMudApp` | 不变 |
 | `session.writeline(...)` / `session.exec(...)`  | `session.writeline(...)` / `session.exec(...)` | 不变 |
 | `Settings.client["xxx"] = yyy` | `session.application.settings.client.xxx = yyy` | 设置改为 pydantic 模型；旧 `client_settings_view` 兼容视图已删除 |
-| `Settings.server["default_encoding"]` | `session.application.settings.server.default_encoding` | 同上（会话服务器配置段名为 `sessions`） |
+| `Settings.server["default_encoding"]` | `session.application.settings.default.encoding` | 旧顶层 `server` 段已取消（会话服务器配置在 `sessions`，新建会话默认参数在只读 `default` 段） |
 | `session.application.get_globals("hp")` | 仍可用；或 `session.application.globals["hp"]` | 不变 |
 | `session.load_module("xxx")` | 不变 | 兼容 |
 | `session.application.sessions["xiao"]` | 不变 | 键即会话名 / 角色名 |
@@ -58,6 +58,7 @@
 | 旧写法 | 新写法 | 说明 |
 |---|---|---|
 | `@exception` | `@exception` | 同步与异步方法统一用 `@exception`（不变） |
+| `@async_exception` | `@exception` | 原异步异常装饰器已并入 `@exception`，异步方法也改用它 |
 | `@alias` / `@trigger` / `@timer` / `@gmcp` | 保持兼容 | 参数见 [对象与装饰器速查](../reference/objects-api.md) |
 | 状态窗口 `status_maker` | `session.setStatusLayout(fn)` + `session.setStatusData(fn)` | 布局与数据分离，协议见 [状态面板 schema](../reference/status-panel-schema.md) |
 
@@ -80,7 +81,7 @@
 |---|---|
 | `#message` | **当前未实现**：命令仍登记，但不会弹出窗口（原弹窗在 Web 化后被注释，待补） |
 | `#clear` / `#cls` | 清空当前会话终端显示缓冲（并发送清屏控制事件），已生效 |
-| `#echo` | 等价 `#test`（模拟收到文本以触发触发器） |
+| `#echo` | 模拟收到文本，按正常使能状态触发触发器并输出回显模式报告（不含命中明细） |
 | `#save` | 写入会话库（SQLite）变量快照（不再生成 `.mud`） |
 | `#session` / `#connect` 地址选择 | `>>#N` 为 **1 基**（`#1` = 第一个本地 IP 预设，`#0` = 不指定出口）；`>>@代理预设` 按显示名取代理；裸 IP / `scheme://` 直写；选择串非法时报错并放弃建会话 |
 | `#ignore` | 全局触发器开关（行为保留） |

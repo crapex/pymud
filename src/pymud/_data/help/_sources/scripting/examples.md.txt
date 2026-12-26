@@ -1,7 +1,7 @@
 # 实战示例清单
 
 > 按常见场景列出可组合的脚本要点：每个场景只给关键 API 与注意事项，长逻辑请回对应专页查阅。
-> 适用版本：api_version 0.37.1 · 包 0.27.dev 系列
+> 适用版本：api_version 0.38.0 · 自 0.27 起
 
 ## 1. 本页覆盖
 - 七个常见脚本场景的入口 API 与注意点
@@ -87,7 +87,7 @@ class MainConfig(IConfig):
 - 长流程（寻路、采集、任务循环）放进作业层：
   - 用 `await session.cmds.cmd_go.execute(...)` 复用了已实现命令，而不是复制粘贴匹配逻辑；
   - 步骤间等待响应使用 `await session.waitfor(cmd, tri.triggered())` 或 `await session.wait_triggers(...)`；
-  - 变量驱动地图查询：用 `session.getVariable("a['k']")` 形式读取嵌套键（详见 [变量、展开与持久化](variables.md)）；
+  - 变量驱动地图查询：用 `session.getVariable("a[k]")` 形式读取嵌套键（方括号内直接写键，不剥引号；详见 [变量、展开与持久化](variables.md)）；
   - 作业终止/重载时在 `__unload__` 停止定时器、取消任务、删除临时触发器。
 
 ## 7. 异步等待与超时组合

@@ -36,7 +36,7 @@ import { useThemeVars } from '../composables/useThemeVars.js'
 import { useTypographyVars } from '../composables/useTypographyVars.js'
 import {
   TERM_FONT_SIZE_OPTIONS,
-  ensureWideFallbackFontLoaded,
+  ensureDefaultFontLoaded,
   loadTermFontList,
   selectTermFont,
   selectTermFontSize,
@@ -340,10 +340,10 @@ onMounted(async () => {
   void config.loadStyles().then(() => store.setBufferLimit(config.bufferLines))
   // 字体清单（「视图 → 字体」菜单用）。
   void loadTermFontList()
-  // 「往宽回落」的目标字体（后端内置 PymudMono SC，经 CSS @font-face 引用后端 URL）必须就位：
+  // 「往宽回落」的目标字体（后端内置 PymudMono SC，按 backendBase() 用 FontFace 动态加载）必须就位：
   // 没有它，四象限的往宽回落没有目标 → 框线被画成断续虚线。
   // ⚠️ 与字体清单**解耦**：默认项写死在前端菜单第一项，清单只列运行目录自定义字体。
-  void ensureWideFallbackFontLoaded()
+  void ensureDefaultFontLoaded()
   watch(() => config.rightPanels, (list) => panels.initFromConfig(list), { immediate: true })
   window.addEventListener('keydown', onSplitCollapseShortcut)
   window.addEventListener('keydown', onCopyShortcut)
@@ -433,7 +433,7 @@ watch(
       // 字体清单走带鉴权的 GET /fonts：挂载时未登录 401 → []，登录后必须重拉，
       // 否则字体子菜单只剩「默认」一项（与 rightPanels / 世界菜单同类问题）。
       void loadTermFontList()
-      void ensureWideFallbackFontLoaded()
+      void ensureDefaultFontLoaded()
       connect()
       void loadWorldData()
       await refreshServerSessions()

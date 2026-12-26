@@ -63,7 +63,13 @@ export const LEVEL_MARK = { up: '↑', flat: '', down: '↓' }
 
 // 几何常量（docs/design/direction-pad.md §8.3）。
 export const MIN_D = 72
-export const BASE_H = 22
+/**
+ * 四环全满（3 个外环 + 中心轮毂）时，单环径向厚度占盘直径的比例：
+ * 单环厚度 = R / 4 = (D / 2) / 4 = D / 8。
+ * enter/out 底栏矩形高度与环宽保持同一口径。
+ */
+export const PAD_FULL_RING_PARTS = 4
+export const PAD_BAR_HEIGHT_RATIO = 1 / (PAD_FULL_RING_PARTS * 2)
 export const CAP = 22.5
 export const BASE_SLOT = 45
 export const MAX_SPAN = 90

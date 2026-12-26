@@ -1,7 +1,7 @@
 # Session API 速查
 
 > `Session` 对象常用属性与方法速查（脚本作者向），只列稳定、常用的公开接口。
-> 适用版本：api_version 0.37.1 · 包 0.27.dev 系列
+> 适用版本：api_version 0.38.0 · 自 0.27 起
 
 ## 1. 本页覆盖
 
@@ -46,7 +46,7 @@
 | 成员 | 签名 / 类型 | 说明 |
 |---|---|---|
 | `vars` | `ObservableDict`（只读属性） | 点访问变量：`session.vars.hp`、`session.vars.hp = 100`；只有真实变化才产出变量事件 |
-| `getVariable` | `getVariable(name, default=None)` | 取变量；支持下标路径（如 `bag[0]`、`bag['hp']`）；不存在返回 `default` |
+| `getVariable` | `getVariable(name, default=None)` | 取变量；支持下标路径（如 `bag[0]`、`bag[hp]`，下标 key 直接取方括号内文本、不剥引号）；不存在返回 `default` |
 | `setVariable` | `setVariable(name, value)` | 设变量（名称必须为 `str`） |
 | `delVariable` | `delVariable(name)` | 删除变量（不是设为 `None`） |
 | `getVariables` | `getVariables(names) -> tuple` | 批量取；`names` 为 list 或 tuple，返回同序元组 |

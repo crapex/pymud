@@ -25,11 +25,13 @@ import { usePanelsStore } from '../stores/panels.js'
 import TriggerTestPreview from './terminal/TriggerTestPreview.vue'
 import { decodeEscapeSequences } from '../utils/escapeSequences.js'
 import {
+  ensureDefaultFontLoaded,
   ensureTermFontLoaded,
   termFont,
   termFontPrimaryFamily,
   termFontSize,
   termFontStack,
+  wideFallbackReady,
 } from '../termFont.js'
 import {
   alignCellWidthToDevicePixels,
@@ -116,6 +118,8 @@ const standardDialogWidth = computed(() => {
 })
 
 async function syncDialogFontMetrics() {
+  // 先按当前 backendBase() 触发默认字体三个 face 的动态注册，再等它们就位。
+  void ensureDefaultFontLoaded()
   try {
     if (termFont.value) await ensureTermFontLoaded(termFont.value)
     await waitForFontReady(termFontPrimaryFamily(), Number(termFontSize.value) || 14)
@@ -135,6 +139,10 @@ onBeforeUnmount(() => {
 })
 watch([termFont, termFontSize], () => {
   void syncDialogFontMetrics()
+})
+// 默认字体迟到就位 / 切换后端后重载完成 → 按新格宽重算 80 列默认宽度。
+watch(wideFallbackReady, (ready) => {
+  if (ready && !dialogDisposed) fontEpoch.value += 1
 })
 
 const dock = computed(() =>

@@ -1339,6 +1339,14 @@ def build_parser() -> ArgumentParser:
         help=t("cli.opt.debug", _LOCALE),
     )
     parser.add_argument(
+        "-m",
+        "--memory",
+        dest="memory",
+        action="store_true",
+        default=False,
+        help=t("cli.opt.memory", _LOCALE),
+    )
+    parser.add_argument(
         "-l",
         "--logfile",
         dest="logfile",
@@ -1533,7 +1541,7 @@ def main(init_dir: Optional[str] = None) -> None:
     sys.path.append(f"{init_dir}")
     os.chdir(init_dir)
 
-    app = create_app(init_dir)
+    app = create_app(init_dir, force_memory=args.memory)
     server = Server(app)
     server.run()
 

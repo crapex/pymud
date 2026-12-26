@@ -1,7 +1,7 @@
 # 高级与调试
 
 > 延时、重复、多会话广播、执行 Python、日志器与内存监控，以及使用风险。
-> 适用版本：api_version 0.37.1 · 包 0.27.dev 系列
+> 适用版本：api_version 0.38.0 · 自 0.27 起
 
 ## 1. 本页覆盖
 
@@ -37,7 +37,7 @@
 - `#py {py_code}`：在后端进程内执行 Python 语句。
 - 执行上下文：`self` 是当前 `session` 对象，因此可写 `#py self.info("hello")`、`#py self.setVariable("x", 1)`。
 - 单行语句为主；需要多行逻辑请写成脚本模块并用 `#load` 加载。
-- 写错会抛异常并中断当前命令链——调试用，不要把日常逻辑长期写在 `#py` 里。
+- 异常会被 `handle_py` 捕获并输出 `Python执行错误：...`，不会向上抛出或中断后续命令链；但代码拥有后端进程权限，调试用，不要把日常逻辑长期写在 `#py` 里。
 
 ## 5. `#task`
 
@@ -66,13 +66,19 @@
 
 | 写法 | 说明 |
 |---|---|
-| `#mem on` / `#mem start` | 启动内存监控（tracemalloc） |
+| `#mem` / `#mem top [N]` | 显示当前占用最大的 N 个位置（默认 5） |
+| `#mem on` / `#mem start [nframe]` | 启动内存监控（tracemalloc）并建立基线，默认 10 层栈帧 |
 | `#mem off` / `#mem stop` | 关闭内存监控 |
+| `#mem diff [N]` | 显示与基线对比增长最大的 N 个位置（默认 5） |
+| `#mem reset` | 把当前快照设为新基线 |
 | `#mem filename\|lineno\|traceback` | 切换统计维度 |
-| `#mem diff` | 显示与上次的占用差异 |
-| `#mem` | 显示占用最大的 5 个位置 |
+| `#mem status` | 查看运行状态、模式、栈帧深度、当前/峰值内存与基线时间 |
+| `#mem gc` / `#mem objects [N]` | 执行 GC 并统计对象类型数量（排查对象未释放） |
+| `#mem rss` | 查看进程 RSS（辅助判断未追踪内存） |
+| `#mem sample <command>` | 同步执行一条命令，对比执行前后的内存变化 |
 
-- 监控有一定性能开销；启动前已分配的内存不会显示。
+- 内存监控是**进程级**的（所有会话共享）；默认关闭，也可通过配置 `memory.enabled=true` 或启动参数 `-m` 在进程启动时开启。
+- 监控有一定性能开销；运行期 `#mem on` 之前已分配的内存不会显示。完整的排查流程与输出说明见 [内存监控调试](../memory-monitor.md)。
 
 ## 8. 典型组合与注意事项
 
@@ -85,10 +91,10 @@
 ## 9. 待补充（需实测 / 核对）
 
 - `#task` 输出格式。
-- `#memory` 各维度的实际输出示例。
 
 ## 10. 相关链接
 
 - [命令总表](index.md)
+- [内存监控调试](../memory-monitor.md)
 - [发送与执行 API（脚本）](../scripting/execution-api.md)
 - [异步与任务（脚本）](../scripting/async-and-tasks.md)

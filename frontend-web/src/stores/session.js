@@ -15,6 +15,7 @@ import {
   enterSplit as enterSplitState,
   moveAnchor,
   shiftSplit,
+  unitRowGeometry,
 } from '../terminal/view/splitState.ts'
 import { searchSessions } from '../terminal/view/search.ts'
 
@@ -404,7 +405,10 @@ export const useSessionStore = defineStore('session', {
       const target = this.eachSession[id]
       if (!target) return null
       const wasExpanded = target.splitState?.expanded ?? false
-      const next = moveAnchor(target.splitState, delta, target.bufferLines.length, options)
+      // 方案 A：delta 单位 = 终端行。组件传入真实行来源 geometry；
+      // store 单测 / 无布局上下文时退回「一条消息一行」兼容几何。
+      const geometry = options?.geometry ?? unitRowGeometry(target.bufferLines.length)
+      const next = moveAnchor(target.splitState, delta, geometry, options)
       target.splitState = next
       if (wasExpanded && !next.expanded) this.thawSplit(id)
       return next
@@ -635,8 +639,29 @@ export const useSessionStore = defineStore('session', {
       if (anchorIdentity) {
         const anchorIndex = findMessageIndex(target, anchorIdentity)
         const baseIndex = findMessageIndex(target, baseIdentity)
-        if (anchorIndex > 0 && baseIndex > 0 && anchorIndex <= baseIndex) {
-          target.splitState = { expanded: true, anchorIndex, baseIndex }
+        const anchorOffset =
+          Number.isFinite(splitBefore?.anchorOffset) && splitBefore.anchorOffset > 0
+            ? Math.floor(splitBefore.anchorOffset)
+            : 1
+        const baseOffset =
+          Number.isFinite(splitBefore?.baseOffset) && splitBefore.baseOffset > 0
+            ? Math.floor(splitBefore.baseOffset)
+            : 1
+        // 方案 A：同一个消息 + 消息内行偏移（find 不到消息或顺序越界 → 收起）。
+        // 允许 anchorIndex === 0（单条超大消息内也能分屏）。
+        const valid =
+          anchorIndex >= 0 &&
+          baseIndex >= 0 &&
+          (anchorIndex < baseIndex ||
+            (anchorIndex === baseIndex && anchorOffset <= baseOffset))
+        if (valid) {
+          target.splitState = {
+            expanded: true,
+            anchorIndex,
+            anchorOffset,
+            baseIndex,
+            baseOffset,
+          }
         } else {
           target.splitState = createSplitState()
           target.splitCache = { ...target.splitCache, frozen: false }

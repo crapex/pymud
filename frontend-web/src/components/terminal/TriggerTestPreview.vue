@@ -24,7 +24,14 @@ import {
   measureCellWidth,
   measureFontMetrics,
 } from '../../terminal/view/canvas2d/geometry.ts'
-import { ensureTermFontLoaded, termFont, termFontSize, termFontStack } from '../../termFont.js'
+import {
+  ensureDefaultFontLoaded,
+  ensureTermFontLoaded,
+  termFont,
+  termFontSize,
+  termFontStack,
+  wideFallbackReady,
+} from '../../termFont.js'
 import { MONO_FONT_STACK } from '../../fonts.js'
 
 const props = defineProps({
@@ -208,6 +215,8 @@ function onWheel(event) {
 }
 
 async function loadUsableFont() {
+  // 按当前 backendBase() 动态注册默认字体三个 face（与实时终端同源）。
+  void ensureDefaultFontLoaded()
   try {
     return await ensureTermFontLoaded(termFont.value)
   } catch {
@@ -277,6 +286,15 @@ watch([termFont, termFontSize], async ([font]) => {
   terminal.setFont(usable ? termFontStack() : MONO_FONT_STACK, termFontSize.value)
   refreshCellHeight()
   await nextTick()
+  scheduleFrame('update')
+})
+
+// 默认字体（PymudMono SC 三个 face）迟到就位 / 切换后端后重载完成：
+// 重测格高与格宽 → 下一帧重新布局（可能 resize）→ 重写文本并重绘。
+watch(wideFallbackReady, (ready) => {
+  if (!ready || !terminal || disposed) return
+  terminal.setFont(termFontStack(), termFontSize.value)
+  refreshCellHeight()
   scheduleFrame('update')
 })
 

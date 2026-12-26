@@ -572,7 +572,10 @@ class ConfigStore:
             "description": description,
             "optional": nullable,
             "editable": not read_only,
-            "requires_restart": path == "fastapi" or path.startswith("fastapi."),
+            "requires_restart": path == "fastapi"
+            or path.startswith("fastapi.")
+            or path == "memory"
+            or path.startswith("memory."),
             "secret": secret,
             "source": self.source_of(path),
             "value": None if secret else _mask_secrets(_to_json(value), path),
@@ -875,7 +878,10 @@ class ConfigStore:
             owner=owner,
             key=label,
             value=validated,
-            requires_restart=path == "fastapi" or path.startswith("fastapi."),
+            requires_restart=path == "fastapi"
+            or path.startswith("fastapi.")
+            or path == "memory"
+            or path.startswith("memory."),
             persist_items=persist_items,
         )
 

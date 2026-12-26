@@ -1,7 +1,7 @@
 # 配置字段速查（pymud.yaml）
 
 > 全部配置段与字段的类型、默认值、生效时机，以及配置页读写规则（参考表）。
-> 适用版本：api_version 0.37.1 · 包 0.27.dev 系列
+> 适用版本：api_version 0.38.0 · 自 0.27 起
 
 ## 1. 本页覆盖
 
@@ -9,7 +9,7 @@
 |---|---|
 | 加载 | 配置文件查找顺序、深合并、生效时机 |
 | 配置页规则 | 来源、只读、隐藏、密钥、需重启、错误码 |
-| 字段表 | `language` / `fastapi` / `appinfo` / `terminal` / `sessions` / `preset_servers` / `auto_chars` / `client` / `network` / `default` / `persistence` / `update` |
+| 字段表 | `language` / `fastapi` / `appinfo` / `terminal` / `sessions` / `preset_servers` / `auto_chars` / `client` / `network` / `default` / `persistence` / `update` / `memory` |
 | 差异 | 模型默认值与 `config/default.yaml` 生效值不同的字段 |
 
 > 面向使用者的配置说明与修改方式见 [配置（pymud.yaml）](../getting-started/settings.md)；配置页界面见 [配置页](../ui/config-page.md)。
@@ -30,6 +30,7 @@
 | 配置范围 | 生效时机 |
 |---|---|
 | `fastapi.*` | 修改后**需重启**后端服务 |
+| `memory.*` | 修改后**需重启**后端服务（运行期开关用 `#mem on` / `#mem off`） |
 | `persistence.*` | 下次创建会话（L1） |
 | `update.*` | 立即生效（下次点击「检查更新」） |
 | `sessions` / `default` | 下次创建会话 |
@@ -46,7 +47,7 @@
 | 只读路径 `READ_ONLY_PATHS` | `fastapi.db_url`、`fastapi.files_root_dir` |
 | 密钥路径 `SECRET_PATHS` | `fastapi.jwt_secret`、`fastapi.service_tokens`（不回显；写空串 / 空列表表示不修改） |
 | 角色密码 | `sessions.<名称>.chars.<角色>` 的三元组第 2 位为只写不读（提交空表示不修改） |
-| 需重启判定 | 路径为 `fastapi` 或 `fastapi.` 开头；容器项（`sessions` / `preset_servers`）恒为 `requires_restart=False` |
+| 需重启判定 | 路径为 `fastapi` / `memory` 或以其开头；容器项（`sessions` / `preset_servers`）恒为 `requires_restart=False` |
 | 来源徽标 | `user`（用户配置）/ `baseline`（基线）/ `model`（模型默认值）/ 环境变量（`APP_*`，仅 `fastapi` 段） |
 
 | 配置错误码 | 含义 | 配置页端点 HTTP |
@@ -77,6 +78,7 @@
 | `default` | 会话配置模型（只读） | 新建会话的默认参数 |
 | `persistence` | 模型 | 会话数据 SQLite 持久化（trace / 变量 / logger_logs） |
 | `update` | 模型 | PyPI 版本更新检查（只探查并给版本链接，不自动更新） |
+| `memory` | 模型 | 内存监控（tracemalloc，调试用；默认关闭，改后需重启） |
 
 ## 5. `fastapi`（服务器 / 框架）
 
@@ -90,7 +92,7 @@
 | `log_level` | `info` | 基线 | 日志级别 |
 | `default_locale` | `zh-CN` | 基线 / 模型 | 默认语言 |
 | `app_name` | `pymud` | 基线 | 服务名（模型默认 `PYMUD`，基线覆盖为 `pymud`） |
-| `api_version` | `0.33.0` | 基线 | 对外 API 版本（OpenAPI 元数据） |
+| `api_version` | `0.38.0` | 基线 | 对外 API 版本（OpenAPI 元数据） |
 | `api_description` | `PyMUD FastAPI ASGI` | 模型 | API 描述 |
 | `jwt_secret` | 占位值（`change-me-in-prod-...`） | 基线 | JWT 签名密钥（只写不读；生产走环境变量 `APP_JWT_SECRET`） |
 | `jwt_access_expire_minutes` | `30` | 框架默认 | 访问令牌有效期（分钟） |
@@ -105,11 +107,11 @@
 | `cors_allow_origins` | `["*"]` | 基线 | 允许的跨域来源 |
 | `ws_heartbeat_interval` | `30` | 基线 | WS 心跳广播间隔（秒，`0` = 关闭） |
 | `files_enabled` | `true` | 基线 | 是否开放文件管理端点 |
-| `files_root_dir` | `./userscripts` | 基线 | 文件管理沙箱根目录（启动时覆写为启动目录；只读） |
+| `files_root_dir` | `./userscripts` | 基线 | 文件管理沙箱根目录（启动时覆写：启动目录中命中用户配置文件时为启动目录，否则为 `userscripts_dir()`；只读） |
 | `files_max_file_size_bytes` | `20971520` | 基线 | 单文件大小上限（20 MiB） |
 | `files_quota_bytes` | `524288000` | 基线 | 工作目录总配额（500 MiB） |
 | `files_extra_text_extensions` | `[]` | 框架默认 | 额外按文本处理的后缀列表 |
-| `menu_endpoint_enabled` | `true` | 基线 | 是否开放菜单端点 |
+| `menu_endpoint_enabled` | `true` | 基线 | 是否开放菜单端点（当前无消费方，预留开关） |
 | `lifecycle_enabled` | `true` | 基线 | 是否开放进程生命周期端点（重启 / 关闭） |
 | `lifecycle_timeout` | `10` | 基线 | 优雅退出等待时长（秒） |
 | `log_db_enabled` | `true` | 基线 | 日志是否异步落库 |
@@ -127,7 +129,7 @@
 | `release` | `2027-01-01` |
 | `author` | `本牛(newstart@pymud)` |
 | `email` | `contact@pymud.cn` |
-| `website` | `https://www.pymud.cn/doc/` |
+| `website` | `https://www.pymud.cn/` |
 | `forum` | `https://bbs.pymud.cn/` |
 
 ## 7. `terminal`
@@ -214,8 +216,8 @@
 |---|---|---|
 | `encoding` | `utf8` | 协议协商的客户端编码能力（CHARSET） |
 | `verbatim` | `false` | 逐字回显服务端数据（不过滤控制序列） |
-| `cmd_prefix` | `""` | 命令前缀（为空表示无前缀） |
-| `noparser` | `"/"` | 不解析的前缀 |
+| `cmd_prefix` | `""` | 终端回显 `client_input` 时加在行首的前缀（为空则不加）；不参与发送解析 |
+| `noparser` | `"/"` | 输入以此前缀开头时去掉首字符再发送（如 `/look` 发送 `look`），不进入命令 / 别名解析 |
 | `seperator` | `";"` | 命令分隔符（原文拼写） |
 | `appcmdflag` | `"#"` | 应用命令前缀（前端拦截交后端执行） |
 | `var_eval` | `"@"` | 变量求值前缀 |
@@ -307,7 +309,17 @@
 - 更新检查只返回是否有新版本与对应 PyPI 版本页链接（`GET /api/v1/pymud/update/check`，需登录），**不执行自动更新**。
 - 检查失败或 `enabled=false` 时返回错误码 `33002`。
 
-## 13. 待补充（需实测 / 核对）
+## 13. `memory`（内存监控）
+
+| 字段 | 默认值 | 说明 |
+|---|---|---|
+| `enabled` | `false` | 是否在启动时开启内存监控（tracemalloc）；命令行 `-m/--memory` 会在本次启动强制开启并覆盖该值 |
+| `frames` | `10` | tracemalloc 追踪栈帧深度（最小 1）；越大越能定位调用链，性能开销越高 |
+
+- 改动后需重启后端服务生效（配置页标记「需重启」）。
+- 运行期可用 `#mem on` / `#mem off` 按需开关，无需重启；完整说明见 [内存监控调试](../memory-monitor.md)。
+
+## 14. 待补充（需实测 / 核对）
 
 - `language` 在运行期经配置页修改后是否需要刷新页面 / 重启前端生效，需实测。
 - 已删除字段（`client.lazy_mode`、`client.cursor`、`client.remain_last_input`、`client.encoding_errors`、`client.status_divider`、`client.status_width`、`client.status_height`、`client.frontend.overview_panel`、`client.frontend.refresh_interval`、`client.frontend.theme`、`styles.custom`）不再出现在配置页 schema 中。

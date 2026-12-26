@@ -5,9 +5,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } 
 import { useSessionStore } from '../stores/session.js'
 import { usePanesStore } from '../stores/panes.js'
 import {
-  distributeColumnWidths,
-  expandColumnWidths,
-  nextColumnWidths,
+  fitColumnWidths,
+  normalizeColumnWidths,
   tableWidthOf,
 } from '../utils/overviewColumns.js'
 
@@ -47,16 +46,15 @@ function pickSession(entry) {
 }
 
 // 列宽分两层：
-//   · minWidths：各列内容最小宽度（只增不减，内容变短不回收）；
-//   · displayWidths：实际展示宽度。首次布局 / 容器变宽 / 列集合变化时按 minWidths
-//     比例分配剩余宽度铺满容器；数据更新时只扩内容溢出的那一列，其余列不动。
-const minWidths = reactive({})
+//   · contentWidths：各列当前内容的真实所需宽度（可增可减，用于判断是否真的放不下）；
+//   · displayWidths：实际展示宽度。数据更新时尽量保持原列宽，超出容器的部分从
+//     各列富余中回收；只有内容总需求超过容器时才横向滚动，恢复可容纳后重新铺满。
+let contentWidths = {}
 const displayWidths = reactive({})
 const containerWidth = ref(0)
 const scrollEl = ref(null)
 const measureBox = ref(null)
 let resizeObserver = null
-let hasLayout = false
 
 // 隐藏测量项：每个表头 + 每个可见单元格各一项，和真实单元格同 padding / 字体。
 const measureItems = computed(() => {
@@ -84,10 +82,20 @@ function replaceWidths(target, next) {
   }
 }
 
-/** 按当前 minWidths + 容器宽度重新分配展示列宽（铺满容器）；容器不足时保持最小宽度。 */
+/** 按当前内容宽度 + 容器宽度重新求解展示列宽（容器 resize 时也走同一约束）。 */
 function relayout() {
-  replaceWidths(displayWidths, distributeColumnWidths(minWidths, overviewKeys.value, containerWidth.value))
-  hasLayout = true
+  const keys = overviewKeys.value
+  if (!keys.length) return
+  replaceWidths(
+    displayWidths,
+    fitColumnWidths({
+      previousWidths: displayWidths,
+      previousContent: contentWidths,
+      content: contentWidths,
+      keys,
+      containerWidth: containerWidth.value,
+    }),
+  )
 }
 
 function readContainerWidth() {
@@ -99,7 +107,7 @@ function updateContainerWidth(width) {
   const next = Number.isFinite(Number(width)) ? Math.max(0, Math.floor(Number(width))) : 0
   if (next === containerWidth.value) return
   containerWidth.value = next
-  if (Object.keys(minWidths).length) relayout()
+  if (Object.keys(contentWidths).length) relayout()
 }
 
 function onWindowResize() {
@@ -119,18 +127,16 @@ function measureColumns() {
     }
   }
   const keys = overviewKeys.value
-  const prevKeys = Object.keys(minWidths)
-  const keySetChanged = keys.length !== prevKeys.length || keys.some((key, i) => key !== prevKeys[i])
-  const merged = nextColumnWidths(minWidths, keys, required)
-  const firstContent = keys.some(
-    (key) => !(key in minWidths) || ((minWidths[key] || 0) === 0 && (merged[key] || 0) > 0),
-  )
-  replaceWidths(minWidths, merged)
-  if (!hasLayout || keySetChanged || firstContent) {
-    relayout()
-  } else {
-    replaceWidths(displayWidths, expandColumnWidths(displayWidths, merged, keys))
-  }
+  const nextContent = normalizeColumnWidths(required, keys)
+  const nextDisplay = fitColumnWidths({
+    previousWidths: displayWidths,
+    previousContent: contentWidths,
+    content: nextContent,
+    keys,
+    containerWidth: containerWidth.value,
+  })
+  replaceWidths(displayWidths, nextDisplay)
+  contentWidths = nextContent
 }
 
 async function remeasureColumns() {

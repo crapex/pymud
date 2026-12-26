@@ -38,11 +38,12 @@ export function termFontSizeLabel(size) {
  * ⚠️ 目标字体**必须真的加载**（注册进 document.fonts）：没加载 → 量到的
  * 是系统回退字体的宽度 → 判据失效 → 框线退成「居中」→ 被画成断续虚线。
  * ⚠️ **2026-12-26 变更**：随包字体只保存在后端 `fonts/`，由后端
- * `/fonts/default/*` 静态托管；前端 `@font-face`（`src/fonts.css`）指向
- * 这些 URL，前端构建产物不再携带字体文件。
+ * `/fonts/default/*` 静态托管；前端构建产物不再携带字体文件，也不再写静态
+ * `@font-face` —— 由 `ensureDefaultFontLoaded()` 按 `backendBase()` 拼 URL
+ * 并用 FontFace API 注册三个 face（切换后端时自动重载）。
  *
- * 该字体由 **CSS `@font-face`** 提供 → 前端不拉 `GET /api/v1/pymud/fonts`
- * 清单、也不由清单决定默认字体（默认项固定写死第一项）。
+ * 该字体由 `ensureDefaultFontLoaded()` **动态注册**提供 → 前端不拉
+ * `GET /api/v1/pymud/fonts` 清单、也不由清单决定默认字体（默认项固定写死第一项）。
  *
  * ⚠️ **2026-12-25 用户裁定**：目标从「后端托管的 Noto Sans Mono CJK SC」
  *   改成「**合并字体 PymudMono SC**」（Sarasa Term SC 主体 + Noto 的
@@ -50,16 +51,21 @@ export function termFontSizeLabel(size) {
  *   ① **回落能力不降级** —— D-R20 的合并集判据（引擎跨度 = 2 ∧ 当前字体字形
  *      < 1.5 格 ∧ Noto 字形 ≥ 1.5 格）**恰好**就是四象限「往宽回落」的触发
  *      集合 → 合并字体在这些码位上**就是 2 格** → 目标仍然成立；
- *   ② **不经清单** —— 目标字体由 CSS `@font-face` 固定引用后端内置文件，
+ *   ② **不经清单** —— 目标字体按 `backendBase()` 动态拼出 `/fonts/default/*`
+ *      并用 FontFace 注册（`src/fonts.css` 不再写死根相对 `@font-face`），
  *      不拉 `GET /api/v1/pymud/fonts` 清单（清单只列运行目录自定义字体）。
  */
 export const WIDE_FALLBACK_FAMILY = 'PymudMono SC'
 
-/** 目标字体是否已就位（响应式）。迟到时组件据此重绘。 */
-export const wideFallbackReady = ref(false)
+/** 随包默认的三个 face（400 normal / 700 normal / 400 italic）。 */
+export const DEFAULT_FONT_FACES = [
+  { file: 'pymud-mono.woff2', weight: '400', style: 'normal' },
+  { file: 'pymud-mono-bold.woff2', weight: '700', style: 'normal' },
+  { file: 'pymud-mono-italic.woff2', weight: '400', style: 'italic' },
+]
 
-/** 共享的加载 Promise —— 多处调用只发一次请求、只下载一次字体。 */
-let wideFallbackPromise = null
+/** 目标字体是否已就位（响应式）。迟到时组件据此重算格宽并重绘。 */
+export const wideFallbackReady = ref(false)
 
 const STORAGE_KEY = 'pymud.termFont'
 
@@ -78,7 +84,7 @@ export function termFontStack(font = termFont.value) {
  * 当前字体的**首个族名**（用户选的，或默认的 PymudMono SC）。
  *
  * 用它做 `document.fonts.load()` —— 栈形式在 FontFaceSet.load() 里匹配不到
- * 自带的 @font-face（它只认单个族名）。
+ * 已注册的 FontFace（它只认单个族名）。
  */
 export function termFontPrimaryFamily(font = termFont.value) {
   return font && font.family ? font.family : MONO_FONT_FAMILY
@@ -150,7 +156,8 @@ function normWeight(w) {
 
 /**
  * 归一化 family：Chromium 把 `new FontFace('X', …)` 注册的 family 规范化成
- * CSS 带引号形式（实测 face.family === '"X"'），而 @font-face 注册的是不带引号的 X。
+ * CSS 带引号形式（实测 face.family === '"X"'），而 CSS `@font-face` 注册的是
+ * 不带引号的 X。
  * 直接 === 比较两边永不相等 → 判重失效 → 每次选中都重复 load 一遍十几 MB 的字体。
  */
 function normFamily(f) {
@@ -197,93 +204,122 @@ export async function ensureTermFontLoaded(font) {
 }
 
 /**
- * 把「往宽回落」的目标字体加载进 document.fonts。
+ * 把「往宽回落 / 默认终端」字体（PymudMono SC）的三个 face 按当前
+ * `backendBase()` 动态注册进 document.fonts。
  *
- * 为什么必须有这一步：四象限的「往宽回落」分支要求目标字体**已经就位**。
- * 目标字体没加载 → 量到的是系统回退字体的宽度 → 判据失效 → 框线退成
- * 「居中」→ 被画成**断续虚线**（专文记的「框线断成虚线」现象）。
+ * 为什么必须动态：本地 `npm run dev`（5173）登录远端后端时，页面 origin 仍是
+ * dev server；根相对 URL `/fonts/default/*` 会被 Vite 代理到默认的
+ * `http://127.0.0.1:8000` 而不是用户登录的远端 → 字体加载失败 → 系统字体
+ * 回退 → 框线断线。这里按 `backendBase()` 拼绝对/同源 URL，切换后端时删除旧
+ * face 并重新加载。
  *
- * 目标字体 = **后端内置的合并字体 PymudMono SC**（CSS `@font-face` 指向
- * `/fonts/default/*`，见 `src/fonts.css`）→ 不经后端字体清单。
- *
- * **绝不阻塞调用方**：字体是网络资源（woff2），
- * 终端挂载不能被它拖住 —— 调用方拿到的是「共享的同一个 Promise」，
- * 字体迟到时由 `wideFallbackReady` 通知组件重绘。
- *
- * @returns Promise<boolean> true = 目标字体已就位
+ * 三个 face 都要加载（400 / 700 / italic）—— 只加载 400 会让粗体 / 斜体格的
+ * 度量落到合成 face，与绘制不同源。
  */
-export function ensureWideFallbackFontLoaded() {
-  if (wideFallbackPromise) return wideFallbackPromise
-  wideFallbackPromise = loadWideFallback()
-    .then((ok) => {
-      if (ok) {
-        wideFallbackReady.value = true
-        // 字体是晚加载的：就位前量过的字形宽度（回退字体的）全部作废
-        clearGlyphMeasureCache()
-      } else {
-        // 失败可重试（字体还没就位 / 环境还没准备好）
-        wideFallbackPromise = null
-      }
-      return ok
-    })
-    .catch(() => {
-      wideFallbackPromise = null
-      return false
-    })
-  return wideFallbackPromise
-}
+let defaultLoadedBase = null
+let defaultLoadedFaces = []
+let defaultPendingFaces = []
+let defaultInFlight = null
+let defaultGeneration = 0
 
-/**
- * 该字体族是否**已注册**进 document.fonts（`@font-face` 与 `FontFace` API
- * 注册的都在里面）。
- */
-function isFamilyRegistered(set, family) {
-  try {
-    for (const face of set) {
-      if (normFamily(face.family) === family) return true
+function deleteFaces(set, faces) {
+  for (const face of faces) {
+    try {
+      if (typeof set.delete === 'function') set.delete(face)
+      else if (typeof set.remove === 'function') set.remove(face)
+    } catch {
+      // 删除失败不阻断重载
     }
-  } catch {
-    // FontFaceSet 不可迭代（测试替身 / 老环境）→ 当作没注册
   }
-  return false
 }
 
 /**
- * 往宽回落目标字体要预加载的**三个 face**（与内核 `fontReady.ts` 同口径）。
+ * 按 `backendBase()` 动态注册并加载默认字体三个 face。
  *
- * ⚠️ 只加载 400 那个 → 粗体 / 斜体格的往宽回落度量会量到**合成** face
- *   （faux bold / faux italic）→ 量到的 advance 与实际绘制用的 face 不同源。
+ * - 同一后端且已就绪 → 复用，不重复创建 face；
+ * - 后端切换 → 删除旧 face 并重新注册；
+ * - 失败清理本次注册的 face，返回 false（可重试）；
+ * - 成功置 `wideFallbackReady = true` 并清字形度量缓存。
+ *
+ * @returns Promise<boolean> true = 三个 face 均已就绪
  */
-function wideFallbackSpecs() {
-  const size = termFontSize.value
-  return [
-    `${size}px "${WIDE_FALLBACK_FAMILY}"`,
-    `bold ${size}px "${WIDE_FALLBACK_FAMILY}"`,
-    `italic ${size}px "${WIDE_FALLBACK_FAMILY}"`,
-  ]
+export function ensureDefaultFontLoaded() {
+  const set = typeof document !== 'undefined' ? document.fonts : null
+  if (
+    !set ||
+    typeof set.load !== 'function' ||
+    typeof set.add !== 'function' ||
+    typeof FontFace !== 'function'
+  ) {
+    return Promise.resolve(false)
+  }
+  const base = backendBase()
+  if (defaultLoadedBase === base && wideFallbackReady.value) return Promise.resolve(true)
+  if (defaultInFlight && defaultInFlight.base === base) return defaultInFlight.promise
+
+  const gen = ++defaultGeneration
+  if (defaultPendingFaces.length) {
+    deleteFaces(set, defaultPendingFaces)
+    defaultPendingFaces = []
+  }
+  if (defaultLoadedFaces.length) {
+    deleteFaces(set, defaultLoadedFaces)
+    defaultLoadedFaces = []
+  }
+  defaultLoadedBase = null
+  if (wideFallbackReady.value) wideFallbackReady.value = false
+
+  const faces = []
+  defaultPendingFaces = faces
+  const promise = (async () => {
+    try {
+      for (const spec of DEFAULT_FONT_FACES) {
+        const url = `${base}/fonts/default/${spec.file}`
+        const face = new FontFace(WIDE_FALLBACK_FAMILY, `url("${url}")`, {
+          weight: spec.weight,
+          style: spec.style,
+        })
+        faces.push(face)
+        set.add(face)
+      }
+    } catch {
+      deleteFaces(set, faces)
+      if (defaultPendingFaces === faces) defaultPendingFaces = []
+      return false
+    }
+    try {
+      await Promise.all(faces.map((face) => Promise.resolve(face.load())))
+      if (gen !== defaultGeneration) {
+        deleteFaces(set, faces)
+        return false
+      }
+      if (defaultPendingFaces === faces) defaultPendingFaces = []
+      defaultLoadedFaces = faces
+      defaultLoadedBase = base
+      wideFallbackReady.value = true
+      clearGlyphMeasureCache()
+      return true
+    } catch {
+      deleteFaces(set, faces)
+      if (defaultPendingFaces === faces) defaultPendingFaces = []
+      if (gen === defaultGeneration) {
+        defaultLoadedFaces = []
+        defaultLoadedBase = null
+      }
+      return false
+    }
+  })()
+  defaultInFlight = { base, promise }
+  const clear = () => {
+    if (defaultInFlight && defaultInFlight.promise === promise) defaultInFlight = null
+  }
+  promise.then(clear, clear)
+  return promise
 }
 
-/** 真正干活的内部实现（被 {@link ensureWideFallbackFontLoaded} 共享）。 */
-async function loadWideFallback() {
-  if (typeof document === 'undefined' || !document.fonts) return false
-  const set = document.fonts
-  if (typeof set.load !== 'function') return false
-  // ① 合并字体必须**已注册**（CSS @font-face）—— 没注册 → load() 匹配不到
-  //    → 目标字体不可用 → 往宽回落没有目标（分支形同虚设）。
-  if (!isFamilyRegistered(set, WIDE_FALLBACK_FAMILY)) return false
-  // ② 三个 face 都预加载（见 wideFallbackSpecs 的说明）。
-  try {
-    const results = await Promise.all(
-      wideFallbackSpecs().map((spec) => Promise.resolve(set.load(spec))),
-    )
-    // 常规 face 一个都没匹配上 → 字体不可用（别把「没匹配上」当成就位）。
-    const regular = results[0]
-    if (Array.isArray(regular) && regular.length === 0) return false
-  } catch {
-    // 下载失败 → 当作没就位，交给调用方走兜底
-    return false
-  }
-  return true
+/** 旧导出别名（往宽回落目标与默认终端字体是同一份 PymudMono SC）。 */
+export function ensureWideFallbackFontLoaded() {
+  return ensureDefaultFontLoaded()
 }
 
 /** 选中字体：加载成功才切换，失败保持原样（调用方回退默认）。 */

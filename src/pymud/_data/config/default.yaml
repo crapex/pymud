@@ -242,7 +242,11 @@ fastapi:
   # v0.35.0 —— 用户偏好支持设备级隔离：可选请求头 X-Pymud-Client-Id（8–64 位）
   #           存在时读写 device_prefs(user_id, device_id, key)，缺失时维持旧用户级
   #           user_prefs；非法设备标识返回 23206。响应形状不变，新增头语义 = MINOR。
-  api_version: "0.37.1"
+  # v0.38.0 —— #memory 内存监控迁移与增强（进程级 MemoryMonitor）：新增顶层配置段
+  #           memory（enabled / frames），GET /config/schema 与 GET /config 多出该段
+  #           （向下兼容）；`pymud -m` 启动时强制开启监控；#mem 新增 status/reset/
+  #           gc/objects/rss/sample 子命令。向下兼容的新功能 = MINOR。
+  api_version: "0.38.0"
 
   # 认证 / JWT
   # 一人使用项目；dev 兜底占位值，仍建议按需覆盖。
@@ -318,6 +322,17 @@ update:
   pypi_url: https://pypi.org/pypi/pymud/json
   timeout: 5.0
   include_prerelease: false
+
+
+# ── 内存监控（tracemalloc，调试用）─────────────────────────────────────
+# 用于排查 pymud 本体与自定义脚本的内存泄漏；运行期可用 #mem 命令按需
+# 开关，无需重启。enabled=true 表示启动即开启（有性能开销，默认关闭）；
+# 命令行 -m/--memory 会在本次启动强制开启，覆盖 enabled=false。
+# frames 为追踪栈帧深度（默认 10），越大越能定位调用链，开销也越高。
+# 改动后需重启后端服务生效。详见 docs/help/memory-monitor.md。
+memory:
+  enabled: false
+  frames: 10
 
 
 # ── MUD 服务器配置 ────────────────────────────────────────────────────

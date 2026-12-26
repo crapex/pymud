@@ -24,7 +24,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useSessionStore } from '../../stores/session.js'
 import { useConfigStore } from '../../stores/config.js'
-import { termFont, termFontPrimaryFamily, termFontStack, termFontSize, ensureWideFallbackFontLoaded, wideFallbackReady } from '../../termFont.js'
+import { termFont, termFontPrimaryFamily, termFontStack, termFontSize, ensureDefaultFontLoaded, wideFallbackReady } from '../../termFont.js'
 import { termCellWidth, termLineHeight } from '../../termMetrics.js'
 import { themeSignature } from '../../terminalTheme.js'
 import { mountTerminal } from '../../terminal/view/mount.ts'
@@ -238,18 +238,17 @@ const dragOrigin = { ratio: 0, delta: 0 }
  */
 async function ensureFontReady() {
   try {
+    // 先触发默认字体三个 face 的动态注册（按当前 backendBase()）——
+    // 同步段会把 face add 进 document.fonts，随后 waitForFontReady 才能等到它们。
+    void ensureDefaultFontLoaded()
     const family = termFontPrimaryFamily()
     await waitForFontReady(family, termFontSize.value)
   } catch {
     // 量不到就用兜底值
   }
-  // 「往宽回落」的目标字体（后端内置 PymudMono SC，经 CSS @font-face 引用后端 URL）也必须就位：
-  // 四象限的往宽回落分支要用它；没加载 → 判据按回退字体算 → 框线画成断续虚线。
-  //
-  // ⚠️ **不 await**：字体是网络资源（woff2），挂载不能被它拖住。
-  //   字体迟到时由下面的 watcher 触发重绘（框线从虚线变连续实线）。
+  // 失败 / 超时也允许后续重试（幂等）；字体迟到时由下面的 watcher 重算格宽并重绘。
   try {
-    void ensureWideFallbackFontLoaded()
+    void ensureDefaultFontLoaded()
   } catch {
     // 拉不到就用当前字体兜底（框线退成居中，不影响其它功能）
   }
@@ -664,10 +663,15 @@ function renderFrame() {
   const topInCanvas = { ...top, x: top.x - leftOffset, y: top.y - topOffset }
   const bottomInCanvas = { ...bottom, x: bottom.x - leftOffset, y: bottom.y - topOffset }
   const session = store.eachSession[props.sessionId]
-  const anchor = session?.splitState?.anchorIndex ?? 0
+  const state = session?.splitState
+  // 方案 A：锚点 = 行锚点（消息下标 + 消息内行偏移）；窗口按物理行切，可切在消息中间
+  const anchor = {
+    index: state?.anchorIndex ?? -1,
+    offset: state?.anchorOffset ?? (state?.anchorIndex !== undefined && state.anchorIndex >= 0 ? 1 : 0),
+  }
   const source = messageSource()
-  // 上半屏能显示多少行 → 按行取窗口（边界落在消息边界上）
-  const window = source.windowByRows(anchor, capacity)
+  // 上半屏能显示多少行 → 以 seam 行结尾、向前最多取 capacity 行
+  const window = source.windowByAnchor(anchor, capacity)
   // 窗口换了内容（锚点平移 / 列数变化 / 裁剪…）→ 旧选区对应的内容已经不在了
   // → 作废（局部行坐标绑的是当前窗口里的内容）。
   const windowKey = topWindowKey(window)
@@ -1777,14 +1781,19 @@ function scrollSplitPage(direction) {
   if (!state?.expanded) return
   const source = messageSource()
   const { capacity } = splitGeometry()
-  const target = source.pageAnchor(state.anchorIndex, capacity, direction)
-  if (target < 0) return
-  let steps = state.anchorIndex - target
+  const currentRow = source.rowOfAnchor({
+    index: state.anchorIndex,
+    offset: state.anchorOffset ?? 1,
+  })
+  const targetRow = source.pageRow(currentRow, capacity, direction)
+  if (targetRow < 0) return
+  let steps = currentRow - targetRow
   // 向下翻页时若已在底部（步长 0）也按一步下翻处理：
   // bottom 策略下「到了底部再下翻一次才取消分屏」。
   if (direction > 0 && steps >= 0) steps = -1
   store.moveSplitAnchor(props.sessionId, steps, {
-    minAnchor: splitMinAnchor(),
+    geometry: source,
+    minRow: splitMinRow(),
     policy: config.splitAnchorPolicy,
   })
   scheduleRender()
@@ -2025,23 +2034,24 @@ function returnToLatest() {
  * 这样用户在连续模式里上翻过再进分屏，上半屏显示的**正是他在看的那一段**；
  * 而下半屏照旧是「引擎视口的最后 N 行」（实时最新，专文 §6.2）。
  */
-function initialAnchorIndex() {
+function initialAnchorRow() {
   const session = store.eachSession[props.sessionId]
   const mainCount = session?.splitCache?.mainCount ?? 0
   if (!mainCount) return -1
-  // bottom 策略：首次分屏直接落在缓存底部（最新消息）。
-  if (config.splitAnchorPolicy === 'bottom') return mainCount - 1
+  const source = messageSource()
+  // bottom 策略：首次分屏直接落在缓存底部（seam = 总行数）。
+  if (config.splitAnchorPolicy === 'bottom') return source.rowCount > 0 ? source.rowCount : -1
   const { bottomCapacity } = splitGeometry()
-  return messageSource().initialAnchorForViewport(bottomCapacity, engineScrollDepth())
+  return source.initialRowForViewport(bottomCapacity, engineScrollDepth())
 }
 
 /**
- * 分屏上滚下限锚点（A 方案）：顶部回到客户端第 1 行的最大整消息锚点。
- * 内容不足一屏时也可能小于容量，但不会再一路退化到只剩一条消息。
+ * 分屏上滚下限（A 方案）：顶部回到客户端第 1 行且窗口填满容量时的最小 seam 行。
+ * 内容不足一屏时返回总行数（不再位移）。
  */
-function splitMinAnchor() {
+function splitMinRow() {
   const { capacity } = splitGeometry()
-  const min = messageSource().minAnchorForRows(capacity)
+  const min = messageSource().minRowForCapacity(capacity)
   return min >= 0 ? min : 0
 }
 
@@ -2180,18 +2190,22 @@ onMounted(async () => {
       return {
         splitMode: config.scrollMode === 'split',
         expanded,
-        // 未展开时才需要初始锚点（视口顶行所在的那条消息）→ 已展开时不算。
-        initialAnchor: expanded ? -1 : initialAnchorIndex(),
+        // 未展开时才需要初始 seam 行 → 已展开时不算。
+        initialAnchor: expanded ? -1 : initialAnchorRow(),
       }
     },
     moveAnchor: (steps) => {
+      const source = messageSource()
       store.moveSplitAnchor(props.sessionId, steps, {
-        minAnchor: splitMinAnchor(),
+        geometry: source,
+        minRow: splitMinRow(),
         policy: config.splitAnchorPolicy,
       })
     },
-    enterSplit: (initialAnchor) => {
-      store.enterSplitMode(props.sessionId, initialAnchor)
+    enterSplit: (initialRow) => {
+      // seam 行 → (消息下标, 消息内行偏移) 锚点
+      const source = messageSource()
+      store.enterSplitMode(props.sessionId, source.anchorAtRow(initialRow))
     },
   })
   hostEl.value?.addEventListener('wheel', onWheel, { passive: false })
@@ -2363,13 +2377,17 @@ watch(
   },
 )
 
-// 「往宽回落」的目标字体迟到就位 → 字形度量缓存作废 → 重绘。
+// 默认字体（PymudMono SC）迟到就位 / 切换后端后重载完成：
+// 字形度量缓存作废 → **重算格宽** → 重新布局（可能改列数/行数）→ 整屏重绘。
 //
-// 不重绘的话：首帧按「回退字体」量的宽度判成「居中」→ 框线是断续虚线；
-// 字体到位后宽度变了，但画布不会自己更新 → 虚线一直留着。
+// 不重算/重绘的话：首帧按「回退字体」量的格宽会一直保留，框线/横线保持断续虚线。
 watch(wideFallbackReady, (ready) => {
   if (!ready) return
   clearGlyphMeasureCache()
+  remeasureCellWidth()
+  if (!terminal) return
+  terminal.setFont(termFontStack(), termFontSize.value)
+  relayout()
   scheduleRender()
 })
 
@@ -2415,6 +2433,7 @@ const splitKey = computed(() => {
   return [
     session?.splitState?.expanded === true ? 1 : 0,
     session?.splitState?.anchorIndex ?? -1,
+    session?.splitState?.anchorOffset ?? -1,
     session?.splitCache?.mainCount ?? 0,
   ].join('|')
 })
@@ -2430,7 +2449,10 @@ watch(splitKey, () => {
  *   （上半屏多了一行 → 走脏行增量路径即可），不该每次都整屏重画。
  */
 watch(
-  () => store.eachSession[props.sessionId]?.splitState?.anchorIndex,
+  () => {
+    const state = store.eachSession[props.sessionId]?.splitState
+    return `${state?.anchorIndex ?? -1}|${state?.anchorOffset ?? -1}`
+  },
   () => {
     // 窗口内容变了 → 上半屏选区（含跨屏选区）作废（局部行坐标绑的是旧窗口内容）。
     clearSelectionForViewChange()

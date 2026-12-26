@@ -27,6 +27,20 @@ export interface RowRange {
   end: number
 }
 
+/**
+ * 行锚点：上半屏窗口「结束行（seam，exclusive）」的位置。
+ *
+ * - ``index``  —— 锚点所在的消息下标（``-1`` = 行 0，没有上方历史）；
+ * - ``offset`` —— 在该消息内**包含的行数**（1..该消息物理行数；``index=-1`` 时为 0）。
+ *
+ * 这样既能按**物理行**滚动（同一条消息可以切在任意行），又保留了
+ * 「消息下标 + 消息内偏移」的身份，缓存裁剪/重建时不需要重新排版行数。
+ */
+export interface RowAnchor {
+  index: number
+  offset: number
+}
+
 /** 消息单元（一条消息 = 一个可滚动单元）。 */
 export interface MessageUnit {
   /** 消息序号（0 起）。 */
@@ -103,6 +117,24 @@ export interface MessageListSource {
    * @param direction < 0 向上翻页（更早），> 0 向下翻页（更晚）
    */
   pageAnchor(anchorIndex: number, capacityRows: number, direction: number): number
+
+  // ── 行级窗口（方案 A：上半屏按物理行滚动）────────────────────────────
+
+  /** 行锚点 → 物理行号（seam：上半屏窗口的 exclusive end）。 */
+  rowOfAnchor(anchor: RowAnchor): number
+  /** 物理行号（seam）→ 行锚点。 */
+  anchorAtRow(row: number): RowAnchor
+  /** 以锚点行为窗口结尾、向前最多取 ``capacityRows`` 行的物理行窗口。 */
+  windowByAnchor(anchor: RowAnchor, capacityRows: number): RowRange
+  /**
+   * 分裂瞬间的初始 seam 行：``总行数 − 下半屏容量 − 上滚深度``。
+   * ``<= 0`` 表示上方没有历史 → 返回 ``-1``（不该分裂）。
+   */
+  initialRowForViewport(bottomRows: number, scrollDepth?: number): number
+  /** 上滚下限 seam 行：窗口仍从第 0 行填满容量时的最小结束行。 */
+  minRowForCapacity(capacityRows: number): number
+  /** 翻页：从 ``anchorRow`` 按一页容量向前/向后跳（direction < 0 向上）。 */
+  pageRow(anchorRow: number, capacityRows: number, direction: number): number
 }
 
 /**
@@ -263,6 +295,78 @@ export function createMessageListSource(
     return last
   }
 
+  // ── 行级窗口（方案 A）──────────────────────────────────────────────
+
+  /** 行锚点 → seam 行（exclusive end）。非法锚点/缺省 offset 按整条消息末尾兜底。 */
+  const rowOfAnchor = (anchor: RowAnchor): number => {
+    if (!units.length) return 0
+    const rawIndex = Number(anchor?.index)
+    if (!Number.isFinite(rawIndex) || rawIndex < 0) return 0
+    const index = Math.min(units.length - 1, Math.floor(rawIndex))
+    const unit = units[index]
+    const length = unit.rowRange.end - unit.rowRange.start
+    const rawOffset = Number(anchor?.offset)
+    const offset = Number.isFinite(rawOffset) ? rawOffset : length
+    const clamped = Math.max(0, Math.min(length, Math.floor(offset)))
+    return unit.rowRange.start + clamped
+  }
+
+  /** seam 行 → 行锚点（行边界归前一条非空消息的末尾，行 0 用哨兵 -1）。 */
+  const anchorAtRow = (row: number): RowAnchor => {
+    if (!units.length) return { index: -1, offset: 0 }
+    const raw = Number(row)
+    if (!Number.isFinite(raw) || raw <= 0) return { index: -1, offset: 0 }
+    const target = Math.min(rows.length, Math.floor(raw))
+    if (target <= 0) return { index: -1, offset: 0 }
+    // 找「start < target」的最后一条消息（空消息不会成为候选里唯一的尾部）。
+    let lo = 0
+    let hi = units.length - 1
+    let best = -1
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1
+      if (units[mid].rowRange.start < target) {
+        best = mid
+        lo = mid + 1
+      } else {
+        hi = mid - 1
+      }
+    }
+    if (best < 0) return { index: -1, offset: 0 }
+    const unit = units[best]
+    return { index: unit.index, offset: target - unit.rowRange.start }
+  }
+
+  const windowByAnchor = (anchor: RowAnchor, capacityRows: number): RowRange => {
+    const seam = Math.min(rows.length, Math.max(0, rowOfAnchor(anchor)))
+    const capacity = Math.max(1, Math.floor(Number(capacityRows) || 0))
+    return { start: Math.max(0, seam - capacity), end: seam }
+  }
+
+  const initialRowForViewport = (bottomRows: number, scrollDepth = 0): number => {
+    if (!rows.length) return -1
+    const bottom = Math.max(0, Math.floor(Number(bottomRows) || 0))
+    const depth = Number.isFinite(scrollDepth) ? Math.max(0, Math.floor(scrollDepth)) : 0
+    const seam = rows.length - bottom - depth
+    if (seam <= 0) return -1
+    return Math.min(rows.length, seam)
+  }
+
+  const minRowForCapacity = (capacityRows: number): number => {
+    if (!rows.length) return 0
+    const capacity = Math.max(1, Math.floor(Number(capacityRows) || 0))
+    return Math.min(rows.length, capacity)
+  }
+
+  const pageRow = (anchorRow: number, capacityRows: number, direction: number): number => {
+    if (!rows.length) return -1
+    const raw = Number(anchorRow)
+    const cur = Math.min(rows.length, Math.max(0, Math.floor(Number.isFinite(raw) ? raw : 0)))
+    const capacity = Math.max(1, Math.floor(Number(capacityRows) || 0))
+    const down = Number(direction) > 0
+    const target = down ? cur + capacity : cur - capacity
+    return Math.max(0, Math.min(rows.length, target))
+  }
+
   return {
     kind: 'messageList',
     get rowCount(): number {
@@ -276,5 +380,11 @@ export function createMessageListSource(
     initialAnchorForViewport,
     minAnchorForRows,
     pageAnchor,
+    rowOfAnchor,
+    anchorAtRow,
+    windowByAnchor,
+    initialRowForViewport,
+    minRowForCapacity,
+    pageRow,
   }
 }

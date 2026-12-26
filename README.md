@@ -9,12 +9,12 @@ Python 原生 MUD 客户端，**2027 版** —— FastAPI 后端 + Vue 3 前端�
 
 | 维度 | 版本 | 权威源 |
 |---|---|---|
-| 包版本 | `0.27.0a7` | [`pyproject.toml`](pyproject.toml) 的 `[project].version` |
-| API 版本 | `0.37.1` | [`config/default.yaml`](src/pymud/_data/config/default.yaml) 的 `fastapi.api_version` |
+| 包版本 | `0.27.0a8` | [`pyproject.toml`](pyproject.toml) 的 `[project].version` |
+| API 版本 | `0.38.0` | [`config/default.yaml`](src/pymud/_data/config/default.yaml) 的 `fastapi.api_version` |
 | 发布日期 | `2026-12-26` | [`src/pymud/constants.py`](src/pymud/constants.py) 的 `PYMUD_APP_RELEASE_DATE` |
 | 内联框架 | `app-framework 0.9.1` | 已随本包内联发布（`src/app_framework/`） |
 
-> 本文档对应版本 `0.27.0a7`（预发布版）；安装预发布版本需带 `--pre`（pip）或 `--prerelease=allow`（uv）。
+> 本文档对应版本 `0.27.0a8`（预发布版）；安装预发布版本需带 `--pre`（pip）或 `--prerelease=allow`（uv）。
 > PyPI 上不带预发布标记的旧稳定版可能仍为旧版终端客户端（0.22.x，对应本仓库 `main` 分支）。
 
 ## 特性
@@ -35,7 +35,7 @@ Python 原生 MUD 客户端，**2027 版** —— FastAPI 后端 + Vue 3 前端�
 
 ## 安装
 
-需要 Python >= 3.10。当前目标版本为 `0.27.0a7`（预发布版）：
+需要 Python >= 3.10。当前目标版本为 `0.27.0a8`（预发布版）：
 
 ```bash
 # 预发布版需要 --pre / --prerelease=allow；稳定版可省略该参数
@@ -147,15 +147,15 @@ uv build --wheel
 > 以下内容来自内置帮助站点的更新记录；完整文档见发布包内 `help/` 或在运行后访问 `/help/`。
 
 > 本页只记录**用户可见**的版本变更：新增功能、行为变化、破坏性变更与迁移提示。
-> 适用版本：api_version 0.37.1 · 包 0.27.dev 系列
+> 适用版本：api_version 0.38.0 · 自 0.27 起
 
 ## 1. 本页覆盖
 
-- 新版（0.27.dev / Web 架构）用户可见的主要变化
+- 新版（0.27 / Web 架构）用户可见的主要变化
 - 按 `api_version` 的破坏性变更索引
 - 更早的终端版历史在哪看
 
-## 2. 新版（Web 架构，0.27.dev 系列）
+## 2. 新版（Web 架构，0.27 系列）
 
 相对旧版终端客户端（0.22.x）是一次架构重写，用户可见的主要变化：
 
@@ -164,12 +164,13 @@ uv build --wheel
 - **会话级 Logger 日志**：`Logger` 改为会话级并写入本会话库 `logger_logs` 表（不再生成 `log/*.log`）；默认会话日志只作为 `trace_enabled` 开关，命名 Logger 支持 `a/w/n` 与 `-r`；回放页新增「Logger 日志」来源。详见 [日志与回放](help/logging/index.html)。
 - **随包字体精简**：发布版运行时只保留后端内置的 `PymudMono SC`（Regular / Bold / Italic 三个 face，OFL-1.1），由后端 `/fonts/default/*` 托管、前端 `@font-face` 引用；移除独立 Noto 字体与帮助站点 Roboto 网页字体。启动目录 `fonts/` 下的自定义字体仍可在「视图 → 字体」中选用（默认项固定写死为第一项）。
 - **版本更新检查**：配置页「关于」面板可检查 PyPI 是否有新版本，并给出对应版本页链接（仅探查，不自动更新）。
+- **内存监控调试**：新增进程级 `tracemalloc` 内存监控（`#mem` / `#memory`），支持占用排行、基线差异、状态、GC/对象统计、RSS 与单命令采样；可通过配置 `memory.enabled` 或启动参数 `pymud -m` 在启动时开启。详见 [内存监控调试](memory-monitor.md)。
 - **日志回放页 `/replay`**：按终端格式只读回放持久化 Trace 与命名 Logger 日志，支持来源切换、筛选、搜索、分批滚动、导出与 URL 复现。
 - **配置页 `/config`**：按 schema 反射渲染全部配置项，颜色选择器、主题控件、保存即落盘（保留注释与键序）。
 - **在线文件与 SQLite 编辑 `/editor`**：文件树 + 在线编辑 + SQLite 表格浏览编辑（应用主库只读）。
 - **服务端日志页**：查看 / 筛选 / 清理后端日志。
 - **终端主题与 BLINK 样式**：9 套内置配色 + 自定义 16 色映射；BLINK 为真闪烁形态（`terminal.blink_mode` 可配 `inverse` / `hidden` / `background`），粗体 / 斜体显示形态可配。主题的背景与前景同时作用于主窗口界面（概览表、状态栏、右侧面板、菜单、命令行等）；上半屏历史窗与触发器预览也跟随主题，彩色文本用主题的 16 色板渲染，与终端观感一致；除脚本编辑器页（`/editor`）外，日志回放页、配置页与各类下拉 / 对话框都跟随主题的明暗切换。
-- **终端分屏滚动**：连续滚动 / 分屏滚动两种模式。
+- **终端分屏滚动**：连续滚动 / 分屏滚动两种模式；分屏上半屏按终端物理行窗口滚动（可切在单条消息中间，`session_view` 等超大载荷也能逐行查看，`PageUp/PageDown` 按整页行容量翻页）。
 - **方向 Pad、键盘按键绑定**：方向罗盘悬浮窗；F 键与小键盘可绑定命令，小键盘可映射到方向 Pad。
 - **条件订阅（Watcher）**：基于变量/条件驱动的新自动化能力（旧版没有）。
 - **状态面板重做**：layout + data 双生成器（旧版 `status_maker` 不再存在）；新增会话概览、右侧面板、命令补全预测器。状态面板另支持 **ANSI 旁路**（文本里直接写颜色码，原样透传服务端带色原文）、**Text 对象**（一段文字分段着色）、进度条**数值写进条中间**（`valuePosition`）与**「字高倍数」条高**（`height`）。

@@ -31,6 +31,7 @@ from pymud.core.helper import (
 )
 from pymud.core.session import Session
 from pymud.core.objects import CodeBlock
+from pymud.core.memory import MemoryMonitor
 
 if TYPE_CHECKING:
     from pymud.app import PymudFastAPIApp
@@ -90,6 +91,18 @@ class PyMudApp:
         self.addRefreshCallback("session_status", self.refresh_session_status)
         # 概览刷新同属刷新循环（同 client.refresh_interval），只是没有 maker 门控
         self.addRefreshCallback("session_overview", self.refresh_session_overview)
+
+        # 内存监控（进程级 tracemalloc）：脚本根目录用于把分配点归类为 [script]
+        script_dirs = [Path.cwd()]
+        files_root_dir = getattr(settings.fastapi, "files_root_dir", "")
+        if files_root_dir:
+            script_dirs.append(Path(files_root_dir))
+        self.memory = MemoryMonitor(
+            frames=settings.memory.frames,
+            script_dirs=script_dirs,
+        )
+        if settings.memory.enabled:
+            self.memory.start()
 
         self.load_plugins()
 

@@ -1,7 +1,7 @@
 # 术语表
 
 > 文档与会话中出现的关键概念、缩写与默认值速查。
-> 适用版本：api_version 0.37.1 · 包 0.27.dev 系列
+> 适用版本：api_version 0.38.0 · 自 0.27 起
 
 ## 1. 本页覆盖
 
@@ -23,7 +23,7 @@
 | 会话名 | Session name / session_id | 创建会话时的 `name`；预设路径下即角色名；用于订阅、接口路径与会话库目录 |
 | 后端 | Backend | 长期运行的 FastAPI 服务进程；承载会话、脚本、持久化与 REST / WS 接口 |
 | 前端 | Frontend | 浏览器中的 Web 界面；仅作为会话的窗口，不持有会话状态 |
-| 启动目录 | Startup dir | PyMUD 运行时的基准目录（`-s` 指定或当前目录）；配置、脚本、`app.db`、`save/` 都在此 |
+| 启动目录 | Startup dir | PyMUD 运行时的基准目录（`-s` 指定或当前目录），配置与脚本以此为基准；`app.db`、`save/` 位于 `fastapi.files_root_dir`（启动目录命中用户配置时即启动目录，否则为 `userscripts_dir()`） |
 | ApiResponse | — | 统一响应信封 `{code, message, data}`；`code = 0` 成功，其余为业务错误码 |
 | 错误码 | Error code | 5 位 `LAMSS` 业务码，见 [错误码速查](reference/error-codes.md) |
 | 嵌入命令 | Embedded command | 输入框中以 `#` 开头的命令，由后端执行而非发给 MUD 服务器，见 [命令参考](commands/index.md) |

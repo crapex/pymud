@@ -7,7 +7,7 @@ import { useConfigStore } from '../stores/config.js'
 import { useMudSocket } from '../composables/useMudSocket.js'
 import { splitDirectionTokens } from '../utils/directionTokens.js'
 import { directionLayout } from '../utils/directionLayout.js'
-import { fullNameOf } from '../utils/directionConst.js'
+import { PAD_BAR_HEIGHT_RATIO, fullNameOf } from '../utils/directionConst.js'
 import { termFontSize } from '../termFont.js'
 import DirectionPadMore from './DirectionPadMore.vue'
 
@@ -49,6 +49,7 @@ const regions = computed(() => directionLayout(compassCodes.value))
 
 const hasEnter = computed(() => standardCodes.value.includes('enter'))
 const hasOut = computed(() => standardCodes.value.includes('out'))
+const hasBar = computed(() => hasEnter.value || hasOut.value || extraCodes.value.length > 0)
 
 const geom = computed(() => {
   if (props.geometry && typeof props.geometry === 'object') return props.geometry
@@ -59,18 +60,24 @@ const geom = computed(() => {
 const visible = computed(() => !!geom.value?.visible)
 const diameter = computed(() => Number(geom.value?.diameter) || 0)
 
+// 视觉字号 = 真实 px，至少跟住 xterm 字号；盘变大时才允许超过，且封顶 16。
+// 环标签与底栏文字（enter/out 等）共用同一个字号，保证视觉一致。
+const labelFontSize = computed(() => {
+  const term = Number(termFontSize.value) || 13
+  return Math.min(LABEL_MAX_FS, Math.max(LABEL_MIN_FS, Math.max(term, diameter.value * 0.075)))
+})
+
+// enter/out 底栏高度 = 四环全满时单环径向厚度 = R / 4 = D / 8。
+const barHeight = computed(() => (hasBar.value ? diameter.value * PAD_BAR_HEIGHT_RATIO : 0))
+
 const rootStyle = computed(() => ({
   position: 'absolute',
   right: `${Number(geom.value?.right) || 0}px`,
   bottom: `${Number(geom.value?.bottom) || 0}px`,
   width: `${diameter.value}px`,
+  '--pymud-pad-bar-height': `${barHeight.value}px`,
+  '--pymud-pad-label-font-size': `${labelFontSize.value}px`,
 }))
-
-// 视觉字号 = 真实 px，至少跟住 xterm 字号；盘变大时才允许超过，且封顶 16。
-const labelFontSize = computed(() => {
-  const term = Number(termFontSize.value) || 13
-  return Math.min(LABEL_MAX_FS, Math.max(LABEL_MIN_FS, Math.max(term, diameter.value * 0.075)))
-})
 
 // 标签绝对定位在盘上；角宽不足时沿半径旋转，避免相邻文字压叠（docs §5.3）。
 function labelStyle(r) {
@@ -133,7 +140,7 @@ function onDirectionClick(code) {
     </div>
 
     <div
-      v-if="hasEnter || hasOut || extraCodes.length > 0"
+      v-if="hasBar"
       class="direction-pad-bar pointer-events-auto"
       data-testid="direction-pad-bar"
     >
@@ -169,7 +176,7 @@ function onDirectionClick(code) {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0; /* 贴合 padGeometry 的 BASE_H=22（仅扣底栏，不含额外间距） */
+  gap: 0; /* 底栏紧贴盘底：高度由 --pymud-pad-bar-height 按盘径 D/8 动态给出 */
   user-select: none;
 }
 .direction-pad-dial {
@@ -207,10 +214,13 @@ function onDirectionClick(code) {
   width: 100%;
 }
 .pad-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: 40px;
-  height: 22px;
+  height: var(--pymud-pad-bar-height, 22px);
   padding: 0 6px;
-  font-size: var(--pymud-ui-font-size-2xs, 10px);
+  font-size: var(--pymud-pad-label-font-size, var(--pymud-ui-font-size, 14px));
   line-height: 1;
   font-family: var(--pymud-ui-font-family, system-ui, sans-serif);
   color: var(--pymud-ui-fg);
