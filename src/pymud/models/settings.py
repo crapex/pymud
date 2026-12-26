@@ -553,6 +553,19 @@ class PersistenceSettings(BaseModel):
     prune_interval: int = Field(60, description="清理检查间隔（秒）")
 
 
+class UpdateSettings(BaseModel):
+    """版本更新检查（只探查 PyPI，不执行自动更新）。"""
+    enabled: bool = Field(True, description="是否允许从前端检查 PyPI 更新")
+    pypi_url: str = Field(
+        "https://pypi.org/pypi/pymud/json",
+        description="PyPI JSON API 地址（可配置镜像）",
+    )
+    timeout: float = Field(5.0, description="请求超时时间（秒）")
+    include_prerelease: bool = Field(
+        False, description="稳定版是否也将预发布版本视为可用更新（预发布/dev 当前版本始终纳入）"
+    )
+
+
 class Settings(BaseModel):
     """
     pymud 业务配置，包含与FastAPI服务器相关配置（FastAPISettings）、PyMUD自身配置、对MUD服务器和客户端的默认配置等。
@@ -569,6 +582,7 @@ class Settings(BaseModel):
     network: NetworkSettings = Field(default_factory=NetworkSettings, description="网络 / 出口配置")
     default: MudServerSettings = Field(default_factory=MudServerSettings, description="MUD 服务器默认参数（新建会话的初始值）")
     persistence: PersistenceSettings = Field(default_factory=PersistenceSettings, description="会话数据持久化（SQLite）")
+    update: UpdateSettings = Field(default_factory=UpdateSettings, description="版本更新检查（仅探查 PyPI，不自动更新）")
 
     @classmethod
     def _read_file_to_dict(cls, file_path: Union[str, Path]) -> dict[str, Any]:

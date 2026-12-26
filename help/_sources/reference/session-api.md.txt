@@ -1,9 +1,9 @@
 # Session API 速查
 
 > `Session` 对象常用属性与方法速查（脚本作者向），只列稳定、常用的公开接口。
-> 适用版本：api_version 0.33.0 · 包 0.27.dev 系列
+> 适用版本：api_version 0.37.1 · 包 0.27.dev 系列
 
-## 本页覆盖
+## 1. 本页覆盖
 
 | 类别 | 内容 |
 |---|---|
@@ -16,7 +16,7 @@
 | 模块与调试 | `modules/plugins/load_module`、`getLogger`、`getHttpClient`、`watch`、`commandHistory` |
 | 易混 | 明确列出**不存在**的名字 |
 
-## 输出与消息
+## 2. 输出与消息
 
 | 方法 | 签名 | 说明 |
 |---|---|---|
@@ -25,7 +25,7 @@
 | `error` | `error(msg, title=None, style=None)` | 错误行；`title` 缺省 `PYMUD ERROR`；样式取 `terminal.err_style` |
 | `broadcast` | `broadcast(panel, text_message, img_data="")` | 向右侧面板广播消息（`panel` 为面板 id，后端不校验；`img_data` 为 base64 data URL 字符串或列表）；不进终端、不进历史 |
 
-## 向服务器发送
+## 3. 向服务器发送
 
 | 方法 | 签名 | 说明 |
 |---|---|---|
@@ -41,7 +41,7 @@
 
 > `exec_code` / `exec_code_async` / `exec_text` / `exec_text_async` 是命令执行的底层实现，脚本应使用上表接口。`write_eof` 为内部断开实现。
 
-## 会话变量
+## 4. 会话变量
 
 | 成员 | 签名 / 类型 | 说明 |
 |---|---|---|
@@ -55,7 +55,7 @@
 
 > 变量容器历史 / 订阅相关方法（`watch` / `unwatch` / `history` / `previous` / `delta` / `quiet` / `touch` / `reset_history`）见 [事件与回调速查](events-and-callbacks.md)。
 
-## 全局变量（跨会话）
+## 5. 全局变量（跨会话）
 
 | 成员 | 签名 / 类型 | 说明 |
 |---|---|---|
@@ -65,7 +65,7 @@
 | `application.del_globals` | `del_globals(name)` | 删除全局变量 |
 | `session.getGlobal` / `setGlobal` / `delGlobal` | 同签名 | 转发到 `application.*` 的会话侧快捷方法 |
 
-## 对象访问器与增删
+## 6. 对象访问器与增删
 
 | 成员 | 签名 / 类型 | 说明 |
 |---|---|---|
@@ -86,7 +86,7 @@
 | `enableGroup` | `enableGroup(group, enabled=True, subgroup=True, types=(Alias, Trigger, Command, Timer, GMCPTrigger, Watcher))` | 成组启用 / 禁用；`subgroup=True` 时连同 `group.*` 子组；返回 6 元计数 `[别名, 触发器, 命令, 定时器, GMCP, 条件订阅]` |
 | `deleteGroup` | `deleteGroup(group, subgroup=True, types=(...))` | 成组删除；返回同结构 6 元计数 |
 
-## 连接
+## 7. 连接
 
 | 成员 | 签名 / 类型 | 说明 |
 |---|---|---|
@@ -102,7 +102,7 @@
 | `host` / `port` | `str` / `int` | 会话目标服务器与端口 |
 | `local_address` / `proxy` | `str \| None` | 会话网络出口配置（`#connect >>...` 可覆盖并持久到重连使用） |
 
-## 任务
+## 8. 任务
 
 | 方法 | 签名 | 说明 |
 |---|---|---|
@@ -110,7 +110,7 @@
 | `remove_task` | `remove_task(task, msg=None) -> bool` | 取消并从清单移除任务（`msg` 保留兼容、未使用） |
 | `clean_finished_tasks` | `clean_finished_tasks()` | 兼容遗留接口；任务完成后已自动清理，通常无需调用 |
 
-## 面板与命令补全
+## 9. 面板与命令补全
 
 | 成员 | 签名 / 类型 | 说明 |
 |---|---|---|
@@ -123,7 +123,7 @@
 
 布局 / 数据 schema 见 [状态面板 schema 速查](status-panel-schema.md)。
 
-## 模块、插件与记录器
+## 10. 模块、插件与记录器
 
 | 成员 | 签名 / 类型 | 说明 |
 |---|---|---|
@@ -132,14 +132,14 @@
 | `load_module` | `load_module(module_names)` | 加载字符串或字符串列表/元组对应的模块；名称是插件名时触发该插件的会话创建钩子 |
 | `unload_module` | `unload_module(module_names)` | 卸载模块（调用 `IConfig.__unload__`）；插件名触发会话销毁钩子 |
 | `reload_module` | `reload_module(module_names=None)` | 重载指定模块；不传参时重载本会话全部模块 |
-| `getLogger` | `getLogger(name, mode="a", encoding="utf-8", encoding_errors="ignore", raw=False)` | 获取 / 创建记录器（`mode` 支持 `a` 追加、`w` 覆写、`n` 新建） |
-| `closeLoggers` | `closeLoggers()` | 停用并移除本会话创建的全部记录器 |
+| `getLogger` | `getLogger(name, mode="a", encoding="utf-8", encoding_errors="ignore", raw=False)` | 获取 / 创建**本会话**记录器（命名 Logger 写入本会话库 `logger_logs`；`mode` 支持 `a` 追加、`w` 覆写、`n` 新建批次） |
+| `closeLoggers` | `closeLoggers()` | 停用并移除本会话的全部记录器（不影响其它会话） |
 | `getHttpClient` | `getHttpClient() -> HttpClient` | 返回异步 HTTP 客户端包装：`await start()`、`await retrieveWebpage(url)`、`await retrieveWebImage(url)`、`imageToBase64(image_bytes, image_name)`、`await close()` |
 | `watch` | `watch(condition, handler=None, *, id=None, group="", enabled=True, policy=None, code=None, oneShot=False) -> Watcher` | 程序化订阅条件；`handler` 与 `code` **互斥**（同时给出抛 `ValueError`）；`handler` 可省略 |
 | `watcher_registry` | `WatcherRegistry`（只读） | 本会话的条件注册表 |
 | `commandHistory` | `RingBuffer[str]`（只读） | 发送过的命令历史；正序=旧→新；容量 `max(9, client.history_records)`（满则覆盖最旧；无 `__setitem__`） |
 
-## 其它常用属性
+## 11. 其它常用属性
 
 | 属性 | 说明 |
 |---|---|
@@ -149,18 +149,18 @@
 | `loop` | 会话绑定的 asyncio 事件循环 |
 | `last_command` | 最近一次人工输入的命令文本 |
 
-## 不存在的名字（避免误用）
+## 12. 不存在的名字（避免误用）
 
 | 名字 | 实际情况 |
 |---|---|
 | `wait` | **不存在**；`#wait` / `#wa` 是嵌入命令。异步等待用 `asyncio.sleep`，或等待触发器 / 条件订阅 |
 | `wait_for` | **不存在**；触发器用 `await tri`（可配 `asyncio.wait_for`），条件用 `await watcher` 或 `await watcher.wait(timeout=...)`，触发器组等待用 `wait_triggers(...)` |
 | `send` | **不存在**；发送用 `writeline` / `exec_command` / `exec` 或对应的异步形式 |
-| `log` | 是**实例字段**（`Logger` 对象，由 `getLogger(session.name)` 创建），**不是方法**；`#log` 是控制记录器的嵌入命令 |
+| `log` | 是**实例字段**（默认会话日志，由 `getLogger(session.name)` 创建），**不是方法**；只作 trace_enabled 开关，不写 `logger_logs`，详见 [日志与回放](../logging.md) |
 | `echo` | **不是** `Session` 方法；`#echo` 是嵌入命令（等价 `#test`，模拟收到文本以触发触发器） |
 | `clear` | **不是** `Session` 方法；`#clear` / `#cls` 是嵌入命令（清空当前会话的终端显示缓冲） |
 
-## 待补充（需实测 / 核对）
+## 13. 待补充（需实测 / 核对）
 
 - `info` / `warning` / `error` 的 `style` 参数目前传入后不参与渲染，确认是否计划生效。
 - `session.context` 各字段作为脚本公开 API 的稳定范围待确认。

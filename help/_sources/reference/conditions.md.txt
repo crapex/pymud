@@ -1,9 +1,9 @@
 # 条件（Conditions）速查
 
 > 条件对象的完整清单、构造签名与求值语义（Watcher 的判定语言）。
-> 适用版本：api_version 0.33.0 · 包 0.27.dev 系列
+> 适用版本：api_version 0.37.1 · 包 0.27.dev 系列
 
-## 本页覆盖
+## 1. 本页覆盖
 
 | 类别 | 内容 |
 |---|---|
@@ -13,7 +13,7 @@
 | 触发策略 | `TriggerPolicy` 与默认选择规则 |
 | 历史 | 历史样本如何保留、`VarSample` 字段 |
 
-## 导入位置
+## 2. 导入位置
 
 除 `EvalContext` 外，所有条件类与 `TriggerPolicy` 均可从 `pymud` 顶层导入：
 
@@ -30,7 +30,7 @@ from pymud.extras.history import VarSample        # 读历史样本时用
 | `EvalContext` | ❌ 未导出 | ✅ 可导入 |
 | `VarSample` | ❌ 未导出 | 在 `pymud.extras.history` |
 
-## 一、变化型（边沿触发，组合受限）
+## 3. 变化型（边沿触发，组合受限）
 
 只看**这一次变化的事实**（`is_edge = True`）。组合规则：`AnyOf` 允许任意多个变化型；`AllOf` 直接子条件中最多一个含变化型（其余须为状态型/历史型）；`Not` 不接受含变化型子条件（违反时构造抛 `TypeError`）。含变化型的组合 `is_edge=True`、默认策略 `EDGE`。
 
@@ -50,7 +50,7 @@ from pymud.extras.history import VarSample        # 读历史样本时用
 | `Created` 与 `Changed` 的区别 | 覆盖已有值算 `Changed`，只有「不存在 → 存在」算 `Created` |
 | `SetTo` 的比较 | 用安全相等比较，异常按不相等 |
 
-## 二、状态型（电平触发，可组合）
+## 4. 状态型（电平触发，可组合）
 
 看**当前值**；变量不存在时统一为 `False`。
 
@@ -67,7 +67,7 @@ from pymud.extras.history import VarSample        # 读历史样本时用
 | 数值型定义 | `int` / `float`，**`bool` 不算数值**（`True` / `False` 参与 `Below` 等恒为 `False`） |
 | 默认触发策略 | `TriggerPolicy.RISING`（由假变真才触发） |
 
-## 三、历史型（电平触发，可组合）
+## 5. 历史型（电平触发，可组合）
 
 依赖变量**历史样本**；没有历史样本时统一为 `False`（不会凭空成立）。
 
@@ -85,7 +85,7 @@ from pymud.extras.history import VarSample        # 读历史样本时用
 | 时间来源 | 历史样本记**单调钟**（`time.monotonic()`），不受系统校时影响 |
 | 默认触发策略 | `TriggerPolicy.RISING` |
 
-## 四、组合型
+## 6. 组合型
 
 | 条件 | 构造签名 | 语义 |
 |---|---|---|
@@ -97,7 +97,7 @@ from pymud.extras.history import VarSample        # 读历史样本时用
 - 含变化型的组合 `is_edge=True`，默认策略 `EDGE`；混合 `AnyOf(变化型, 状态型)` 在 `EDGE` 下状态分支每次求值为真都会触发。
 - 组合条件的 `keys` 是所有子条件 `keys` 的并集。
 
-## 五、自定义条件
+## 7. 自定义条件
 
 | 条件 | 构造签名 | 判定函数收到什么 | 默认是否可组合 |
 |---|---|---|---|
@@ -115,7 +115,7 @@ from pymud.extras.history import VarSample        # 读历史样本时用
 | `is_edge=True` | 将自定义条件声明为变化型（按 `AllOf` / `AnyOf` / `Not` 规则参与组合） |
 | `StorePredicate` 默认策略 | `RISING`（与状态型一致） |
 
-## 六、求值上下文 `EvalContext`
+## 8. 求值上下文 `EvalContext`
 
 自定义条件（`Custom`）收到的上下文对象：
 
@@ -135,7 +135,7 @@ from pymud.extras.history import VarSample        # 读历史样本时用
 - `MISSING` 是「不存在」哨兵，从 `pymud.extras.observable` 导入；`MISSING` 为假值，可与 `None` 区分。
 - 条件求值是**纯函数**：给定上下文返回 `True` / `False`，不产生副作用。是否「触发」由 `TriggerPolicy` 决定，不写在条件里。
 
-## 七、触发策略 `TriggerPolicy`
+## 9. 触发策略 `TriggerPolicy`
 
 | 成员 | 值 | 语义 |
 |---|---|---|
@@ -153,7 +153,7 @@ from pymud.extras.history import VarSample        # 读历史样本时用
 
 订阅方式（`Watcher` / `SimpleWatcher` / `@watcher` / `session.watch`）与 `policy` 用法见 [条件订阅（Watcher）](../scripting/watcher.md)。
 
-## 八、历史样本与保留规则
+## 10. 历史样本与保留规则
 
 | 项 | 说明 |
 |---|---|
@@ -166,7 +166,7 @@ from pymud.extras.history import VarSample        # 读历史样本时用
 | 引用而非快照 | `history(key)` 返回的是当前历史的引用视图，不是冻结快照 |
 | 清空 | `session.vars.reset_history()` 清空全部历史 |
 
-## 九、常见误用
+## 11. 常见误用
 
 | 写法 | 结果 / 正确做法 |
 |---|---|
@@ -175,7 +175,7 @@ from pymud.extras.history import VarSample        # 读历史样本时用
 | 条件里读未声明的变量 | 不会触发求值；把依赖变量写进 `keys` |
 | 用 `StableFor` 但没有历史样本 | 恒为 `False`；需先 `session.vars.watch(key)` 或让其它条件声明该 key |
 
-## 待补充（需实测 / 核对）
+## 12. 待补充（需实测 / 核对）
 
 - `ChangedRecently` 的「最近」判定在事件间隔等于 `seconds` 边界时的表现需实测（源码为 `<=`）。
 - `StorePredicate` wildcard 在高频变量写入下的性能影响需实测并给出建议阈值。

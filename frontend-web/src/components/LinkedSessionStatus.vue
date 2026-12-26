@@ -64,6 +64,9 @@ const statusFontSize = computed(() => termFontSize.value)
 
 const rows = computed(() => {
   const s = targetId.value ? store.eachSession[targetId.value] : null
+  // bufferLines 是原始数组（markRaw，不参与 Vue 代理）→ 显式依赖版本号，
+  // 追加 / 裁剪 / 重建 / 清空后 buffer_lines 仍实时刷新。
+  void s?.bufferRevision
   return [
     { label: 'last_event_seq', value: s ? s.lastSeq : 0 },
     { label: 'state', value: s ? s.status : '—' },

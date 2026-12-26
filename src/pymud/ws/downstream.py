@@ -1,7 +1,7 @@
 """服务端到客户端的 WebSocket 帧发布器。"""
 from __future__ import annotations
 
-from pymud.event import MudEvent
+from pymud.event import MudEvent, MudEventLike
 from pymud.models.sessions import SessionStateList
 from pymud.ws.protocol import (
     ConfigReloadFrame,
@@ -28,9 +28,9 @@ class MudFramePublisher:
         )
 
     @staticmethod
-    def build_event(session_id: str, event: MudEvent) -> EventPublishFrame:
-        """构造单个会话事件帧。"""
-        return EventPublishFrame(session_id=session_id, event=event)
+    def build_event(session_id: str, event: MudEventLike) -> EventPublishFrame:
+        """构造单个会话事件帧（延迟事件在此时物化为 MudEvent）。"""
+        return EventPublishFrame(session_id=session_id, event=event.materialize())
 
     @staticmethod
     def build_batch(

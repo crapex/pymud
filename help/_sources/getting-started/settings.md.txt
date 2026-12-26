@@ -2,7 +2,7 @@
 
 PyMUD 的用户配置保存在**启动目录**下的配置文件中。推荐在 Web 界面的 `/config` 配置页中修改（按字段编辑、保存即落盘）；也可以直接编辑配置文件。
 
-## 配置文件位置与格式
+## 1. 配置文件位置与格式
 
 启动时，PyMUD 在启动目录中按以下顺序查找用户配置（命中第一个即使用）：
 
@@ -15,7 +15,7 @@ PyMUD 的用户配置保存在**启动目录**下的配置文件中。推荐在 
 - 保存配置时，若原先没有用户配置文件，默认在启动目录创建 `pymud.yaml`。
 - YAML/JSON 均可；字段名相同。本文示例使用 YAML。
 
-## 生效规则
+## 2. 生效规则
 
 - 配置加载时按“**默认配置 + 用户配置**”深度合并：用户文件只需要写要覆盖的字段。
 - 字典（dict）递归合并；列表/标量整体替换。
@@ -31,7 +31,7 @@ PyMUD 的用户配置保存在**启动目录**下的配置文件中。推荐在 
 
 > 配置页里标注“需重启”的字段（如 `fastapi.host` / `fastapi.port`）修改后必须重启后端服务；标注“只读”的字段（如 `fastapi.files_root_dir`、`fastapi.db_url`、`default.*`）不可在页面上修改。
 
-## 配置结构总览
+## 3. 配置结构总览
 
 顶层结构（对应 `Settings`）：
 
@@ -73,13 +73,13 @@ client:
 
 ---
 
-## 1. `language`
+## 4. `language`
 
 | 字段 | 类型 | 默认值 | 说明 |
 |---|---|---:|---|
 | `language` | string | `zh-CN` | 界面语言。配置页中为动态下拉（可选值来自程序内置语言清单）。 |
 
-## 2. `fastapi`（服务/框架配置）
+## 5. `fastapi`（服务/框架配置）
 
 服务端与框架行为。多数修改后**需要重启**服务生效。
 
@@ -125,13 +125,13 @@ client:
 
 > `jwt_secret`、`service_tokens` 属于敏感字段：页面/接口不会回显明文；提交空值表示不修改。
 
-## 3. `appinfo`（只读）
+## 6. `appinfo`（只读）
 
 应用信息（名称、版本等），由程序提供，通常无需也不应手工修改。
 
 > 该段**不在 `/config` 配置页中展示**；界面上的「关于」面板会只读显示应用信息（含版本与依赖包清单）。
 
-## 4. `terminal`（终端配置）
+## 7. `terminal`（终端配置）
 
 终端本身的配置统一放在 `terminal` 段（`TerminalSettings`）；原顶层 `styles` 段已删除，旧 `styles.*` 键不再兼容。终端输出样式键统一为小写 snake_case。
 
@@ -168,7 +168,7 @@ client:
 
 | 字段 | 默认值 | 说明 |
 |---|---:|---|
-| `colors` | xterm 默认 16 色 | 16 色映射（基本 8 + 亮 8），键名：`black, red, green, yellow, blue, magenta, cyan, white, brightBlack, brightRed, brightGreen, brightYellow, brightBlue, brightMagenta, brightCyan, brightWhite`。值为 `#RRGGBB`。 |
+| `colors` | 默认 Tango 16 色 | 16 色映射（基本 8 + 亮 8），键名：`black, red, green, yellow, blue, magenta, cyan, white, brightBlack, brightRed, brightGreen, brightYellow, brightBlue, brightMagenta, brightCyan, brightWhite`。值为 `#RRGGBB`。 |
 | `foreground` | `#d4d4d4` | 默认前景色。 |
 | `background` | `#1e1e1e` | 默认背景色。 |
 
@@ -176,7 +176,7 @@ client:
 >
 > 已删除字段：`styles.custom`、`client.lazy_mode`、`client.cursor`、`client.remain_last_input`、`client.encoding_errors`、`client.status_divider`、`client.status_width`、`client.status_height`、`client.frontend.overview_panel`、`client.frontend.refresh_interval`、`client.frontend.theme`（前端界面样式跟随终端主题，不再有独立的前端主题配置）。
 
-## 5. `sessions`（已配置的 MUD 服务器）
+## 8. `sessions`（已配置的 MUD 服务器）
 
 字典：键为**会话名**，值为服务器配置（`MudServerSettings`）。这是“世界/会话”菜单中已配置会话的来源。
 
@@ -216,7 +216,7 @@ sessions:
 
 > `chars` 中密码为敏感字段：界面不回显明文，留空保存表示不修改。
 
-## 6. `preset_servers`（预设服务器）
+## 9. `preset_servers`（预设服务器）
 
 字典：键为**显示名**，值为预设服务器信息。用于“创建新会话”弹窗中的预设下拉，方便快速回填主机/端口/编码。
 
@@ -238,15 +238,15 @@ preset_servers:
     encoding_errors: ignore
 ```
 
-## 7. `auto_chars`
+## 10. `auto_chars`
 
 | 字段 | 类型 | 默认值 | 说明 |
 |---|---|---:|---|
 | `auto_chars` | list[string] | `[]` | 自动登录的角色名列表。 |
 
-## 8. `client`（客户端行为配置）
+## 11. `client`（客户端行为配置）
 
-控制客户端行为与前端界面（终端本身配置见第 4 节 `terminal`）。
+控制客户端行为与前端界面（终端本身配置见第 7 节 `terminal`）。
 
 ```{warning}
 命令分隔符的字段名是 **`seperator`**（不是 `separator`），按直觉拼成 `separator` 不会报错，但也不会生效。
@@ -276,7 +276,7 @@ preset_servers:
 | `status_display` | `1` | 状态窗口显示位置：`0` = 不显示，`1` = 终端下方（默认），`2` = 终端右侧。 |
 | `frontend` | （见下） | 前端界面配置。 |
 
-### 8.1 `client.frontend`
+### 11.1 `client.frontend`
 
 | 字段 | 默认值 | 说明 |
 |---|---:|---|
@@ -344,7 +344,7 @@ client:
           note: "看周围"
 ```
 
-## 9. `network`（网络/出口配置）
+## 12. `network`（网络/出口配置）
 
 | 字段 | 默认值 | 说明 |
 |---|---:|---|
@@ -368,16 +368,16 @@ network:
     本地socks5: "socks5://127.0.0.1:1080"
 ```
 
-## 10. `default`（新建会话默认参数）
+## 13. `default`（新建会话默认参数）
 
-`default` 的结构与 `sessions` 中单个会话项相同（`MudServerSettings`），用于作为新建会话的初始默认值。字段说明见第 5 节。
+`default` 的结构与 `sessions` 中单个会话项相同（`MudServerSettings`），用于作为新建会话的初始默认值。字段说明见第 8 节。
 
 ```{note}
 `default` 段**只读**：不在 `/config` 配置页的 schema 中出现，对 `default.*` 的写入 / 删除会返回错误码 `23503`（配置项只读）。
 需要修改时请直接手工编辑 `pymud.yaml`（或对应格式）后重启服务。
 ```
 
-## 11. `persistence`（会话数据持久化）
+## 14. `persistence`（会话数据持久化）
 
 控制每个会话的 SQLite 持久化（TraceHistory 与变量）。**L1 配置：下次会话创建时生效**。
 
@@ -400,7 +400,7 @@ network:
 | `max_bytes` | `268435456` (256MB) | 会话库文件字节上限（0 = 不限制），超出删最旧并 VACUUM。 |
 | `prune_interval` | `60` | 清理检查间隔（秒）。 |
 
-## 修改配置的方式
+## 15. 修改配置的方式
 
 - **推荐**：Web 界面 `/config` 配置页（按字段编辑，保存即写入用户配置文件）。页面用法见 [配置页](../ui/config-page.md)。
 - **手工编辑**：直接修改启动目录下的 `pymud.yaml`（或对应格式文件），然后重启服务/重建会话使其生效。

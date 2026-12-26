@@ -16,7 +16,7 @@ from pymud.models.sessions import (
     SessionStateList,
 )
 
-from pymud.event import EventType, MudEvent
+from pymud.event import EventType, LazyMudEvent
 from pymud.i18n import t
 from pymud.models import Settings, SessionContext, MudServerSettings
 from pymud.extras import DotDict
@@ -77,8 +77,7 @@ class PyMudApp:
         self._refresh_task: Optional[asyncio.Task] = None
         self.sessions : Dict[str, Session] = {}
         self.current_session = None
-        
-        self.loggers = dict()  # 所有记录字典K
+
         self._background_tasks: set[asyncio.Task] = set()
         #: 等待前端答复的关闭确认：request_id → Future，结果为是否确认关闭。
         self._close_confirmations: dict[str, asyncio.Future] = {}
@@ -288,11 +287,11 @@ class PyMudApp:
                 payload = session.status_update()
                 if payload is None:
                     continue
-                event = MudEvent(
+                event = LazyMudEvent(
                     EventType.SESSION_DATA,
-                    json.dumps({"session.status": payload}),
+                    lambda payload=payload: json.dumps({"session.status": payload}),
                 )
-                self.create_task(self._publisher.publish_event(session.name, event))
+                self._publisher.publish_event(session.name, event)
             except Exception as e:
                 self.log.exception(
                     t(
@@ -318,11 +317,11 @@ class PyMudApp:
                 payload = session.overview_update()
                 if payload is None:
                     continue
-                event = MudEvent(
+                event = LazyMudEvent(
                     EventType.SESSION_DATA,
-                    json.dumps({"session.overview": payload}),
+                    lambda payload=payload: json.dumps({"session.overview": payload}),
                 )
-                self.create_task(self._publisher.publish_event(session.name, event))
+                self._publisher.publish_event(session.name, event)
             except Exception as e:
                 self.log.exception(
                     t(
@@ -862,10 +861,6 @@ class PyMudApp:
                     target.last_command = cmd_line
 
                 try:
-                    target.log.log(
-                        t('pymud.commandline.input', cmd = cmd_line, session = target.name)
-                    )
-
                     cb = CodeBlock(cmd_line)
                     cb.execute(target)
                 except Exception as e:

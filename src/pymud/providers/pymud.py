@@ -21,6 +21,7 @@ from pymud.errorcode import ErrorCode, ErrorMessage
 from pymud.core.helper import Helper
 from pymud.core.config_store import ConfigError
 from pymud.core.dep_info import collect_python_dependencies
+from pymud.core.update_check import UpdateCheckError, check_for_update
 
 from pymud.models.settings import (
     Settings,
@@ -41,6 +42,7 @@ from pymud.models.sessions import (
 )
 
 from pymud.models.persistence import PersistedSessionInfo
+from pymud.models.update import UpdateCheckResponse
 from pymud.persistence.paths import sessions_root
 from pymud.persistence.store import list_persisted_sessions as list_session_dbs
 from pymud.ws.handler import MudWSHandler
@@ -318,6 +320,37 @@ class PyMudProvider(RouterProvider):
             about = self.settings.appinfo
             return ok(about)
 
+        @router.get("/update/check", response_model=ApiResponse[UpdateCheckResponse])
+        async def check_for_update_endpoint(
+            user: User = Depends(get_current_user),
+        ) -> ApiResponse:
+            """检查 PyPI 是否有新版本（只探查并返回版本页链接，不执行自动更新）。"""
+            cfg = self.settings.update
+            if not cfg.enabled:
+                return fail(
+                    ErrorCode.ERR_UPDATE_CHECK_FAILED,
+                    t(ErrorMessage.ERR_UPDATE_CHECK_FAILED),
+                )
+            try:
+                result = await asyncio.to_thread(
+                    check_for_update,
+                    pypi_url=cfg.pypi_url,
+                    timeout=cfg.timeout,
+                    include_prerelease=cfg.include_prerelease,
+                )
+            except UpdateCheckError:
+                return fail(
+                    ErrorCode.ERR_UPDATE_CHECK_FAILED,
+                    t(ErrorMessage.ERR_UPDATE_CHECK_FAILED),
+                )
+            except Exception:  # noqa: BLE001 - 兜底不泄露内部异常
+                logging.getLogger(__name__).exception("更新检查失败")
+                return fail(
+                    ErrorCode.ERR_UPDATE_CHECK_FAILED,
+                    t(ErrorMessage.ERR_UPDATE_CHECK_FAILED),
+                )
+            return ok(UpdateCheckResponse.model_validate(result))
+
         @router.get("/systeminfo")
         async def get_system_info(user: User = Depends(get_current_user)) -> ApiResponse:
             "获取与系统有关系的信息"
@@ -399,7 +432,7 @@ class PyMudProvider(RouterProvider):
 
         @router.get("/sessions/persisted", response_model=ApiResponse[list[PersistedSessionInfo]])
         async def list_persisted_sessions(user: User = Depends(get_current_user)) -> ApiResponse:
-            """历史会话库列表：扫描持久化目录下的 session.db（回放页下拉用）。"""
+            """历史会话库列表：扫描持久化目录下的会话库 *.db（回放页下拉用）。"""
             cfg = self.settings.persistence
             if not cfg.enabled:
                 return ok([])

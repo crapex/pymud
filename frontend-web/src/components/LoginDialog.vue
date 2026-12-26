@@ -120,6 +120,16 @@ watch(
     width="480px"
     data-testid="login-dialog"
   >
+    <div class="mb-4 flex items-center gap-2" data-testid="login-brand">
+      <img
+        src="/pymud-logo.svg"
+        alt="PyMUD"
+        class="h-9 w-9 shrink-0 select-none"
+        draggable="false"
+        data-testid="login-logo"
+      />
+      <span class="text-lg font-semibold text-[var(--pymud-ui-fg)]">PyMUD</span>
+    </div>
     <el-form
       ref="formRef"
       :model="form"
@@ -167,7 +177,7 @@ watch(
       </el-form-item>
     </el-form>
 
-    <p v-if="error" data-testid="login-error" class="mt-2 text-[12px] text-[var(--pymud-ui-danger)]">
+    <p v-if="error" data-testid="login-error" class="mt-2 pymud-ui-text-sm text-[var(--pymud-ui-danger)]">
       {{ error }}
     </p>
 
@@ -176,7 +186,7 @@ watch(
         <button
           type="button"
           data-testid="login-cancel"
-          class="border border-[var(--pymud-ui-border)] px-3 py-1 text-[13px] text-[var(--pymud-ui-fg)] hover:bg-[var(--pymud-ui-surface-2)]"
+          class="border border-[var(--pymud-ui-border)] px-3 py-1 pymud-ui-text text-[var(--pymud-ui-fg)] hover:bg-[var(--pymud-ui-surface-2)]"
           @click="close"
         >
           取消
@@ -185,7 +195,7 @@ watch(
           type="button"
           data-testid="login-submit"
           :disabled="loading"
-          class="bg-[var(--pymud-ui-accent-2)] px-3 py-1 text-[13px] text-white hover:bg-[var(--pymud-ui-accent)] disabled:opacity-50"
+          class="bg-[var(--pymud-ui-accent-2)] px-3 py-1 pymud-ui-text text-white hover:bg-[var(--pymud-ui-accent)] disabled:opacity-50"
           @click="submit"
         >
           {{ loading ? '登录中…' : '登录' }}

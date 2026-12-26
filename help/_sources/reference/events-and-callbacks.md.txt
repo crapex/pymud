@@ -1,9 +1,9 @@
 # 事件与回调速查
 
 > 会话对象回调签名、变量/条件事件、应用事件总线与会话事件类型速查。
-> 适用版本：api_version 0.33.0 · 包 0.27.dev 系列
+> 适用版本：api_version 0.37.1 · 包 0.27.dev 系列
 
-## 本页覆盖
+## 1. 本页覆盖
 
 | 类别 | 内容 |
 |---|---|
@@ -15,7 +15,7 @@
 | 会话事件 | `EventType`、`MudEvent`、连接事件回调 |
 | 异常处理 | 回调和 `@exception` / `print_exception` |
 
-## 一、对象回调签名
+## 2. 对象回调签名
 
 普通对象通过构造函数 kwargs（`onSuccess=` / `onFailure=` / `onTimeout=`）或子类覆盖同名方法提供回调；装饰器创建的对象把被装饰方法作为回调。
 
@@ -45,7 +45,7 @@
 | `BaseObject` 默认 `onFailure` / `onTimeout` | 存在但默认为空实现（`SimpleCommand` 才会实际调用） |
 | 装饰器回调所在方法 | 第一个参数是 `self`（`IConfig` 实例），其后参数与上表一致 |
 
-## 二、等待对象与 `State`
+## 3. 等待对象与 `State`
 
 | 写法 | 适用对象 | 返回 | 说明 |
 |---|---|---|---|
@@ -64,7 +64,7 @@
 | `Watcher.reset()` | 注销条件 + 退订总线 + 移出会话订阅清单（对象彻底失效，与 `Trigger.reset()` 不同） |
 | `Watcher` 等待超时后 | 订阅仍保留，可继续等待 |
 
-## 三、取消异常
+## 4. 取消异常
 
 | 异常 | 抛出时机 | 继承 |
 |---|---|---|
@@ -75,7 +75,7 @@
 - 三个异常均从 `pymud` 顶层导出。
 - `SimpleCommand` 等待的触发器若被删除（`ObjectCancelled`），该命令按 `TIMEOUT` 处理，不会把异常抛给调用方。
 
-## 四、变量变化事件 `VarChangedEvent`
+## 5. 变量变化事件 `VarChangedEvent`
 
 导入位置：`from pymud.extras.observable import VarChangedEvent`（**不在顶层导出**）。它是 `Event` 子类。
 
@@ -98,7 +98,7 @@
 - `session.vars.quiet()` 上下文内不产生事件、不记历史；`session.vars.touch(key)` 产生 `change="nested"` 且不记历史样本。
 - 变量变化**不写入 Trace**（只有条件命中才写）。
 
-## 五、可观察变量容器 `ObservableDict`
+## 6. 可观察变量容器 `ObservableDict`
 
 `session.vars` 是 `ObservableDict`（继承 `DotDict`，键只允许 `str`）。
 
@@ -115,7 +115,7 @@
 | `bind(bus=, scope=, registry=)` | — | 重新绑定总线 / 作用域 / 注册表（反序列化后使用） |
 | `bus` / `scope` / `registry` | 只读属性 | 不要把这些名字用作变量名（属性被占用） |
 
-## 六、条件命中事件 `ConditionMatchedEvent`
+## 7. 条件命中事件 `ConditionMatchedEvent`
 
 导入位置：`from pymud.extras.observable import ConditionMatchedEvent`（**不在顶层导出**）。它是 `Event` 子类。
 
@@ -131,7 +131,7 @@
 
 **条件命中写入 Trace**（`watcher_fired`）：由 `client.trace_watchers`（默认 `True`）控制，占用 Trace `seq`、进环形缓冲、可补发重放；字段为 `watcher_id / group / condition(repr) / policy / key / change / direction / delta / old_value / new_value / values`；不可序列化的值降级为 `repr`，原样记录敏感值。前端渲染调试行由 `terminal.watcher_debug`（默认 `True`）单独控制，两个开关互相独立。
 
-## 七、应用事件总线 `EventBus`
+## 8. 应用事件总线 `EventBus`
 
 `session.application.event_bus` 是应用级单例（`EventBus`）。导入 `from pymud.extras.eventbus import Event, Subscription`。
 
@@ -153,7 +153,7 @@
 | 退订生效 | 只影响之后的派发选择；已选中的处理函数仍可能执行 |
 | 线程模型 | 设计用于单事件循环，非线程安全 |
 
-## 八、会话事件类型 `EventType` 与 `MudEvent`
+## 9. 会话事件类型 `EventType` 与 `MudEvent`
 
 `EventType` 与 `MudEvent` 可从 `pymud` 顶层导入。
 
@@ -168,7 +168,7 @@
 
 `MudEvent` 字段：`type`（`EventType`）、`raw_data`（`str`，JSON 字符串）、`timestamp`（UTC `datetime`）、`seq`（`SESSION_TEXT` 为 Trace 序号，其它为 `-1`）。
 
-## 九、连接事件回调
+## 10. 连接事件回调
 
 | 属性 | 赋值形式 | 说明 |
 |---|---|---|
@@ -177,7 +177,7 @@
 
 - 与对象回调不同，这两个回调只以 `session` 一个参数调用；通常在 `IConfig.__init__` 中设置，并在 `__unload__` 中清理。
 
-## 十、异常处理：`@exception` 与 `print_exception`
+## 11. 异常处理：`@exception` 与 `print_exception`
 
 | 名字 | 用法 | 说明 |
 |---|---|---|
@@ -190,7 +190,7 @@
 | 导入位置 | `from pymud import exception, print_exception` |
 | 旧名 | `@async_exception` **不存在**，统一使用 `@exception` |
 
-## 待补充（需实测 / 核对）
+## 12. 待补充（需实测 / 核对）
 
 - `GMCPTrigger` 回调中同步回调抛异常时的 `event.set` 是否被跳过，需实测确认。
 - `SimpleCommand` 在 `retry_tri` 连续命中达到 `MAX_RETRY=20` 后的实际耗时（每轮含 `sleep(2)`）需实测并给出建议。

@@ -1,9 +1,9 @@
 """pymud WS 协议层公开 API（§2.5）。
 
-- ``protocol``：15 种帧类型常量 + pydantic 模型 + ``parse_frame``
+- ``protocol``：16 种帧类型常量 + pydantic 模型 + ``parse_frame``
 - ``dispatcher``：``MudFrameDispatcher``（按 type 路由）
 - ``handler``：``MudWSHandler``（继承框架 ``WebSocketHandler``）
-- ``upstream`` / ``downstream``：8 上行 handler + 6 下行 emit
+- ``upstream`` / ``downstream``：9 上行 handler + 7 下行 emit
 """
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from pymud.ws.manager import MudWSManager
 from pymud.ws.ports import MudCore, SessionHandle, WsApp
 from pymud.ws.protocol import (
     BUFFER_CLEAR,
+    CLIPBOARD_COPY,
     CMD_INTERRUPT,
     CMD_SEND,
     ERROR_REPORT,
@@ -28,6 +29,7 @@ from pymud.ws.protocol import (
     SESSION_CLOSE_CONFIRM,
     SESSION_CLOSE_REQUEST,
     BufferClearFrame,
+    ClipboardCopyFrame,
     ClientSettingSetFrame,
     CommandInterruptFrame,
     CommandSendFrame,
@@ -47,6 +49,7 @@ from pymud.ws.protocol import (
 
 __all__ = [
     "BUFFER_CLEAR",
+    "CLIPBOARD_COPY",
     "CMD_INTERRUPT",
     "CMD_SEND",
     "ERROR_REPORT",
@@ -63,6 +66,7 @@ __all__ = [
     "SessionCloseConfirmFrame",
     "SessionCloseRequestFrame",
     "BufferClearFrame",
+    "ClipboardCopyFrame",
     "ClientSettingSetFrame",
     "CommandInterruptFrame",
     "CommandSendFrame",

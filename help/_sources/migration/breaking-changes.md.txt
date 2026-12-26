@@ -1,9 +1,9 @@
 # 破坏性变更与行为变化
 
 > 按 `api_version` 汇总对外可见的不兼容变更与默认行为变化（v0.3.1 → v0.33.0）。
-> 适用版本：api_version 0.33.0 · 包 0.27.dev 系列
+> 适用版本：api_version 0.37.1 · 包 0.27.dev 系列
 
-## 本页覆盖
+## 1. 本页覆盖
 
 | 类别 | 内容 |
 |---|---|
@@ -14,11 +14,11 @@
 
 > 包版本（`pyproject.toml`）与 API 版本（`config/default.yaml` 的 `fastapi.api_version`）各自管理；开发中的包版本形如 `0.27.dev+N`。
 
-## 一、破坏性变更（需迁移）
+## 2. 破坏性变更（需迁移）
 
 | 版本 | 变更 | 影响 | 迁移动作 |
 |---|---|---|---|
-| 错误码迁移（一次性） | 错误码整体迁到 16 位 5 位 `LAMSS` 结构，**不保留新旧双码并存** | 依赖旧 `code` 的脚本 / 客户端判断失效 | 对照 [错误码速查](../reference/error-codes.md) 第八节替换判断；`10038` → `23503` 等 |
+| 错误码迁移（一次性） | 错误码整体迁到 16 位 5 位 `LAMSS` 结构，**不保留新旧双码并存** | 依赖旧 `code` 的脚本 / 客户端判断失效 | 对照 [错误码速查](../reference/error-codes.md) 第 9 节替换判断；`10038` → `23503` 等 |
 | v0.19.0 | `#session` / `#connect` 的 `>>#N` 地址索引改为 **1 基**（`#1` = 第一个本地 IP 预设，`#0` = 不指定出口） | 原 0 基写法选错出口 | 把 `>>#0`（原第一个）改 `>>#1`，依此类推；想不指定出口用 `>>#0` |
 | v0.16.0 | `GET /api/v1/session/{name}/scripts` 返回值由 JSON 字符串修正为**字符串数组** | 按字符串解析的调用方失败 | 改为按数组处理 |
 | v0.5.0 | `GET /preset/iplist` 响应形状改为 `{ip_list, proxy_list}`（v0.19.0 再增加 `multiport`） | 按旧数组形状解析失败 | 按 `{ip_list, proxy_list, multiport}` 解析 |
@@ -26,7 +26,7 @@
 | v0.8.0 | 配置页 schema：元组型值按位置拆开；`default` 段移出 schema；`default.*` 写入 / 删除一律只读（`23503`） | 依赖旧 schema 形状或写入 `default` 的客户端失败 | 按新 schema 渲染；改默认参数改用新建会话初始值 / 配置项 |
 | v0.21.0 | 基线 `client.frontend.keys.pad_numpad.enabled=true`：小键盘数字区归方向 Pad 映射，同键静态绑定被禁用 | 原来用数字区做别的绑定的用户行为改变 | 把小键盘键位改到 `bindings` 前先将 `pad_numpad.enabled` 设为 `false`；或关闭方向 Pad 映射 |
 
-## 二、行为变化（无需改代码，但默认表现不同）
+## 3. 行为变化（无需改代码，但默认表现不同）
 
 | 版本 | 变化 | 用户可见影响 |
 |---|---|---|
@@ -50,17 +50,17 @@
 | v0.20.0 | 新增 `terminal.theme` / `terminal.theme_custom` / `styles.blink_style`；主题端点 `GET /api/v1/pymud/styles/themes`；「视图 → 主题」子菜单；BLINK 文本按配置改写为斜体 / 双下划线等 | 终端配色可切换（服务端全局共享所有客户端）；BLINK 文本不再闪烁 |
 | v0.20.1 | 修复主题预设前景/背景被默认值覆盖、BLINK 修改后实时终端不重绘、切换主题闪屏 | 浅色主题正常、切换即时可见 |
 | v0.21.0 | 新增 `client.frontend.keys`（`bindings` + `pad_numpad`）；补全数字选择改为**只认主键盘数字** | 可按 F 键 / 小键盘绑定命令；候选面板不再响应小键盘数字 |
-| v0.21.1 | 持久化根目录默认值 `persistence.dir` 由 `sessions` 改为 `save`；默认按键绑定由 `F12` 改为 `F2`（F12 属浏览器保留键）；`#message` 弹窗在前后端分离后**暂未实现**（原会调用不存在的方法而报错） | 会话库默认落在 `save/<会话名>/session.db`；查看帮助的默认按键为 `F2`；`#message` 不再弹窗（改用 `session.broadcast(...)` 推送右侧面板） |
+| v0.21.1 | 持久化根目录默认值 `persistence.dir` 由 `sessions` 改为 `save`；默认按键绑定由 `F12` 改为 `F2`（F12 属浏览器保留键）；`#message` 弹窗在前后端分离后**暂未实现**（原会调用不存在的方法而报错） | 会话库默认落在 `save/<会话名>/session.db`（后续已扁平化为 `save/<会话名>.db` 并自动迁移）；查看帮助的默认按键为 `F2`；`#message` 不再弹窗（改用 `session.broadcast(...)` 推送右侧面板） |
 | v0.32.0 | **终端配置归并**：新增顶层 `terminal` 段（`TerminalSettings`），原顶层 `styles` 段删除；原 `client.*` / `client.frontend.*` 中属于终端本身的字段全部迁入 `terminal.*`；ANSI 样式键改为小写 snake_case（`info_style` / `warn_style` / `err_style` / `cmd_style` / `clr_style`）；删除 `client.lazy_mode` / `client.cursor` / `client.remain_last_input` / `client.encoding_errors` / `client.status_divider` / `client.status_width` / `client.status_height` / `client.frontend.overview_panel` / `client.frontend.refresh_interval` / `styles.custom`；`client.status_display` 保留并接入前端：`0`=不显示、`1`=终端下方（默认）、`2`=终端右侧 | 旧 `styles.*` 与迁移字段的旧 `client.*` 路径不再兼容（需按新路径改 `pymud.yaml`）；`GET /api/v1/session/{name}/params` 新增 `terminal` 段 |
 | 0.27 版（包版本） | 项目授权自 GPL-3.0-or-later 变更为 **MIT License**（0.27 之前版本仍为 GPL-3.0-or-later） | 再分发时遵循 MIT 与 `THIRD_PARTY_NOTICES.md`；已按旧版本授权取得的副本不受影响 |
 | v0.33.0 | 移除 `client.frontend.theme`（前端样式随终端主题一并调整，不再保留独立的前端主题配置） | 旧配置中的 `client.frontend.theme` 会被忽略；前端界面配色统一走终端主题（`terminal.theme` 及其自定义色板 / 亮暗档位） |
 
-## 三、常用迁移动作速查
+## 4. 常用迁移动作速查
 
 | 遇到什么 | 怎么改 |
 |---|---|
-| 旧脚本判断旧错误码 | 按 [错误码速查](../reference/error-codes.md) 第八节映射到 5 位码 |
-| 脚本依赖旧类名 / 旧设置写法 | 见 [从旧版迁移](from-0.22.md) 第三节 |
+| 旧脚本判断旧错误码 | 按 [错误码速查](../reference/error-codes.md) 第 9 节映射到 5 位码 |
+| 脚本依赖旧类名 / 旧设置写法 | 见 [从旧版迁移](from-0.22.md) 第 4 节 |
 | `#session >>#0` 选出口 | 改为 `>>#1`（1 基）；`>>#0` 表示不指定出口 |
 | 接口解析 `GET /preset/iplist` 返回值 | 按 `{ip_list, proxy_list, multiport}` 对象解析 |
 | 小键盘想保留原用途 | 配置页把 `client.frontend.keys.pad_numpad.enabled` 设为 `false` |
@@ -68,7 +68,7 @@
 | 不想看到 GMCP / MSDP / MSSP 数据 | 分别关闭 `terminal.gmcp_info` / `terminal.msdp_info` / `terminal.mssp_info` |
 | 回放页找不到入口 | 入口已移至「系统」菜单 |
 
-## 待补充（需实测 / 核对）
+## 5. 待补充（需实测 / 核对）
 
 - 各版本升级后旧浏览器缓存的自动失效策略需实测（静态资源带 hash 时的缓存行为）。
 - v0.5.0 之前世界菜单旧层级截图与新层级对照需补充（面向旧版用户说明路径变化）。

@@ -9,7 +9,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 _DDL = (
     "CREATE TABLE IF NOT EXISTS meta ("
@@ -42,6 +42,17 @@ _DDL = (
     "  delta REAL"
     ")",
     "CREATE INDEX IF NOT EXISTS ix_var_changes_ts ON var_changes(ts_ns)",
+    # 用户级命名 Logger 日志（默认会话 Logger 只做 trace_enabled 开关，不写此表）
+    "CREATE TABLE IF NOT EXISTS logger_logs ("
+    "  id INTEGER PRIMARY KEY AUTOINCREMENT,"
+    "  ts_ns INTEGER NOT NULL,"
+    "  logger TEXT NOT NULL,"
+    "  run TEXT NOT NULL DEFAULT '',"
+    "  content TEXT NOT NULL,"
+    "  raw INTEGER NOT NULL DEFAULT 0"
+    ")",
+    "CREATE INDEX IF NOT EXISTS ix_logger_logs_logger_id ON logger_logs(logger, id)",
+    "CREATE INDEX IF NOT EXISTS ix_logger_logs_ts ON logger_logs(ts_ns)",
 )
 
 

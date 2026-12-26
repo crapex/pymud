@@ -62,6 +62,7 @@ class SessionSink:
         self._queue: queue.Queue = queue.Queue(maxsize=max(1, int(settings.queue_size)))
         self._closed = False
         self._runtime_enabled: bool | None = None
+        self._runtime_trace_enabled: bool | None = None
         self._task: asyncio.Task | None = None
         self._last_prune = float("-inf")
         # 计数：丢弃 / 写失败 / 已处理（便于测试与 /persist status 观测）
@@ -70,6 +71,11 @@ class SessionSink:
         self.written = 0
         self._conn: sqlite3.Connection | None = connect(self.db_path)
         self._prepare_db()
+
+    @property
+    def db_name(self) -> str:
+        """会话数据库文件名（``{slug}.db`` / hash 后缀冲突库名）。"""
+        return self.db_path.name
 
     def __del__(self) -> None:
         # 兜底：未走 close()（如会话被直接丢弃）时释放写连接
@@ -115,13 +121,24 @@ class SessionSink:
         self._runtime_enabled = bool(enabled)
 
     @property
+    def trace_enabled(self) -> bool:
+        """本会话运行时 trace 落库开关；未设置时取配置初始值。"""
+        if self._runtime_trace_enabled is not None:
+            return self._runtime_trace_enabled
+        return bool(self._settings.trace_enabled)
+
+    def set_trace_enabled(self, enabled: bool) -> None:
+        """只切本会话运行期状态，不回写配置。"""
+        self._runtime_trace_enabled = bool(enabled)
+
+    @property
     def pending(self) -> int:
         return self._queue.qsize()
 
     # ------------------------------------------------------------------ 端口方法
 
     def record_trace(self, trace: Trace) -> None:
-        if not self.enabled or not self._settings.trace_enabled:
+        if not self.enabled or not self.trace_enabled:
             return
         row = encode_trace(
             trace,
@@ -132,6 +149,39 @@ class SessionSink:
         if row is None:
             return
         self._enqueue(("trace", row))
+
+    def record_logger_log(
+        self,
+        logger: str,
+        content: str,
+        *,
+        run: str = "",
+        raw: bool = False,
+        ts_ns: int | None = None,
+    ) -> None:
+        """记录一条命名 Logger 日志；总闸关闭/队列满直接丢弃。"""
+        if not self.enabled:
+            return
+        row = (
+            int(ts_ns if ts_ns is not None else time.time_ns()),
+            str(logger),
+            str(run or ""),
+            str(content),
+            1 if raw else 0,
+        )
+        self._enqueue(("logger_log", row))
+
+    def clear_logger_stream(self, logger: str, run: str = "") -> None:
+        """入队清空指定 Logger 流；与后续日志同队列保序（总闸关闭时不清理）。"""
+        if not self.enabled:
+            return
+        self._enqueue(("logger_clear", (str(logger), str(run or ""))))
+
+    def logger_log_index(self) -> list[dict[str, Any]]:
+        """读取 logger_logs 概况（同步只读；供 ``#log show``）。"""
+        from pymud.persistence.store import list_logger_logs_index
+
+        return list_logger_logs_index(self.db_path)
 
     def record_var_change(self, event: VarChangedEvent) -> None:
         if not self.enabled or not self._settings.variables_changelog:
@@ -234,14 +284,26 @@ class SessionSink:
         trace_rows: list[tuple] = []
         change_rows: list[tuple] = []
         snapshots: list[list[tuple]] = []
-        for item_type, payload in items:
-            if item_type == "trace":
-                trace_rows.append(payload)
-            elif item_type == "var_change":
-                change_rows.append(payload)
-            elif item_type == "snapshot":
-                snapshots.append(payload)
         with conn:
+            for item_type, payload in items:
+                if item_type == "trace":
+                    trace_rows.append(payload)
+                elif item_type == "var_change":
+                    change_rows.append(payload)
+                elif item_type == "snapshot":
+                    snapshots.append(payload)
+                elif item_type == "logger_clear":
+                    logger, run = payload
+                    conn.execute(
+                        "DELETE FROM logger_logs WHERE logger = ? AND run = ?",
+                        (logger, run),
+                    )
+                elif item_type == "logger_log":
+                    conn.execute(
+                        "INSERT INTO logger_logs(ts_ns, logger, run, content, raw)"
+                        " VALUES(?,?,?,?,?)",
+                        payload,
+                    )
             if trace_rows:
                 conn.executemany(
                     "INSERT OR IGNORE INTO traces(seq, ts_ns, kind, payload)"
@@ -354,24 +416,39 @@ class SessionSink:
                 deleted += max(cur.rowcount or 0, 0)
                 cur = conn.execute("DELETE FROM var_changes WHERE ts_ns < ?", (cutoff,))
                 deleted += max(cur.rowcount or 0, 0)
+                cur = conn.execute("DELETE FROM logger_logs WHERE ts_ns < ?", (cutoff,))
+                deleted += max(cur.rowcount or 0, 0)
 
         max_bytes = int(self._settings.max_bytes or 0)
         if max_bytes > 0:
             for _ in range(12):
                 if self._db_size() <= max_bytes:
                     break
-                count_rows = conn.execute("SELECT COUNT(*) FROM traces").fetchall()
-                count = int(count_rows[0][0]) if count_rows else 0
-                if not count:
+                trace_count_rows = conn.execute("SELECT COUNT(*) FROM traces").fetchall()
+                trace_count = int(trace_count_rows[0][0]) if trace_count_rows else 0
+                logger_count_rows = conn.execute(
+                    "SELECT COUNT(*) FROM logger_logs"
+                ).fetchall()
+                logger_count = int(logger_count_rows[0][0]) if logger_count_rows else 0
+                if not trace_count and not logger_count:
                     break
-                drop = max(1, int(count) // 4)
                 with conn:
-                    cur = conn.execute(
-                        "DELETE FROM traces WHERE seq IN"
-                        " (SELECT seq FROM traces ORDER BY seq LIMIT ?)",
-                        (drop,),
-                    )
-                    deleted += max(cur.rowcount or 0, 0)
+                    if trace_count:
+                        drop = max(1, trace_count // 4)
+                        cur = conn.execute(
+                            "DELETE FROM traces WHERE seq IN"
+                            " (SELECT seq FROM traces ORDER BY seq LIMIT ?)",
+                            (drop,),
+                        )
+                        deleted += max(cur.rowcount or 0, 0)
+                    if logger_count:
+                        drop = max(1, logger_count // 4)
+                        cur = conn.execute(
+                            "DELETE FROM logger_logs WHERE id IN"
+                            " (SELECT id FROM logger_logs ORDER BY id LIMIT ?)",
+                            (drop,),
+                        )
+                        deleted += max(cur.rowcount or 0, 0)
                 # 删行不会让文件变小：必须 checkpoint + VACUUM 后再量体积
                 self._compact(conn)
             else:

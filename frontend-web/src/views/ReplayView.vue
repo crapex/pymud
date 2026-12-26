@@ -14,9 +14,12 @@ import { toLineRecords } from '../composables/useMudSocket.js'
 import { useThemeVars } from '../composables/useThemeVars.js'
 import {
   clearSessionEvents,
+  clearSessionLoggerLogs,
   compactSessionEvents,
   deleteSessionEvents,
+  deleteSessionLoggerLogs,
   downloadEventsExport,
+  downloadLoggerLogsExport,
   fetchPersistedSessions,
 } from '../api/events.js'
 import { renderExport } from '../utils/replayRender.js'
@@ -84,6 +87,9 @@ function toIsoUtc(localText) {
 function readQueryState(query) {
   return {
     session: typeof query.session === 'string' ? query.session : '',
+    source: query.src === 'logger' ? 'logger' : 'events',
+    logger: typeof query.logger === 'string' ? query.logger : '',
+    loggerRun: typeof query.logger_run === 'string' ? query.logger_run : '',
     filters: {
       since: typeof query.since === 'string' ? query.since : '',
       until: typeof query.until === 'string' ? query.until : '',
@@ -113,9 +119,12 @@ function readQueryState(query) {
 function buildQuery() {
   const query = {}
   if (store.session) query.session = store.session
+  if (store.source === 'logger') query.src = 'logger'
+  if (store.source === 'logger' && store.logger) query.logger = store.logger
+  if (store.source === 'logger' && store.loggerRun) query.logger_run = store.loggerRun
   if (store.filters.since) query.since = store.filters.since
   if (store.filters.until) query.until = store.filters.until
-  if (store.filters.kinds.length) query.kind = store.filters.kinds.join(',')
+  if (store.source === 'events' && store.filters.kinds.length) query.kind = store.filters.kinds.join(',')
   if (store.timestamps !== 'ms') query.ts = store.timestamps
   if (store.rawView) query.raw = '1'
   if (!store.display.client_input) query.input = '0'
@@ -158,6 +167,7 @@ async function selectSession(name) {
   store.clearSearch()
   // 切换会话保留当前筛选与视图开关（协议现场不丢）
   await store.open(target, {
+    source: store.source,
     filters: { ...store.filters, kinds: [...store.filters.kinds] },
     timestamps: store.timestamps,
     rawView: store.rawView,
@@ -233,6 +243,8 @@ function hasDeleteCondition() {
     store.filters.since
     || store.filters.until
     || store.filters.kinds.length
+    || store.logger
+    || store.loggerRun
     || store.search.query
   )
 }
@@ -247,7 +259,13 @@ async function onDeleteFiltered() {
   const params = {
     since: store.filters.since || undefined,
     until: store.filters.until || undefined,
-    kind: store.filters.kinds.length ? store.filters.kinds : undefined,
+  }
+  if (store.source === 'events' && store.filters.kinds.length) {
+    params.kind = store.filters.kinds
+  }
+  if (store.source === 'logger') {
+    if (store.logger) params.logger = store.logger
+    if (store.loggerRun) params.run = store.loggerRun
   }
   if (store.search.query) {
     // 搜索词是当前筛选条件之一（无论窗口内还是全库检索），后端按同语义删除
@@ -256,7 +274,9 @@ async function onDeleteFiltered() {
   }
   mutating.value = true
   try {
-    const data = await deleteSessionEvents(store.session, params)
+    const data = store.source === 'logger'
+      ? await deleteSessionLoggerLogs(store.session, params)
+      : await deleteSessionEvents(store.session, params)
     ElMessage.success(`已删除 ${data?.deleted || 0} 条记录`)
     locationSeq.value = null
     store.clearSearch()
@@ -273,8 +293,9 @@ async function onDeleteFiltered() {
 async function onClearAll() {
   if (!store.session || mutating.value) return
   try {
+    const label = store.source === 'logger' ? 'Logger 日志' : '回放记录'
     await ElMessageBox.confirm(
-      `将清空会话库「${store.session}」的全部回放记录，且无法恢复。确定继续吗？`,
+      `将清空会话库「${store.session}」的全部${label}，且无法恢复。确定继续吗？`,
       '清空当前会话库',
       { type: 'warning', confirmButtonText: '清空', cancelButtonText: '取消' }
     )
@@ -283,7 +304,9 @@ async function onClearAll() {
   }
   mutating.value = true
   try {
-    const data = await clearSessionEvents(store.session)
+    const data = store.source === 'logger'
+      ? await clearSessionLoggerLogs(store.session)
+      : await clearSessionEvents(store.session)
     ElMessage.success(`已清空 ${data?.deleted || 0} 条记录`)
     locationSeq.value = null
     store.clearSearch()
@@ -348,20 +371,29 @@ async function onExport({ scope, format }) {
   try {
     if (scope === 'loaded') {
       const content = renderExport(store.items, format)
-      triggerDownload(new Blob([content], { type: 'text/plain;charset=utf-8' }), `${store.session}-loaded.${format}`)
+      const prefix = store.source === 'logger' ? 'logger-' : ''
+      triggerDownload(new Blob([content], { type: 'text/plain;charset=utf-8' }), `${store.session}-${prefix}loaded.${format}`)
       return
     }
     const params = {
       since: store.filters.since || undefined,
       until: store.filters.until || undefined,
-      kind: store.filters.kinds.length ? store.filters.kinds : undefined,
+    }
+    if (store.source === 'events' && store.filters.kinds.length) {
+      params.kind = store.filters.kinds
+    }
+    if (store.source === 'logger') {
+      if (store.logger) params.logger = store.logger
+      if (store.loggerRun) params.run = store.loggerRun
     }
     // 全库检索条件下的「导出全部」带上搜索条件
     if (store.search.query && store.search.scope === 'global') {
       params.q = store.search.query
       params.q_mode = store.search.mode
     }
-    const { blob, filename } = await downloadEventsExport(store.session, params, format)
+    const { blob, filename } = store.source === 'logger'
+      ? await downloadLoggerLogsExport(store.session, params, format)
+      : await downloadEventsExport(store.session, params, format)
     triggerDownload(blob, filename)
   } catch (e) {
     ElMessage.error?.(e?.message || '导出失败')
@@ -385,6 +417,9 @@ watch(
 watch(
   () => [
     store.session,
+    store.source,
+    store.logger,
+    store.loggerRun,
     store.filters.since,
     store.filters.until,
     store.filters.kinds.join(','),
@@ -414,6 +449,9 @@ onMounted(async () => {
   const initial = state.session || persisted.value[0]?.name || ''
   if (initial) {
     await store.open(initial, {
+      source: state.source,
+      logger: state.logger,
+      loggerRun: state.loggerRun,
       filters: state.filters,
       timestamps: state.timestamps,
       rawView: state.rawView,

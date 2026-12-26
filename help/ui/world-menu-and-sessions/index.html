@@ -21,7 +21,7 @@
     
     
       
-        <title>世界菜单与会话 - PyMUD 0.27.dev 文档</title>
+        <title>世界菜单与会话 - PyMUD 0.27.dev+258 文档</title>
       
     
     
@@ -35,12 +35,8 @@
     
     
       
-        
-        
-        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
-      
     
-        <link rel="stylesheet" type="text/css" href="../../_static/sphinx_immaterial_theme.52c4e8fabf605a32c.min.css?v=d165d98b" />
+        <link rel="stylesheet" type="text/css" href="../../_static/sphinx_immaterial_theme.6f0d2a77b1b821632.min.css?v=27a6e6bb" />
         <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=2f42bc77" />
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
@@ -77,7 +73,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="页眉">
-    <a href="../../" title="PyMUD 0.27.dev 文档" class="md-header__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+    <a href="../../" title="PyMUD 0.27.dev+258 文档" class="md-header__button md-logo" aria-label="PyMUD 0.27.dev+258 文档" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
@@ -90,7 +86,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            PyMUD 0.27.dev 文档
+            PyMUD 0.27.dev+258 文档
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -190,12 +186,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="导航栏" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../../" title="PyMUD 0.27.dev 文档" class="md-nav__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+    <a href="../../" title="PyMUD 0.27.dev+258 文档" class="md-nav__button md-logo" aria-label="PyMUD 0.27.dev+258 文档" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
     </a>
-    PyMUD 0.27.dev 文档
+    PyMUD 0.27.dev+258 文档
   </label>
   
     <div class="md-nav__source">
@@ -508,7 +504,7 @@
   <a href="#id2" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>本页覆盖</span>
+      <span>1.<wbr> 本页覆盖</span>
     </span>
   </a>
   
@@ -518,18 +514,18 @@
   <a href="#id3" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>1.<wbr> 世界菜单</span>
+      <span>2.<wbr> 世界菜单</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="1. 世界菜单">
+    <nav class="md-nav" aria-label="2. 世界菜单">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#id4" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>1.<wbr>1 四级联动</span>
+      <span>2.<wbr>1 四级联动</span>
     </span>
   </a>
   
@@ -539,7 +535,7 @@
   <a href="#id5" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>1.<wbr>2 登录要求与订阅会话</span>
+      <span>2.<wbr>2 登录要求与订阅会话</span>
     </span>
   </a>
   
@@ -554,18 +550,18 @@
   <a href="#id6" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr> 新建会话弹窗</span>
+      <span>3.<wbr> 新建会话弹窗</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="2. 新建会话弹窗">
+    <nav class="md-nav" aria-label="3. 新建会话弹窗">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#id7" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>1 表单字段</span>
+      <span>3.<wbr>1 表单字段</span>
     </span>
   </a>
   
@@ -580,18 +576,18 @@
   <a href="#id8" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr> 会话的连接、断开与关闭</span>
+      <span>4.<wbr> 会话的连接、断开与关闭</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="3. 会话的连接、断开与关闭">
+    <nav class="md-nav" aria-label="4. 会话的连接、断开与关闭">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#id9" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr>1 三个动作的区别</span>
+      <span>4.<wbr>1 三个动作的区别</span>
     </span>
   </a>
   
@@ -601,7 +597,7 @@
   <a href="#id10" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr>2 标签关闭与会话关闭</span>
+      <span>4.<wbr>2 标签关闭与会话关闭</span>
     </span>
   </a>
   
@@ -616,18 +612,18 @@
   <a href="#session" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr> 嵌入命令 #session</span>
+      <span>5.<wbr> 嵌入命令 #session</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="4. 嵌入命令 #session">
+    <nav class="md-nav" aria-label="5. 嵌入命令 #session">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#id11" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr>1 基本写法</span>
+      <span>5.<wbr>1 基本写法</span>
     </span>
   </a>
   
@@ -637,7 +633,7 @@
   <a href="#id12" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr>2 出口选择后缀</span>
+      <span>5.<wbr>2 出口选择后缀</span>
     </span>
   </a>
   
@@ -647,7 +643,7 @@
   <a href="#id13" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr>3 相关配置</span>
+      <span>5.<wbr>3 相关配置</span>
     </span>
   </a>
   
@@ -662,7 +658,7 @@
   <a href="#id14" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>待补充（需实测 / 截图）</span>
+      <span>6.<wbr> 待补充（需实测 / 截图）</span>
     </span>
   </a>
   
@@ -929,7 +925,7 @@
   
   
   <span class="md-ellipsis">
-    <span>脚本开发</span>
+    <span>日志与诊断</span>
     
   </span>
   
@@ -939,6 +935,81 @@
         
         <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            <span>日志与诊断</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../logging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>日志与回放</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>脚本开发</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
             <span class="md-nav__icon md-icon"></span>
             <span>脚本开发</span>
           </label>
@@ -996,10 +1067,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
         
           
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
             
   
   
@@ -1012,8 +1083,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
             <span>命令参考</span>
           </label>
@@ -1071,10 +1142,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
             
   
   
@@ -1087,8 +1158,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             <span>API 速查</span>
           </label>
@@ -1290,10 +1361,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
         
           
-          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
             
   
   
@@ -1306,8 +1377,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             <span>旧版迁移</span>
           </label>
@@ -1389,10 +1460,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_8" >
         
           
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
             
   
   
@@ -1405,8 +1476,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
             <span class="md-nav__icon md-icon"></span>
             <span>其他</span>
           </label>
@@ -1519,7 +1590,7 @@
   <a href="#id2" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>本页覆盖</span>
+      <span>1.<wbr> 本页覆盖</span>
     </span>
   </a>
   
@@ -1529,18 +1600,18 @@
   <a href="#id3" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>1.<wbr> 世界菜单</span>
+      <span>2.<wbr> 世界菜单</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="1. 世界菜单">
+    <nav class="md-nav" aria-label="2. 世界菜单">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#id4" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>1.<wbr>1 四级联动</span>
+      <span>2.<wbr>1 四级联动</span>
     </span>
   </a>
   
@@ -1550,7 +1621,7 @@
   <a href="#id5" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>1.<wbr>2 登录要求与订阅会话</span>
+      <span>2.<wbr>2 登录要求与订阅会话</span>
     </span>
   </a>
   
@@ -1565,18 +1636,18 @@
   <a href="#id6" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr> 新建会话弹窗</span>
+      <span>3.<wbr> 新建会话弹窗</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="2. 新建会话弹窗">
+    <nav class="md-nav" aria-label="3. 新建会话弹窗">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#id7" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>1 表单字段</span>
+      <span>3.<wbr>1 表单字段</span>
     </span>
   </a>
   
@@ -1591,18 +1662,18 @@
   <a href="#id8" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr> 会话的连接、断开与关闭</span>
+      <span>4.<wbr> 会话的连接、断开与关闭</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="3. 会话的连接、断开与关闭">
+    <nav class="md-nav" aria-label="4. 会话的连接、断开与关闭">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#id9" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr>1 三个动作的区别</span>
+      <span>4.<wbr>1 三个动作的区别</span>
     </span>
   </a>
   
@@ -1612,7 +1683,7 @@
   <a href="#id10" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr>2 标签关闭与会话关闭</span>
+      <span>4.<wbr>2 标签关闭与会话关闭</span>
     </span>
   </a>
   
@@ -1627,18 +1698,18 @@
   <a href="#session" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr> 嵌入命令 #session</span>
+      <span>5.<wbr> 嵌入命令 #session</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="4. 嵌入命令 #session">
+    <nav class="md-nav" aria-label="5. 嵌入命令 #session">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#id11" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr>1 基本写法</span>
+      <span>5.<wbr>1 基本写法</span>
     </span>
   </a>
   
@@ -1648,7 +1719,7 @@
   <a href="#id12" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr>2 出口选择后缀</span>
+      <span>5.<wbr>2 出口选择后缀</span>
     </span>
   </a>
   
@@ -1658,7 +1729,7 @@
   <a href="#id13" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr>3 相关配置</span>
+      <span>5.<wbr>3 相关配置</span>
     </span>
   </a>
   
@@ -1673,7 +1744,7 @@
   <a href="#id14" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>待补充（需实测 / 截图）</span>
+      <span>6.<wbr> 待补充（需实测 / 截图）</span>
     </span>
   </a>
   
@@ -1698,9 +1769,9 @@
 <h1 id="id1"><span id="世界菜单与会话"></span>世界菜单与会话<a class="headerlink" href="#id1" title="链接到此标题。">¶</a></h1>
 <blockquote>
 <div><p>面向需要连接服务器、创建或切换会话的玩家：说明世界菜单的四级联动、新建会话表单、订阅已有会话，以及嵌入命令 <code class="docutils literal notranslate"><span class="pre">#session</span></code> 的写法和参数。
-适用版本：api_version 0.33.0 · 包 0.27.dev 系列</p>
+适用版本：api_version 0.37.1 · 包 0.27.dev 系列</p>
 </div></blockquote>
-<h2 id="id2"><span id="本页覆盖"></span>本页覆盖<a class="headerlink" href="#id2" title="链接到此标题。">¶</a></h2>
+<h2 id="id2"><span id="1-本页覆盖"></span>1. 本页覆盖<a class="headerlink" href="#id2" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p>世界菜单的预设服务器与网络项</p></li>
 <li><p>新建会话弹窗的字段</p></li>
@@ -1708,16 +1779,16 @@
 <li><p>会话的连接、断开、关闭</p></li>
 <li><p>嵌入命令 <code class="docutils literal notranslate"><span class="pre">#session</span></code> 与 <code class="docutils literal notranslate"><span class="pre">#exit</span></code></p></li>
 </ul>
-<h2 id="id3"><span id="1-世界菜单"></span>1. 世界菜单<a class="headerlink" href="#id3" title="链接到此标题。">¶</a></h2>
+<h2 id="id3"><span id="2-世界菜单"></span>2. 世界菜单<a class="headerlink" href="#id3" title="链接到此标题。">¶</a></h2>
 <p><img alt="「世界」菜单：创建新会话、预设服务器与订阅会话" src="../../_images/03-world-menu.png" /></p>
-<h3 id="id4"><span id="11-四级联动"></span>1.1 四级联动<a class="headerlink" href="#id4" title="链接到此标题。">¶</a></h3>
+<h3 id="id4"><span id="21-四级联动"></span>2.1 四级联动<a class="headerlink" href="#id4" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p>层级：预设服务器 → 角色 → 网络项（本地地址 / 代理服务器）。</p></li>
 <li><p>命中某预设服务器的某个角色即创建一个会话。</p></li>
 <li><p>若选择了第四级网络项，会把该出口地址或代理传给创建会话的请求。</p></li>
 <li><p>网络项依赖配置 <code class="docutils literal notranslate"><span class="pre">network.multiport</span></code> 打开且本地地址/代理列表非空；关闭时菜单只展开到「角色」这一层，但弹窗与后端接口仍可选择出口。</p></li>
 </ul>
-<h3 id="id5"><span id="12-登录要求与订阅会话"></span>1.2 登录要求与订阅会话<a class="headerlink" href="#id5" title="链接到此标题。">¶</a></h3>
+<h3 id="id5"><span id="22-登录要求与订阅会话"></span>2.2 登录要求与订阅会话<a class="headerlink" href="#id5" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p>未登录时：不显示「创建新会话…」，菜单给出登录提示，预设服务器与订阅列表为空。</p></li>
 <li><p>订阅会话分组：显示服务端已有的会话，在线为绿点、离线为灰点，点击即订阅该会话并切回终端视图。</p></li>
@@ -1727,36 +1798,36 @@
 <p class="admonition-title">备注</p>
 <p>预设服务器、角色、网络项数据分别来自服务端的预设会话、预设服务器、地址/代理清单接口；这些数据源都需要登录后才能访问。</p>
 </div>
-<h2 id="id6"><span id="2-新建会话弹窗"></span>2. 新建会话弹窗<a class="headerlink" href="#id6" title="链接到此标题。">¶</a></h2>
+<h2 id="id6"><span id="3-新建会话弹窗"></span>3. 新建会话弹窗<a class="headerlink" href="#id6" title="链接到此标题。">¶</a></h2>
 <p><img alt="创建新会话弹窗" src="../../_images/04-new-session-dialog.png" /></p>
-<h3 id="id7"><span id="21-表单字段"></span>2.1 表单字段<a class="headerlink" href="#id7" title="链接到此标题。">¶</a></h3>
+<h3 id="id7"><span id="31-表单字段"></span>3.1 表单字段<a class="headerlink" href="#id7" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p>预设服务器下拉：选中后自动回填主机、端口、编码与编码错误处理方式，并同步改写会话名称。</p></li>
 <li><p>字段：会话名称、主机、端口、编码（可手动输入）、编码错误处理、本地地址、代理。</p></li>
 <li><p>本地地址与代理互斥，二选一。</p></li>
 <li><p>创建成功后自动切换到新会话标签，并刷新会话列表。</p></li>
 </ul>
-<h2 id="id8"><span id="3-会话的连接断开与关闭"></span>3. 会话的连接、断开与关闭<a class="headerlink" href="#id8" title="链接到此标题。">¶</a></h2>
+<h2 id="id8"><span id="4-会话的连接断开与关闭"></span>4. 会话的连接、断开与关闭<a class="headerlink" href="#id8" title="链接到此标题。">¶</a></h2>
 <p><img alt="预设服务器 → 角色 → 网络项，点哪一级就用哪一级建会话" src="../../_images/05-world-menu-roles.png" /></p>
-<h3 id="id9"><span id="31-三个动作的区别"></span>3.1 三个动作的区别<a class="headerlink" href="#id9" title="链接到此标题。">¶</a></h3>
+<h3 id="id9"><span id="41-三个动作的区别"></span>4.1 三个动作的区别<a class="headerlink" href="#id9" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p>「会话 → 连接/重新连接」：向当前会话发送 <code class="docutils literal notranslate"><span class="pre">#connect</span></code>。</p></li>
 <li><p>「会话 → 断开连接」：向当前会话发送 <code class="docutils literal notranslate"><span class="pre">#disconnect</span></code>。</p></li>
 <li><p>「会话 → 关闭当前会话」：向服务端发送 <code class="docutils literal notranslate"><span class="pre">#close</span></code>。</p></li>
 <li><p>会话仍处于连接状态时关闭，服务端会回问一次确认，前端弹出确认框后再继续。</p></li>
 </ul>
-<h3 id="id10"><span id="32-标签关闭与会话关闭"></span>3.2 标签关闭与会话关闭<a class="headerlink" href="#id10" title="链接到此标题。">¶</a></h3>
+<h3 id="id10"><span id="42-标签关闭与会话关闭"></span>4.2 标签关闭与会话关闭<a class="headerlink" href="#id10" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p>关闭标签只关闭前端视图；服务端会话仍在时，可从「世界 → 订阅会话」重新订阅。</p></li>
 <li><p>真正的关闭由 <code class="docutils literal notranslate"><span class="pre">#close</span></code> 完成，服务端随后广播更新后的会话列表。</p></li>
 </ul>
-<h2 id="session"><span id="4-嵌入命令-session"></span>4. 嵌入命令 <code class="docutils literal notranslate"><span class="pre">#session</span></code><a class="headerlink" href="#session" title="链接到此标题。">¶</a></h2>
-<h3 id="id11"><span id="41-基本写法"></span>4.1 基本写法<a class="headerlink" href="#id11" title="链接到此标题。">¶</a></h3>
+<h2 id="session"><span id="5-嵌入命令-session"></span>5. 嵌入命令 <code class="docutils literal notranslate"><span class="pre">#session</span></code><a class="headerlink" href="#session" title="链接到此标题。">¶</a></h2>
+<h3 id="id11"><span id="51-基本写法"></span>5.1 基本写法<a class="headerlink" href="#id11" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p>直接指定地址：<code class="docutils literal notranslate"><span class="pre">#session</span> <span class="pre">{name}</span> <span class="pre">{host}</span> <span class="pre">{port}</span> <span class="pre">{encoding}</span></code>，例如 <code class="docutils literal notranslate"><span class="pre">#session</span> <span class="pre">test</span> <span class="pre">mud.example.com</span> <span class="pre">4000</span> <span class="pre">gbk</span></code>。</p></li>
 <li><p>按预设创建：<code class="docutils literal notranslate"><span class="pre">#session</span> <span class="pre">{group}.{name}</span></code>，等价于点世界菜单里的预设服务器与角色。</p></li>
 </ul>
-<h3 id="id12"><span id="42-出口选择后缀"></span>4.2 出口选择后缀<a class="headerlink" href="#id12" title="链接到此标题。">¶</a></h3>
+<h3 id="id12"><span id="52-出口选择后缀"></span>5.2 出口选择后缀<a class="headerlink" href="#id12" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p>末尾可追加选择串：<code class="docutils literal notranslate"><span class="pre">&gt;&gt;#N</span></code> 选第 N 个本地地址（<code class="docutils literal notranslate"><span class="pre">#1</span></code> 为基本地 IP 预设）。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">&gt;&gt;#0</span></code> 表示不指定出口。</p></li>
@@ -1764,14 +1835,14 @@
 <li><p>选择串非法时命令报错并放弃创建会话。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">#session</span></code>、<code class="docutils literal notranslate"><span class="pre">#exit</span></code> 不依赖当前会话；错误信息会输出到当前会话的终端。</p></li>
 </ul>
-<h3 id="id13"><span id="43-相关配置"></span>4.3 相关配置<a class="headerlink" href="#id13" title="链接到此标题。">¶</a></h3>
+<h3 id="id13"><span id="53-相关配置"></span>5.3 相关配置<a class="headerlink" href="#id13" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">sessions</span></code>：预定义的会话配置。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">preset_servers</span></code>：世界菜单中的预设服务器与角色。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">network.multiport</span></code> / <code class="docutils literal notranslate"><span class="pre">network.local_addr</span></code> / <code class="docutils literal notranslate"><span class="pre">network.ipv6</span></code> / <code class="docutils literal notranslate"><span class="pre">network.ip_list</span></code> / <code class="docutils literal notranslate"><span class="pre">network.proxy</span></code> / <code class="docutils literal notranslate"><span class="pre">network.proxies</span></code>：多出口与代理相关配置。</p></li>
 <li><p>配置说明见 <a class="reference internal" href="../../getting-started/settings/"><span class="std std-doc">配置（pymud.yaml）</span></a> 与 <a class="reference internal" href="../config-page/"><span class="std std-doc">配置页</span></a>；命令总览见 <a class="reference internal" href="../../commands/"><span class="std std-doc">命令参考</span></a>。</p></li>
 </ul>
-<h2 id="id14"><span id="待补充需实测--截图"></span>待补充（需实测 / 截图）<a class="headerlink" href="#id14" title="链接到此标题。">¶</a></h2>
+<h2 id="id14"><span id="6-待补充需实测--截图"></span>6. 待补充（需实测 / 截图）<a class="headerlink" href="#id14" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p>世界菜单四级展开截图与网络项示意。</p></li>
 <li><p>新建会话弹窗（含预设回填前后）截图。</p></li>

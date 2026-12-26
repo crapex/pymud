@@ -21,7 +21,7 @@
     
     
       
-        <title>高级与调试 - PyMUD 0.27.dev 文档</title>
+        <title>高级与调试 - PyMUD 0.27.dev+258 文档</title>
       
     
     
@@ -35,12 +35,8 @@
     
     
       
-        
-        
-        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
-      
     
-        <link rel="stylesheet" type="text/css" href="../../_static/sphinx_immaterial_theme.52c4e8fabf605a32c.min.css?v=d165d98b" />
+        <link rel="stylesheet" type="text/css" href="../../_static/sphinx_immaterial_theme.6f0d2a77b1b821632.min.css?v=27a6e6bb" />
         <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=2f42bc77" />
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
@@ -77,7 +73,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="页眉">
-    <a href="../../" title="PyMUD 0.27.dev 文档" class="md-header__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+    <a href="../../" title="PyMUD 0.27.dev+258 文档" class="md-header__button md-logo" aria-label="PyMUD 0.27.dev+258 文档" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
@@ -90,7 +86,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            PyMUD 0.27.dev 文档
+            PyMUD 0.27.dev+258 文档
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -190,12 +186,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="导航栏" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../../" title="PyMUD 0.27.dev 文档" class="md-nav__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+    <a href="../../" title="PyMUD 0.27.dev+258 文档" class="md-nav__button md-logo" aria-label="PyMUD 0.27.dev+258 文档" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
     </a>
-    PyMUD 0.27.dev 文档
+    PyMUD 0.27.dev+258 文档
   </label>
   
     <div class="md-nav__source">
@@ -726,7 +722,7 @@
   
   
   <span class="md-ellipsis">
-    <span>脚本开发</span>
+    <span>日志与诊断</span>
     
   </span>
   
@@ -736,6 +732,81 @@
         
         <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            <span>日志与诊断</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../logging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>日志与回放</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>脚本开发</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
             <span class="md-nav__icon md-icon"></span>
             <span>脚本开发</span>
           </label>
@@ -793,10 +864,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
         
           
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
             
   
   
@@ -809,8 +880,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_4">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
             <span>命令参考</span>
           </label>
@@ -833,7 +904,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_1" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1" checked>
         
           
           <div class="md-nav__link md-nav__container">
@@ -850,14 +921,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_4_1" id="__nav_4_1_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_5_1" id="__nav_5_1_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_1_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_4_1">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5_1">
             <span class="md-nav__icon md-icon"></span>
             <span>命令参考</span>
           </label>
@@ -880,7 +951,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_1_1" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_1" checked>
         
           
           <div class="md-nav__link md-nav__container">
@@ -889,7 +960,7 @@
   
   
   <span class="md-ellipsis">
-    <span>5.<wbr> 风险提示</span>
+    <span>6.<wbr> 风险提示</span>
     
   </span>
   
@@ -897,16 +968,16 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_4_1_1" id="__nav_4_1_1_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_5_1_1" id="__nav_5_1_1_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_1_1_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_4_1_1">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_1_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5_1_1">
             <span class="md-nav__icon md-icon"></span>
-            <span>5.<wbr> 风险提示</span>
+            <span>6.<wbr> 风险提示</span>
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
             
@@ -1040,7 +1111,7 @@
   <a href="#id2" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>本页覆盖</span>
+      <span>1.<wbr> 本页覆盖</span>
     </span>
   </a>
   
@@ -1050,18 +1121,18 @@
   <a href="#id3" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>1.<wbr> 延时与重复</span>
+      <span>2.<wbr> 延时与重复</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="1. 延时与重复">
+    <nav class="md-nav" aria-label="2. 延时与重复">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#wait-wa" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>1.<wbr>1 #wait（别名 #wa）</span>
+      <span>2.<wbr>1 #wait（别名 #wa）</span>
     </span>
   </a>
   
@@ -1071,7 +1142,7 @@
   <a href="#num-code" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>1.<wbr>2 #<wbr>{num} <wbr>{code}（重复执行）</span>
+      <span>2.<wbr>2 #<wbr>{num} <wbr>{code}（重复执行）</span>
     </span>
   </a>
   
@@ -1086,7 +1157,7 @@
   <a href="#all" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr> #all</span>
+      <span>3.<wbr> #all</span>
     </span>
   </a>
   
@@ -1096,7 +1167,7 @@
   <a href="#py" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr> #py</span>
+      <span>4.<wbr> #py</span>
     </span>
   </a>
   
@@ -1106,7 +1177,7 @@
   <a href="#task" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr> #task</span>
+      <span>5.<wbr> #task</span>
     </span>
   </a>
   
@@ -1116,7 +1187,7 @@
   <a href="#log" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>5.<wbr> #log 记录器</span>
+      <span>6.<wbr> #log 记录器</span>
     </span>
   </a>
   
@@ -1126,7 +1197,7 @@
   <a href="#memory-mem" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>6.<wbr> #memory（别名 #mem）</span>
+      <span>7.<wbr> #memory（别名 #mem）</span>
     </span>
   </a>
   
@@ -1136,7 +1207,7 @@
   <a href="#id4" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>7.<wbr> 典型组合与注意事项</span>
+      <span>8.<wbr> 典型组合与注意事项</span>
     </span>
   </a>
   
@@ -1146,7 +1217,7 @@
   <a href="#id5" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>待补充（需实测 / 核对）</span>
+      <span>9.<wbr> 待补充（需实测 / 核对）</span>
     </span>
   </a>
   
@@ -1156,7 +1227,7 @@
   <a href="#id6" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>相关链接</span>
+      <span>10.<wbr> 相关链接</span>
     </span>
   </a>
   
@@ -1217,10 +1288,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
             
   
   
@@ -1233,8 +1304,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             <span>API 速查</span>
           </label>
@@ -1436,10 +1507,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
         
           
-          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
             
   
   
@@ -1452,8 +1523,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             <span>旧版迁移</span>
           </label>
@@ -1535,10 +1606,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_8" >
         
           
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
             
   
   
@@ -1551,8 +1622,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
             <span class="md-nav__icon md-icon"></span>
             <span>其他</span>
           </label>
@@ -1665,7 +1736,7 @@
   <a href="#id2" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>本页覆盖</span>
+      <span>1.<wbr> 本页覆盖</span>
     </span>
   </a>
   
@@ -1675,18 +1746,18 @@
   <a href="#id3" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>1.<wbr> 延时与重复</span>
+      <span>2.<wbr> 延时与重复</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="1. 延时与重复">
+    <nav class="md-nav" aria-label="2. 延时与重复">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#wait-wa" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>1.<wbr>1 #wait（别名 #wa）</span>
+      <span>2.<wbr>1 #wait（别名 #wa）</span>
     </span>
   </a>
   
@@ -1696,7 +1767,7 @@
   <a href="#num-code" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>1.<wbr>2 #<wbr>{num} <wbr>{code}（重复执行）</span>
+      <span>2.<wbr>2 #<wbr>{num} <wbr>{code}（重复执行）</span>
     </span>
   </a>
   
@@ -1711,7 +1782,7 @@
   <a href="#all" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr> #all</span>
+      <span>3.<wbr> #all</span>
     </span>
   </a>
   
@@ -1721,7 +1792,7 @@
   <a href="#py" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr> #py</span>
+      <span>4.<wbr> #py</span>
     </span>
   </a>
   
@@ -1731,7 +1802,7 @@
   <a href="#task" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr> #task</span>
+      <span>5.<wbr> #task</span>
     </span>
   </a>
   
@@ -1741,7 +1812,7 @@
   <a href="#log" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>5.<wbr> #log 记录器</span>
+      <span>6.<wbr> #log 记录器</span>
     </span>
   </a>
   
@@ -1751,7 +1822,7 @@
   <a href="#memory-mem" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>6.<wbr> #memory（别名 #mem）</span>
+      <span>7.<wbr> #memory（别名 #mem）</span>
     </span>
   </a>
   
@@ -1761,7 +1832,7 @@
   <a href="#id4" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>7.<wbr> 典型组合与注意事项</span>
+      <span>8.<wbr> 典型组合与注意事项</span>
     </span>
   </a>
   
@@ -1771,7 +1842,7 @@
   <a href="#id5" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>待补充（需实测 / 核对）</span>
+      <span>9.<wbr> 待补充（需实测 / 核对）</span>
     </span>
   </a>
   
@@ -1781,7 +1852,7 @@
   <a href="#id6" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>相关链接</span>
+      <span>10.<wbr> 相关链接</span>
     </span>
   </a>
   
@@ -1806,9 +1877,9 @@
 <h1 id="id1"><span id="高级与调试"></span>高级与调试<a class="headerlink" href="#id1" title="链接到此标题。">¶</a></h1>
 <blockquote>
 <div><p>延时、重复、多会话广播、执行 Python、日志器与内存监控，以及使用风险。
-适用版本：api_version 0.33.0 · 包 0.27.dev 系列</p>
+适用版本：api_version 0.37.1 · 包 0.27.dev 系列</p>
 </div></blockquote>
-<h2 id="id2"><span id="本页覆盖"></span>本页覆盖<a class="headerlink" href="#id2" title="链接到此标题。">¶</a></h2>
+<h2 id="id2"><span id="1-本页覆盖"></span>1. 本页覆盖<a class="headerlink" href="#id2" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">#wait</span></code> / <code class="docutils literal notranslate"><span class="pre">#num</span></code> / <code class="docutils literal notranslate"><span class="pre">#all</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">#py</span></code>：执行上下文与风险</p></li>
@@ -1817,39 +1888,39 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">#memory</span></code>：内存监控</p></li>
 <li><p>典型组合与注意事项</p></li>
 </ul>
-<h2 id="id3"><span id="1-延时与重复"></span>1. 延时与重复<a class="headerlink" href="#id3" title="链接到此标题。">¶</a></h2>
-<h3 id="wait-wa"><span id="11-wait别名-wa"></span>1.1 <code class="docutils literal notranslate"><span class="pre">#wait</span></code>（别名 <code class="docutils literal notranslate"><span class="pre">#wa</span></code>）<a class="headerlink" href="#wait-wa" title="链接到此标题。">¶</a></h3>
+<h2 id="id3"><span id="2-延时与重复"></span>2. 延时与重复<a class="headerlink" href="#id3" title="链接到此标题。">¶</a></h2>
+<h3 id="wait-wa"><span id="21-wait别名-wa"></span>2.1 <code class="docutils literal notranslate"><span class="pre">#wait</span></code>（别名 <code class="docutils literal notranslate"><span class="pre">#wa</span></code>）<a class="headerlink" href="#wait-wa" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">#wa</span> <span class="pre">{ms}</span></code>：异步等待指定毫秒数，用于命令之间的延时。</p></li>
 <li><p>典型用法：<code class="docutils literal notranslate"><span class="pre">eat</span> <span class="pre">liang;#wa</span> <span class="pre">300;drink</span> <span class="pre">jiudai</span></code>。</p></li>
 <li><p>它只推迟当前这条输入里的后续命令，不会阻塞整个会话或后端事件循环。</p></li>
 </ul>
-<h3 id="num-code"><span id="12-num-code重复执行"></span>1.2 <code class="docutils literal notranslate"><span class="pre">#{num}</span> <span class="pre">{code}</span></code>（重复执行）<a class="headerlink" href="#num-code" title="链接到此标题。">¶</a></h3>
+<h3 id="num-code"><span id="22-num-code重复执行"></span>2.2 <code class="docutils literal notranslate"><span class="pre">#{num}</span> <span class="pre">{code}</span></code>（重复执行）<a class="headerlink" href="#num-code" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p>语法是 <code class="docutils literal notranslate"><span class="pre">#</span></code> 后直接写次数：<code class="docutils literal notranslate"><span class="pre">#3</span> <span class="pre">get</span> <span class="pre">m1b</span> <span class="pre">from</span> <span class="pre">nang</span></code> 连续执行 3 次 <code class="docutils literal notranslate"><span class="pre">get</span> <span class="pre">m1b</span> <span class="pre">from</span> <span class="pre">nang</span></code>。</p></li>
 <li><p>代码含空格或 <code class="docutils literal notranslate"><span class="pre">;</span></code> 时用 <code class="docutils literal notranslate"><span class="pre">{}</span></code> 包起来；可嵌套：<code class="docutils literal notranslate"><span class="pre">#3</span> <span class="pre">{#3</span> <span class="pre">get</span> <span class="pre">m1b</span> <span class="pre">from</span> <span class="pre">nang;#wa</span> <span class="pre">500;combine</span> <span class="pre">gem}</span></code>。</p></li>
 <li><p>次数需 &gt;= 1。<strong>不是</strong> <code class="docutils literal notranslate"><span class="pre">#num</span> <span class="pre">3</span> <span class="pre">...</span></code>。</p></li>
 </ul>
-<h2 id="all"><span id="2-all"></span>2. <code class="docutils literal notranslate"><span class="pre">#all</span></code><a class="headerlink" href="#all" title="链接到此标题。">¶</a></h2>
+<h2 id="all"><span id="3-all"></span>3. <code class="docutils literal notranslate"><span class="pre">#all</span></code><a class="headerlink" href="#all" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">#all</span> <span class="pre">{code}</span></code>：向<strong>所有会话</strong>统一发送 <code class="docutils literal notranslate"><span class="pre">code</span></code>，包括后台挂机会话。</p></li>
 <li><p>常见用法：<code class="docutils literal notranslate"><span class="pre">#all</span> <span class="pre">quit</span></code>、<code class="docutils literal notranslate"><span class="pre">#all</span> <span class="pre">#cls</span></code>。</p></li>
 <li><p>注意：后台会话收到命令可能触发其脚本连锁动作，慎用。</p></li>
 </ul>
-<h2 id="py"><span id="3-py"></span>3. <code class="docutils literal notranslate"><span class="pre">#py</span></code><a class="headerlink" href="#py" title="链接到此标题。">¶</a></h2>
+<h2 id="py"><span id="4-py"></span>4. <code class="docutils literal notranslate"><span class="pre">#py</span></code><a class="headerlink" href="#py" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">#py</span> <span class="pre">{py_code}</span></code>：在后端进程内执行 Python 语句。</p></li>
 <li><p>执行上下文：<code class="docutils literal notranslate"><span class="pre">self</span></code> 是当前 <code class="docutils literal notranslate"><span class="pre">session</span></code> 对象，因此可写 <code class="docutils literal notranslate"><span class="pre">#py</span> <span class="pre">self.info(&quot;hello&quot;)</span></code>、<code class="docutils literal notranslate"><span class="pre">#py</span> <span class="pre">self.setVariable(&quot;x&quot;,</span> <span class="pre">1)</span></code>。</p></li>
 <li><p>单行语句为主；需要多行逻辑请写成脚本模块并用 <code class="docutils literal notranslate"><span class="pre">#load</span></code> 加载。</p></li>
 <li><p>写错会抛异常并中断当前命令链——调试用，不要把日常逻辑长期写在 <code class="docutils literal notranslate"><span class="pre">#py</span></code> 里。</p></li>
 </ul>
-<h2 id="task"><span id="4-task"></span>4. <code class="docutils literal notranslate"><span class="pre">#task</span></code><a class="headerlink" href="#task" title="链接到此标题。">¶</a></h2>
+<h2 id="task"><span id="5-task"></span>5. <code class="docutils literal notranslate"><span class="pre">#task</span></code><a class="headerlink" href="#task" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p>列出当前会话管理的所有异步任务（调试用）。</p></li>
 <li><p>任务较多时输出较长、可能影响响应；排查“任务泄漏”（忘了取消的任务）时有用。</p></li>
 <li><p>脚本侧对应的管理接口是 <code class="docutils literal notranslate"><span class="pre">session.create_task</span></code> / <code class="docutils literal notranslate"><span class="pre">remove_task</span></code> / <code class="docutils literal notranslate"><span class="pre">clean_finished_tasks</span></code>，见 <a class="reference internal" href="../../scripting/async-and-tasks/"><span class="std std-doc">异步与任务</span></a>。</p></li>
 </ul>
-<h2 id="log"><span id="5-log-记录器"></span>5. <code class="docutils literal notranslate"><span class="pre">#log</span></code> 记录器<a class="headerlink" href="#log" title="链接到此标题。">¶</a></h2>
+<h2 id="log"><span id="6-log-记录器"></span>6. <code class="docutils literal notranslate"><span class="pre">#log</span></code> 记录器<a class="headerlink" href="#log" title="链接到此标题。">¶</a></h2>
 <table class="docutils data align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>写法</p></th>
@@ -1858,24 +1929,33 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">#log</span></code></p></td>
-<td><p>显示全部记录器状态</p></td>
+<td><p>查看本会话默认 trace 开关与命名记录器状态（只列本会话记录器）</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">#log</span> <span class="pre">start</span> <span class="pre">[name]</span> <span class="pre">[-a|-w|-n]</span> <span class="pre">[-r]</span></code></p></td>
-<td><p>启动记录器；不指定 <code class="docutils literal notranslate"><span class="pre">name</span></code> 时用会话默认记录器（名称 = 会话名）。<code class="docutils literal notranslate"><span class="pre">-a</span></code> 追加（默认）、<code class="docutils literal notranslate"><span class="pre">-w</span></code> 覆写、<code class="docutils literal notranslate"><span class="pre">-n</span></code> 按 <code class="docutils literal notranslate"><span class="pre">name.now.log</span></code> 新建；<code class="docutils literal notranslate"><span class="pre">-r</span></code> 用 raw 模式（保留 ANSI）</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">#log</span> <span class="pre">start</span></code></p></td>
+<td><p>开启当前会话运行时 trace 落库（默认会话日志，不接受 <code class="docutils literal notranslate"><span class="pre">-a/-w/-n/-r</span></code>）</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">#log</span> <span class="pre">stop</span> <span class="pre">[name]</span></code></p></td>
-<td><p>停止记录器</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">#log</span> <span class="pre">stop</span></code></p></td>
+<td><p>关闭当前会话运行时 trace 落库</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">#log</span> <span class="pre">show</span> <span class="pre">[file]</span></code></p></td>
-<td><p>显示日志记录；不指定 <code class="docutils literal notranslate"><span class="pre">file</span></code> 时由前端列出当前目录的日志文件</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">#log</span> <span class="pre">start</span> <span class="pre">&lt;name&gt;</span> <span class="pre">[-a|-w|-n]</span> <span class="pre">[-r]</span></code></p></td>
+<td><p>启动命名记录器并写入本会话库 <code class="docutils literal notranslate"><span class="pre">logger_logs</span></code> 表；<code class="docutils literal notranslate"><span class="pre">-a</span></code> 追加（默认）、<code class="docutils literal notranslate"><span class="pre">-w</span></code> 覆写默认流、<code class="docutils literal notranslate"><span class="pre">-n</span></code> 新建时间批次；<code class="docutils literal notranslate"><span class="pre">-r</span></code> 保留 ANSI</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">#log</span> <span class="pre">stop</span> <span class="pre">&lt;name&gt;</span></code></p></td>
+<td><p>停止命名记录器</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">#log</span> <span class="pre">show</span> <span class="pre">[name]</span></code></p></td>
+<td><p>汇总本会话库中 Logger 日志的条数与时间范围，并提示到回放页查看</p></td>
 </tr>
 </tbody>
 </table>
 <ul class="simple">
-<li><p>文件模式 <code class="docutils literal notranslate"><span class="pre">-a/-w/-n</span></code> 在下次启动该记录器时生效；<code class="docutils literal notranslate"><span class="pre">-r</span></code> 立即生效。</p></li>
-<li><p>脚本内可用 <code class="docutils literal notranslate"><span class="pre">logger</span> <span class="pre">=</span> <span class="pre">session.getLogger(name,</span> <span class="pre">mode=&quot;a&quot;)</span></code> 取得记录器。</p></li>
+<li><p>记录器改为<strong>会话级</strong>：不同会话的同名记录器互不共享；不再写 <code class="docutils literal notranslate"><span class="pre">log/*.log</span></code> 文件。</p></li>
+<li><p>名称等于会话名的默认记录器只作为 <code class="docutils literal notranslate"><span class="pre">trace_enabled</span></code> 运行时开关，不写入 <code class="docutils literal notranslate"><span class="pre">logger_logs</span></code>，其 trace 数据仍在回放页「事件回放」查看。</p></li>
+<li><p>命名记录器写入本会话库 <code class="docutils literal notranslate"><span class="pre">save/{slug}.db</span></code> 的 <code class="docutils literal notranslate"><span class="pre">logger_logs</span></code> 表；<code class="docutils literal notranslate"><span class="pre">encoding/encoding_errors</span></code> 参数保留但不生效，不再有文件编码概念。</p></li>
+<li><p>持久化关闭（<code class="docutils literal notranslate"><span class="pre">persistence.enabled=false</span></code>）时记录器不可用；<code class="docutils literal notranslate"><span class="pre">#persist</span> <span class="pre">off</span></code> 作为总闸会拦截全部记录器与 trace 写入。</p></li>
+<li><p>脚本内可用 <code class="docutils literal notranslate"><span class="pre">logger</span> <span class="pre">=</span> <span class="pre">session.getLogger(name,</span> <span class="pre">mode=&quot;a&quot;)</span></code> 取得记录器；完整说明见 <a class="reference internal" href="../../logging/"><span class="std std-doc">日志与回放</span></a>。</p></li>
 </ul>
-<h2 id="memory-mem"><span id="6-memory别名-mem"></span>6. <code class="docutils literal notranslate"><span class="pre">#memory</span></code>（别名 <code class="docutils literal notranslate"><span class="pre">#mem</span></code>）<a class="headerlink" href="#memory-mem" title="链接到此标题。">¶</a></h2>
+<h2 id="memory-mem"><span id="7-memory别名-mem"></span>7. <code class="docutils literal notranslate"><span class="pre">#memory</span></code>（别名 <code class="docutils literal notranslate"><span class="pre">#mem</span></code>）<a class="headerlink" href="#memory-mem" title="链接到此标题。">¶</a></h2>
 <table class="docutils data align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>写法</p></th>
@@ -1903,7 +1983,7 @@
 <ul class="simple">
 <li><p>监控有一定性能开销；启动前已分配的内存不会显示。</p></li>
 </ul>
-<h2 id="id4"><span id="7-典型组合与注意事项"></span>7. 典型组合与注意事项<a class="headerlink" href="#id4" title="链接到此标题。">¶</a></h2>
+<h2 id="id4"><span id="8-典型组合与注意事项"></span>8. 典型组合与注意事项<a class="headerlink" href="#id4" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p><strong>连招 / 采集循环</strong>：<code class="docutils literal notranslate"><span class="pre">#3</span> <span class="pre">{look;#wa</span> <span class="pre">500;kill</span> <span class="pre">rat}</span></code> + 触发器判断是否完成。</p></li>
 <li><p><strong>批量切屏</strong>：<code class="docutils literal notranslate"><span class="pre">#all</span> <span class="pre">#cls</span></code> 清空所有会话屏幕（调试用）。</p></li>
@@ -1911,13 +1991,12 @@
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">#message</span></code></strong>：暂未实现，不要依赖。</p></li>
 <li><p>在脚本里优先用 Python API（<code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">session.waitfor(...)</span></code>、<code class="docutils literal notranslate"><span class="pre">session.wait_triggers(...)</span></code>）而不是拼接 <code class="docutils literal notranslate"><span class="pre">#wa</span></code> 字符串；见 <a class="reference internal" href="../../scripting/execution-api/"><span class="std std-doc">发送与执行 API</span></a>。</p></li>
 </ul>
-<h2 id="id5"><span id="待补充需实测--核对"></span>待补充（需实测 / 核对）<a class="headerlink" href="#id5" title="链接到此标题。">¶</a></h2>
+<h2 id="id5"><span id="9-待补充需实测--核对"></span>9. 待补充（需实测 / 核对）<a class="headerlink" href="#id5" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">#log</span> <span class="pre">show</span></code> 在 Web 界面里的呈现方式。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">#task</span></code> 输出格式。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">#memory</span></code> 各维度的实际输出示例。</p></li>
 </ul>
-<h2 id="id6"><span id="相关链接"></span>相关链接<a class="headerlink" href="#id6" title="链接到此标题。">¶</a></h2>
+<h2 id="id6"><span id="10-相关链接"></span>10. 相关链接<a class="headerlink" href="#id6" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p><a class="reference internal" href="../"><span class="std std-doc">命令总表</span></a></p></li>
 <li><p><a class="reference internal" href="../../scripting/execution-api/"><span class="std std-doc">发送与执行 API（脚本）</span></a></p></li>

@@ -111,10 +111,9 @@ export const WINDOW_THEME_VARS = {
   selection: '--pymud-window-selection',
 }
 
-// 16 个 ANSI 色的 CSS 变量：DOM 侧（上半年历史窗 / 触发器预览）的 ANSI 文本
-// 靠它们与终端**同一套色板**。变量名与 ansi_up 的 class 名一一对应：
-// class="ansi-<name>-fg" → var(--pymud-term-<name>)，
-// <name> 是槽位名的 kebab 形式（brightBlack → bright-black）。
+// 16 个 ANSI 色的 CSS 变量：DOM 侧（状态面板等）的 ANSI 文本
+// 靠它们与终端**同一套色板**。变量名按槽位的 kebab 形式命名：
+// black / brightBlack → --pymud-term-black / --pymud-term-bright-black。
 export const TERM_COLOR_VARS = {
   black: '--pymud-term-black',
   red: '--pymud-term-red',

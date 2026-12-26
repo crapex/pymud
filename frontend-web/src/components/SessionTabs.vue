@@ -90,7 +90,7 @@ function onDropOnStrip(e) {
 <template>
   <div
     :data-testid="`tabs-${paneId}`"
-    class="flex h-8 shrink-0 items-stretch overflow-x-auto border-t border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)]"
+    class="pymud-ui-tab-height flex shrink-0 items-stretch overflow-x-auto border-t border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)]"
     @dragover.prevent
     @drop.prevent="onDropOnStrip"
     @dragleave="onDragLeave"
@@ -100,7 +100,7 @@ function onDropOnStrip(e) {
       :key="sid"
       :data-testid="`tab-${sid}`"
       draggable="true"
-      class="group flex cursor-pointer items-center gap-1 border-r border-[var(--pymud-ui-border)] px-3 text-[12px]"
+      class="group flex cursor-pointer items-center gap-1 border-r border-[var(--pymud-ui-border)] px-3 pymud-ui-text-sm"
       :class="[
         sid === activeTabId ? 'bg-[var(--pymud-window-selected)] text-[var(--pymud-ui-fg)]' : 'text-[var(--pymud-ui-dim-2)] hover:bg-[var(--pymud-window-hover)]',
         dragOverTabId === sid ? 'border-l-2 border-l-[#007acc]' : '',

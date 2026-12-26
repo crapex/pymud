@@ -14,14 +14,14 @@
         <link rel="prev" href="../replay/">
       
       
-        <link rel="next" href="../../scripting/">
+        <link rel="next" href="../../logging/">
       
       
       <link rel="icon" href="">
     
     
       
-        <title>服务端日志 - PyMUD 0.27.dev 文档</title>
+        <title>服务端日志 - PyMUD 0.27.dev+258 文档</title>
       
     
     
@@ -35,12 +35,8 @@
     
     
       
-        
-        
-        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
-      
     
-        <link rel="stylesheet" type="text/css" href="../../_static/sphinx_immaterial_theme.52c4e8fabf605a32c.min.css?v=d165d98b" />
+        <link rel="stylesheet" type="text/css" href="../../_static/sphinx_immaterial_theme.6f0d2a77b1b821632.min.css?v=27a6e6bb" />
         <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=2f42bc77" />
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
@@ -77,7 +73,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="页眉">
-    <a href="../../" title="PyMUD 0.27.dev 文档" class="md-header__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+    <a href="../../" title="PyMUD 0.27.dev+258 文档" class="md-header__button md-logo" aria-label="PyMUD 0.27.dev+258 文档" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
@@ -90,7 +86,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            PyMUD 0.27.dev 文档
+            PyMUD 0.27.dev+258 文档
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -190,12 +186,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="导航栏" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../../" title="PyMUD 0.27.dev 文档" class="md-nav__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+    <a href="../../" title="PyMUD 0.27.dev+258 文档" class="md-nav__button md-logo" aria-label="PyMUD 0.27.dev+258 文档" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
     </a>
-    PyMUD 0.27.dev 文档
+    PyMUD 0.27.dev+258 文档
   </label>
   
     <div class="md-nav__source">
@@ -724,7 +720,7 @@
   <a href="#id2" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>本页覆盖</span>
+      <span>1.<wbr> 本页覆盖</span>
     </span>
   </a>
   
@@ -734,7 +730,7 @@
   <a href="#id3" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>1.<wbr> 入口与切换</span>
+      <span>2.<wbr> 入口与切换</span>
     </span>
   </a>
   
@@ -744,18 +740,18 @@
   <a href="#id4" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr> 筛选与分页</span>
+      <span>3.<wbr> 筛选与分页</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="2. 筛选与分页">
+    <nav class="md-nav" aria-label="3. 筛选与分页">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#id5" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>1 筛选条件</span>
+      <span>3.<wbr>1 筛选条件</span>
     </span>
   </a>
   
@@ -765,7 +761,7 @@
   <a href="#id6" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>2 表格与分页</span>
+      <span>3.<wbr>2 表格与分页</span>
     </span>
   </a>
   
@@ -780,7 +776,7 @@
   <a href="#id7" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr> 自动刷新</span>
+      <span>4.<wbr> 自动刷新</span>
     </span>
   </a>
   
@@ -790,7 +786,7 @@
   <a href="#id8" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr> 删除、清空与回收空间</span>
+      <span>5.<wbr> 删除、清空与回收空间</span>
     </span>
   </a>
   
@@ -800,18 +796,18 @@
   <a href="#id9" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>5.<wbr> 依赖配置与端点</span>
+      <span>6.<wbr> 依赖配置与端点</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="5. 依赖配置与端点">
+    <nav class="md-nav" aria-label="6. 依赖配置与端点">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#id10" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>5.<wbr>1 配置开关</span>
+      <span>6.<wbr>1 配置开关</span>
     </span>
   </a>
   
@@ -821,7 +817,7 @@
   <a href="#id11" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>5.<wbr>2 接口一览</span>
+      <span>6.<wbr>2 接口一览</span>
     </span>
   </a>
   
@@ -836,7 +832,7 @@
   <a href="#id12" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>待补充（需实测 / 截图）</span>
+      <span>7.<wbr> 待补充（需实测 / 截图）</span>
     </span>
   </a>
   
@@ -887,7 +883,7 @@
   
   
   <span class="md-ellipsis">
-    <span>脚本开发</span>
+    <span>日志与诊断</span>
     
   </span>
   
@@ -897,6 +893,81 @@
         
         <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            <span>日志与诊断</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../logging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>日志与回放</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>脚本开发</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
             <span class="md-nav__icon md-icon"></span>
             <span>脚本开发</span>
           </label>
@@ -954,10 +1025,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
         
           
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
             
   
   
@@ -970,8 +1041,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
             <span>命令参考</span>
           </label>
@@ -1029,10 +1100,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
             
   
   
@@ -1045,8 +1116,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             <span>API 速查</span>
           </label>
@@ -1248,10 +1319,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
         
           
-          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
             
   
   
@@ -1264,8 +1335,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             <span>旧版迁移</span>
           </label>
@@ -1347,10 +1418,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_8" >
         
           
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
             
   
   
@@ -1363,8 +1434,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
             <span class="md-nav__icon md-icon"></span>
             <span>其他</span>
           </label>
@@ -1477,7 +1548,7 @@
   <a href="#id2" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>本页覆盖</span>
+      <span>1.<wbr> 本页覆盖</span>
     </span>
   </a>
   
@@ -1487,7 +1558,7 @@
   <a href="#id3" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>1.<wbr> 入口与切换</span>
+      <span>2.<wbr> 入口与切换</span>
     </span>
   </a>
   
@@ -1497,18 +1568,18 @@
   <a href="#id4" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr> 筛选与分页</span>
+      <span>3.<wbr> 筛选与分页</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="2. 筛选与分页">
+    <nav class="md-nav" aria-label="3. 筛选与分页">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#id5" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>1 筛选条件</span>
+      <span>3.<wbr>1 筛选条件</span>
     </span>
   </a>
   
@@ -1518,7 +1589,7 @@
   <a href="#id6" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>2 表格与分页</span>
+      <span>3.<wbr>2 表格与分页</span>
     </span>
   </a>
   
@@ -1533,7 +1604,7 @@
   <a href="#id7" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr> 自动刷新</span>
+      <span>4.<wbr> 自动刷新</span>
     </span>
   </a>
   
@@ -1543,7 +1614,7 @@
   <a href="#id8" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr> 删除、清空与回收空间</span>
+      <span>5.<wbr> 删除、清空与回收空间</span>
     </span>
   </a>
   
@@ -1553,18 +1624,18 @@
   <a href="#id9" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>5.<wbr> 依赖配置与端点</span>
+      <span>6.<wbr> 依赖配置与端点</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="5. 依赖配置与端点">
+    <nav class="md-nav" aria-label="6. 依赖配置与端点">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#id10" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>5.<wbr>1 配置开关</span>
+      <span>6.<wbr>1 配置开关</span>
     </span>
   </a>
   
@@ -1574,7 +1645,7 @@
   <a href="#id11" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>5.<wbr>2 接口一览</span>
+      <span>6.<wbr>2 接口一览</span>
     </span>
   </a>
   
@@ -1589,7 +1660,7 @@
   <a href="#id12" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>待补充（需实测 / 截图）</span>
+      <span>7.<wbr> 待补充（需实测 / 截图）</span>
     </span>
   </a>
   
@@ -1613,10 +1684,10 @@
 
 <h1 id="id1"><span id="服务端日志"></span>服务端日志<a class="headerlink" href="#id1" title="链接到此标题。">¶</a></h1>
 <blockquote>
-<div><p>面向排查服务问题的玩家与脚本作者：说明服务端日志视图的入口与返回、筛选与分页、自动刷新、删除与清空，以及相关的框架配置开关。
-适用版本：api_version 0.33.0 · 包 0.27.dev 系列</p>
+<div><p>面向排查服务问题的玩家与脚本作者：说明服务端日志视图的入口与返回、筛选与分页、自动刷新、删除与清空，以及相关的框架配置开关。与用户 Logger 日志、trace 的关系见 <a class="reference internal" href="../../logging/"><span class="std std-doc">日志与回放</span></a>。
+适用版本：api_version 0.37.1 · 包 0.27.dev 系列</p>
 </div></blockquote>
-<h2 id="id2"><span id="本页覆盖"></span>本页覆盖<a class="headerlink" href="#id2" title="链接到此标题。">¶</a></h2>
+<h2 id="id2"><span id="1-本页覆盖"></span>1. 本页覆盖<a class="headerlink" href="#id2" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p>进入日志视图与返回方式</p></li>
 <li><p>筛选条件与分页</p></li>
@@ -1624,7 +1695,7 @@
 <li><p>删除、清空与回收空间</p></li>
 <li><p>依赖配置与端点</p></li>
 </ul>
-<h2 id="id3"><span id="1-入口与切换"></span>1. 入口与切换<a class="headerlink" href="#id3" title="链接到此标题。">¶</a></h2>
+<h2 id="id3"><span id="2-入口与切换"></span>2. 入口与切换<a class="headerlink" href="#id3" title="链接到此标题。">¶</a></h2>
 <p><img alt="服务端日志页：筛选、分页与清理" src="../../_images/13-server-logs.png" /></p>
 <ul class="simple">
 <li><p>入口：「系统 → 服务 → 服务端日志」。</p></li>
@@ -1632,8 +1703,8 @@
 <li><p>返回会话窗口有三种方式：表格筛选行末尾的「返回会话」按钮、在日志视图按 Esc（确认框打开时不会抢占）、或「系统 → 返回会话窗口」。</p></li>
 <li><p>日志视图下，菜单里的「服务端日志」会自动变为「返回会话窗口」。</p></li>
 </ul>
-<h2 id="id4"><span id="2-筛选与分页"></span>2. 筛选与分页<a class="headerlink" href="#id4" title="链接到此标题。">¶</a></h2>
-<h3 id="id5"><span id="21-筛选条件"></span>2.1 筛选条件<a class="headerlink" href="#id5" title="链接到此标题。">¶</a></h3>
+<h2 id="id4"><span id="3-筛选与分页"></span>3. 筛选与分页<a class="headerlink" href="#id4" title="链接到此标题。">¶</a></h2>
+<h3 id="id5"><span id="31-筛选条件"></span>3.1 筛选条件<a class="headerlink" href="#id5" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p>级别：DEBUG / INFO / WARNING / ERROR / CRITICAL，留空表示全部。</p></li>
 <li><p>logger：精确匹配，例如 <code class="docutils literal notranslate"><span class="pre">uvicorn.error</span></code>。</p></li>
@@ -1643,18 +1714,18 @@
 <li><p>空值会由接口自动剔除，避免空串筛不到数据或参数校验失败。</p></li>
 <li><p>提供「查询」「重置」「刷新」；修复或重置筛选后分页偏移会归零。</p></li>
 </ul>
-<h3 id="id6"><span id="22-表格与分页"></span>2.2 表格与分页<a class="headerlink" href="#id6" title="链接到此标题。">¶</a></h3>
+<h3 id="id6"><span id="32-表格与分页"></span>3.2 表格与分页<a class="headerlink" href="#id6" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p>列：时间、级别、logger、正文、request_id；无数据时显示「暂无日志」。</p></li>
 <li><p>固定每页 50 条，提供上一页、下一页、跳页、页码信息与当前日志库大小。</p></li>
 <li><p>查询失败时错误条显示在表格上方，已渲染的行会保留。</p></li>
 </ul>
-<h2 id="id7"><span id="3-自动刷新"></span>3. 自动刷新<a class="headerlink" href="#id7" title="链接到此标题。">¶</a></h2>
+<h2 id="id7"><span id="4-自动刷新"></span>4. 自动刷新<a class="headerlink" href="#id7" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p>复选框「自动刷新（5s）」默认关闭。</p></li>
 <li><p>开启后每 5 秒按当前筛选条件重新拉取一页；上一请求尚未返回时会跳过该次刷新。</p></li>
 </ul>
-<h2 id="id8"><span id="4-删除清空与回收空间"></span>4. 删除、清空与回收空间<a class="headerlink" href="#id8" title="链接到此标题。">¶</a></h2>
+<h2 id="id8"><span id="5-删除清空与回收空间"></span>5. 删除、清空与回收空间<a class="headerlink" href="#id8" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p>「删除筛选结果」会复用当前筛选条件：没有任何筛选条件时前端会先拦截提示，后端也会拒绝以防误删全库。</p></li>
 <li><p>「清空全部」有二次确认，清空后不可恢复。</p></li>
@@ -1664,8 +1735,8 @@
 <p class="admonition-title">警告</p>
 <p>删除与清空会直接操作日志库；需要保留时请先确认筛选条件是否准确，或先导出/备份后再说。</p>
 </div>
-<h2 id="id9"><span id="5-依赖配置与端点"></span>5. 依赖配置与端点<a class="headerlink" href="#id9" title="链接到此标题。">¶</a></h2>
-<h3 id="id10"><span id="51-配置开关"></span>5.1 配置开关<a class="headerlink" href="#id10" title="链接到此标题。">¶</a></h3>
+<h2 id="id9"><span id="6-依赖配置与端点"></span>6. 依赖配置与端点<a class="headerlink" href="#id9" title="链接到此标题。">¶</a></h2>
+<h3 id="id10"><span id="61-配置开关"></span>6.1 配置开关<a class="headerlink" href="#id10" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">fastapi.log_enabled</span></code>：是否挂载日志管理端点（框架默认关闭，部署配置默认开启）；关闭时日志相关接口返回 404。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">fastapi.log_db_enabled</span></code>：日志是否异步写入数据库（框架默认关闭，部署配置默认开启）。</p></li>
@@ -1674,7 +1745,7 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">fastapi.log_retention_days</span></code>：日志保留天数，默认 7；设为 0 表示永不清理。</p></li>
 <li><p>这些字段可在 <a class="reference internal" href="../config-page/"><span class="std std-doc">配置页</span></a> 中修改，部分需要重启服务才生效。</p></li>
 </ul>
-<h3 id="id11"><span id="52-接口一览"></span>5.2 接口一览<a class="headerlink" href="#id11" title="链接到此标题。">¶</a></h3>
+<h3 id="id11"><span id="62-接口一览"></span>6.2 接口一览<a class="headerlink" href="#id11" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p>查询：<code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/api/v1/logs</span></code>，返回条目、总数、每页条数、偏移与数据库大小。</p></li>
 <li><p>按条件删除：<code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/api/v1/logs</span></code>，必须带至少一个筛选条件，否则返回业务错误 20201（HTTP 400），成功返回删除条数。</p></li>
@@ -1682,7 +1753,7 @@
 <li><p>回收空间：<code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/api/v1/logs/compact</span></code>，返回回收前后的字节数与回收量。</p></li>
 <li><p>以上接口都需要登录；框架在挂载日志功能时自动提供。</p></li>
 </ul>
-<h2 id="id12"><span id="待补充需实测--截图"></span>待补充（需实测 / 截图）<a class="headerlink" href="#id12" title="链接到此标题。">¶</a></h2>
+<h2 id="id12"><span id="7-待补充需实测--截图"></span>7. 待补充（需实测 / 截图）<a class="headerlink" href="#id12" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p>日志视图整体布局与筛选条截图。</p></li>
 <li><p>自动刷新开启状态与分页交互截图。</p></li>

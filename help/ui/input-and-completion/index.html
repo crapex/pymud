@@ -21,7 +21,7 @@
     
     
       
-        <title>输入与补全 - PyMUD 0.27.dev 文档</title>
+        <title>输入与补全 - PyMUD 0.27.dev+258 文档</title>
       
     
     
@@ -35,12 +35,8 @@
     
     
       
-        
-        
-        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
-      
     
-        <link rel="stylesheet" type="text/css" href="../../_static/sphinx_immaterial_theme.52c4e8fabf605a32c.min.css?v=d165d98b" />
+        <link rel="stylesheet" type="text/css" href="../../_static/sphinx_immaterial_theme.6f0d2a77b1b821632.min.css?v=27a6e6bb" />
         <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=2f42bc77" />
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
@@ -77,7 +73,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="页眉">
-    <a href="../../" title="PyMUD 0.27.dev 文档" class="md-header__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+    <a href="../../" title="PyMUD 0.27.dev+258 文档" class="md-header__button md-logo" aria-label="PyMUD 0.27.dev+258 文档" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
@@ -90,7 +86,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            PyMUD 0.27.dev 文档
+            PyMUD 0.27.dev+258 文档
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -190,12 +186,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="导航栏" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../../" title="PyMUD 0.27.dev 文档" class="md-nav__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+    <a href="../../" title="PyMUD 0.27.dev+258 文档" class="md-nav__button md-logo" aria-label="PyMUD 0.27.dev+258 文档" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
     </a>
-    PyMUD 0.27.dev 文档
+    PyMUD 0.27.dev+258 文档
   </label>
   
     <div class="md-nav__source">
@@ -556,7 +552,7 @@
   <a href="#id2" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>本页覆盖</span>
+      <span>1.<wbr> 本页覆盖</span>
     </span>
   </a>
   
@@ -566,7 +562,7 @@
   <a href="#id3" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>1.<wbr> 输入框基本行为</span>
+      <span>2.<wbr> 输入框基本行为</span>
     </span>
   </a>
   
@@ -576,18 +572,18 @@
   <a href="#id4" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr> 分隔符与特殊前缀</span>
+      <span>3.<wbr> 分隔符与特殊前缀</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="2. 分隔符与特殊前缀">
+    <nav class="md-nav" aria-label="3. 分隔符与特殊前缀">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#id5" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>1 命令分隔符</span>
+      <span>3.<wbr>1 命令分隔符</span>
     </span>
   </a>
   
@@ -597,7 +593,7 @@
   <a href="#id6" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>2 应用命令与直发前缀</span>
+      <span>3.<wbr>2 应用命令与直发前缀</span>
     </span>
   </a>
   
@@ -612,18 +608,18 @@
   <a href="#id7" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr> 历史记录</span>
+      <span>4.<wbr> 历史记录</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="3. 历史记录">
+    <nav class="md-nav" aria-label="4. 历史记录">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#id8" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr>1 记录与查看</span>
+      <span>4.<wbr>1 记录与查看</span>
     </span>
   </a>
   
@@ -638,18 +634,18 @@
   <a href="#id9" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr> 补全面板</span>
+      <span>5.<wbr> 补全面板</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="4. 补全面板">
+    <nav class="md-nav" aria-label="5. 补全面板">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#id10" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr>1 触发与来源</span>
+      <span>5.<wbr>1 触发与来源</span>
     </span>
   </a>
   
@@ -659,7 +655,7 @@
   <a href="#id11" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr>2 操作</span>
+      <span>5.<wbr>2 操作</span>
     </span>
   </a>
   
@@ -674,7 +670,7 @@
   <a href="#id12" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>5.<wbr> 切换会话</span>
+      <span>6.<wbr> 切换会话</span>
     </span>
   </a>
   
@@ -684,7 +680,7 @@
   <a href="#id13" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>待补充（需实测 / 截图）</span>
+      <span>7.<wbr> 待补充（需实测 / 截图）</span>
     </span>
   </a>
   
@@ -903,7 +899,7 @@
   
   
   <span class="md-ellipsis">
-    <span>脚本开发</span>
+    <span>日志与诊断</span>
     
   </span>
   
@@ -913,6 +909,81 @@
         
         <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            <span>日志与诊断</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../logging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>日志与回放</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>脚本开发</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
             <span class="md-nav__icon md-icon"></span>
             <span>脚本开发</span>
           </label>
@@ -970,10 +1041,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
         
           
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
             
   
   
@@ -986,8 +1057,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
             <span>命令参考</span>
           </label>
@@ -1045,10 +1116,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
             
   
   
@@ -1061,8 +1132,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             <span>API 速查</span>
           </label>
@@ -1264,10 +1335,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
         
           
-          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
             
   
   
@@ -1280,8 +1351,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             <span>旧版迁移</span>
           </label>
@@ -1363,10 +1434,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_8" >
         
           
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
             
   
   
@@ -1379,8 +1450,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
             <span class="md-nav__icon md-icon"></span>
             <span>其他</span>
           </label>
@@ -1493,7 +1564,7 @@
   <a href="#id2" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>本页覆盖</span>
+      <span>1.<wbr> 本页覆盖</span>
     </span>
   </a>
   
@@ -1503,7 +1574,7 @@
   <a href="#id3" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>1.<wbr> 输入框基本行为</span>
+      <span>2.<wbr> 输入框基本行为</span>
     </span>
   </a>
   
@@ -1513,18 +1584,18 @@
   <a href="#id4" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr> 分隔符与特殊前缀</span>
+      <span>3.<wbr> 分隔符与特殊前缀</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="2. 分隔符与特殊前缀">
+    <nav class="md-nav" aria-label="3. 分隔符与特殊前缀">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#id5" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>1 命令分隔符</span>
+      <span>3.<wbr>1 命令分隔符</span>
     </span>
   </a>
   
@@ -1534,7 +1605,7 @@
   <a href="#id6" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>2 应用命令与直发前缀</span>
+      <span>3.<wbr>2 应用命令与直发前缀</span>
     </span>
   </a>
   
@@ -1549,18 +1620,18 @@
   <a href="#id7" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr> 历史记录</span>
+      <span>4.<wbr> 历史记录</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="3. 历史记录">
+    <nav class="md-nav" aria-label="4. 历史记录">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#id8" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr>1 记录与查看</span>
+      <span>4.<wbr>1 记录与查看</span>
     </span>
   </a>
   
@@ -1575,18 +1646,18 @@
   <a href="#id9" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr> 补全面板</span>
+      <span>5.<wbr> 补全面板</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="4. 补全面板">
+    <nav class="md-nav" aria-label="5. 补全面板">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#id10" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr>1 触发与来源</span>
+      <span>5.<wbr>1 触发与来源</span>
     </span>
   </a>
   
@@ -1596,7 +1667,7 @@
   <a href="#id11" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr>2 操作</span>
+      <span>5.<wbr>2 操作</span>
     </span>
   </a>
   
@@ -1611,7 +1682,7 @@
   <a href="#id12" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>5.<wbr> 切换会话</span>
+      <span>6.<wbr> 切换会话</span>
     </span>
   </a>
   
@@ -1621,7 +1692,7 @@
   <a href="#id13" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>待补充（需实测 / 截图）</span>
+      <span>7.<wbr> 待补充（需实测 / 截图）</span>
     </span>
   </a>
   
@@ -1646,9 +1717,9 @@
 <h1 id="id1"><span id="输入与补全"></span>输入与补全<a class="headerlink" href="#id1" title="链接到此标题。">¶</a></h1>
 <blockquote>
 <div><p>面向日常打字的玩家：说明命令行输入框的基本行为、命令分隔符与特殊前缀、历史记录，以及补全面板的操作与配置。
-适用版本：api_version 0.33.0 · 包 0.27.dev 系列</p>
+适用版本：api_version 0.37.1 · 包 0.27.dev 系列</p>
 </div></blockquote>
-<h2 id="id2"><span id="本页覆盖"></span>本页覆盖<a class="headerlink" href="#id2" title="链接到此标题。">¶</a></h2>
+<h2 id="id2"><span id="1-本页覆盖"></span>1. 本页覆盖<a class="headerlink" href="#id2" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p>输入框与命令行的基本行为</p></li>
 <li><p>分隔符与特殊前缀</p></li>
@@ -1656,27 +1727,27 @@
 <li><p>补全面板与候选操作</p></li>
 <li><p>切换会话的方式</p></li>
 </ul>
-<h2 id="id3"><span id="1-输入框基本行为"></span>1. 输入框基本行为<a class="headerlink" href="#id3" title="链接到此标题。">¶</a></h2>
+<h2 id="id3"><span id="2-输入框基本行为"></span>2. 输入框基本行为<a class="headerlink" href="#id3" title="链接到此标题。">¶</a></h2>
 <p><img alt="左下命令行输入框与会话选择" src="../../_images/15-command-input.png" /></p>
 <ul class="simple">
 <li><p>命令行输入框固定在界面左下角；终端本身只读，点击终端主体会把焦点交给输入框。</p></li>
 <li><p>左侧会话下拉用于切换会话或取消订阅。</p></li>
 <li><p>输入回显由 <code class="docutils literal notranslate"><span class="pre">terminal.echo_input</span></code> 控制；<code class="docutils literal notranslate"><span class="pre">client.cmd_prefix</span></code>（默认空串）只是回显时显示在文本前面的前缀，<strong>不是发送前必须输入的前缀</strong>。</p></li>
 </ul>
-<h2 id="id4"><span id="2-分隔符与特殊前缀"></span>2. 分隔符与特殊前缀<a class="headerlink" href="#id4" title="链接到此标题。">¶</a></h2>
-<h3 id="id5"><span id="21-命令分隔符"></span>2.1 命令分隔符<a class="headerlink" href="#id5" title="链接到此标题。">¶</a></h3>
+<h2 id="id4"><span id="3-分隔符与特殊前缀"></span>3. 分隔符与特殊前缀<a class="headerlink" href="#id4" title="链接到此标题。">¶</a></h2>
+<h3 id="id5"><span id="31-命令分隔符"></span>3.1 命令分隔符<a class="headerlink" href="#id5" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p>配置项为 <code class="docutils literal notranslate"><span class="pre">client.seperator</span></code>（注意拼写就是 <code class="docutils literal notranslate"><span class="pre">seperator</span></code>，默认 <code class="docutils literal notranslate"><span class="pre">;</span></code>），不是 <code class="docutils literal notranslate"><span class="pre">separator</span></code>。</p></li>
 <li><p>输入中包含分隔符时，会按分隔符拆成多行依次发送到服务器。</p></li>
 </ul>
-<h3 id="id6"><span id="22-应用命令与直发前缀"></span>2.2 应用命令与直发前缀<a class="headerlink" href="#id6" title="链接到此标题。">¶</a></h3>
+<h3 id="id6"><span id="32-应用命令与直发前缀"></span>3.2 应用命令与直发前缀<a class="headerlink" href="#id6" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">client.appcmdflag</span></code>（默认 <code class="docutils literal notranslate"><span class="pre">#</span></code>）：以该前缀开头的输入不计入“上次命令”（<code class="docutils literal notranslate"><span class="pre">#repeat</span></code> 重发用）；嵌入命令本身固定按 <code class="docutils literal notranslate"><span class="pre">#</span></code> 识别，改它不会改变命令前缀。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">#session</span></code>、<code class="docutils literal notranslate"><span class="pre">#exit</span></code>、以及 <code class="docutils literal notranslate"><span class="pre">#&lt;会话名&gt;</span></code> 的识别由服务端固定按 <code class="docutils literal notranslate"><span class="pre">#</span></code> 处理。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">client.noparser</span></code>（默认 <code class="docutils literal notranslate"><span class="pre">/</span></code>）：以该前缀开头的行会去掉首字符后原样发给服务器，不做指令解析。</p></li>
 </ul>
-<h2 id="id7"><span id="3-历史记录"></span>3. 历史记录<a class="headerlink" href="#id7" title="链接到此标题。">¶</a></h2>
-<h3 id="id8"><span id="31-记录与查看"></span>3.1 记录与查看<a class="headerlink" href="#id8" title="链接到此标题。">¶</a></h3>
+<h2 id="id7"><span id="4-历史记录"></span>4. 历史记录<a class="headerlink" href="#id7" title="链接到此标题。">¶</a></h2>
+<h3 id="id8"><span id="41-记录与查看"></span>4.1 记录与查看<a class="headerlink" href="#id8" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p>服务端按会话保存环形缓冲，容量由 <code class="docutils literal notranslate"><span class="pre">client.history_records</span></code> 决定（默认 500，最小为 9）。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">/history</span></code> 默认返回最近若干条（<code class="docutils literal notranslate"><span class="pre">client.history_popup_records</span></code>，默认 20），按新到旧排列。</p></li>
@@ -1685,30 +1756,30 @@
 <li><p>历史面板与候选列表中按数字 1–9 可选对应项；历史条目可点 × 删除。</p></li>
 <li><p>删除单条历史由服务端历史删除接口完成，删除后该条不再出现于历史面板。</p></li>
 </ul>
-<h2 id="id9"><span id="4-补全面板"></span>4. 补全面板<a class="headerlink" href="#id9" title="链接到此标题。">¶</a></h2>
+<h2 id="id9"><span id="5-补全面板"></span>5. 补全面板<a class="headerlink" href="#id9" title="链接到此标题。">¶</a></h2>
 <p><img alt="补全面板：候选列表与数字键 1-9 选择" src="../../_images/14-command-completion.png" /></p>
-<h3 id="id10"><span id="41-触发与来源"></span>4.1 触发与来源<a class="headerlink" href="#id10" title="链接到此标题。">¶</a></h3>
+<h3 id="id10"><span id="51-触发与来源"></span>5.1 触发与来源<a class="headerlink" href="#id10" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p>输入后约 150 毫秒自动请求补全，数据来自补全接口。</p></li>
 <li><p>候选先给出脚本提供的预测结果，再按 <code class="docutils literal notranslate"><span class="pre">client.frontend.completion.include_history</span></code>（默认开启）合并历史前缀匹配，并按文本去重。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">auto_show</span></code>（默认开启）只控制打字时是否自动弹出；显式点击 <code class="docutils literal notranslate"><span class="pre">^</span></code> 不受此限制。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">digit_select</span></code>（默认开启）开启时最多显示 9 条候选，数字 1–9 只认主键盘数字键，小键盘数字留给按键绑定；关闭时不截断候选，数字直接进入输入框。</p></li>
 </ul>
-<h3 id="id11"><span id="42-操作"></span>4.2 操作<a class="headerlink" href="#id11" title="链接到此标题。">¶</a></h3>
+<h3 id="id11"><span id="52-操作"></span>5.2 操作<a class="headerlink" href="#id11" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p>Tab、行尾的 →、或点击候选项：应用补全。</p></li>
 <li><p>Esc：收起候选，并锁定本次输入不再自动弹出；候选面板未打开时，Esc 清空输入。</p></li>
 <li><p>点击面板外部：关闭候选面板。</p></li>
 <li><p>补全行为可由脚本注册的预测函数覆盖，优先级为：预测函数 &gt; 配置 &gt; 默认兜底。</p></li>
 </ul>
-<h2 id="id12"><span id="5-切换会话"></span>5. 切换会话<a class="headerlink" href="#id12" title="链接到此标题。">¶</a></h2>
+<h2 id="id12"><span id="6-切换会话"></span>6. 切换会话<a class="headerlink" href="#id12" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p>输入 <code class="docutils literal notranslate"><span class="pre">#&lt;会话名&gt;</span></code> 可直接激活已有会话（会话名恰好为数字时 <code class="docutils literal notranslate"><span class="pre">#1</span></code> 也可命中）。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">#group.name</span></code> 用于按配置创建或切换到会话，与 <code class="docutils literal notranslate"><span class="pre">#session</span></code> 语法一致。</p></li>
 <li><p>Ctrl/Shift + ← / → 可在已订阅的标签会话间循环切换。</p></li>
 <li><p>也可通过输入框左侧的会话下拉或点击标签切换。</p></li>
 </ul>
-<h2 id="id13"><span id="待补充需实测--截图"></span>待补充（需实测 / 截图）<a class="headerlink" href="#id13" title="链接到此标题。">¶</a></h2>
+<h2 id="id13"><span id="7-待补充需实测--截图"></span>7. 待补充（需实测 / 截图）<a class="headerlink" href="#id13" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p>输入框与补全候选面板、历史面板的截图。</p></li>
 <li><p>数字键选择候选在小键盘开关两种状态下的行为验证。</p></li>

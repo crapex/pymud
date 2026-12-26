@@ -1,9 +1,9 @@
 # 变量与模块
 
 > 会话变量 / 全局变量的命令行操作，模块与插件的加载、重载、卸载，以及保存与持久化开关。
-> 适用版本：api_version 0.33.0 · 包 0.27.dev 系列
+> 适用版本：api_version 0.37.1 · 包 0.27.dev 系列
 
-## 本页覆盖
+## 1. 本页覆盖
 
 - `#variable`（`#var`）：查看、通配、设置
 - `#global`：跨会话全局变量
@@ -11,7 +11,7 @@
 - `#plugins`
 - `#save` / `#persist`
 
-## 1. `#variable`（别名 `#var`）
+## 2. `#variable`（别名 `#var`）
 
 | 写法 | 说明 |
 |---|---|
@@ -22,7 +22,7 @@
 
 - 变量写入 `session.vars`（可观察字典），会触发变量事件总线与条件订阅（Watcher）。
 - 名字带 `/` 可作为路径式键使用（如 `family/family_name`），脚本读取时用 `session.getVariable("family/family_name")` 或下标路径。
-- 系统变量 `%line` / `%raw` / `%copy` 由会话维护，不能当普通业务变量用。
+- 系统变量 `%line` / `%raw` / `%copy` 由会话维护（`%copy` = 前端最近一次复制成功的剪贴板内容，原样保留；传输上限 64 KiB），不能当普通业务变量用。
 - `_` 开头的变量视为临时变量，不会被 `#save` 与会话库变量快照保存。
 
 ```{note}
@@ -30,7 +30,7 @@
 或用 `session.setVariable("hp", 100)` 写入数值。
 ```
 
-## 2. `#global`
+## 3. `#global`
 
 | 写法 | 说明 |
 |---|---|
@@ -42,7 +42,7 @@
 - **纯内存**：进程重启后丢失；需要长期保存请写入会话变量并配合持久化。
 - 脚本等价接口：`session.application.set_globals/get_globals/del_globals` 或 `application.globals["k"]`。
 
-## 3. 模块：`#load` / `#reload` / `#unload` / `#modules` / `#reset`
+## 4. 模块：`#load` / `#reload` / `#unload` / `#modules` / `#reset`
 
 | 命令 | 写法与行为 |
 |---|---|
@@ -56,7 +56,7 @@
 - 模块有语法错误时 `#reload` 会失败：先修代码再重载，或重启后端。
 - 模块写法（`IConfig` 约定、`objs` / `obj(id)`、`__unload__`）见 [模块与 IConfig](../scripting/module-and-config.md)。
 
-## 4. `#plugins`
+## 5. `#plugins`
 
 | 写法 | 说明 |
 |---|---|
@@ -67,15 +67,15 @@
 - `#reload {插件名}` 会重载插件（依次触发各会话的销毁钩子 → 重新加载 → 启动钩子 → 各会话创建钩子）。
 - 插件编写规则见 [插件](../scripting/plugins.md)。
 
-## 5. `#save` 与 `#persist`
+## 6. `#save` 与 `#persist`
 
-### 5.1 `#save`
+### 6.1 `#save`
 
-- 把当前会话的可保存变量写入会话库变量快照（默认 `save/<会话名>/session.db`，SQLite）；不再生成 `.mud` 文件。
+- 把当前会话的可保存变量写入会话库变量快照（默认 `save/<会话名>.db`，SQLite）；不再生成 `.mud` 文件。成功提示会显示实际会话库文件名（如 `demo.db` 或冲突时的 `demo-<hash>.db`）。
 - 跳过：`%line` / `%raw` / `%copy` 与 `_` 开头的临时变量；还会跳过 `persistence.variables_exclude` 通配黑名单里的变量。
 - 变量以 pickle BLOB 保存在库中：自建类、namedtuple 等反序列化可能有兼容问题；建议只存基本类型、列表、字典。
 
-### 5.2 `#persist`
+### 6.2 `#persist`
 
 | 写法 | 说明 |
 |---|---|
@@ -85,13 +85,13 @@
 - 与配置项 `persistence.*` 的关系见 [配置（pymud.yaml）](../getting-started/settings.md)。
 - 变量在主存储（会话库）里的自动保存由 `client.var_autosave` / `client.var_autoload` 控制。
 
-## 待补充（需实测 / 核对）
+## 7. 待补充（需实测 / 核对）
 
 - `#var` 通配匹配是否同时支持前后缀与中间通配。
 - `#save` 的保存成功提示文案。
 - `#plugins {name}` 详情输出的字段。
 
-## 相关链接
+## 8. 相关链接
 
 - [命令总表](index.md)
 - [变量与展开（脚本）](../scripting/variables.md)

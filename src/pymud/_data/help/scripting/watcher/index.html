@@ -21,7 +21,7 @@
     
     
       
-        <title>条件订阅（Watcher） - PyMUD 0.27.dev 文档</title>
+        <title>条件订阅（Watcher） - PyMUD 0.27.dev+258 文档</title>
       
     
     
@@ -35,12 +35,8 @@
     
     
       
-        
-        
-        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
-      
     
-        <link rel="stylesheet" type="text/css" href="../../_static/sphinx_immaterial_theme.52c4e8fabf605a32c.min.css?v=d165d98b" />
+        <link rel="stylesheet" type="text/css" href="../../_static/sphinx_immaterial_theme.6f0d2a77b1b821632.min.css?v=27a6e6bb" />
         <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=2f42bc77" />
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
@@ -77,7 +73,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="页眉">
-    <a href="../../" title="PyMUD 0.27.dev 文档" class="md-header__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+    <a href="../../" title="PyMUD 0.27.dev+258 文档" class="md-header__button md-logo" aria-label="PyMUD 0.27.dev+258 文档" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
@@ -90,7 +86,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            PyMUD 0.27.dev 文档
+            PyMUD 0.27.dev+258 文档
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -190,12 +186,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="导航栏" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../../" title="PyMUD 0.27.dev 文档" class="md-nav__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+    <a href="../../" title="PyMUD 0.27.dev+258 文档" class="md-nav__button md-logo" aria-label="PyMUD 0.27.dev+258 文档" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
     </a>
-    PyMUD 0.27.dev 文档
+    PyMUD 0.27.dev+258 文档
   </label>
   
     <div class="md-nav__source">
@@ -702,6 +698,81 @@
       
   
   
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>日志与诊断</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            <span>日志与诊断</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../logging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>日志与回放</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
     
   
   
@@ -718,10 +789,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
         
           
-          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
             
   
   
@@ -734,8 +805,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_3">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
             <span class="md-nav__icon md-icon"></span>
             <span>脚本开发</span>
           </label>
@@ -758,7 +829,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_1" checked>
         
           
           <div class="md-nav__link md-nav__container">
@@ -775,14 +846,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_3_1" id="__nav_3_1_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_4_1" id="__nav_4_1_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_1_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_3_1">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4_1">
             <span class="md-nav__icon md-icon"></span>
             <span>脚本开发</span>
           </label>
@@ -805,7 +876,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1_1" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_1_1" checked>
         
           
           <div class="md-nav__link md-nav__container">
@@ -814,7 +885,7 @@
   
   
   <span class="md-ellipsis">
-    <span>4.<wbr> 本章页面导览</span>
+    <span>5.<wbr> 本章页面导览</span>
     
   </span>
   
@@ -822,16 +893,16 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_3_1_1" id="__nav_3_1_1_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_4_1_1" id="__nav_4_1_1_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_1_1_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_3_1_1">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_1_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4_1_1">
             <span class="md-nav__icon md-icon"></span>
-            <span>4.<wbr> 本章页面导览</span>
+            <span>5.<wbr> 本章页面导览</span>
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
             
@@ -1061,7 +1132,7 @@
   <a href="#id1" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>本页覆盖</span>
+      <span>1.<wbr> 本页覆盖</span>
     </span>
   </a>
   
@@ -1071,7 +1142,7 @@
   <a href="#id2" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>1.<wbr> 何时用 Watcher</span>
+      <span>2.<wbr> 何时用 Watcher</span>
     </span>
   </a>
   
@@ -1081,18 +1152,18 @@
   <a href="#id3" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr> 四种订阅方式</span>
+      <span>3.<wbr> 四种订阅方式</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="2. 四种订阅方式">
+    <nav class="md-nav" aria-label="3. 四种订阅方式">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#watcher-iconfig" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>1 @watcher 装饰器（IConfig 内）</span>
+      <span>3.<wbr>1 @watcher 装饰器（IConfig 内）</span>
     </span>
   </a>
   
@@ -1102,7 +1173,7 @@
   <a href="#id4" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>2 直接构造 Watcher</span>
+      <span>3.<wbr>2 直接构造 Watcher</span>
     </span>
   </a>
   
@@ -1112,7 +1183,7 @@
   <a href="#simplewatcher" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>3 Simple<wbr>Watcher</span>
+      <span>3.<wbr>3 Simple<wbr>Watcher</span>
     </span>
   </a>
   
@@ -1122,7 +1193,7 @@
   <a href="#session-watch" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>4 session.<wbr>watch<wbr>(...<wbr>)</span>
+      <span>3.<wbr>4 session.<wbr>watch<wbr>(...<wbr>)</span>
     </span>
   </a>
   
@@ -1137,7 +1208,7 @@
   <a href="#policy" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr> 触发策略 policy 与开关</span>
+      <span>4.<wbr> 触发策略 policy 与开关</span>
     </span>
   </a>
   
@@ -1147,7 +1218,7 @@
   <a href="#await" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr> 等待条件成立（await）</span>
+      <span>5.<wbr> 等待条件成立（await）</span>
     </span>
   </a>
   
@@ -1157,7 +1228,7 @@
   <a href="#conditionmatchedevent" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>5.<wbr> Condition<wbr>Matched<wbr>Event 内容</span>
+      <span>6.<wbr> Condition<wbr>Matched<wbr>Event 内容</span>
     </span>
   </a>
   
@@ -1167,7 +1238,7 @@
   <a href="#id5" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>6.<wbr> #watcher 命令与命中记录</span>
+      <span>7.<wbr> #watcher 命令与命中记录</span>
     </span>
   </a>
   
@@ -1177,7 +1248,7 @@
   <a href="#id6" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>待补充（需实测 / 截图）</span>
+      <span>8.<wbr> 待补充（需实测 / 截图）</span>
     </span>
   </a>
   
@@ -1382,10 +1453,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
         
           
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
             
   
   
@@ -1398,8 +1469,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
             <span>命令参考</span>
           </label>
@@ -1457,10 +1528,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
             
   
   
@@ -1473,8 +1544,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             <span>API 速查</span>
           </label>
@@ -1676,10 +1747,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
         
           
-          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
             
   
   
@@ -1692,8 +1763,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             <span>旧版迁移</span>
           </label>
@@ -1775,10 +1846,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_8" >
         
           
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
             
   
   
@@ -1791,8 +1862,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
             <span class="md-nav__icon md-icon"></span>
             <span>其他</span>
           </label>
@@ -1905,7 +1976,7 @@
   <a href="#id1" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>本页覆盖</span>
+      <span>1.<wbr> 本页覆盖</span>
     </span>
   </a>
   
@@ -1915,7 +1986,7 @@
   <a href="#id2" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>1.<wbr> 何时用 Watcher</span>
+      <span>2.<wbr> 何时用 Watcher</span>
     </span>
   </a>
   
@@ -1925,18 +1996,18 @@
   <a href="#id3" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr> 四种订阅方式</span>
+      <span>3.<wbr> 四种订阅方式</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="2. 四种订阅方式">
+    <nav class="md-nav" aria-label="3. 四种订阅方式">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#watcher-iconfig" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>1 @watcher 装饰器（IConfig 内）</span>
+      <span>3.<wbr>1 @watcher 装饰器（IConfig 内）</span>
     </span>
   </a>
   
@@ -1946,7 +2017,7 @@
   <a href="#id4" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>2 直接构造 Watcher</span>
+      <span>3.<wbr>2 直接构造 Watcher</span>
     </span>
   </a>
   
@@ -1956,7 +2027,7 @@
   <a href="#simplewatcher" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>3 Simple<wbr>Watcher</span>
+      <span>3.<wbr>3 Simple<wbr>Watcher</span>
     </span>
   </a>
   
@@ -1966,7 +2037,7 @@
   <a href="#session-watch" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>4 session.<wbr>watch<wbr>(...<wbr>)</span>
+      <span>3.<wbr>4 session.<wbr>watch<wbr>(...<wbr>)</span>
     </span>
   </a>
   
@@ -1981,7 +2052,7 @@
   <a href="#policy" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr> 触发策略 policy 与开关</span>
+      <span>4.<wbr> 触发策略 policy 与开关</span>
     </span>
   </a>
   
@@ -1991,7 +2062,7 @@
   <a href="#await" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr> 等待条件成立（await）</span>
+      <span>5.<wbr> 等待条件成立（await）</span>
     </span>
   </a>
   
@@ -2001,7 +2072,7 @@
   <a href="#conditionmatchedevent" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>5.<wbr> Condition<wbr>Matched<wbr>Event 内容</span>
+      <span>6.<wbr> Condition<wbr>Matched<wbr>Event 内容</span>
     </span>
   </a>
   
@@ -2011,7 +2082,7 @@
   <a href="#id5" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>6.<wbr> #watcher 命令与命中记录</span>
+      <span>7.<wbr> #watcher 命令与命中记录</span>
     </span>
   </a>
   
@@ -2021,7 +2092,7 @@
   <a href="#id6" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>待补充（需实测 / 截图）</span>
+      <span>8.<wbr> 待补充（需实测 / 截图）</span>
     </span>
   </a>
   
@@ -2046,9 +2117,9 @@
 <h1 id="watcher"><span id="条件订阅watcher"></span>条件订阅（Watcher）<a class="headerlink" href="#watcher" title="链接到此标题。">¶</a></h1>
 <blockquote>
 <div><p>基于变量/条件的订阅：当条件成立时触发回调或 <code class="docutils literal notranslate"><span class="pre">await</span></code> 返回，而不是逐行匹配文本。
-适用版本：api_version 0.33.0 · 包 0.27.dev 系列</p>
+适用版本：api_version 0.37.1 · 包 0.27.dev 系列</p>
 </div></blockquote>
-<h2 id="id1"><span id="本页覆盖"></span>本页覆盖<a class="headerlink" href="#id1" title="链接到此标题。">¶</a></h2>
+<h2 id="id1"><span id="1-本页覆盖"></span>1. 本页覆盖<a class="headerlink" href="#id1" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p>何时用 Watcher、支持哪些条件</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">&#64;watcher</span></code> / <code class="docutils literal notranslate"><span class="pre">Watcher</span></code> / <code class="docutils literal notranslate"><span class="pre">SimpleWatcher</span></code> / <code class="docutils literal notranslate"><span class="pre">session.watch</span></code></p></li>
@@ -2057,15 +2128,15 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">ConditionMatchedEvent</span></code> 内容</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">#watcher</span></code> 命令、命中 Trace 与开关</p></li>
 </ul>
-<h2 id="id2"><span id="1-何时用-watcher"></span>1. 何时用 Watcher<a class="headerlink" href="#id2" title="链接到此标题。">¶</a></h2>
+<h2 id="id2"><span id="2-何时用-watcher"></span>2. 何时用 Watcher<a class="headerlink" href="#id2" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p>当你要响应的是<strong>变量状态/变化</strong>（气血低于阈值、房间名等于某地、连续掉血、某变量被删除）而非某一行服务器文本时，用 Watcher。</p></li>
 <li><p>典型的“文本触发器解析 → 写入变量 → Watcher 做决策”组合：触发器负责把 MUD 文本转成变量，Watcher 负责对变量做条件判断与派生动作。</p></li>
 <li><p>条件对象从 <code class="docutils literal notranslate"><span class="pre">pymud</span></code> 顶层或 <code class="docutils literal notranslate"><span class="pre">pymud.extras.conditions</span></code> 导入：<code class="docutils literal notranslate"><span class="pre">Below</span></code> / <code class="docutils literal notranslate"><span class="pre">Above</span></code> / <code class="docutils literal notranslate"><span class="pre">Between</span></code> / <code class="docutils literal notranslate"><span class="pre">Equals</span></code> / <code class="docutils literal notranslate"><span class="pre">Truthy</span></code> / <code class="docutils literal notranslate"><span class="pre">Changed</span></code> / <code class="docutils literal notranslate"><span class="pre">Increased</span></code> / <code class="docutils literal notranslate"><span class="pre">Decreased</span></code> / <code class="docutils literal notranslate"><span class="pre">Deleted</span></code> / <code class="docutils literal notranslate"><span class="pre">Created</span></code> / <code class="docutils literal notranslate"><span class="pre">SetTo</span></code> / <code class="docutils literal notranslate"><span class="pre">ConsecutiveRise</span></code> / <code class="docutils literal notranslate"><span class="pre">ConsecutiveFall</span></code> / <code class="docutils literal notranslate"><span class="pre">StableFor</span></code> / <code class="docutils literal notranslate"><span class="pre">ChangedRecently</span></code> / <code class="docutils literal notranslate"><span class="pre">Predicate</span></code> / <code class="docutils literal notranslate"><span class="pre">Custom</span></code> / <code class="docutils literal notranslate"><span class="pre">StorePredicate</span></code>，组合类 <code class="docutils literal notranslate"><span class="pre">AllOf</span></code> / <code class="docutils literal notranslate"><span class="pre">AnyOf</span></code> / <code class="docutils literal notranslate"><span class="pre">Not</span></code>。完整语义见 <a class="reference internal" href="../../reference/conditions/"><span class="std std-doc">条件速查</span></a>。</p></li>
 <li><p><strong>变化型条件组合规则</strong>：<code class="docutils literal notranslate"><span class="pre">AnyOf</span></code> 允许任意多个变化型条件；<code class="docutils literal notranslate"><span class="pre">AllOf</span></code> 直接子条件中最多一个含变化型（其余须为状态型/历史型）；<code class="docutils literal notranslate"><span class="pre">Not</span></code> 不接受含变化型子条件（均构造期抛 <code class="docutils literal notranslate"><span class="pre">TypeError</span></code>）。含变化型的组合默认触发策略为 <code class="docutils literal notranslate"><span class="pre">EDGE</span></code>。</p></li>
 </ul>
-<h2 id="id3"><span id="2-四种订阅方式"></span>2. 四种订阅方式<a class="headerlink" href="#id3" title="链接到此标题。">¶</a></h2>
-<h3 id="watcher-iconfig"><span id="21-watcher-装饰器iconfig-内"></span>2.1 <code class="docutils literal notranslate"><span class="pre">&#64;watcher</span></code> 装饰器（<code class="docutils literal notranslate"><span class="pre">IConfig</span></code> 内）<a class="headerlink" href="#watcher-iconfig" title="链接到此标题。">¶</a></h3>
+<h2 id="id3"><span id="3-四种订阅方式"></span>3. 四种订阅方式<a class="headerlink" href="#id3" title="链接到此标题。">¶</a></h2>
+<h3 id="watcher-iconfig"><span id="31-watcher-装饰器iconfig-内"></span>3.1 <code class="docutils literal notranslate"><span class="pre">&#64;watcher</span></code> 装饰器（<code class="docutils literal notranslate"><span class="pre">IConfig</span></code> 内）<a class="headerlink" href="#watcher-iconfig" title="链接到此标题。">¶</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pymud</span><span class="w"> </span><span class="kn">import</span> <span class="n">IConfig</span><span class="p">,</span> <span class="n">AllOf</span><span class="p">,</span> <span class="n">Below</span><span class="p">,</span> <span class="n">watcher</span>
 
 <span class="k">class</span><span class="w"> </span><span class="nc">AlertConfig</span><span class="p">(</span><span class="n">IConfig</span><span class="p">):</span>
@@ -2075,7 +2146,7 @@
 </code></pre></div>
 </div>
 <p>回调签名（方法内）为 <code class="docutils literal notranslate"><span class="pre">(self,</span> <span class="pre">id,</span> <span class="pre">event)</span></code>；<code class="docutils literal notranslate"><span class="pre">event</span></code> 为 <code class="docutils literal notranslate"><span class="pre">ConditionMatchedEvent</span></code>。模块卸载时随 <code class="docutils literal notranslate"><span class="pre">IConfig</span></code> 自动反注册。</p>
-<h3 id="id4"><span id="22-直接构造-watcher"></span>2.2 直接构造 <code class="docutils literal notranslate"><span class="pre">Watcher</span></code><a class="headerlink" href="#id4" title="链接到此标题。">¶</a></h3>
+<h3 id="id4"><span id="32-直接构造-watcher"></span>3.2 直接构造 <code class="docutils literal notranslate"><span class="pre">Watcher</span></code><a class="headerlink" href="#id4" title="链接到此标题。">¶</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pymud</span><span class="w"> </span><span class="kn">import</span> <span class="n">Watcher</span><span class="p">,</span> <span class="n">Below</span>
 
 <span class="n">w</span> <span class="o">=</span> <span class="n">Watcher</span><span class="p">(</span>
@@ -2095,14 +2166,14 @@
 <li><p>需要“条件成立直接执行一段命令代码”的形态用 <code class="docutils literal notranslate"><span class="pre">SimpleWatcher(session,</span> <span class="pre">condition,</span> <span class="pre">code,</span> <span class="pre">...)</span></code>，代码块执行时可用 <code class="docutils literal notranslate"><span class="pre">%1</span></code> 等展开（<code class="docutils literal notranslate"><span class="pre">event</span></code> 作为上下文传入）。</p></li>
 <li><p>Watcher <strong>没有 <code class="docutils literal notranslate"><span class="pre">keepEval</span></code> / <code class="docutils literal notranslate"><span class="pre">debounce</span></code> 参数</strong>；去抖由条件族与 <code class="docutils literal notranslate"><span class="pre">policy</span></code> 控制。</p></li>
 </ul>
-<h3 id="simplewatcher"><span id="23-simplewatcher"></span>2.3 <code class="docutils literal notranslate"><span class="pre">SimpleWatcher</span></code><a class="headerlink" href="#simplewatcher" title="链接到此标题。">¶</a></h3>
+<h3 id="simplewatcher"><span id="33-simplewatcher"></span>3.3 <code class="docutils literal notranslate"><span class="pre">SimpleWatcher</span></code><a class="headerlink" href="#simplewatcher" title="链接到此标题。">¶</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pymud</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimpleWatcher</span><span class="p">,</span> <span class="n">Below</span>
 
 <span class="n">SimpleWatcher</span><span class="p">(</span><span class="n">session</span><span class="p">,</span> <span class="n">Below</span><span class="p">(</span><span class="s2">"hp"</span><span class="p">,</span> <span class="mi">30</span><span class="p">),</span> <span class="s2">"use huaidan"</span><span class="p">,</span> <span class="nb">id</span><span class="o">=</span><span class="s2">"wri_use"</span><span class="p">,</span> <span class="n">group</span><span class="o">=</span><span class="s2">"fight"</span><span class="p">)</span>
 </code></pre></div>
 </div>
 <p>第二个位置参数是条件对象，第三个是命令代码。默认策略与 <code class="docutils literal notranslate"><span class="pre">Watcher</span></code> 相同（状态型条件 <code class="docutils literal notranslate"><span class="pre">RISING</span></code>，只由假变真触发一次）。</p>
-<h3 id="session-watch"><span id="24-sessionwatch"></span>2.4 <code class="docutils literal notranslate"><span class="pre">session.watch(...)</span></code><a class="headerlink" href="#session-watch" title="链接到此标题。">¶</a></h3>
+<h3 id="session-watch"><span id="34-sessionwatch"></span>3.4 <code class="docutils literal notranslate"><span class="pre">session.watch(...)</span></code><a class="headerlink" href="#session-watch" title="链接到此标题。">¶</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span class="n">w</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">watch</span><span class="p">(</span><span class="n">condition</span><span class="p">,</span> <span class="n">handler</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="nb">id</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">group</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">enabled</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
                   <span class="n">policy</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">oneShot</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 </code></pre></div>
@@ -2112,7 +2183,7 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">handler</span></code> 与 <code class="docutils literal notranslate"><span class="pre">code</span></code> <strong>互斥</strong>：同时给出会抛 <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>；两者都省略则只做等待者（用于 <code class="docutils literal notranslate"><span class="pre">await</span></code>）。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">session.watcher_registry</span></code> 是本会话的条件注册表（只读）。</p></li>
 </ul>
-<h2 id="policy"><span id="3-触发策略-policy-与开关"></span>3. 触发策略 <code class="docutils literal notranslate"><span class="pre">policy</span></code> 与开关<a class="headerlink" href="#policy" title="链接到此标题。">¶</a></h2>
+<h2 id="policy"><span id="4-触发策略-policy-与开关"></span>4. 触发策略 <code class="docutils literal notranslate"><span class="pre">policy</span></code> 与开关<a class="headerlink" href="#policy" title="链接到此标题。">¶</a></h2>
 <table class="docutils data align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>策略</p></th>
@@ -2141,7 +2212,7 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">oneShot=True</span></code>：命中（或被等待消费）后<strong>完全注销</strong>（反注册条件、退订事件总线、移出会话清单），适合一次性等待。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">reset()</span></code> 会反注册条件并退出会话清单（与触发器的 <code class="docutils literal notranslate"><span class="pre">reset()</span></code> 只清匹配状态不同）；<code class="docutils literal notranslate"><span class="pre">delWatcher</span></code> / <code class="docutils literal notranslate"><span class="pre">#wri</span> <span class="pre">&lt;id&gt;</span> <span class="pre">del</span></code> 走同样清理。</p></li>
 </ul>
-<h2 id="await"><span id="4-等待条件成立await"></span>4. 等待条件成立（await）<a class="headerlink" href="#await" title="链接到此标题。">¶</a></h2>
+<h2 id="await"><span id="5-等待条件成立await"></span>5. 等待条件成立（await）<a class="headerlink" href="#await" title="链接到此标题。">¶</a></h2>
 <table class="docutils data align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>写法</p></th>
@@ -2175,7 +2246,7 @@
 <p class="admonition-title">警告</p>
 <p><code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">watcher</span></code> 等待的是“条件成立”，不是“回调将被触发”。若 watcher 被 <code class="docutils literal notranslate"><span class="pre">enabled=False</span></code> 禁用，注册表不求值，等待不会因后续变化被唤醒（等待时已成立仍会立即返回快照）。</p>
 </div>
-<h2 id="conditionmatchedevent"><span id="5-conditionmatchedevent-内容"></span>5. <code class="docutils literal notranslate"><span class="pre">ConditionMatchedEvent</span></code> 内容<a class="headerlink" href="#conditionmatchedevent" title="链接到此标题。">¶</a></h2>
+<h2 id="conditionmatchedevent"><span id="6-conditionmatchedevent-内容"></span>6. <code class="docutils literal notranslate"><span class="pre">ConditionMatchedEvent</span></code> 内容<a class="headerlink" href="#conditionmatchedevent" title="链接到此标题。">¶</a></h2>
 <p>事件对象字段：</p>
 <table class="docutils data align-default">
 <thead>
@@ -2211,7 +2282,7 @@
 <li><p>历史只对被条件声明依赖的变量保留；样本为 <code class="docutils literal notranslate"><span class="pre">VarSample(at,</span> <span class="pre">value)</span></code>，<code class="docutils literal notranslate"><span class="pre">at</span></code> 为单调时刻。</p></li>
 <li><p>回调可读取 <code class="docutils literal notranslate"><span class="pre">event.values[&quot;hp&quot;]</span></code> 等快速判断，<code class="docutils literal notranslate"><span class="pre">event.history</span></code> 用于自定义分析。</p></li>
 </ul>
-<h2 id="id5"><span id="6-watcher-命令与命中记录"></span>6. <code class="docutils literal notranslate"><span class="pre">#watcher</span></code> 命令与命中记录<a class="headerlink" href="#id5" title="链接到此标题。">¶</a></h2>
+<h2 id="id5"><span id="7-watcher-命令与命中记录"></span>7. <code class="docutils literal notranslate"><span class="pre">#watcher</span></code> 命令与命中记录<a class="headerlink" href="#id5" title="链接到此标题。">¶</a></h2>
 <table class="docutils data align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>命令</p></th>
@@ -2242,7 +2313,7 @@
 <li><p>前端调试行显示由 <code class="docutils literal notranslate"><span class="pre">terminal.watcher_debug</span></code> 单独开关控制（默认开）；两个开关相互独立，都开启才能看到命中调试行。</p></li>
 <li><p>命中事件中的变量值原样记录，敏感值（token/密码）可能进入历史；需要避免时不要依赖 <code class="docutils literal notranslate"><span class="pre">trace_watchers</span></code>，或改用 <code class="docutils literal notranslate"><span class="pre">Custom</span></code> 条件只暴露安全字段并关闭该开关。</p></li>
 </ul>
-<h2 id="id6"><span id="待补充需实测--截图"></span>待补充（需实测 / 截图）<a class="headerlink" href="#id6" title="链接到此标题。">¶</a></h2>
+<h2 id="id6"><span id="8-待补充需实测--截图"></span>8. 待补充（需实测 / 截图）<a class="headerlink" href="#id6" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p>各条命令（<code class="docutils literal notranslate"><span class="pre">#wri</span></code> 列表/详情/组操作）的终端输出实拍。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">watcher_fired</span></code> 调试行在 Web 终端的显示截图。</p></li>

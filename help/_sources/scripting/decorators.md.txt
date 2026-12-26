@@ -1,22 +1,22 @@
 # 装饰器
 
 > 用装饰器在 `IConfig` 中声明式创建对象：`@alias` / `@trigger` / `@timer` / `@gmcp` / `@watcher` / `@exception`。
-> 适用版本：api_version 0.33.0 · 包 0.27.dev 系列
+> 适用版本：api_version 0.37.1 · 包 0.27.dev 系列
 
-## 本页覆盖
+## 1. 本页覆盖
 - 六个装饰器的参数与回调签名
 - 叠加多个装饰器与一个函数多个 pattern
 - 装饰器与对象构造的等价关系
 - 异步回调自动建任务
 - `@exception`（旧 `@async_exception` 已合并）
 
-## 1. 导入与使用前提
+## 2. 导入与使用前提
 
 - 全部从 `pymud` 顶层导入：`from pymud import IConfig, alias, trigger, timer, gmcp, watcher, exception`。
 - 装饰器只能标记 **`IConfig`（或 `IConfigBase`）子类的方法**，并由配置实例化阶段物化为对象；普通函数或非配置类里的装饰器不会自动创建对象。
 - 装饰器方法必须在 `IConfig` 构造里调用 `super().__init__(session, *args, **kwargs)`（详见 [模块与 IConfig](module-and-config.md)）。
 
-## 2. 参数表与回调签名
+## 3. 参数表与回调签名
 
 | 装饰器 | 签名（常用参数） | 回调方法签名（self 之外） |
 |---|---|---|
@@ -37,7 +37,7 @@
 - `@watcher` 的 `policy` 缺省按条件族自动选（变化型 `EDGE`，其余 `RISING`）；详见 [watcher.md](watcher.md)。
 - `@exception` 写 `@exception`，不加括号。
 
-## 3. 叠加装饰器与多个 pattern
+## 4. 叠加装饰器与多个 pattern
 
 - 同一个方法可叠加多个装饰器；每个装饰器都会创建一个对应对象，回调都指向同一个方法。
 - 装饰器按**自下而上**的顺序被应用（列表顺序与书写顺序相反），回调始终绑定到原始方法。
@@ -61,7 +61,7 @@ class DemoConfig(IConfig):
 
 > 上例两个 `@trigger` 会生成两个对象；`@watcher` 的异步方法在条件命中时自动调度为任务。
 
-## 4. 与对象构造的等价关系
+## 5. 与对象构造的等价关系
 
 装饰器只是把参数与方法记录成标记，实例化时创建的对象与直接构造**完全等价**：
 
@@ -77,14 +77,14 @@ class DemoConfig(IConfig):
 - 需要完全控制对象参数或运行时动态创建时，直接用构造器；对象创建即注册到会话。
 - `@gmcp` 没有单独 `id` 参数；对象 `id` 固定等于 `name`，重复包名会互相覆盖，需避免创建同名 `GMCPTrigger`。
 
-## 5. 异步回调
+## 6. 异步回调
 
 - 回调函数可以写成 `async def`（包括装饰器方法）。
 - 同步回调被直接调用；`async def` 回调会被自动包装为任务（`create_task`）交给所属对象/会话管理，不阻塞当前匹配流程。
 - 自动建任务的回调异常会通过会话错误输出打印；不要假设异步回调会在下一行命令之前执行完。
 - 需要等待异步结果时，请在回调外创建任务/等待对象，或在回调内显式 `await`；详见 [异步与任务](async-and-tasks.md)。
 
-## 6. `@exception` 异常装饰器
+## 7. `@exception` 异常装饰器
 
 - 用于包装同步方法或 `async def` 方法；捕获执行期异常（`Exception`，不含取消类 `BaseException`），打印函数位置与完整 traceback 到会话错误输出。
 - 可解析 `self` 为会话的场景：`Session` 本身，或带 `session` 属性的对象（`Trigger` 等匹配对象、`IConfig`、模块信息对象）。其它对象上使用时若无法定位会话，会重新抛出原异常。
@@ -100,6 +100,6 @@ class SafeConfig(IConfig):
         raise RuntimeError("示例错误：会被打印到会话错误输出")
 ```
 
-## 待补充（需实测 / 截图）
+## 8. 待补充（需实测 / 截图）
 - 叠加多个同类装饰器时的对象枚举顺序与 `self.objs` 展示实拍。
 - 异步回调与 `@exception` 组合时的错误输出样式。

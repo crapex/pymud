@@ -21,7 +21,7 @@
     
     
       
-        <title>日志回放 - PyMUD 0.27.dev 文档</title>
+        <title>日志回放 - PyMUD 0.27.dev+258 文档</title>
       
     
     
@@ -35,12 +35,8 @@
     
     
       
-        
-        
-        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
-      
     
-        <link rel="stylesheet" type="text/css" href="../../_static/sphinx_immaterial_theme.52c4e8fabf605a32c.min.css?v=d165d98b" />
+        <link rel="stylesheet" type="text/css" href="../../_static/sphinx_immaterial_theme.6f0d2a77b1b821632.min.css?v=27a6e6bb" />
         <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=2f42bc77" />
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
@@ -77,7 +73,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="页眉">
-    <a href="../../" title="PyMUD 0.27.dev 文档" class="md-header__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+    <a href="../../" title="PyMUD 0.27.dev+258 文档" class="md-header__button md-logo" aria-label="PyMUD 0.27.dev+258 文档" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
@@ -90,7 +86,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            PyMUD 0.27.dev 文档
+            PyMUD 0.27.dev+258 文档
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -190,12 +186,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="导航栏" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../../" title="PyMUD 0.27.dev 文档" class="md-nav__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+    <a href="../../" title="PyMUD 0.27.dev+258 文档" class="md-nav__button md-logo" aria-label="PyMUD 0.27.dev+258 文档" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
     </a>
-    PyMUD 0.27.dev 文档
+    PyMUD 0.27.dev+258 文档
   </label>
   
     <div class="md-nav__source">
@@ -700,7 +696,7 @@
   <a href="#id2" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>本页覆盖</span>
+      <span>1.<wbr> 本页覆盖</span>
     </span>
   </a>
   
@@ -710,7 +706,7 @@
   <a href="#id3" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>1.<wbr> 入口与前提</span>
+      <span>2.<wbr> 入口与前提</span>
     </span>
   </a>
   
@@ -720,18 +716,18 @@
   <a href="#id4" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr> 会话、时间范围与类型</span>
+      <span>3.<wbr> 会话、日志来源、时间范围与类型</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="2. 会话、时间范围与类型">
+    <nav class="md-nav" aria-label="3. 会话、日志来源、时间范围与类型">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#id5" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>1 选择会话</span>
+      <span>3.<wbr>1 选择会话与日志来源</span>
     </span>
   </a>
   
@@ -741,7 +737,7 @@
   <a href="#id6" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>2 类型筛选</span>
+      <span>3.<wbr>2 类型筛选（事件回放）</span>
     </span>
   </a>
   
@@ -756,18 +752,18 @@
   <a href="#id7" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr> 搜索与原始视图</span>
+      <span>4.<wbr> 搜索与原始视图</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="3. 搜索与原始视图">
+    <nav class="md-nav" aria-label="4. 搜索与原始视图">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#id8" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr>1 搜索范围与模式</span>
+      <span>4.<wbr>1 搜索范围与模式</span>
     </span>
   </a>
   
@@ -777,7 +773,7 @@
   <a href="#id9" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr>2 原始视图</span>
+      <span>4.<wbr>2 原始视图</span>
     </span>
   </a>
   
@@ -792,7 +788,7 @@
   <a href="#id10" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr> 时间戳、标记与显示开关</span>
+      <span>5.<wbr> 时间戳、标记与显示开关</span>
     </span>
   </a>
   
@@ -802,18 +798,18 @@
   <a href="#id11" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>5.<wbr> 加载、导出与链接状态</span>
+      <span>6.<wbr> 加载、导出与链接状态</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="5. 加载、导出与链接状态">
+    <nav class="md-nav" aria-label="6. 加载、导出与链接状态">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#id12" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>5.<wbr>1 翻页加载</span>
+      <span>6.<wbr>1 翻页加载</span>
     </span>
   </a>
   
@@ -823,7 +819,7 @@
   <a href="#id13" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>5.<wbr>2 导出</span>
+      <span>6.<wbr>2 导出</span>
     </span>
   </a>
   
@@ -833,7 +829,7 @@
   <a href="#url" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>5.<wbr>3 URL 状态</span>
+      <span>6.<wbr>3 URL 状态</span>
     </span>
   </a>
   
@@ -848,7 +844,7 @@
   <a href="#id14" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>6.<wbr> 库管理与清理</span>
+      <span>7.<wbr> 库管理与清理</span>
     </span>
   </a>
   
@@ -858,7 +854,7 @@
   <a href="#id15" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>待补充（需实测 / 截图）</span>
+      <span>8.<wbr> 待补充（需实测 / 截图）</span>
     </span>
   </a>
   
@@ -933,7 +929,7 @@
   
   
   <span class="md-ellipsis">
-    <span>脚本开发</span>
+    <span>日志与诊断</span>
     
   </span>
   
@@ -943,6 +939,81 @@
         
         <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            <span>日志与诊断</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../logging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>日志与回放</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>脚本开发</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
             <span class="md-nav__icon md-icon"></span>
             <span>脚本开发</span>
           </label>
@@ -1000,10 +1071,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
         
           
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
             
   
   
@@ -1016,8 +1087,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
             <span>命令参考</span>
           </label>
@@ -1075,10 +1146,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
             
   
   
@@ -1091,8 +1162,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             <span>API 速查</span>
           </label>
@@ -1294,10 +1365,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
         
           
-          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
             
   
   
@@ -1310,8 +1381,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             <span>旧版迁移</span>
           </label>
@@ -1393,10 +1464,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_8" >
         
           
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
             
   
   
@@ -1409,8 +1480,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
             <span class="md-nav__icon md-icon"></span>
             <span>其他</span>
           </label>
@@ -1523,7 +1594,7 @@
   <a href="#id2" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>本页覆盖</span>
+      <span>1.<wbr> 本页覆盖</span>
     </span>
   </a>
   
@@ -1533,7 +1604,7 @@
   <a href="#id3" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>1.<wbr> 入口与前提</span>
+      <span>2.<wbr> 入口与前提</span>
     </span>
   </a>
   
@@ -1543,18 +1614,18 @@
   <a href="#id4" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr> 会话、时间范围与类型</span>
+      <span>3.<wbr> 会话、日志来源、时间范围与类型</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="2. 会话、时间范围与类型">
+    <nav class="md-nav" aria-label="3. 会话、日志来源、时间范围与类型">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#id5" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>1 选择会话</span>
+      <span>3.<wbr>1 选择会话与日志来源</span>
     </span>
   </a>
   
@@ -1564,7 +1635,7 @@
   <a href="#id6" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>2 类型筛选</span>
+      <span>3.<wbr>2 类型筛选（事件回放）</span>
     </span>
   </a>
   
@@ -1579,18 +1650,18 @@
   <a href="#id7" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr> 搜索与原始视图</span>
+      <span>4.<wbr> 搜索与原始视图</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="3. 搜索与原始视图">
+    <nav class="md-nav" aria-label="4. 搜索与原始视图">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#id8" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr>1 搜索范围与模式</span>
+      <span>4.<wbr>1 搜索范围与模式</span>
     </span>
   </a>
   
@@ -1600,7 +1671,7 @@
   <a href="#id9" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr>2 原始视图</span>
+      <span>4.<wbr>2 原始视图</span>
     </span>
   </a>
   
@@ -1615,7 +1686,7 @@
   <a href="#id10" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr> 时间戳、标记与显示开关</span>
+      <span>5.<wbr> 时间戳、标记与显示开关</span>
     </span>
   </a>
   
@@ -1625,18 +1696,18 @@
   <a href="#id11" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>5.<wbr> 加载、导出与链接状态</span>
+      <span>6.<wbr> 加载、导出与链接状态</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="5. 加载、导出与链接状态">
+    <nav class="md-nav" aria-label="6. 加载、导出与链接状态">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#id12" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>5.<wbr>1 翻页加载</span>
+      <span>6.<wbr>1 翻页加载</span>
     </span>
   </a>
   
@@ -1646,7 +1717,7 @@
   <a href="#id13" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>5.<wbr>2 导出</span>
+      <span>6.<wbr>2 导出</span>
     </span>
   </a>
   
@@ -1656,7 +1727,7 @@
   <a href="#url" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>5.<wbr>3 URL 状态</span>
+      <span>6.<wbr>3 URL 状态</span>
     </span>
   </a>
   
@@ -1671,7 +1742,7 @@
   <a href="#id14" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>6.<wbr> 库管理与清理</span>
+      <span>7.<wbr> 库管理与清理</span>
     </span>
   </a>
   
@@ -1681,7 +1752,7 @@
   <a href="#id15" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>待补充（需实测 / 截图）</span>
+      <span>8.<wbr> 待补充（需实测 / 截图）</span>
     </span>
   </a>
   
@@ -1705,53 +1776,60 @@
 
 <h1 id="id1"><span id="日志回放"></span>日志回放<a class="headerlink" href="#id1" title="链接到此标题。">¶</a></h1>
 <blockquote>
-<div><p>面向需要回查历史输出与触发记录的玩家：说明 <code class="docutils literal notranslate"><span class="pre">/replay</span></code> 回放页的选择会话、筛选、搜索、分页加载、导出与库清理操作。
-适用版本：api_version 0.33.0 · 包 0.27.dev 系列</p>
+<div><p>面向需要回查历史输出与触发记录的玩家：说明 <code class="docutils literal notranslate"><span class="pre">/replay</span></code> 回放页的事件回放 / Logger 日志两种来源、筛选、搜索、分页加载、导出与库清理操作。完整日志体系见 <a class="reference internal" href="../../logging/"><span class="std std-doc">日志与回放</span></a>。
+适用版本：api_version 0.37.1 · 包 0.27.dev 系列</p>
 </div></blockquote>
-<h2 id="id2"><span id="本页覆盖"></span>本页覆盖<a class="headerlink" href="#id2" title="链接到此标题。">¶</a></h2>
+<h2 id="id2"><span id="1-本页覆盖"></span>1. 本页覆盖<a class="headerlink" href="#id2" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p>进入回放页与前提</p></li>
-<li><p>会话、时间范围与类型筛选</p></li>
+<li><p>会话、日志来源、时间范围与类型筛选</p></li>
 <li><p>搜索与原始视图</p></li>
 <li><p>时间戳、触发标记与显示开关</p></li>
 <li><p>翻页加载、导出与链接状态</p></li>
 <li><p>库管理与清理</p></li>
 </ul>
-<h2 id="id3"><span id="1-入口与前提"></span>1. 入口与前提<a class="headerlink" href="#id3" title="链接到此标题。">¶</a></h2>
+<h2 id="id3"><span id="2-入口与前提"></span>2. 入口与前提<a class="headerlink" href="#id3" title="链接到此标题。">¶</a></h2>
 <p><img alt="回放页：类型筛选、时间窗、搜索、导出与触发标记" src="../../_images/20-replay-page.png" /></p>
 <ul class="simple">
 <li><p>入口：「系统 → 服务 → 日志回放」，在新标签页打开 <code class="docutils literal notranslate"><span class="pre">/replay</span></code>；需要登录。</p></li>
 <li><p>回放页不订阅实时连接，也不显示主界面的命令行、侧栏与方向键，只包含工具条、只读终端与状态条。</p></li>
 <li><p>终端使用与实时界面相同的字体、主题与渲染规则。</p></li>
-<li><p>前提：会话数据持久化已开启（<code class="docutils literal notranslate"><span class="pre">persistence.trace_enabled</span></code> 默认为关闭）。未开启时页面会提示并引导前往 <a class="reference internal" href="../config-page/"><span class="std std-doc">配置页</span></a> 开启。</p></li>
+<li><p>前提：会话数据持久化已开启（<code class="docutils literal notranslate"><span class="pre">persistence.enabled</span></code>）。事件回放还需要当前会话的运行时 <code class="docutils literal notranslate"><span class="pre">trace_enabled</span></code> 开启（<code class="docutils literal notranslate"><span class="pre">persistence.trace_enabled</span></code> 默认关闭，可用默认会话日志 <code class="docutils literal notranslate"><span class="pre">#log</span> <span class="pre">start</span></code> 或配置开启）；命名 Logger 日志则由 <code class="docutils literal notranslate"><span class="pre">#log</span> <span class="pre">start</span> <span class="pre">&lt;name&gt;</span></code> / <code class="docutils literal notranslate"><span class="pre">logger.enabled=True</span></code> 写入 <code class="docutils literal notranslate"><span class="pre">logger_logs</span></code> 表。未命中库时页面会提示并引导前往 <a class="reference internal" href="../config-page/"><span class="std std-doc">配置页</span></a>。</p></li>
 <li><p>一次性视图内容与 <code class="docutils literal notranslate"><span class="pre">#help</span></code>、<code class="docutils literal notranslate"><span class="pre">#var</span></code> 等不进历史库，回放中不会出现。</p></li>
 </ul>
-<h2 id="id4"><span id="2-会话时间范围与类型"></span>2. 会话、时间范围与类型<a class="headerlink" href="#id4" title="链接到此标题。">¶</a></h2>
-<h3 id="id5"><span id="21-选择会话"></span>2.1 选择会话<a class="headerlink" href="#id5" title="链接到此标题。">¶</a></h3>
+<h2 id="id4"><span id="3-会话日志来源时间范围与类型"></span>3. 会话、日志来源、时间范围与类型<a class="headerlink" href="#id4" title="链接到此标题。">¶</a></h2>
+<h3 id="id5"><span id="31-选择会话与日志来源"></span>3.1 选择会话与日志来源<a class="headerlink" href="#id5" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p>历史会话库下拉列出持久化过的会话（含记录条数），选中即加载。</p></li>
 <li><p>也可手动输入会话名打开，或点「刷新」重新拉取列表。</p></li>
+<li><p>「来源」下拉切换：</p>
+<ul>
+<li><p><strong>事件回放</strong>：读取会话库 <code class="docutils literal notranslate"><span class="pre">traces</span></code> 表（原有能力）；</p></li>
+<li><p><strong>Logger 日志</strong>：读取会话库 <code class="docutils literal notranslate"><span class="pre">logger_logs</span></code> 表，可按「日志」（logger 名称）与「批次」（<code class="docutils literal notranslate"><span class="pre">run</span></code>，<code class="docutils literal notranslate"><span class="pre">n</span></code> 模式启动生成）筛选；每行显示 <code class="docutils literal notranslate"><span class="pre">[logger&#64;批次]</span></code> 或 <code class="docutils literal notranslate"><span class="pre">[logger]</span></code> 前缀，保留 <code class="docutils literal notranslate"><span class="pre">raw=True</span></code> 时的 ANSI 颜色。</p></li>
+</ul>
+</li>
 <li><p>时间范围：填写开始/结束时间后点「应用」。</p></li>
 </ul>
-<h3 id="id6"><span id="22-类型筛选"></span>2.2 类型筛选<a class="headerlink" href="#id6" title="链接到此标题。">¶</a></h3>
+<h3 id="id6"><span id="32-类型筛选事件回放"></span>3.2 类型筛选（事件回放）<a class="headerlink" href="#id6" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p>类型筛选为多选标签：服务端文本、客户端输入、提示信息、GMCP、MSDP、MSSP、触发器触发、Telnet 指令、连接建立、连接断开。</p></li>
 <li><p>连接事件在回放中显示为〔连接〕/〔断开〕形式的标记行。</p></li>
+<li><p>切换到 Logger 日志来源时类型筛选隐藏，改用日志 / 批次筛选。</p></li>
 </ul>
-<h2 id="id7"><span id="3-搜索与原始视图"></span>3. 搜索与原始视图<a class="headerlink" href="#id7" title="链接到此标题。">¶</a></h2>
-<h3 id="id8"><span id="31-搜索范围与模式"></span>3.1 搜索范围与模式<a class="headerlink" href="#id8" title="链接到此标题。">¶</a></h3>
+<h2 id="id7"><span id="4-搜索与原始视图"></span>4. 搜索与原始视图<a class="headerlink" href="#id7" title="链接到此标题。">¶</a></h2>
+<h3 id="id8"><span id="41-搜索范围与模式"></span>4.1 搜索范围与模式<a class="headerlink" href="#id8" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
-<li><p>范围可选「已载入」窗口内即时查找，或「全库」由后端检索。</p></li>
+<li><p>范围可选「已载入」窗口内即时查找，或「全库」由后端检索；Logger 来源同样支持（按 logger / 内容匹配）。</p></li>
 <li><p>模式可选「文本」（去掉 ANSI 后按可见文本匹配）或「ANSI 标记」（匹配原始串，支持 <code class="docutils literal notranslate"><span class="pre">\e</span></code>、<code class="docutils literal notranslate"><span class="pre">\x1b</span></code>、<code class="docutils literal notranslate"><span class="pre">␛</span></code> 等 ESC 写法）。</p></li>
 <li><p>支持上一个/下一个与清除，并显示命中数；全库命中以列表给出，点击可跳转定位（未载入时会先载入对应窗口）。</p></li>
 <li><p>索引跳转（按序号定位）越界时会给出提示。</p></li>
 </ul>
-<h3 id="id9"><span id="32-原始视图"></span>3.2 原始视图<a class="headerlink" href="#id9" title="链接到此标题。">¶</a></h3>
+<h3 id="id9"><span id="42-原始视图"></span>4.2 原始视图<a class="headerlink" href="#id9" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p>勾选「原始视图」后，控制字符显示为可见符号（如 ESC 显示为 <code class="docutils literal notranslate"><span class="pre">␛</span></code>）。</p></li>
 <li><p>切换显示会整页重排。</p></li>
 </ul>
-<h2 id="id10"><span id="4-时间戳标记与显示开关"></span>4. 时间戳、标记与显示开关<a class="headerlink" href="#id10" title="链接到此标题。">¶</a></h2>
+<h2 id="id10"><span id="5-时间戳标记与显示开关"></span>5. 时间戳、标记与显示开关<a class="headerlink" href="#id10" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p>时间戳前缀默认精确到毫秒（形如 <code class="docutils literal notranslate"><span class="pre">[HH:MM:SS.mmm]</span></code>），可切换为秒或关闭；跨天或首条会补上日期；只改前景色，不影响后续文本样式。</p></li>
 <li><p>开启时间戳会影响行宽与换行，可按需关闭。</p></li>
@@ -1760,28 +1838,28 @@
 <li><p>复制文本时给的是正文（标记是界面装饰、不进文本）；复制 ANSI 时取原始串，不含时间戳。</p></li>
 <li><p>显示开关：客户端输入（默认开，回放中不受输入回显设置影响）、Watcher、GMCP、MSDP、MSSP 默认都开启。</p></li>
 </ul>
-<h2 id="id11"><span id="5-加载导出与链接状态"></span>5. 加载、导出与链接状态<a class="headerlink" href="#id11" title="链接到此标题。">¶</a></h2>
-<h3 id="id12"><span id="51-翻页加载"></span>5.1 翻页加载<a class="headerlink" href="#id12" title="链接到此标题。">¶</a></h3>
+<h2 id="id11"><span id="6-加载导出与链接状态"></span>6. 加载、导出与链接状态<a class="headerlink" href="#id11" title="链接到此标题。">¶</a></h2>
+<h3 id="id12"><span id="61-翻页加载"></span>6.1 翻页加载<a class="headerlink" href="#id12" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p>首次进入加载最新 500 条；滚到顶部（或用状态条按钮）加载更早的记录，滚到底部加载更新的记录。</p></li>
 <li><p>已载入窗口上限 5000 条，超出后向两端滑动丢弃。</p></li>
 <li><p>状态条显示已载入序号区间、总条数、数据库大小与加载状态。</p></li>
 </ul>
-<h3 id="id13"><span id="52-导出"></span>5.2 导出<a class="headerlink" href="#id13" title="链接到此标题。">¶</a></h3>
+<h3 id="id13"><span id="62-导出"></span>6.2 导出<a class="headerlink" href="#id13" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p>可导出「已载入」的部分（浏览器本地生成），或导出「当前筛选」的全量（由后端生成）。</p></li>
 <li><p>格式：<code class="docutils literal notranslate"><span class="pre">.ansi</span></code>（保留转义与换行）、<code class="docutils literal notranslate"><span class="pre">.txt</span></code>（去掉 ANSI 的可见文本）、<code class="docutils literal notranslate"><span class="pre">.json</span></code>（包含序号、时间、类型、内容）。</p></li>
 </ul>
-<h3 id="url"><span id="53-url-状态"></span>5.3 URL 状态<a class="headerlink" href="#url" title="链接到此标题。">¶</a></h3>
+<h3 id="url"><span id="63-url-状态"></span>6.3 URL 状态<a class="headerlink" href="#url" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
-<li><p>当前会话、时间范围、类型、时间戳、原始视图、各显示开关、搜索词与模式、跳转序号都会写入地址栏参数。</p></li>
+<li><p>当前会话、日志来源、Logger / 批次、时间范围、类型、时间戳、原始视图、各显示开关、搜索词与模式、跳转序号都会写入地址栏参数。</p></li>
 <li><p>刷新页面或把链接发给别人可以复现同一视图；默认值不会写入链接。</p></li>
 </ul>
-<h2 id="id14"><span id="6-库管理与清理"></span>6. 库管理与清理<a class="headerlink" href="#id14" title="链接到此标题。">¶</a></h2>
+<h2 id="id14"><span id="7-库管理与清理"></span>7. 库管理与清理<a class="headerlink" href="#id14" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p>状态条显示当前会话库大小。</p></li>
-<li><p>「删除筛选结果」：必须至少设置一个条件（时间范围、类型或搜索词），后端按同样条件删除，避免误删全部。</p></li>
-<li><p>「清空当前会话库」：有二次确认，清空后不可恢复。</p></li>
+<li><p>「删除筛选结果」：必须至少设置一个条件（时间范围、类型 / Logger / 批次或搜索词），后端按同样条件删除，避免误删全部。</p></li>
+<li><p>「清空当前会话库」：有二次确认，清空后不可恢复；事件回放来源清空 <code class="docutils literal notranslate"><span class="pre">traces</span></code>，Logger 来源只清空 <code class="docutils literal notranslate"><span class="pre">logger_logs</span></code>，两者互不影响。</p></li>
 <li><p>「回收空间」：执行 SQLite VACUUM 并提示回收的字节数；普通删除不会自动缩小库文件。</p></li>
 <li><p>操作完成后会自动刷新库列表并重新加载当前窗口。</p></li>
 </ul>
@@ -1789,7 +1867,7 @@
 <p class="admonition-title">警告</p>
 <p>清空与按条件删除都会直接改动持久化数据库，无法撤销；删除前建议先导出需要保留的内容。</p>
 </div>
-<h2 id="id15"><span id="待补充需实测--截图"></span>待补充（需实测 / 截图）<a class="headerlink" href="#id15" title="链接到此标题。">¶</a></h2>
+<h2 id="id15"><span id="8-待补充需实测--截图"></span>8. 待补充（需实测 / 截图）<a class="headerlink" href="#id15" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p>回放页整体布局、时间戳与触发标记截图。</p></li>
 <li><p>全库搜索命中列表与跳转定位截图。</p></li>

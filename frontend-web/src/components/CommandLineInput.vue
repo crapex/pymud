@@ -436,7 +436,7 @@ defineExpose({ setText, selectText, focus })
             data-testid="history-button"
             :title="historyButtonLabel"
             :aria-label="historyButtonLabel"
-            class="inline-flex cursor-pointer items-center px-1 text-[12px] text-[var(--pymud-ui-dim-2)] hover:text-[var(--pymud-ui-fg)]"
+            class="inline-flex cursor-pointer items-center px-1 pymud-ui-text-sm text-[var(--pymud-ui-dim-2)] hover:text-[var(--pymud-ui-fg)]"
             @click.stop="onTogglePanel"
           >
             <!--
@@ -450,6 +450,22 @@ defineExpose({ setText, selectText, focus })
           </button>
         </template>
 
+        <template #suffix>
+          <button
+            type="button"
+            data-testid="command-enter"
+            title="发送（回车）"
+            aria-label="发送当前命令"
+            class="inline-flex cursor-pointer items-center px-1 pymud-ui-text-sm text-[var(--pymud-ui-dim-2)] hover:text-[var(--pymud-ui-fg)]"
+            @click.stop="submit"
+          >
+            <!-- 回车箭头（↵）：随当前字号缩放，点击等价于输入框内按 Enter -->
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 5v6a4 4 0 0 1-4 4H5" />
+              <path d="m9 11-4 4 4 4" />
+            </svg>
+          </button>
+        </template>
       </el-input>
 
       <div
@@ -461,11 +477,11 @@ defineExpose({ setText, selectText, focus })
           v-for="(item, idx) in visibleCompleteItems"
           :key="idx"
           type="button"
-          class="flex w-full items-center gap-2 px-3 py-1 text-left text-[12px] text-[var(--pymud-ui-fg)] hover:bg-[var(--pymud-window-hover)]"
+          class="flex w-full items-center gap-2 px-3 py-1 text-left pymud-ui-text-sm text-[var(--pymud-ui-fg)] hover:bg-[var(--pymud-window-hover)]"
           @click.stop="onCompleteItemClick(item)"
         >
           <!-- 数字键参与选择时才显示徽标（1-9 可直接选）；否则留同款空位，避免误导 -->
-          <span v-if="completeDigitSelect" class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded bg-[var(--pymud-ui-surface-2)] text-[10px] text-[var(--pymud-ui-accent)]">{{ idx + 1 }}</span>
+          <span v-if="completeDigitSelect" class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded bg-[var(--pymud-ui-surface-2)] pymud-ui-text-2xs text-[var(--pymud-ui-accent)]">{{ idx + 1 }}</span>
           <span v-else class="inline-block h-4 w-4 shrink-0"></span>
           <span class="truncate">{{ item.display ?? item.text }}</span>
           <!-- 只有来自历史的条目可删；点 x 只删这一条，stopPropagation 不触发「选中该项」 -->
@@ -474,7 +490,7 @@ defineExpose({ setText, selectText, focus })
             type="button"
             data-testid="history-remove"
             title="从历史中删除"
-            class="ml-auto shrink-0 cursor-pointer px-1 text-[12px] text-[var(--pymud-ui-dim-2)] hover:text-[var(--pymud-ui-fg)]"
+            class="ml-auto shrink-0 cursor-pointer px-1 pymud-ui-text-sm text-[var(--pymud-ui-dim-2)] hover:text-[var(--pymud-ui-fg)]"
             @click.stop="removeHistoryEntry(item)"
           >×</button>
         </button>
@@ -485,15 +501,15 @@ defineExpose({ setText, selectText, focus })
         data-testid="history-panel"
         class="absolute bottom-full left-0 z-30 mb-1 max-h-64 min-w-64 overflow-y-auto border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] py-1 shadow-lg"
       >
-        <div v-if="!historyPanelItems.length" class="px-3 py-1 text-[12px] text-[var(--pymud-ui-dim)]">（无历史）</div>
+        <div v-if="!historyPanelItems.length" class="px-3 py-1 pymud-ui-text-sm text-[var(--pymud-ui-dim)]">（无历史）</div>
         <button
           v-for="(item, idx) in historyPanelItems"
           :key="idx"
           type="button"
-          class="flex w-full items-center gap-2 px-3 py-1 text-left text-[12px] text-[var(--pymud-ui-fg)] hover:bg-[var(--pymud-window-hover)]"
+          class="flex w-full items-center gap-2 px-3 py-1 text-left pymud-ui-text-sm text-[var(--pymud-ui-fg)] hover:bg-[var(--pymud-window-hover)]"
           @click.stop="onHistoryItemClick(item)"
         >
-          <span v-if="idx < 9" class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded bg-[var(--pymud-ui-surface-2)] text-[10px] text-[var(--pymud-ui-accent)]">{{ idx + 1 }}</span>
+          <span v-if="idx < 9" class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded bg-[var(--pymud-ui-surface-2)] pymud-ui-text-2xs text-[var(--pymud-ui-accent)]">{{ idx + 1 }}</span>
           <span v-else class="inline-flex h-4 w-4 shrink-0"></span>
           <span class="truncate">{{ historyText(item) }}</span>
         </button>

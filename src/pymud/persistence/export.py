@@ -93,6 +93,9 @@ def item_to_ansi(item: dict[str, Any]) -> str:
         reason = payload.get("reason") or ""
         clean = bool(payload.get("clean"))
         return _info_line("断开", f"reason={reason} clean={str(clean).lower()}")
+    if kind == "logger_log":
+        content = str(payload.get("content") or "")
+        return content if content.endswith("\n") else content + "\n"
     return json.dumps(payload, ensure_ascii=False) + "\n"
 
 

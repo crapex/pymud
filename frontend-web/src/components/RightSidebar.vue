@@ -2,10 +2,12 @@
 import { nextTick, onBeforeUnmount, onMounted, watch } from 'vue'
 import Splitter from './Splitter.vue'
 import { usePanelsStore } from '../stores/panels.js'
-import { renderAppMessage } from '../utils/appMessage.js'
-import { termFontSize, termFontStack } from '../termFont.js'
+import { imageList, renderAppMessage } from '../utils/appMessage.js'
+import AppMessageImages from './AppMessageImages.vue'
+import { termFontSize } from '../termFont.js'
 
 const panels = usePanelsStore()
+const emit = defineEmits(['session-picked', 'image-open'])
 const panelElements = new Map()
 // 滚动容器与「是否贴顶」状态：贴顶时新消息到达保持顶部，用户下滚则不打断（L7）
 const messageElements = new Map()
@@ -45,12 +47,28 @@ function onMessageScroll(id) {
   if (element) stickToTop.set(id, isAtTop(element))
 }
 
-// 图片缩略图点击 → 新标签打开原图；文本不响应点击（D1：不做点击切会话）
-function onMessageClick(event) {
-  const target = event.target
-  if (!target || target.tagName !== 'IMG') return
-  const url = target.getAttribute('src')
-  if (url) window.open(url, '_blank')
+// 点击消息：图片区域 → 打开页内原尺寸预览；非图片区域 → 跳转到来源会话。
+// 拖动选中文字后浏览器仍可能派发 click，此时按选区非空忽略，避免误跳会话。
+function onMessageClick(event, message) {
+  const target = event?.target
+  if (!target) return
+  const imageGroup = typeof target.closest === 'function'
+    ? target.closest('[data-testid="app-message-image-group"]')
+    : null
+  if (imageGroup) {
+    if (target.tagName === 'IMG') {
+      const src = target.getAttribute('src') || ''
+      if (src) emit('image-open', { src, alt: target.getAttribute('alt') || '' })
+    }
+    return
+  }
+  const selection = typeof window !== 'undefined' && typeof window.getSelection === 'function'
+    ? window.getSelection()
+    : null
+  if (selection && String(selection).trim()) return
+  const sessionId = typeof message?.session === 'string' ? message.session.trim() : ''
+  if (!sessionId) return
+  emit('session-picked', sessionId)
 }
 
 // 以「每个打开面板的第一条消息」为探针：appendMessage 一定换新对象，
@@ -138,8 +156,8 @@ function startResize(aboveId, belowId) {
             class="flex shrink-0 items-center gap-2 border-b border-b-[#3c3c3c] border-l-2 px-2 py-1"
             :class="panels.activeId === p.id ? 'border-l-[#007acc] bg-[var(--pymud-window-selected)]' : 'border-l-transparent bg-[var(--pymud-window-bg)]'"
           >
-            <span class="text-[12px] text-[var(--pymud-ui-fg)]">{{ p.title }}</span>
-            <span class="font-mono text-[10px] text-[var(--pymud-ui-dim)]">{{ p.id }}</span>
+            <span class="pymud-ui-text-sm text-[var(--pymud-ui-fg)]">{{ p.title }}</span>
+            <span class="pymud-ui-text-2xs text-[var(--pymud-ui-dim)]">{{ p.id }}</span>
             <button
               type="button"
               class="ml-auto shrink-0 px-1 text-[var(--pymud-ui-dim)] hover:text-[var(--pymud-ui-fg)]"
@@ -149,25 +167,28 @@ function startResize(aboveId, belowId) {
             >✕</button>
           </header>
           <!--
-            消息正文的字体/字号跟随「视图 → 字体 / 字号」的全局选择（src/termFont.js），
-            与终端、状态面板（LinkedSessionStatus）用同一份来源：内联 font-family 走
-            termFontStack()，内联 font-size 走 termFontSize（原来这里写死 text-[12px]）。
-            面板标题（header）不跟随 —— 标题是 chrome，不是消息内容。
+            消息正文的字号跟随「视图 → 字号」（原来这里写死 text-[12px]）；
+            字体不再跟随终端字体，使用主页面系统 UI 字体栈。
           -->
           <div
             :ref="element => setMessageElement(p.id, element)"
-            class="min-h-0 flex-1 overflow-y-auto p-2 font-mono-stack whitespace-pre-wrap"
-            :style="{ fontFamily: termFontStack(), fontSize: `${termFontSize}px` }"
+            class="min-h-0 flex-1 overflow-y-auto p-2 whitespace-pre-wrap"
+            :style="{ fontSize: `${termFontSize}px` }"
             :data-testid="`panel-messages-${p.id}`"
-            @click="onMessageClick"
             @scroll="onMessageScroll(p.id)"
           >
             <div
               v-for="message in panels.messages[p.id] || []"
               :key="message.id"
               class="mb-1 break-words"
-              v-html="renderAppMessage(message)"
-            />
+              :class="message?.session ? 'cursor-pointer' : ''"
+              :title="message?.session ? '点击跳转到来源会话' : undefined"
+              data-testid="panel-message"
+              @click="onMessageClick($event, message)"
+            >
+              <div v-html="renderAppMessage(message)" />
+              <AppMessageImages :images="imageList(message?.img)" />
+            </div>
             <p v-if="!(panels.messages[p.id] || []).length" class="text-[var(--pymud-ui-dim)]">（暂无消息）</p>
           </div>
         </section>

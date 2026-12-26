@@ -9,13 +9,14 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections import deque
+from dataclasses import dataclass
 from typing import Any
 
 from app_framework.websocket.manager import ConnectionManager
 
+from pymud.event import MudEventLike
 from pymud.models.sessions import SessionStateList
 from pymud.ws.downstream import MudFramePublisher
-from pymud.ws.protocol import MudEvent
 
 
 logger = logging.getLogger(__name__)
@@ -24,17 +25,35 @@ logger = logging.getLogger(__name__)
 APP_MESSAGE_BUFFER_LIMIT = 200
 
 
+@dataclass(slots=True)
+class _OutboundJob:
+    """一条等待发送的出站事件任务。"""
+
+    session_id: str
+    event: MudEventLike
+    #: True = 只发给该会话的订阅连接；False = 广播给全部活跃连接（APP_MESSAGE）
+    topic: bool
+
+
 class MudWSManager(ConnectionManager):
-    """统一管理 WebSocket 连接、会话订阅和下行帧发布。"""
+    """统一管理 WebSocket 连接、会话订阅和下行帧发布。
+
+    发布入口（``publish_event`` / ``publish_app_message``）是同步入队：
+    调用方不再为每条事件创建一个 asyncio Task，而是交给本类唯一的
+    ``_drain_outbox`` 后台任务按 FIFO 逐条物化并发送。
+    """
 
     def __init__(self) -> None:
         super().__init__()
         #: 无任何连接时积压的 APP_MESSAGE：FIFO（session_id, event），上限 200
-        self._app_buffer: deque[tuple[str, MudEvent]] = deque(
+        self._app_buffer: deque[tuple[str, MudEventLike]] = deque(
             maxlen=APP_MESSAGE_BUFFER_LIMIT
         )
         #: 补发任务强引用：不持引用的任务可能在等待发送时被 GC 掉（与 Session._tasks 同理）
         self._flush_tasks: set[asyncio.Task] = set()
+        #: 出站队列 + 唯一发送任务（懒创建；第一条出站事件到位时才启动）
+        self._outbox: asyncio.Queue[_OutboundJob] | None = None
+        self._dispatcher_task: asyncio.Task | None = None
 
     def connect(self, ws: Any) -> None:
         """登记连接；若离线缓冲非空，异步逐条补发（与实时消息同一种 shape）。
@@ -54,15 +73,16 @@ class MudWSManager(ConnectionManager):
             session_id, event = self._app_buffer.popleft()
             await self.broadcast_frame(MudFramePublisher.build_event(session_id, event))
 
-    async def publish_app_message(self, session_id: str, event: MudEvent) -> bool:
-        """广播 APP_MESSAGE：有连接 → 发给全部连接；无连接 → 入离线缓冲。
+    def publish_app_message(self, session_id: str, event: MudEventLike) -> bool:
+        """广播 APP_MESSAGE：有连接 → 入队发给全部连接；无连接 → 入离线缓冲。
 
-        返回是否已实时发出（False = 进了缓冲）。
+        返回是否已实时入队（False = 进了离线缓冲）。同步返回，发送由
+        ``_drain_outbox`` 后台任务完成。
         """
         if not self.active_connections:
             self._app_buffer.append((session_id, event))
             return False
-        await self.broadcast_frame(MudFramePublisher.build_event(session_id, event))
+        self._enqueue(_OutboundJob(session_id=session_id, event=event, topic=False))
         return True
 
     async def publish_close_request(
@@ -72,10 +92,59 @@ class MudWSManager(ConnectionManager):
         frame = MudFramePublisher.build_close_request(request_id, action, sessions)
         await self.broadcast_frame(frame)
 
-    async def publish_event(self, session_id: str, event: MudEvent) -> None:
-        """向指定会话的所有订阅连接广播单个事件。"""
-        frame = MudFramePublisher.build_event(session_id, event)
-        await self.broadcast_topic(session_id, frame)
+    def publish_event(self, session_id: str, event: MudEventLike) -> None:
+        """向指定会话的所有订阅连接广播单个事件（同步入队，不创建每事件 Task）。"""
+        if self.subscriber_count(session_id) == 0:
+            return
+        self._enqueue(_OutboundJob(session_id=session_id, event=event, topic=True))
+
+    def _enqueue(self, job: _OutboundJob) -> None:
+        """把出站任务放进 FIFO 队列，并确保唯一的发送任务已启动。"""
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            logger.warning("没有运行中的事件循环，丢弃 WebSocket 出站事件（会话 %s）", job.session_id)
+            return
+        if self._outbox is None:
+            self._outbox = asyncio.Queue()
+        self._outbox.put_nowait(job)
+        if self._dispatcher_task is None or self._dispatcher_task.done():
+            self._dispatcher_task = loop.create_task(
+                self._drain_outbox(), name="pymud-ws-outbox"
+            )
+
+    async def _drain_outbox(self) -> None:
+        """唯一出站发送任务：按 FIFO 逐条物化并广播。"""
+        assert self._outbox is not None
+        while True:
+            job = await self._outbox.get()
+            try:
+                await self._deliver(job)
+            except asyncio.CancelledError:
+                raise
+            except Exception:  # noqa: BLE001 - 单条发送失败只记日志，不终止发送循环
+                logger.exception(
+                    "WebSocket 出站事件发送失败（会话 %s）", job.session_id
+                )
+
+    async def _deliver(self, job: _OutboundJob) -> None:
+        """物化并发送单个出站任务；无订阅者的 topic 事件跳过（不物化）。"""
+        if job.topic:
+            if self.subscriber_count(job.session_id) == 0:
+                return
+            frame = MudFramePublisher.build_event(job.session_id, job.event)
+            await self.broadcast_topic(job.session_id, frame)
+            return
+        frame = MudFramePublisher.build_event(job.session_id, job.event)
+        await self.broadcast_frame(frame)
+
+    async def aclose(self) -> None:
+        """停止出站发送任务（应用关停时调用）。"""
+        task = self._dispatcher_task
+        self._dispatcher_task = None
+        if task is not None and not task.done():
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
 
     async def publish_sessions(self, state: SessionStateList) -> None:
         """广播会话状态快照。

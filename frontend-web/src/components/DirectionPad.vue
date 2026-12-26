@@ -191,7 +191,7 @@ function onDirectionClick(code) {
 .pad-label {
   position: absolute;
   color: var(--pymud-ui-fg);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--pymud-ui-font-family, system-ui, sans-serif);
   line-height: 1;
   white-space: nowrap;
   pointer-events: none; /* 标签不挡扇区点击 */
@@ -210,9 +210,9 @@ function onDirectionClick(code) {
   min-width: 40px;
   height: 22px;
   padding: 0 6px;
-  font-size: 10px;
+  font-size: var(--pymud-ui-font-size-2xs, 10px);
   line-height: 1;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--pymud-ui-font-family, system-ui, sans-serif);
   color: var(--pymud-ui-fg);
   background: var(--pymud-ui-surface-2);
   border: 1px solid var(--pymud-ui-border);

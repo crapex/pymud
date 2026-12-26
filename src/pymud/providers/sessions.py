@@ -31,17 +31,22 @@ from pymud.core.completion import (
 from pymud.errorcode import ErrorCode, ErrorMessage
 from pymud.i18n import t
 from pymud.models.completion import CompletionResponse, CompletionResult
-from pymud.models.persistence import EventsResponse
+from pymud.models.persistence import EventsResponse, LoggerLogIndexItem, LoggerLogsResponse
 from pymud.models.sessions import SessionParamsResponse, TriggerTestRequest
 from pymud.models.settings import Settings
 from pymud.persistence.export import EXPORT_FORMATS, render_export
 from pymud.persistence.paths import find_session_db, sessions_root
 from pymud.persistence.store import (
     clear_events,
+    clear_logger_logs,
     compact_session_db,
     delete_events,
+    delete_logger_logs,
     fetch_events_for_export,
+    fetch_logger_logs_for_export,
+    list_logger_logs_index,
     query_events,
+    query_logger_logs,
 )
 
 if TYPE_CHECKING:
@@ -617,6 +622,313 @@ class SessionProvider(RouterProvider):
             content, media_type, ext = render_export(items, format)
             safe = re.sub(r"[^A-Za-z0-9._-]+", "_", name).strip("._-") or "session"
             filename = f"{safe}-events.{ext}"
+            return Response(
+                content=content,
+                media_type=media_type,
+                headers={
+                    "Content-Disposition": f'attachment; filename="{filename}"'
+                },
+            )
+
+        def _parse_logger_filters(
+            *,
+            logger: str | None,
+            run: str | None,
+            since: str | None,
+            until: str | None,
+            q: str | None,
+            q_mode: str | None,
+        ) -> dict[str, Any]:
+            _parse_query_mode(q_mode)
+            return {
+                "logger": logger or None,
+                "run": run if run not in (None, "") else None,
+                "since_ns": _parse_iso_ns(since, "since"),
+                "until_ns": _parse_iso_ns(until, "until"),
+                "query": _parse_query(q),
+            }
+
+        @router.get(
+            "/{name}/logger_logs",
+            response_model=ApiResponse[LoggerLogsResponse],
+        )
+        async def list_session_logger_logs(
+            name: str,
+            logger: str | None = None,
+            run: str | None = None,
+            since: str | None = None,
+            until: str | None = None,
+            q: str | None = None,
+            q_mode: str | None = None,
+            limit: int = 500,
+            offset: int = 0,
+            order: str = "asc",
+            user: User = Depends(get_current_user),
+        ) -> ApiResponse:
+            """按 logger / 批次 / 时间 / 关键字回查本会话的命名 Logger 日志。"""
+            db_path, session_known = _resolve_events_db(name)
+            if db_path is None:
+                if not session_known:
+                    return fail(
+                        ErrorCode.ERR_SESSION_NOT_FOUND,
+                        t(ErrorMessage.ERR_SESSION_NOT_FOUND, session=name),
+                    )
+                return ok(
+                    LoggerLogsResponse(
+                        persistence=False,
+                        items=[],
+                        total=0,
+                        limit=limit,
+                        offset=offset,
+                        has_more=False,
+                    )
+                )
+            try:
+                filters = _parse_logger_filters(
+                    logger=logger,
+                    run=run,
+                    since=since,
+                    until=until,
+                    q=q,
+                    q_mode=q_mode,
+                )
+                if limit < 1 or offset < 0 or order not in ("asc", "desc"):
+                    raise _PersistenceQueryError("limit / offset / order 非法")
+            except _PersistenceQueryError:
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_QUERY_INVALID,
+                    t(ErrorMessage.ERR_PERSISTENCE_QUERY_INVALID),
+                )
+            effective_limit = min(limit, _MAX_EVENTS_LIMIT)
+            try:
+                items, total = await asyncio.to_thread(
+                    query_logger_logs,
+                    db_path,
+                    **filters,
+                    limit=effective_limit,
+                    offset=offset,
+                    order=order,
+                )
+            except sqlite3.Error:
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_DB_UNREADABLE,
+                    t(ErrorMessage.ERR_PERSISTENCE_DB_UNREADABLE),
+                )
+            except Exception:  # noqa: BLE001 - 兜底不泄露内部异常
+                logging.getLogger(__name__).exception(
+                    "Logger 日志回查失败（会话 %s，库 %s）", name, db_path
+                )
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_UNKNOWN,
+                    t(ErrorMessage.ERR_PERSISTENCE_UNKNOWN),
+                )
+            return ok(
+                LoggerLogsResponse(
+                    persistence=True,
+                    items=items,
+                    total=total,
+                    limit=effective_limit,
+                    offset=offset,
+                    has_more=(offset + len(items) < total),
+                )
+            )
+
+        @router.get(
+            "/{name}/logger_logs/index",
+            response_model=ApiResponse[list[LoggerLogIndexItem]],
+        )
+        async def list_session_logger_log_index(
+            name: str,
+            user: User = Depends(get_current_user),
+        ) -> ApiResponse:
+            """列出本会话库中已有的 Logger / 批次概况（回放页下拉用）。"""
+            db_path, session_known = _resolve_events_db(name)
+            if db_path is None:
+                if not session_known:
+                    return fail(
+                        ErrorCode.ERR_SESSION_NOT_FOUND,
+                        t(ErrorMessage.ERR_SESSION_NOT_FOUND, session=name),
+                    )
+                return ok([])
+            try:
+                items = await asyncio.to_thread(list_logger_logs_index, db_path)
+            except sqlite3.Error:
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_DB_UNREADABLE,
+                    t(ErrorMessage.ERR_PERSISTENCE_DB_UNREADABLE),
+                )
+            except Exception:  # noqa: BLE001
+                logging.getLogger(__name__).exception(
+                    "Logger 日志索引读取失败（会话 %s，库 %s）", name, db_path
+                )
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_UNKNOWN,
+                    t(ErrorMessage.ERR_PERSISTENCE_UNKNOWN),
+                )
+            return ok([LoggerLogIndexItem.model_validate(item) for item in items])
+
+        def _has_logger_filters(filters: dict[str, Any]) -> bool:
+            return any(
+                (
+                    filters.get("logger"),
+                    filters.get("run"),
+                    filters.get("since_ns") is not None,
+                    filters.get("until_ns") is not None,
+                    filters.get("query"),
+                )
+            )
+
+        @router.delete(
+            "/{name}/logger_logs",
+            response_model=ApiResponse[Dict[str, Any]],
+        )
+        async def delete_session_logger_logs(
+            name: str,
+            logger: str | None = None,
+            run: str | None = None,
+            since: str | None = None,
+            until: str | None = None,
+            q: str | None = None,
+            q_mode: str | None = None,
+            user: User = Depends(get_current_user),
+        ) -> ApiResponse:
+            """按筛选条件删除本会话 Logger 日志；要求至少一个筛选条件。"""
+            db_path, session_known = _resolve_events_db(name)
+            if db_path is None:
+                if not session_known:
+                    return fail(
+                        ErrorCode.ERR_SESSION_NOT_FOUND,
+                        t(ErrorMessage.ERR_SESSION_NOT_FOUND, session=name),
+                    )
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_DB_NOT_FOUND,
+                    t(ErrorMessage.ERR_PERSISTENCE_DB_NOT_FOUND, session=name),
+                )
+            try:
+                filters = _parse_logger_filters(
+                    logger=logger, run=run, since=since, until=until, q=q, q_mode=q_mode
+                )
+                if not _has_logger_filters(filters):
+                    raise _PersistenceQueryError("删除必须至少给出一个筛选条件")
+            except _PersistenceQueryError:
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_QUERY_INVALID,
+                    t(ErrorMessage.ERR_PERSISTENCE_QUERY_INVALID),
+                )
+            try:
+                deleted = await asyncio.to_thread(
+                    delete_logger_logs, db_path, **filters
+                )
+            except sqlite3.Error:
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_DB_UNREADABLE,
+                    t(ErrorMessage.ERR_PERSISTENCE_DB_UNREADABLE),
+                )
+            except Exception:  # noqa: BLE001
+                logging.getLogger(__name__).exception(
+                    "Logger 日志删除失败（会话 %s，库 %s）", name, db_path
+                )
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_UNKNOWN,
+                    t(ErrorMessage.ERR_PERSISTENCE_UNKNOWN),
+                )
+            return ok({"deleted": deleted})
+
+        @router.delete(
+            "/{name}/logger_logs/all",
+            response_model=ApiResponse[Dict[str, Any]],
+        )
+        async def clear_session_logger_logs(
+            name: str,
+            user: User = Depends(get_current_user),
+        ) -> ApiResponse:
+            """清空本会话 logger_logs 表（不影响 traces）。"""
+            db_path, session_known = _resolve_events_db(name)
+            if db_path is None:
+                if not session_known:
+                    return fail(
+                        ErrorCode.ERR_SESSION_NOT_FOUND,
+                        t(ErrorMessage.ERR_SESSION_NOT_FOUND, session=name),
+                    )
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_DB_NOT_FOUND,
+                    t(ErrorMessage.ERR_PERSISTENCE_DB_NOT_FOUND, session=name),
+                )
+            try:
+                deleted = await asyncio.to_thread(clear_logger_logs, db_path)
+            except sqlite3.Error:
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_DB_UNREADABLE,
+                    t(ErrorMessage.ERR_PERSISTENCE_DB_UNREADABLE),
+                )
+            except Exception:  # noqa: BLE001
+                logging.getLogger(__name__).exception(
+                    "Logger 日志清空失败（会话 %s，库 %s）", name, db_path
+                )
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_UNKNOWN,
+                    t(ErrorMessage.ERR_PERSISTENCE_UNKNOWN),
+                )
+            return ok({"deleted": deleted})
+
+        @router.get("/{name}/logger_logs/export")
+        async def export_session_logger_logs(
+            name: str,
+            format: str = "json",
+            logger: str | None = None,
+            run: str | None = None,
+            since: str | None = None,
+            until: str | None = None,
+            q: str | None = None,
+            q_mode: str | None = None,
+            user: User = Depends(get_current_user),
+        ) -> Response:
+            """按筛选条件导出本会话 Logger 日志（ansi / txt / json）。"""
+            if format not in EXPORT_FORMATS:
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_QUERY_INVALID,
+                    t(ErrorMessage.ERR_PERSISTENCE_QUERY_INVALID),
+                )
+            db_path, session_known = _resolve_events_db(name)
+            if db_path is None:
+                if not session_known:
+                    return fail(
+                        ErrorCode.ERR_SESSION_NOT_FOUND,
+                        t(ErrorMessage.ERR_SESSION_NOT_FOUND, session=name),
+                    )
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_DB_NOT_FOUND,
+                    t(ErrorMessage.ERR_PERSISTENCE_DB_NOT_FOUND, session=name),
+                )
+            try:
+                filters = _parse_logger_filters(
+                    logger=logger, run=run, since=since, until=until, q=q, q_mode=q_mode
+                )
+            except _PersistenceQueryError:
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_QUERY_INVALID,
+                    t(ErrorMessage.ERR_PERSISTENCE_QUERY_INVALID),
+                )
+            try:
+                items = await asyncio.to_thread(
+                    fetch_logger_logs_for_export, db_path, **filters
+                )
+            except sqlite3.Error:
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_DB_UNREADABLE,
+                    t(ErrorMessage.ERR_PERSISTENCE_DB_UNREADABLE),
+                )
+            except Exception:  # noqa: BLE001
+                logging.getLogger(__name__).exception(
+                    "Logger 日志导出失败（会话 %s，库 %s）", name, db_path
+                )
+                return fail(
+                    ErrorCode.ERR_PERSISTENCE_UNKNOWN,
+                    t(ErrorMessage.ERR_PERSISTENCE_UNKNOWN),
+                )
+            content, media_type, ext = render_export(items, format)
+            safe = re.sub(r"[^A-Za-z0-9._-]+", "_", name).strip("._-") or "session"
+            filename = f"{safe}-logger-logs.{ext}"
             return Response(
                 content=content,
                 media_type=media_type,

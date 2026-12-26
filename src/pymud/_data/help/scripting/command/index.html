@@ -21,7 +21,7 @@
     
     
       
-        <title>命令对象（Command） - PyMUD 0.27.dev 文档</title>
+        <title>命令对象（Command） - PyMUD 0.27.dev+258 文档</title>
       
     
     
@@ -35,12 +35,8 @@
     
     
       
-        
-        
-        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
-      
     
-        <link rel="stylesheet" type="text/css" href="../../_static/sphinx_immaterial_theme.52c4e8fabf605a32c.min.css?v=d165d98b" />
+        <link rel="stylesheet" type="text/css" href="../../_static/sphinx_immaterial_theme.6f0d2a77b1b821632.min.css?v=27a6e6bb" />
         <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=2f42bc77" />
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
@@ -77,7 +73,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="页眉">
-    <a href="../../" title="PyMUD 0.27.dev 文档" class="md-header__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+    <a href="../../" title="PyMUD 0.27.dev+258 文档" class="md-header__button md-logo" aria-label="PyMUD 0.27.dev+258 文档" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
@@ -90,7 +86,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            PyMUD 0.27.dev 文档
+            PyMUD 0.27.dev+258 文档
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -190,12 +186,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="导航栏" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../../" title="PyMUD 0.27.dev 文档" class="md-nav__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+    <a href="../../" title="PyMUD 0.27.dev+258 文档" class="md-nav__button md-logo" aria-label="PyMUD 0.27.dev+258 文档" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
     </a>
-    PyMUD 0.27.dev 文档
+    PyMUD 0.27.dev+258 文档
   </label>
   
     <div class="md-nav__source">
@@ -702,6 +698,81 @@
       
   
   
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>日志与诊断</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            <span>日志与诊断</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../logging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>日志与回放</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
     
   
   
@@ -718,10 +789,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
         
           
-          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
             
   
   
@@ -734,8 +805,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_3">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
             <span class="md-nav__icon md-icon"></span>
             <span>脚本开发</span>
           </label>
@@ -758,7 +829,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_1" checked>
         
           
           <div class="md-nav__link md-nav__container">
@@ -775,14 +846,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_3_1" id="__nav_3_1_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_4_1" id="__nav_4_1_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_1_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_3_1">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4_1">
             <span class="md-nav__icon md-icon"></span>
             <span>脚本开发</span>
           </label>
@@ -805,7 +876,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1_1" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_1_1" checked>
         
           
           <div class="md-nav__link md-nav__container">
@@ -814,7 +885,7 @@
   
   
   <span class="md-ellipsis">
-    <span>4.<wbr> 本章页面导览</span>
+    <span>5.<wbr> 本章页面导览</span>
     
   </span>
   
@@ -822,16 +893,16 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_3_1_1" id="__nav_3_1_1_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_4_1_1" id="__nav_4_1_1_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_1_1_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_3_1_1">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_1_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4_1_1">
             <span class="md-nav__icon md-icon"></span>
-            <span>4.<wbr> 本章页面导览</span>
+            <span>5.<wbr> 本章页面导览</span>
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
             
@@ -1013,7 +1084,7 @@
   <a href="#id1" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>本页覆盖</span>
+      <span>1.<wbr> 本页覆盖</span>
     </span>
   </a>
   
@@ -1023,7 +1094,7 @@
   <a href="#id2" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>1.<wbr> Command 是什么</span>
+      <span>2.<wbr> Command 是什么</span>
     </span>
   </a>
   
@@ -1033,7 +1104,7 @@
   <a href="#id3" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr> 两条硬性要求</span>
+      <span>3.<wbr> 两条硬性要求</span>
     </span>
   </a>
   
@@ -1043,18 +1114,18 @@
   <a href="#id4" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr> 构造与参数</span>
+      <span>4.<wbr> 构造与参数</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="3. 构造与参数">
+    <nav class="md-nav" aria-label="4. 构造与参数">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#id5" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr>1 让模块加载时自动创建</span>
+      <span>4.<wbr>1 让模块加载时自动创建</span>
     </span>
   </a>
   
@@ -1069,18 +1140,18 @@
   <a href="#id6" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr> 生命周期</span>
+      <span>5.<wbr> 生命周期</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="4. 生命周期">
+    <nav class="md-nav" aria-label="5. 生命周期">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#id7" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr>1 任务管理</span>
+      <span>5.<wbr>1 任务管理</span>
     </span>
   </a>
   
@@ -1090,7 +1161,7 @@
   <a href="#id8" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr>2 谁负责清理</span>
+      <span>5.<wbr>2 谁负责清理</span>
     </span>
   </a>
   
@@ -1105,18 +1176,18 @@
   <a href="#id9" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>5.<wbr> 标准骨架</span>
+      <span>6.<wbr> 标准骨架</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="5. 标准骨架">
+    <nav class="md-nav" aria-label="6. 标准骨架">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#session-waitfor-cmd" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>5.<wbr>1 关于 session.<wbr>waitfor<wbr>(cmd, ...<wbr>)</span>
+      <span>6.<wbr>1 关于 session.<wbr>waitfor<wbr>(cmd, ...<wbr>)</span>
     </span>
   </a>
   
@@ -1131,7 +1202,7 @@
   <a href="#id10" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>6.<wbr> 三种调用方式</span>
+      <span>7.<wbr> 三种调用方式</span>
     </span>
   </a>
   
@@ -1141,7 +1212,7 @@
   <a href="#id11" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>7.<wbr> 结果常量</span>
+      <span>8.<wbr> 结果常量</span>
     </span>
   </a>
   
@@ -1151,18 +1222,18 @@
   <a href="#simplecommand" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>8.<wbr> Simple<wbr>Command</span>
+      <span>9.<wbr> Simple<wbr>Command</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="8. SimpleCommand">
+    <nav class="md-nav" aria-label="9. SimpleCommand">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#id12" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>8.<wbr>1 它做了什么</span>
+      <span>9.<wbr>1 它做了什么</span>
     </span>
   </a>
   
@@ -1172,7 +1243,7 @@
   <a href="#id13" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>8.<wbr>2 回调参数（注意是关键字参数）</span>
+      <span>9.<wbr>2 回调参数（注意是关键字参数）</span>
     </span>
   </a>
   
@@ -1182,7 +1253,7 @@
   <a href="#id14" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>8.<wbr>3 什么时候用，什么时候别用</span>
+      <span>9.<wbr>3 什么时候用，什么时候别用</span>
     </span>
   </a>
   
@@ -1197,7 +1268,7 @@
   <a href="#cmdmove" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>9.<wbr> 完整示例：移动命令 Cmd<wbr>Move</span>
+      <span>10.<wbr> 完整示例：移动命令 Cmd<wbr>Move</span>
     </span>
   </a>
   
@@ -1207,18 +1278,18 @@
   <a href="#id15" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>10.<wbr> 常见坑</span>
+      <span>11.<wbr> 常见坑</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="10. 常见坑">
+    <nav class="md-nav" aria-label="11. 常见坑">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#keepeval-true" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>10.<wbr>1 触发器会&#34;抢行&#34;：必须设 keep<wbr>Eval=True</span>
+      <span>11.<wbr>1 触发器会&#34;抢行&#34;：必须设 keep<wbr>Eval=True</span>
     </span>
   </a>
   
@@ -1228,7 +1299,7 @@
   <a href="#enabled" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>10.<wbr>2 同步路径不看 enabled，也不按优先级排序</span>
+      <span>11.<wbr>2 同步路径不看 enabled，也不按优先级排序</span>
     </span>
   </a>
   
@@ -1238,7 +1309,7 @@
   <a href="#reset" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>10.<wbr>3 忘记 reset<wbr>()</span>
+      <span>11.<wbr>3 忘记 reset<wbr>()</span>
     </span>
   </a>
   
@@ -1248,7 +1319,7 @@
   <a href="#id16" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>10.<wbr>4 等待任务泄漏</span>
+      <span>11.<wbr>4 等待任务泄漏</span>
     </span>
   </a>
   
@@ -1258,7 +1329,7 @@
   <a href="#id17" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>10.<wbr>5 触发器被禁用 → 永远等不到</span>
+      <span>11.<wbr>5 触发器被禁用 → 永远等不到</span>
     </span>
   </a>
   
@@ -1268,7 +1339,7 @@
   <a href="#id18" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>10.<wbr>6 卸载后自建对象残留</span>
+      <span>11.<wbr>6 卸载后自建对象残留</span>
     </span>
   </a>
   
@@ -1278,7 +1349,7 @@
   <a href="#exec-command" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>10.<wbr>7 命令内部用 exec_<wbr>command 递归调用自己</span>
+      <span>11.<wbr>7 命令内部用 exec_<wbr>command 递归调用自己</span>
     </span>
   </a>
   
@@ -1293,7 +1364,7 @@
   <a href="#id19" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>11.<wbr> 相关链接</span>
+      <span>12.<wbr> 相关链接</span>
     </span>
   </a>
   
@@ -1546,10 +1617,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
         
           
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
             
   
   
@@ -1562,8 +1633,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
             <span>命令参考</span>
           </label>
@@ -1621,10 +1692,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
             
   
   
@@ -1637,8 +1708,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             <span>API 速查</span>
           </label>
@@ -1840,10 +1911,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
         
           
-          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
             
   
   
@@ -1856,8 +1927,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             <span>旧版迁移</span>
           </label>
@@ -1939,10 +2010,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_8" >
         
           
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
             
   
   
@@ -1955,8 +2026,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
             <span class="md-nav__icon md-icon"></span>
             <span>其他</span>
           </label>
@@ -2069,7 +2140,7 @@
   <a href="#id1" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>本页覆盖</span>
+      <span>1.<wbr> 本页覆盖</span>
     </span>
   </a>
   
@@ -2079,7 +2150,7 @@
   <a href="#id2" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>1.<wbr> Command 是什么</span>
+      <span>2.<wbr> Command 是什么</span>
     </span>
   </a>
   
@@ -2089,7 +2160,7 @@
   <a href="#id3" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr> 两条硬性要求</span>
+      <span>3.<wbr> 两条硬性要求</span>
     </span>
   </a>
   
@@ -2099,18 +2170,18 @@
   <a href="#id4" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr> 构造与参数</span>
+      <span>4.<wbr> 构造与参数</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="3. 构造与参数">
+    <nav class="md-nav" aria-label="4. 构造与参数">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#id5" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr>1 让模块加载时自动创建</span>
+      <span>4.<wbr>1 让模块加载时自动创建</span>
     </span>
   </a>
   
@@ -2125,18 +2196,18 @@
   <a href="#id6" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr> 生命周期</span>
+      <span>5.<wbr> 生命周期</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="4. 生命周期">
+    <nav class="md-nav" aria-label="5. 生命周期">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#id7" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr>1 任务管理</span>
+      <span>5.<wbr>1 任务管理</span>
     </span>
   </a>
   
@@ -2146,7 +2217,7 @@
   <a href="#id8" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr>2 谁负责清理</span>
+      <span>5.<wbr>2 谁负责清理</span>
     </span>
   </a>
   
@@ -2161,18 +2232,18 @@
   <a href="#id9" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>5.<wbr> 标准骨架</span>
+      <span>6.<wbr> 标准骨架</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="5. 标准骨架">
+    <nav class="md-nav" aria-label="6. 标准骨架">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#session-waitfor-cmd" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>5.<wbr>1 关于 session.<wbr>waitfor<wbr>(cmd, ...<wbr>)</span>
+      <span>6.<wbr>1 关于 session.<wbr>waitfor<wbr>(cmd, ...<wbr>)</span>
     </span>
   </a>
   
@@ -2187,7 +2258,7 @@
   <a href="#id10" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>6.<wbr> 三种调用方式</span>
+      <span>7.<wbr> 三种调用方式</span>
     </span>
   </a>
   
@@ -2197,7 +2268,7 @@
   <a href="#id11" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>7.<wbr> 结果常量</span>
+      <span>8.<wbr> 结果常量</span>
     </span>
   </a>
   
@@ -2207,18 +2278,18 @@
   <a href="#simplecommand" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>8.<wbr> Simple<wbr>Command</span>
+      <span>9.<wbr> Simple<wbr>Command</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="8. SimpleCommand">
+    <nav class="md-nav" aria-label="9. SimpleCommand">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#id12" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>8.<wbr>1 它做了什么</span>
+      <span>9.<wbr>1 它做了什么</span>
     </span>
   </a>
   
@@ -2228,7 +2299,7 @@
   <a href="#id13" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>8.<wbr>2 回调参数（注意是关键字参数）</span>
+      <span>9.<wbr>2 回调参数（注意是关键字参数）</span>
     </span>
   </a>
   
@@ -2238,7 +2309,7 @@
   <a href="#id14" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>8.<wbr>3 什么时候用，什么时候别用</span>
+      <span>9.<wbr>3 什么时候用，什么时候别用</span>
     </span>
   </a>
   
@@ -2253,7 +2324,7 @@
   <a href="#cmdmove" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>9.<wbr> 完整示例：移动命令 Cmd<wbr>Move</span>
+      <span>10.<wbr> 完整示例：移动命令 Cmd<wbr>Move</span>
     </span>
   </a>
   
@@ -2263,18 +2334,18 @@
   <a href="#id15" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>10.<wbr> 常见坑</span>
+      <span>11.<wbr> 常见坑</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="10. 常见坑">
+    <nav class="md-nav" aria-label="11. 常见坑">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#keepeval-true" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>10.<wbr>1 触发器会&#34;抢行&#34;：必须设 keep<wbr>Eval=True</span>
+      <span>11.<wbr>1 触发器会&#34;抢行&#34;：必须设 keep<wbr>Eval=True</span>
     </span>
   </a>
   
@@ -2284,7 +2355,7 @@
   <a href="#enabled" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>10.<wbr>2 同步路径不看 enabled，也不按优先级排序</span>
+      <span>11.<wbr>2 同步路径不看 enabled，也不按优先级排序</span>
     </span>
   </a>
   
@@ -2294,7 +2365,7 @@
   <a href="#reset" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>10.<wbr>3 忘记 reset<wbr>()</span>
+      <span>11.<wbr>3 忘记 reset<wbr>()</span>
     </span>
   </a>
   
@@ -2304,7 +2375,7 @@
   <a href="#id16" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>10.<wbr>4 等待任务泄漏</span>
+      <span>11.<wbr>4 等待任务泄漏</span>
     </span>
   </a>
   
@@ -2314,7 +2385,7 @@
   <a href="#id17" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>10.<wbr>5 触发器被禁用 → 永远等不到</span>
+      <span>11.<wbr>5 触发器被禁用 → 永远等不到</span>
     </span>
   </a>
   
@@ -2324,7 +2395,7 @@
   <a href="#id18" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>10.<wbr>6 卸载后自建对象残留</span>
+      <span>11.<wbr>6 卸载后自建对象残留</span>
     </span>
   </a>
   
@@ -2334,7 +2405,7 @@
   <a href="#exec-command" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>10.<wbr>7 命令内部用 exec_<wbr>command 递归调用自己</span>
+      <span>11.<wbr>7 命令内部用 exec_<wbr>command 递归调用自己</span>
     </span>
   </a>
   
@@ -2349,7 +2420,7 @@
   <a href="#id19" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>11.<wbr> 相关链接</span>
+      <span>12.<wbr> 相关链接</span>
     </span>
   </a>
   
@@ -2374,9 +2445,9 @@
 <h1 id="command"><span id="命令对象command"></span>命令对象（Command）<a class="headerlink" href="#command" title="链接到此标题。">¶</a></h1>
 <blockquote>
 <div><p>把「输入一条命令 → 等待服务器响应 → 判定结果 → 决定下一步」封装成一个可复用的对象。
-适用版本：api_version 0.33.0 · 包 0.27.dev 系列</p>
+适用版本：api_version 0.37.1 · 包 0.27.dev 系列</p>
 </div></blockquote>
-<h2 id="id1"><span id="本页覆盖"></span>本页覆盖<a class="headerlink" href="#id1" title="链接到此标题。">¶</a></h2>
+<h2 id="id1"><span id="1-本页覆盖"></span>1. 本页覆盖<a class="headerlink" href="#id1" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p>Command 解决什么问题，与 Alias / Trigger 的分工</p></li>
 <li><p>继承 Command 的两条硬性要求</p></li>
@@ -2388,7 +2459,7 @@
 <li><p>完整可复制示例：移动命令 <code class="docutils literal notranslate"><span class="pre">CmdMove</span></code></p></li>
 <li><p>七个常见坑（含实测确认的行为差异）</p></li>
 </ul>
-<h2 id="id2"><span id="1-command-是什么"></span>1. Command 是什么<a class="headerlink" href="#id2" title="链接到此标题。">¶</a></h2>
+<h2 id="id2"><span id="2-command-是什么"></span>2. Command 是什么<a class="headerlink" href="#id2" title="链接到此标题。">¶</a></h2>
 <p>别名（Alias）和触发器（Trigger）的回调都是&quot;打完就结束&quot;的：匹配上、执行完回调，函数就返回了。</p>
 <p>但很多场景需要<strong>一条命令能保证处理完再返回</strong>——比如&quot;往北走一步，走完要知道成没成功，失败还要重试&quot;。这时你需要的不是一行回调代码，而是一个可以 <code class="docutils literal notranslate"><span class="pre">await</span></code> 的对象。</p>
 <p><code class="docutils literal notranslate"><span class="pre">Command</span></code> 就是为这件事设计的：它是一个<strong>协程对象</strong>，<code class="docutils literal notranslate"><span class="pre">execute()</span></code> 内部可以等待服务器响应、可以重试、可以返回判定结果。</p>
@@ -2432,7 +2503,7 @@
 <p class="admonition-title">备注</p>
 <p>一句话记忆：<strong>Alias 是&quot;把输入换成另一串输入&quot;，Trigger 是&quot;看到某行就做点什么&quot;，Command 是&quot;把一次完整的命令交互（发出去 + 等回来 + 判定）做成一个对象&quot;。</strong></p>
 </div>
-<h2 id="id3"><span id="2-两条硬性要求"></span>2. 两条硬性要求<a class="headerlink" href="#id3" title="链接到此标题。">¶</a></h2>
+<h2 id="id3"><span id="3-两条硬性要求"></span>3. 两条硬性要求<a class="headerlink" href="#id3" title="链接到此标题。">¶</a></h2>
 <ol class="arabic simple">
 <li><p><strong>必须继承</strong>。<code class="docutils literal notranslate"><span class="pre">Command</span></code> 只是框架，不能直接 <code class="docutils literal notranslate"><span class="pre">Command(session,</span> <span class="pre">patterns=...)</span></code> 就用。</p></li>
 <li><p><strong>必须覆盖 <code class="docutils literal notranslate"><span class="pre">execute</span></code></strong>。<code class="docutils literal notranslate"><span class="pre">execute</span></code> 是 <code class="docutils literal notranslate"><span class="pre">async</span></code> 方法，签名固定为：</p></li>
@@ -2454,7 +2525,7 @@
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">SUCCESS</span>
 </code></pre></div>
 </div>
-<h2 id="id4"><span id="3-构造与参数"></span>3. 构造与参数<a class="headerlink" href="#id4" title="链接到此标题。">¶</a></h2>
+<h2 id="id4"><span id="4-构造与参数"></span>4. 构造与参数<a class="headerlink" href="#id4" title="链接到此标题。">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">Command</span></code> 继承自匹配对象基类，构造参数与 Alias / Trigger 完全一致（<code class="docutils literal notranslate"><span class="pre">patterns</span></code>、<code class="docutils literal notranslate"><span class="pre">id</span></code>、<code class="docutils literal notranslate"><span class="pre">group</span></code>、<code class="docutils literal notranslate"><span class="pre">enabled</span></code>、<code class="docutils literal notranslate"><span class="pre">priority</span></code>、<code class="docutils literal notranslate"><span class="pre">timeout</span></code>、<code class="docutils literal notranslate"><span class="pre">isRegExp</span></code>、<code class="docutils literal notranslate"><span class="pre">ignoreCase</span></code>、<code class="docutils literal notranslate"><span class="pre">keepEval</span></code>），详见 <a class="reference internal" href="../match-objects/"><span class="std std-doc">匹配对象</span></a>。</p>
 <p>几个要点：</p>
 <ul class="simple">
@@ -2463,7 +2534,7 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">id</span></code> 自动生成时以 <code class="docutils literal notranslate"><span class="pre">cmd</span></code> 开头（<code class="docutils literal notranslate"><span class="pre">cmd_1</span></code>、<code class="docutils literal notranslate"><span class="pre">cmd_2</span></code> …），建议自己指定可读的名字。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">timeout</span></code> 是通用超时字段，默认 <code class="docutils literal notranslate"><span class="pre">10</span></code> 秒；<code class="docutils literal notranslate"><span class="pre">SimpleCommand</span></code> 直接用它作为每轮等待的上限，自定义 <code class="docutils literal notranslate"><span class="pre">Command</span></code> 则要自己在等待时用它（如 <code class="docutils literal notranslate"><span class="pre">asyncio.wait(...,</span> <span class="pre">timeout=self.timeout)</span></code>）。</p></li>
 </ul>
-<h3 id="id5"><span id="31-让模块加载时自动创建"></span>3.1 让模块加载时自动创建<a class="headerlink" href="#id5" title="链接到此标题。">¶</a></h3>
+<h3 id="id5"><span id="41-让模块加载时自动创建"></span>4.1 让模块加载时自动创建<a class="headerlink" href="#id5" title="链接到此标题。">¶</a></h3>
 <p>如果你的命令对象希望<strong>随模块自动加载</strong>，让它<strong>同时继承 <code class="docutils literal notranslate"><span class="pre">IConfig</span></code></strong>：</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pymud</span><span class="w"> </span><span class="kn">import</span> <span class="n">Command</span><span class="p">,</span> <span class="n">IConfig</span><span class="p">,</span> <span class="n">Session</span>
 
@@ -2478,7 +2549,7 @@
 <li><p>继承 <code class="docutils literal notranslate"><span class="pre">IConfig</span></code> 后，模块文件被加载时框架会自动创建这个类的实例（详见 <a class="reference internal" href="../module-and-config/"><span class="std std-doc">模块与 IConfig</span></a>）。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">IConfig</span></code> 的 <code class="docutils literal notranslate"><span class="pre">__unload__()</span></code> 会自动清理装饰器创建的对象（<code class="docutils literal notranslate"><span class="pre">self.objs</span></code>）并把命令自身从会话移除——所以你的 <code class="docutils literal notranslate"><span class="pre">__unload__()</span></code> 里要<strong>调用 <code class="docutils literal notranslate"><span class="pre">super().__unload__()</span></code></strong>。</p></li>
 </ul>
-<h2 id="id6"><span id="4-生命周期"></span>4. 生命周期<a class="headerlink" href="#id6" title="链接到此标题。">¶</a></h2>
+<h2 id="id6"><span id="5-生命周期"></span>5. 生命周期<a class="headerlink" href="#id6" title="链接到此标题。">¶</a></h2>
 <table class="docutils data align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>阶段</p></th>
@@ -2511,7 +2582,7 @@
     <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">__unload__</span><span class="p">()</span>                  <span class="c1"># 交给父类（IConfig）继续清理</span>
 </code></pre></div>
 </div>
-<h3 id="id7"><span id="41-任务管理"></span>4.1 任务管理<a class="headerlink" href="#id7" title="链接到此标题。">¶</a></h3>
+<h3 id="id7"><span id="51-任务管理"></span>5.1 任务管理<a class="headerlink" href="#id7" title="链接到此标题。">¶</a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">Command</span></code> 继承的对象级任务接口（同时登记到会话任务集）：</p>
 <table class="docutils data align-default">
 <thead>
@@ -2529,7 +2600,7 @@
 </tbody>
 </table>
 <p>命令里等待响应时创建的任务，<strong>用完要 <code class="docutils literal notranslate"><span class="pre">remove_task</span></code></strong>，否则会一直挂在会话任务集里。</p>
-<h3 id="id8"><span id="42-谁负责清理"></span>4.2 谁负责清理<a class="headerlink" href="#id8" title="链接到此标题。">¶</a></h3>
+<h3 id="id8"><span id="52-谁负责清理"></span>5.2 谁负责清理<a class="headerlink" href="#id8" title="链接到此标题。">¶</a></h3>
 <table class="docutils data align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>对象的来源</p></th>
@@ -2546,7 +2617,7 @@
 </tbody>
 </table>
 <p>手动创建的对象<strong>不会</strong>被框架托管。把它们塞进 <code class="docutils literal notranslate"><span class="pre">self.objs</span></code> 是不管用的——<code class="docutils literal notranslate"><span class="pre">self.objs</span></code> 只装装饰器创建的对象（详见 <a class="reference internal" href="../module-and-config/"><span class="std std-doc">模块与 IConfig</span></a>）。</p>
-<h2 id="id9"><span id="5-标准骨架"></span>5. 标准骨架<a class="headerlink" href="#id9" title="链接到此标题。">¶</a></h2>
+<h2 id="id9"><span id="6-标准骨架"></span>6. 标准骨架<a class="headerlink" href="#id9" title="链接到此标题。">¶</a></h2>
 <p>绝大多数命令都是同一个四步套路：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span><code>匹配（patterns） → 发送（writeline） → 等待（等触发器） → 判定（返回结果常量）
 </code></pre></div>
@@ -2559,7 +2630,7 @@
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">session</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
         <span class="n">kwargs</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"id"</span><span class="p">,</span> <span class="s2">"cmd_look"</span><span class="p">)</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">session</span><span class="p">,</span> <span class="n">patterns</span><span class="o">=</span><span class="sa">r</span><span class="s2">"^l$"</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-        <span class="c1"># keepEval=True 很重要：见 §10.1</span>
+        <span class="c1"># keepEval=True 很重要：见 §11.1</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_tris</span> <span class="o">=</span> <span class="p">[</span>
             <span class="n">Trigger</span><span class="p">(</span><span class="n">session</span><span class="p">,</span> <span class="sa">r</span><span class="s2">"^你正站在"</span><span class="p">,</span> <span class="n">group</span><span class="o">=</span><span class="s2">"cmd.look"</span><span class="p">,</span>
                     <span class="n">enabled</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">keepEval</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
@@ -2593,14 +2664,14 @@
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">SUCCESS</span>
 </code></pre></div>
 </div>
-<h3 id="session-waitfor-cmd"><span id="51-关于-sessionwaitforcmd-"></span>5.1 关于 <code class="docutils literal notranslate"><span class="pre">session.waitfor(cmd,</span> <span class="pre">...)</span></code><a class="headerlink" href="#session-waitfor-cmd" title="链接到此标题。">¶</a></h3>
+<h3 id="session-waitfor-cmd"><span id="61-关于-sessionwaitforcmd-"></span>6.1 关于 <code class="docutils literal notranslate"><span class="pre">session.waitfor(cmd,</span> <span class="pre">...)</span></code><a class="headerlink" href="#session-waitfor-cmd" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p>内部顺序是：先 <code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">asyncio.sleep(0.05)</span></code>，再 <code class="docutils literal notranslate"><span class="pre">writeline(cmd)</span></code>，最后等待传入的可等待对象。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">writeline</span></code> <strong>不做</strong>别名 / 命令解析，所以命令内部发出的行<strong>不会再次匹配到自己</strong>，天然避免递归。</p></li>
 <li><p>但如果你在 <code class="docutils literal notranslate"><span class="pre">execute</span></code> 里改用 <code class="docutils literal notranslate"><span class="pre">session.exec_command(cmd)</span></code>，那一行会被重新送进匹配流程，<strong>可能再次命中本命令而无限递归</strong>。命令内部要发同样的文本，请用 <code class="docutils literal notranslate"><span class="pre">writeline</span></code> 或 <code class="docutils literal notranslate"><span class="pre">waitfor</span></code>。</p></li>
 <li><p>也可以完全手写：<code class="docutils literal notranslate"><span class="pre">self.session.writeline(cmd)</span></code> 然后 <code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">asyncio.wait(...)</span></code>，效果等价。</p></li>
 </ul>
-<h2 id="id10"><span id="6-三种调用方式"></span>6. 三种调用方式<a class="headerlink" href="#id10" title="链接到此标题。">¶</a></h2>
+<h2 id="id10"><span id="7-三种调用方式"></span>7. 三种调用方式<a class="headerlink" href="#id10" title="链接到此标题。">¶</a></h2>
 <table class="docutils data align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>方式</p></th>
@@ -2649,9 +2720,9 @@
 </ul>
 <div class="warning admonition">
 <p class="admonition-title">警告</p>
-<p>方式一走的是<strong>同步</strong>路径，它遍历命令对象时<strong>当前不按 <code class="docutils literal notranslate"><span class="pre">enabled</span></code> 过滤、也不按 <code class="docutils literal notranslate"><span class="pre">priority</span></code> 排序</strong>（一个已禁用的命令仍可能被执行）；方式二（异步）会正确过滤并排序；方式三直接调用 <code class="docutils literal notranslate"><span class="pre">execute</span></code>，根本不走匹配。需要严格按启停和优先级调度时，请用方式二或方式三（详见 §10.2）。</p>
+<p>方式一走的是<strong>同步</strong>路径，它遍历命令对象时<strong>当前不按 <code class="docutils literal notranslate"><span class="pre">enabled</span></code> 过滤、也不按 <code class="docutils literal notranslate"><span class="pre">priority</span></code> 排序</strong>（一个已禁用的命令仍可能被执行）；方式二（异步）会正确过滤并排序；方式三直接调用 <code class="docutils literal notranslate"><span class="pre">execute</span></code>，根本不走匹配。需要严格按启停和优先级调度时，请用方式二或方式三（详见 §11.2）。</p>
 </div>
-<h2 id="id11"><span id="7-结果常量"></span>7. 结果常量<a class="headerlink" href="#id11" title="链接到此标题。">¶</a></h2>
+<h2 id="id11"><span id="8-结果常量"></span>8. 结果常量<a class="headerlink" href="#id11" title="链接到此标题。">¶</a></h2>
 <p>命令执行完通常返回一个&quot;状态码&quot;，框架统一用这几个常量：</p>
 <table class="docutils data align-default">
 <thead>
@@ -2694,7 +2765,7 @@
 </code></pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">execute()</span></code> 的返回值<strong>不限于</strong>这几个常量——返回什么都行，<code class="docutils literal notranslate"><span class="pre">State</span></code>、字典、字符串都可以。只要调用方知道怎么解读就行。</p>
-<h2 id="simplecommand"><span id="8-simplecommand"></span>8. SimpleCommand<a class="headerlink" href="#simplecommand" title="链接到此标题。">¶</a></h2>
+<h2 id="simplecommand"><span id="9-simplecommand"></span>9. SimpleCommand<a class="headerlink" href="#simplecommand" title="链接到此标题。">¶</a></h2>
 <p>当你的命令只需要&quot;匹配一组成功响应 / 失败响应 / 重试响应&quot;时，用现成的 <code class="docutils literal notranslate"><span class="pre">SimpleCommand</span></code> 就行，不用自己写 <code class="docutils literal notranslate"><span class="pre">execute</span></code>。</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pymud</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimpleCommand</span><span class="p">,</span> <span class="n">Trigger</span>
 </code></pre></div>
@@ -2730,7 +2801,7 @@
 </tbody>
 </table>
 <p>其它关键字参数（<code class="docutils literal notranslate"><span class="pre">timeout</span></code>、<code class="docutils literal notranslate"><span class="pre">id</span></code>、<code class="docutils literal notranslate"><span class="pre">group</span></code>、<code class="docutils literal notranslate"><span class="pre">enabled</span></code> …）与其它对象一致。</p>
-<h3 id="id12"><span id="81-它做了什么"></span>8.1 它做了什么<a class="headerlink" href="#id12" title="链接到此标题。">¶</a></h3>
+<h3 id="id12"><span id="91-它做了什么"></span>9.1 它做了什么<a class="headerlink" href="#id12" title="链接到此标题。">¶</a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">SimpleCommand</span></code> 的默认 <code class="docutils literal notranslate"><span class="pre">execute</span></code> 流程是固定的：</p>
 <ol class="arabic simple">
 <li><p>复位所有触发器；</p></li>
@@ -2746,7 +2817,7 @@
 </ul>
 </li>
 </ol>
-<h3 id="id13"><span id="82-回调参数注意是关键字参数"></span>8.2 回调参数（注意是关键字参数）<a class="headerlink" href="#id13" title="链接到此标题。">¶</a></h3>
+<h3 id="id13"><span id="92-回调参数注意是关键字参数"></span>9.2 回调参数（注意是关键字参数）<a class="headerlink" href="#id13" title="链接到此标题。">¶</a></h3>
 <table class="docutils data align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>回调</p></th>
@@ -2767,7 +2838,7 @@
 </table>
 <p>这与 <code class="docutils literal notranslate"><span class="pre">Trigger</span></code> / <code class="docutils literal notranslate"><span class="pre">Alias</span></code> 的位置参数 <code class="docutils literal notranslate"><span class="pre">(id,</span> <span class="pre">line,</span> <span class="pre">wildcards)</span></code> <strong>不一样</strong>，写回调时别搞混。</p>
 <p>三个回调都可以写成 <code class="docutils literal notranslate"><span class="pre">async</span></code> 函数——框架会把它作为后台任务执行，不会阻塞命令返回。</p>
-<h3 id="id14"><span id="83-什么时候用什么时候别用"></span>8.3 什么时候用，什么时候别用<a class="headerlink" href="#id14" title="链接到此标题。">¶</a></h3>
+<h3 id="id14"><span id="93-什么时候用什么时候别用"></span>9.3 什么时候用，什么时候别用<a class="headerlink" href="#id14" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p><strong>适合</strong>：一条命令只有&quot;成功 / 失败&quot;两种明确响应，不需要在响应里做复杂判断。</p></li>
 <li><p><strong>不适合</strong>：需要根据响应内容分支、需要多次交互、需要在中途插入别的动作——这些都应该自己继承 <code class="docutils literal notranslate"><span class="pre">Command</span></code> 写 <code class="docutils literal notranslate"><span class="pre">execute</span></code>。</p></li>
@@ -2775,10 +2846,10 @@
 <p><code class="docutils literal notranslate"><span class="pre">SimpleCommand</span></code> 名字里的&quot;Simple&quot;指的是<strong>代码量少</strong>，不是<strong>功能简单</strong>。</p>
 <div class="warning admonition">
 <p class="admonition-title">警告</p>
-<p><code class="docutils literal notranslate"><span class="pre">SimpleCommand</span></code> 的触发器必须 <code class="docutils literal notranslate"><span class="pre">enabled=True</span></code>——禁用的触发器不参与匹配，命令只能等到超时；再设 <code class="docutils literal notranslate"><span class="pre">keepEval=True</span></code>——避免这行响应被排在它前面的触发器截走（见 §10.1）。</p>
+<p><code class="docutils literal notranslate"><span class="pre">SimpleCommand</span></code> 的触发器必须 <code class="docutils literal notranslate"><span class="pre">enabled=True</span></code>——禁用的触发器不参与匹配，命令只能等到超时；再设 <code class="docutils literal notranslate"><span class="pre">keepEval=True</span></code>——避免这行响应被排在它前面的触发器截走（见 §11.1）。</p>
 </div>
-<h2 id="cmdmove"><span id="9-完整示例移动命令-cmdmove"></span>9. 完整示例：移动命令 CmdMove<a class="headerlink" href="#cmdmove" title="链接到此标题。">¶</a></h2>
-<p>下面这个例子实现了&quot;往某个方向走一步，走不通就重试，最多试 5 次&quot;。它把 §5 的骨架补全成了可以直接抄改的样子。</p>
+<h2 id="cmdmove"><span id="10-完整示例移动命令-cmdmove"></span>10. 完整示例：移动命令 CmdMove<a class="headerlink" href="#cmdmove" title="链接到此标题。">¶</a></h2>
+<p>下面这个例子实现了&quot;往某个方向走一步，走不通就重试，最多试 5 次&quot;。它把 §6 的骨架补全成了可以直接抄改的样子。</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pymud</span><span class="w"> </span><span class="kn">import</span> <span class="n">Command</span><span class="p">,</span> <span class="n">IConfig</span><span class="p">,</span> <span class="n">Session</span><span class="p">,</span> <span class="n">Trigger</span>
 
@@ -2889,8 +2960,8 @@
 <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">session</span><span class="o">.</span><span class="n">cmds</span><span class="o">.</span><span class="n">cmd_move</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"n"</span><span class="p">)</span>
 </code></pre></div>
 </div>
-<h2 id="id15"><span id="10-常见坑"></span>10. 常见坑<a class="headerlink" href="#id15" title="链接到此标题。">¶</a></h2>
-<h3 id="keepeval-true"><span id="101-触发器会抢行必须设-keepevaltrue"></span>10.1 触发器会&quot;抢行&quot;：必须设 <code class="docutils literal notranslate"><span class="pre">keepEval=True</span></code><a class="headerlink" href="#keepeval-true" title="链接到此标题。">¶</a></h3>
+<h2 id="id15"><span id="11-常见坑"></span>11. 常见坑<a class="headerlink" href="#id15" title="链接到此标题。">¶</a></h2>
+<h3 id="keepeval-true"><span id="111-触发器会抢行必须设-keepevaltrue"></span>11.1 触发器会&quot;抢行&quot;：必须设 <code class="docutils literal notranslate"><span class="pre">keepEval=True</span></code><a class="headerlink" href="#keepeval-true" title="链接到此标题。">¶</a></h3>
 <p><strong>这是最容易踩、也最难查的一个坑。</strong></p>
 <p>同一行服务器数据，只会喂给<strong>第一个</strong>匹配上的触发器；一旦某个触发器的 <code class="docutils literal notranslate"><span class="pre">keepEval</span></code> 是 <code class="docutils literal notranslate"><span class="pre">False</span></code>（默认值），<strong>这一行就不会再传给后面的触发器</strong>。</p>
 <p>触发器的检查顺序是 <code class="docutils literal notranslate"><span class="pre">priority</span></code> 升序，同优先级按注册先后。</p>
@@ -2908,7 +2979,7 @@
 <li><p>反过来，如果你希望同一行的<strong>所有</strong>匹配触发器都收到，也给它们都设 <code class="docutils literal notranslate"><span class="pre">keepEval=True</span></code>；</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">keepEval=True</span></code> 只影响&quot;这一行还要不要继续往下派发&quot;，不影响触发器本身能否命中。</p></li>
 </ul>
-<h3 id="enabled"><span id="102-同步路径不看-enabled也不按优先级排序"></span>10.2 同步路径不看 <code class="docutils literal notranslate"><span class="pre">enabled</span></code>，也不按优先级排序<a class="headerlink" href="#enabled" title="链接到此标题。">¶</a></h3>
+<h3 id="enabled"><span id="112-同步路径不看-enabled也不按优先级排序"></span>11.2 同步路径不看 <code class="docutils literal notranslate"><span class="pre">enabled</span></code>，也不按优先级排序<a class="headerlink" href="#enabled" title="链接到此标题。">¶</a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">session.exec_command()</span></code> / <code class="docutils literal notranslate"><span class="pre">session.exec()</span></code> 的同步路径在遍历命令对象时，<strong>当前不按 <code class="docutils literal notranslate"><span class="pre">enabled</span></code> 过滤，也不按 <code class="docutils literal notranslate"><span class="pre">priority</span></code> 排序</strong>（异步路径 <code class="docutils literal notranslate"><span class="pre">exec_async</span></code> / <code class="docutils literal notranslate"><span class="pre">exec_command_async</span></code> 是正确的）。</p>
 <p>也就是说：一个 <code class="docutils literal notranslate"><span class="pre">enabled=False</span></code> 的命令，在同步路径下<strong>仍可能被执行</strong>。</p>
 <p>对策：</p>
@@ -2916,18 +2987,18 @@
 <li><p>需要严格按启停 / 优先级调度时，用 <code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">session.exec_async(...)</span></code> 或 <code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">session.exec_command_async(...)</span></code>；</p></li>
 <li><p>或者直接用 <code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">session.cmds.&lt;id&gt;.execute(...)</span></code>（方式三），完全绕开匹配。</p></li>
 </ul>
-<h3 id="reset"><span id="103-忘记-reset"></span>10.3 忘记 <code class="docutils literal notranslate"><span class="pre">reset()</span></code><a class="headerlink" href="#reset" title="链接到此标题。">¶</a></h3>
+<h3 id="reset"><span id="113-忘记-reset"></span>11.3 忘记 <code class="docutils literal notranslate"><span class="pre">reset()</span></code><a class="headerlink" href="#reset" title="链接到此标题。">¶</a></h3>
 <p>命令对象会复用。上一轮没等完的等待任务还挂在对象上，下一轮就会串。<code class="docutils literal notranslate"><span class="pre">execute()</span></code> 开头<strong>第一件事</strong>就是 <code class="docutils literal notranslate"><span class="pre">self.reset()</span></code>。</p>
-<h3 id="id16"><span id="104-等待任务泄漏"></span>10.4 等待任务泄漏<a class="headerlink" href="#id16" title="链接到此标题。">¶</a></h3>
+<h3 id="id16"><span id="114-等待任务泄漏"></span>11.4 等待任务泄漏<a class="headerlink" href="#id16" title="链接到此标题。">¶</a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">asyncio.wait</span></code> 返回后，<code class="docutils literal notranslate"><span class="pre">pending</span></code> 里的任务仍在等待服务器响应（<code class="docutils literal notranslate"><span class="pre">triggered()</span></code> 本身<strong>没有超时</strong>）。不取消它们，它们会一直挂着，直到触发器被删除或会话关闭。收尾时逐个 <code class="docutils literal notranslate"><span class="pre">self.remove_task(t)</span></code>。</p>
-<h3 id="id17"><span id="105-触发器被禁用--永远等不到"></span>10.5 触发器被禁用 → 永远等不到<a class="headerlink" href="#id17" title="链接到此标题。">¶</a></h3>
+<h3 id="id17"><span id="115-触发器被禁用--永远等不到"></span>11.5 触发器被禁用 → 永远等不到<a class="headerlink" href="#id17" title="链接到此标题。">¶</a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">enabled=False</span></code> 的触发器<strong>不参与匹配</strong>，<code class="docutils literal notranslate"><span class="pre">onServerData</span></code> 会直接跳过它。命令里的触发器如果没启用，<code class="docutils literal notranslate"><span class="pre">execute</span></code> 只会等到超时。</p>
-<h3 id="id18"><span id="106-卸载后自建对象残留"></span>10.6 卸载后自建对象残留<a class="headerlink" href="#id18" title="链接到此标题。">¶</a></h3>
+<h3 id="id18"><span id="116-卸载后自建对象残留"></span>11.6 卸载后自建对象残留<a class="headerlink" href="#id18" title="链接到此标题。">¶</a></h3>
 <p>手动创建的触发器不会随命令一起消失。忘了在 <code class="docutils literal notranslate"><span class="pre">__unload__()</span></code> 里 <code class="docutils literal notranslate"><span class="pre">delObjects</span></code>，它们会继续留在会话里匹配文本。可以用 <code class="docutils literal notranslate"><span class="pre">#cmd</span> <span class="pre">&lt;id&gt;</span> <span class="pre">del</span></code> 查看和清理（见 <a class="reference internal" href="../../commands/objects/"><span class="std std-doc">对象管理命令</span></a>）。</p>
 <p>删除触发器时如果有协程正在等它，那个协程会收到 <code class="docutils literal notranslate"><span class="pre">TriggerCancelled</span></code> 异常（见 <a class="reference internal" href="../match-objects/"><span class="std std-doc">匹配对象</span></a>）；如果协程刚好已被取消但还没收尾，日志里可能出现一条 <code class="docutils literal notranslate"><span class="pre">Future</span> <span class="pre">exception</span> <span class="pre">was</span> <span class="pre">never</span> <span class="pre">retrieved</span></code> 提示——<strong>不影响功能</strong>，可以忽略。</p>
-<h3 id="exec-command"><span id="107-命令内部用-exec_command-递归调用自己"></span>10.7 命令内部用 <code class="docutils literal notranslate"><span class="pre">exec_command</span></code> 递归调用自己<a class="headerlink" href="#exec-command" title="链接到此标题。">¶</a></h3>
+<h3 id="exec-command"><span id="117-命令内部用-exec_command-递归调用自己"></span>11.7 命令内部用 <code class="docutils literal notranslate"><span class="pre">exec_command</span></code> 递归调用自己<a class="headerlink" href="#exec-command" title="链接到此标题。">¶</a></h3>
 <p>在 <code class="docutils literal notranslate"><span class="pre">execute()</span></code> 里用 <code class="docutils literal notranslate"><span class="pre">session.exec_command(cmd)</span></code> 发同样的文本，这一行会重新进入匹配流程，可能再次命中本命令 → 无限递归。命令内部请用 <code class="docutils literal notranslate"><span class="pre">writeline</span></code> / <code class="docutils literal notranslate"><span class="pre">waitfor</span></code>。</p>
-<h2 id="id19"><span id="11-相关链接"></span>11. 相关链接<a class="headerlink" href="#id19" title="链接到此标题。">¶</a></h2>
+<h2 id="id19"><span id="12-相关链接"></span>12. 相关链接<a class="headerlink" href="#id19" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p><a class="reference internal" href="../match-objects/"><span class="std std-doc">匹配对象</span></a>：六类对象的构造参数与回调签名</p></li>
 <li><p><a class="reference internal" href="../execution-api/"><span class="std std-doc">执行 API</span></a>：<code class="docutils literal notranslate"><span class="pre">writeline</span></code> / <code class="docutils literal notranslate"><span class="pre">exec*</span></code> / <code class="docutils literal notranslate"><span class="pre">waitfor</span></code> / <code class="docutils literal notranslate"><span class="pre">wait_triggers</span></code> 的选择</p></li>

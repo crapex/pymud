@@ -1,9 +1,9 @@
 # 术语表
 
 > 文档与会话中出现的关键概念、缩写与默认值速查。
-> 适用版本：api_version 0.33.0 · 包 0.27.dev 系列
+> 适用版本：api_version 0.37.1 · 包 0.27.dev 系列
 
-## 本页覆盖
+## 1. 本页覆盖
 
 | 分类 | 内容 |
 |---|---|
@@ -15,7 +15,7 @@
 | 配置与数据 | 基线 / 用户配置、深合并、会话库、持久化、回放 |
 | 网络与安全 | 鉴权令牌、默认账号、MUD 协议缩写 |
 
-## 一、基础术语
+## 2. 基础术语
 
 | 术语 | 英文 | 含义 |
 |---|---|---|
@@ -28,7 +28,7 @@
 | 错误码 | Error code | 5 位 `LAMSS` 业务码，见 [错误码速查](reference/error-codes.md) |
 | 嵌入命令 | Embedded command | 输入框中以 `#` 开头的命令，由后端执行而非发给 MUD 服务器，见 [命令参考](commands/index.md) |
 
-## 二、事件、Trace 与同步
+## 3. 事件、Trace 与同步
 
 | 术语 | 英文 | 含义 |
 |---|---|---|
@@ -44,7 +44,7 @@
 | 事件总线 | EventBus | 进程内异步事件总线；`session.application.event_bus`；支持 `publish` / `publish_nowait` / `subscribe` |
 | 订阅 | Subscription | WS 连接对某会话事件流的订阅；或 EventBus 的 handler 句柄；退订用 `unsubscribe()` |
 
-## 三、脚本与对象
+## 4. 脚本与对象
 
 | 术语 | 英文 | 含义 |
 |---|---|---|
@@ -61,7 +61,7 @@
 | 插件 | Plugin | 含 `PLUGIN_NAME` / `PLUGIN_DESC` 与 `PLUGIN_*` 钩子的模块，见 [插件](scripting/plugins.md) |
 | 托管对象 | — | 通过装饰器在 `IConfig` 类上创建、随 `IConfig` 自动注册 / 清理的对象（`self.objs` / `self.obj(id)`） |
 
-## 四、变量、条件与历史
+## 5. 变量、条件与历史
 
 | 术语 | 英文 | 含义 |
 |---|---|---|
@@ -79,7 +79,7 @@
 | 合成快照事件 | Snapshot event | `Watcher.wait()` 在条件已成立时立即返回的事件（`trigger.change == "snapshot"`、`seq = 0`） |
 | 等待者 | Waiter | 通过 `await` 等待条件成立的协程；反注册时抛 `WatcherCancelled` |
 
-## 五、界面与交互
+## 6. 界面与交互
 
 | 术语 | 英文 | 含义 |
 |---|---|---|
@@ -104,7 +104,7 @@
 | 触发标记 | Trigger mark | 终端与回放页**行尾**最后一列的 ⚡（渲染层装饰，不占正文列），悬停看触发器详情 |
 | 条件命中调试行 | Watcher debug | 前端把 `watcher_fired` 渲染为调试行；受 `terminal.watcher_debug` 控制 |
 
-## 六、配置与数据
+## 7. 配置与数据
 
 | 术语 | 英文 | 含义 |
 |---|---|---|
@@ -116,14 +116,14 @@
 | 需重启 | Requires restart | `fastapi.*` 字段修改后须重启后端 |
 | 密钥字段 | Secret | `fastapi.jwt_secret` / `fastapi.service_tokens` / 角色密码：只写不读 |
 | 持久化 | Persistence | 会话 Trace 与变量写入 SQLite 的能力（`persistence.*`） |
-| 会话库 | `session.db` | 每会话一个库：`{files_root_dir}/{persistence.dir}/{slug}/session.db`，含 `meta` / `traces` / `variables` / `var_changes` 表 |
+| 会话库 | `{slug}.db` | 每会话一个库：`{files_root_dir}/{persistence.dir}/{slug}.db`，含 `meta` / `traces` / `variables` / `var_changes` / `logger_logs` 表（旧 `{slug}/session.db` 自动迁移） |
 | slug | — | 会话名清洗后的目录名；冲突时追加会话名的哈希后缀 |
 | 变量快照 | Variables snapshot | 会话变量的持久化副本；加载时替换当前变量 |
 | 变更日志 | `var_changes` | 可选的变量变化记录表（`persistence.variables_changelog`） |
 | 回放 | Replay | `/replay` 页面：按会话库回查、搜索、导出与清理历史，见 [日志回放](ui/replay.md) |
 | 导出 | Export | 回放事件导出为 `.ansi` / `.txt` / `.json` |
 
-## 七、鉴权与网络
+## 8. 鉴权与网络
 
 | 术语 | 英文 | 含义 |
 |---|---|---|
@@ -143,13 +143,13 @@
 | MXP | MUD eXtension Protocol | 扩展协议；仅握手与链接子集，默认关闭 |
 | MSP | MUD Sound Protocol | 音频协议；**暂未实现**，默认关闭 |
 
-## 八、相关页面
+## 9. 相关页面
 
 - API 速查：[Session](reference/session-api.md) · [对象与装饰器](reference/objects-api.md) · [条件](reference/conditions.md) · [事件与回调](reference/events-and-callbacks.md) · [状态面板 schema](reference/status-panel-schema.md) · [配置字段](reference/settings-schema.md) · [错误码](reference/error-codes.md)
 - 界面：[工作区](ui/workspace.md) · [终端](ui/terminal.md) · [回放](ui/replay.md) · [配置页](ui/config-page.md)
 - 迁移与问答：[从旧版迁移](migration/from-0.22.md) · [破坏性变更](migration/breaking-changes.md) · [常见问题](faq.md)
 
-## 待补充（需实测 / 核对）
+## 10. 待补充（需实测 / 核对）
 
 - 旧版术语（如 prompt_toolkit 界面元素名）与新术语的对照需按用户旧文档补充。
 - 状态面板协议后续版本新增的 widget / 字段需同步更新本表。

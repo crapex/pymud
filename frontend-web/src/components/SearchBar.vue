@@ -133,7 +133,7 @@ function step(delta) {
 
 <template>
   <div
-    class="fixed right-4 top-16 z-30 w-[420px] rounded border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] p-2 text-[13px] text-[var(--pymud-ui-fg,#d4d4d4)] shadow-lg"
+    class="fixed right-4 top-16 z-30 w-[420px] rounded border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] p-2 pymud-ui-text text-[var(--pymud-ui-fg,#d4d4d4)] shadow-lg"
     data-test="search-bar"
   >
     <div class="flex items-center gap-1">
@@ -168,7 +168,7 @@ function step(delta) {
       <button type="button" data-test="search-next" class="rounded px-1.5 py-0.5" title="下一个" @click="step(1)">↓</button>
       <button type="button" data-test="search-close" class="rounded px-1.5 py-0.5" title="关闭" @click="emit('close')">✕</button>
     </div>
-    <div class="mt-1 text-[12px] opacity-70" data-test="search-status">
+    <div class="mt-1 pymud-ui-text-sm opacity-70" data-test="search-status">
       {{ hits.length ? `${hits.length} 条命中` : '无命中' }}
     </div>
     <ul class="mt-1 max-h-[320px] overflow-y-auto">

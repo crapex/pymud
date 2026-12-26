@@ -116,3 +116,89 @@ export async function compactSessionEvents(name) {
   if (!name) throw new Error('缺少会话名')
   return fetchJSON(`/api/v1/session/${encodeURIComponent(name)}/events/compact`, { method: 'POST' })
 }
+
+// ── 会话 Logger 日志（logger_logs 表）────────────────────────────────────
+
+/** 拉取会话命名 Logger 日志（分页/筛选）；失败返回 null。 */
+export async function fetchSessionLoggerLogs(name, params = {}) {
+  if (!name) return null
+  try {
+    return await fetchJSON(
+      `/api/v1/session/${encodeURIComponent(name)}/logger_logs${buildEventQuery(params)}`
+    )
+  } catch (e) {
+    console.warn('会话 Logger 日志不可用：', e?.message || e)
+    return null
+  }
+}
+
+/** 拉取 logger/run 概况索引；失败返回 []。 */
+export async function fetchSessionLoggerLogIndex(name) {
+  if (!name) return []
+  try {
+    const data = await fetchJSON(
+      `/api/v1/session/${encodeURIComponent(name)}/logger_logs/index`
+    )
+    return Array.isArray(data) ? data : []
+  } catch (e) {
+    console.warn('会话 Logger 日志索引不可用：', e?.message || e)
+    return []
+  }
+}
+
+/** 按筛选条件删除 Logger 日志（后端要求至少一个条件）。 */
+export async function deleteSessionLoggerLogs(name, params = {}) {
+  if (!name) throw new Error('缺少会话名')
+  return fetchJSON(
+    `/api/v1/session/${encodeURIComponent(name)}/logger_logs${buildEventQuery(params)}`,
+    { method: 'DELETE' }
+  )
+}
+
+/** 清空当前会话 logger_logs 表。 */
+export async function clearSessionLoggerLogs(name) {
+  if (!name) throw new Error('缺少会话名')
+  return fetchJSON(
+    `/api/v1/session/${encodeURIComponent(name)}/logger_logs/all`,
+    { method: 'DELETE' }
+  )
+}
+
+/** Logger 日志导出路径。 */
+export function loggerLogsExportPath(name, params = {}, format = 'ansi') {
+  return `/api/v1/session/${encodeURIComponent(name)}/logger_logs/export${buildEventQuery({ ...params, format })}`
+}
+
+async function downloadWithAuth(url, fallbackName) {
+  const { useAuthStore } = await import('../stores/auth.js')
+  const auth = useAuthStore()
+  const doFetch = async () => {
+    const headers = {}
+    if (auth.access) headers.Authorization = `Bearer ${auth.access}`
+    return fetch(url, { headers })
+  }
+  let res = await doFetch()
+  if (res.status === 401) {
+    if (await auth.refreshNow()) res = await doFetch()
+  }
+  const contentType = res.headers.get('content-type') || ''
+  if (!res.ok || contentType.includes('application/json')) {
+    let body = null
+    try {
+      body = await res.json()
+    } catch {
+      // 非 JSON 错误体
+    }
+    const message = body?.message || `导出失败（HTTP ${res.status}）`
+    throw new Error(message)
+  }
+  const blob = await res.blob()
+  return { blob, filename: parseFilename(res.headers.get('content-disposition')) || fallbackName }
+}
+
+/** 下载 Logger 日志导出。 */
+export async function downloadLoggerLogsExport(name, params = {}, format = 'ansi') {
+  if (!name) throw new Error('缺少会话名')
+  const url = backendBase() + loggerLogsExportPath(name, params, format)
+  return downloadWithAuth(url, `${name}-logger-logs.${format}`)
+}

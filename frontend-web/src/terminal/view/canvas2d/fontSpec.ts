@@ -166,13 +166,13 @@ export function cssFontSpec(
  * 口径：框线 / 块元素**原生 2 格**、笔画均匀的宽体。
  *
  * ⚠️ **2026-12-25 用户裁定**：首选族名从「后端托管的 Noto Sans Mono CJK SC」
- *   改成「**自托管的合并字体 PymudMono SC**」（Sarasa Term SC 主体 + Noto 的
+ *   改成「**合并字体 PymudMono SC**」（Sarasa Term SC 主体 + Noto 的
  *   2 格宽符号字形，见 D-R20）。
  *
  *   为什么**不降级**：D-R20 的合并集判据（引擎跨度 = 2 格 ∧ 当前字体字形
  *   < 1.5 格 ∧ Noto 字形 ≥ 1.5 格）**恰好**就是四象限「往宽回落」的触发集合
  *   → 合并字体在这些码位上**就是 2 格** → 回落的**目标**仍然成立；
- *   而且目标字体由 **CSS @font-face** 提供 → **不再拉后端清单、不再下 3MB**。
+ *   而且目标字体由 **CSS @font-face** 固定引用后端内置文件 → **不拉后端清单**。
  *
  * 栈里兜底 Noto Sans Mono CJK SC（用户系统里可能装了）与 Sarasa Mono SC，
  * 最后 monospace。

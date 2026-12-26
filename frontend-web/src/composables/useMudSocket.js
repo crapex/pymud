@@ -10,6 +10,7 @@ import { renderSessionView } from '../utils/sessionView.js'
 import { STATUS_PROTOCOL_VERSION } from '../utils/statusPanel.js'
 import { wsBase } from '../api/backend.js'
 import { normalizeTriggered } from '../utils/triggerMarks.js'
+import { buildCopyFrame, canSyncCopy } from '../utils/copySync.js'
 
 // ── 连接单例 ────────────────────────────
 
@@ -624,6 +625,18 @@ export function useMudSocket() {
     return send(frame)
   }
 
+  /**
+   * 复制内容上报（`%copy`）：连接未就绪 / 无会话 / 空内容 / 超限时静默跳过。
+   * 复制本身已在本地成功，上报失败不能反向打断复制流程。
+   */
+  function sendCopy(sessionId, kind, text) {
+    if (!sessionId || !canSyncCopy(text)) return false
+    if (!socket || socket.readyState !== 1) return false
+    const frame = buildCopyFrame(sessionId, kind, text)
+    socket.send(JSON.stringify(frame))
+    return true
+  }
+
   function connect() {
     const auth = useAuthStore()
     const token = auth.access
@@ -742,5 +755,5 @@ export function useMudSocket() {
     }
   }
 
-  return { connect, disconnect, subscribe, unsubscribe, sendCommand, sendCloseConfirm, sendLinkClick }
+  return { connect, disconnect, subscribe, unsubscribe, sendCommand, sendCloseConfirm, sendLinkClick, sendCopy }
 }

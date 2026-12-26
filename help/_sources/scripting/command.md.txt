@@ -1,9 +1,9 @@
 # 命令对象（Command）
 
 > 把「输入一条命令 → 等待服务器响应 → 判定结果 → 决定下一步」封装成一个可复用的对象。
-> 适用版本：api_version 0.33.0 · 包 0.27.dev 系列
+> 适用版本：api_version 0.37.1 · 包 0.27.dev 系列
 
-## 本页覆盖
+## 1. 本页覆盖
 - Command 解决什么问题，与 Alias / Trigger 的分工
 - 继承 Command 的两条硬性要求
 - 生命周期：`__init__` / `execute` / `reset` / `__unload__`
@@ -14,7 +14,7 @@
 - 完整可复制示例：移动命令 `CmdMove`
 - 七个常见坑（含实测确认的行为差异）
 
-## 1. Command 是什么
+## 2. Command 是什么
 
 别名（Alias）和触发器（Trigger）的回调都是"打完就结束"的：匹配上、执行完回调，函数就返回了。
 
@@ -34,7 +34,7 @@
 一句话记忆：**Alias 是"把输入换成另一串输入"，Trigger 是"看到某行就做点什么"，Command 是"把一次完整的命令交互（发出去 + 等回来 + 判定）做成一个对象"。**
 ```
 
-## 2. 两条硬性要求
+## 3. 两条硬性要求
 
 1. **必须继承**。`Command` 只是框架，不能直接 `Command(session, patterns=...)` 就用。
 2. **必须覆盖 `execute`**。`execute` 是 `async` 方法，签名固定为：
@@ -59,7 +59,7 @@ class CmdLook(Command):
         return self.SUCCESS
 ```
 
-## 3. 构造与参数
+## 4. 构造与参数
 
 `Command` 继承自匹配对象基类，构造参数与 Alias / Trigger 完全一致（`patterns`、`id`、`group`、`enabled`、`priority`、`timeout`、`isRegExp`、`ignoreCase`、`keepEval`），详见 [匹配对象](match-objects.md)。
 
@@ -70,7 +70,7 @@ class CmdLook(Command):
 - `id` 自动生成时以 `cmd` 开头（`cmd_1`、`cmd_2` …），建议自己指定可读的名字。
 - `timeout` 是通用超时字段，默认 `10` 秒；`SimpleCommand` 直接用它作为每轮等待的上限，自定义 `Command` 则要自己在等待时用它（如 `asyncio.wait(..., timeout=self.timeout)`）。
 
-### 3.1 让模块加载时自动创建
+### 4.1 让模块加载时自动创建
 
 如果你的命令对象希望**随模块自动加载**，让它**同时继承 `IConfig`**：
 
@@ -88,7 +88,7 @@ class CmdLook(Command, IConfig):
 - 继承 `IConfig` 后，模块文件被加载时框架会自动创建这个类的实例（详见 [模块与 IConfig](module-and-config.md)）。
 - `IConfig` 的 `__unload__()` 会自动清理装饰器创建的对象（`self.objs`）并把命令自身从会话移除——所以你的 `__unload__()` 里要**调用 `super().__unload__()`**。
 
-## 4. 生命周期
+## 5. 生命周期
 
 | 阶段 | 何时发生 | 你该做什么 |
 |---|---|---|
@@ -105,7 +105,7 @@ def __unload__(self):
     super().__unload__()                  # 交给父类（IConfig）继续清理
 ```
 
-### 4.1 任务管理
+### 5.1 任务管理
 
 `Command` 继承的对象级任务接口（同时登记到会话任务集）：
 
@@ -116,7 +116,7 @@ def __unload__(self):
 
 命令里等待响应时创建的任务，**用完要 `remove_task`**，否则会一直挂在会话任务集里。
 
-### 4.2 谁负责清理
+### 5.2 谁负责清理
 
 | 对象的来源 | 谁来清理 |
 |---|---|
@@ -125,7 +125,7 @@ def __unload__(self):
 
 手动创建的对象**不会**被框架托管。把它们塞进 `self.objs` 是不管用的——`self.objs` 只装装饰器创建的对象（详见 [模块与 IConfig](module-and-config.md)）。
 
-## 5. 标准骨架
+## 6. 标准骨架
 
 绝大多数命令都是同一个四步套路：
 
@@ -143,7 +143,7 @@ class CmdLook(Command):
     def __init__(self, session, *args, **kwargs):
         kwargs.setdefault("id", "cmd_look")
         super().__init__(session, patterns=r"^l$", *args, **kwargs)
-        # keepEval=True 很重要：见 §10.1
+        # keepEval=True 很重要：见 §11.1
         self._tris = [
             Trigger(session, r"^你正站在", group="cmd.look",
                     enabled=True, keepEval=True),
@@ -177,14 +177,14 @@ class CmdLook(Command):
         return self.SUCCESS
 ```
 
-### 5.1 关于 `session.waitfor(cmd, ...)`
+### 6.1 关于 `session.waitfor(cmd, ...)`
 
 - 内部顺序是：先 `await asyncio.sleep(0.05)`，再 `writeline(cmd)`，最后等待传入的可等待对象。
 - `writeline` **不做**别名 / 命令解析，所以命令内部发出的行**不会再次匹配到自己**，天然避免递归。
 - 但如果你在 `execute` 里改用 `session.exec_command(cmd)`，那一行会被重新送进匹配流程，**可能再次命中本命令而无限递归**。命令内部要发同样的文本，请用 `writeline` 或 `waitfor`。
 - 也可以完全手写：`self.session.writeline(cmd)` 然后 `await asyncio.wait(...)`，效果等价。
 
-## 6. 三种调用方式
+## 7. 三种调用方式
 
 | 方式 | 写法 | 是否等待执行完 | 返回值 |
 |---|---|---|---|
@@ -216,10 +216,10 @@ result = await session.cmds.cmd_move.execute("n")
 - 只是"丢出去不管" → **方式一**。
 
 ```{warning}
-方式一走的是**同步**路径，它遍历命令对象时**当前不按 `enabled` 过滤、也不按 `priority` 排序**（一个已禁用的命令仍可能被执行）；方式二（异步）会正确过滤并排序；方式三直接调用 `execute`，根本不走匹配。需要严格按启停和优先级调度时，请用方式二或方式三（详见 §10.2）。
+方式一走的是**同步**路径，它遍历命令对象时**当前不按 `enabled` 过滤、也不按 `priority` 排序**（一个已禁用的命令仍可能被执行）；方式二（异步）会正确过滤并排序；方式三直接调用 `execute`，根本不走匹配。需要严格按启停和优先级调度时，请用方式二或方式三（详见 §11.2）。
 ```
 
-## 7. 结果常量
+## 8. 结果常量
 
 命令执行完通常返回一个"状态码"，框架统一用这几个常量：
 
@@ -245,7 +245,7 @@ elif result == self.TIMEOUT:
 
 `execute()` 的返回值**不限于**这几个常量——返回什么都行，`State`、字典、字符串都可以。只要调用方知道怎么解读就行。
 
-## 8. SimpleCommand
+## 9. SimpleCommand
 
 当你的命令只需要"匹配一组成功响应 / 失败响应 / 重试响应"时，用现成的 `SimpleCommand` 就行，不用自己写 `execute`。
 
@@ -263,7 +263,7 @@ from pymud import SimpleCommand, Trigger
 
 其它关键字参数（`timeout`、`id`、`group`、`enabled` …）与其它对象一致。
 
-### 8.1 它做了什么
+### 9.1 它做了什么
 
 `SimpleCommand` 的默认 `execute` 流程是固定的：
 
@@ -277,7 +277,7 @@ from pymud import SimpleCommand, Trigger
    - 命中 `retry_tri` → 等约 2 秒后重发，**最多重试 `SimpleCommand.MAX_RETRY`（20）次**；超过上限按 `FAILURE` 处理
    - 都没命中 → `TIMEOUT`
 
-### 8.2 回调参数（注意是关键字参数）
+### 9.2 回调参数（注意是关键字参数）
 
 | 回调 | 调用形态 |
 |---|---|
@@ -289,7 +289,7 @@ from pymud import SimpleCommand, Trigger
 
 三个回调都可以写成 `async` 函数——框架会把它作为后台任务执行，不会阻塞命令返回。
 
-### 8.3 什么时候用，什么时候别用
+### 9.3 什么时候用，什么时候别用
 
 - **适合**：一条命令只有"成功 / 失败"两种明确响应，不需要在响应里做复杂判断。
 - **不适合**：需要根据响应内容分支、需要多次交互、需要在中途插入别的动作——这些都应该自己继承 `Command` 写 `execute`。
@@ -297,12 +297,12 @@ from pymud import SimpleCommand, Trigger
 `SimpleCommand` 名字里的"Simple"指的是**代码量少**，不是**功能简单**。
 
 ```{warning}
-`SimpleCommand` 的触发器必须 `enabled=True`——禁用的触发器不参与匹配，命令只能等到超时；再设 `keepEval=True`——避免这行响应被排在它前面的触发器截走（见 §10.1）。
+`SimpleCommand` 的触发器必须 `enabled=True`——禁用的触发器不参与匹配，命令只能等到超时；再设 `keepEval=True`——避免这行响应被排在它前面的触发器截走（见 §11.1）。
 ```
 
-## 9. 完整示例：移动命令 CmdMove
+## 10. 完整示例：移动命令 CmdMove
 
-下面这个例子实现了"往某个方向走一步，走不通就重试，最多试 5 次"。它把 §5 的骨架补全成了可以直接抄改的样子。
+下面这个例子实现了"往某个方向走一步，走不通就重试，最多试 5 次"。它把 §6 的骨架补全成了可以直接抄改的样子。
 
 ```python
 import asyncio
@@ -417,9 +417,9 @@ session.exec_command("n")
 result = await session.cmds.cmd_move.execute("n")
 ```
 
-## 10. 常见坑
+## 11. 常见坑
 
-### 10.1 触发器会"抢行"：必须设 `keepEval=True`
+### 11.1 触发器会"抢行"：必须设 `keepEval=True`
 
 **这是最容易踩、也最难查的一个坑。**
 
@@ -443,7 +443,7 @@ second = Trigger(session, r"^大厅", id="second")
 - 反过来，如果你希望同一行的**所有**匹配触发器都收到，也给它们都设 `keepEval=True`；
 - `keepEval=True` 只影响"这一行还要不要继续往下派发"，不影响触发器本身能否命中。
 
-### 10.2 同步路径不看 `enabled`，也不按优先级排序
+### 11.2 同步路径不看 `enabled`，也不按优先级排序
 
 `session.exec_command()` / `session.exec()` 的同步路径在遍历命令对象时，**当前不按 `enabled` 过滤，也不按 `priority` 排序**（异步路径 `exec_async` / `exec_command_async` 是正确的）。
 
@@ -454,29 +454,29 @@ second = Trigger(session, r"^大厅", id="second")
 - 需要严格按启停 / 优先级调度时，用 `await session.exec_async(...)` 或 `await session.exec_command_async(...)`；
 - 或者直接用 `await session.cmds.<id>.execute(...)`（方式三），完全绕开匹配。
 
-### 10.3 忘记 `reset()`
+### 11.3 忘记 `reset()`
 
 命令对象会复用。上一轮没等完的等待任务还挂在对象上，下一轮就会串。`execute()` 开头**第一件事**就是 `self.reset()`。
 
-### 10.4 等待任务泄漏
+### 11.4 等待任务泄漏
 
 `asyncio.wait` 返回后，`pending` 里的任务仍在等待服务器响应（`triggered()` 本身**没有超时**）。不取消它们，它们会一直挂着，直到触发器被删除或会话关闭。收尾时逐个 `self.remove_task(t)`。
 
-### 10.5 触发器被禁用 → 永远等不到
+### 11.5 触发器被禁用 → 永远等不到
 
 `enabled=False` 的触发器**不参与匹配**，`onServerData` 会直接跳过它。命令里的触发器如果没启用，`execute` 只会等到超时。
 
-### 10.6 卸载后自建对象残留
+### 11.6 卸载后自建对象残留
 
 手动创建的触发器不会随命令一起消失。忘了在 `__unload__()` 里 `delObjects`，它们会继续留在会话里匹配文本。可以用 `#cmd <id> del` 查看和清理（见 [对象管理命令](../commands/objects.md)）。
 
 删除触发器时如果有协程正在等它，那个协程会收到 `TriggerCancelled` 异常（见 [匹配对象](match-objects.md)）；如果协程刚好已被取消但还没收尾，日志里可能出现一条 `Future exception was never retrieved` 提示——**不影响功能**，可以忽略。
 
-### 10.7 命令内部用 `exec_command` 递归调用自己
+### 11.7 命令内部用 `exec_command` 递归调用自己
 
 在 `execute()` 里用 `session.exec_command(cmd)` 发同样的文本，这一行会重新进入匹配流程，可能再次命中本命令 → 无限递归。命令内部请用 `writeline` / `waitfor`。
 
-## 11. 相关链接
+## 12. 相关链接
 
 - [匹配对象](match-objects.md)：六类对象的构造参数与回调签名
 - [执行 API](execution-api.md)：`writeline` / `exec*` / `waitfor` / `wait_triggers` 的选择

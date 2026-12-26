@@ -1,6 +1,6 @@
 <script setup>
 // 回放页工具条：会话选择 / 时间范围 / kind 筛选 / 搜索 / 显示项 / 时间戳 / 导出 / 跳转 / 库管理。
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useReplayStore } from '../stores/replay.js'
 
 const props = defineProps({
@@ -39,6 +39,32 @@ const KIND_OPTIONS = [
   { value: 'connection_opened', label: '连接' },
   { value: 'connection_closed', label: '断开' },
 ]
+
+const loggerNames = computed(() => {
+  const names = new Set()
+  for (const row of store.loggerIndex || []) {
+    if (row?.logger) names.add(row.logger)
+  }
+  return [...names]
+})
+
+const runOptions = computed(() => {
+  const rows = store.loggerIndex || []
+  const filtered = store.logger ? rows.filter((row) => row.logger === store.logger) : rows
+  return [...new Set(filtered.map((row) => row.run).filter(Boolean))]
+})
+
+function changeSource(event) {
+  store.setSource(event.target.value)
+}
+
+function changeLogger(event) {
+  store.setLogger(event.target.value)
+}
+
+function changeLoggerRun(event) {
+  store.setLoggerRun(event.target.value)
+}
 
 const since = ref('')
 const until = ref('')
@@ -154,6 +180,46 @@ function submitExport(scope) {
       >打开</button>
     </span>
 
+    <!-- 日志来源：events = trace 事件回放；logger = 命名 Logger 日志 -->
+    <label class="flex items-center gap-1">
+      <span class="text-[var(--pymud-ui-dim)]">来源</span>
+      <select
+        :value="store.source"
+        data-testid="replay-source"
+        class="border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-1 py-0.5 text-[var(--pymud-ui-fg)]"
+        @change="changeSource"
+      >
+        <option value="events">事件回放</option>
+        <option value="logger">Logger 日志</option>
+      </select>
+    </label>
+    <template v-if="store.source === 'logger'">
+      <label class="flex items-center gap-1">
+        <span class="text-[var(--pymud-ui-dim)]">日志</span>
+        <select
+          :value="store.logger"
+          data-testid="replay-logger-select"
+          class="max-w-40 border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-1 py-0.5 text-[var(--pymud-ui-fg)]"
+          @change="changeLogger"
+        >
+          <option value="">全部</option>
+          <option v-for="name in loggerNames" :key="name" :value="name">{{ name }}</option>
+        </select>
+      </label>
+      <label class="flex items-center gap-1">
+        <span class="text-[var(--pymud-ui-dim)]">批次</span>
+        <select
+          :value="store.loggerRun"
+          data-testid="replay-logger-run-select"
+          class="max-w-44 border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-1 py-0.5 text-[var(--pymud-ui-fg)]"
+          @change="changeLoggerRun"
+        >
+          <option value="">全部</option>
+          <option v-for="run in runOptions" :key="run" :value="run">{{ run }}</option>
+        </select>
+      </label>
+    </template>
+
     <!-- 时间范围 -->
     <span class="flex items-center gap-1">
       <span class="text-[var(--pymud-ui-dim)]">时间</span>
@@ -179,7 +245,11 @@ function submitExport(scope) {
     </span>
 
     <!-- kind 筛选 -->
-    <span class="flex flex-wrap items-center gap-1" data-testid="replay-kinds">
+    <span
+      v-if="store.source === 'events'"
+      class="flex flex-wrap items-center gap-1"
+      data-testid="replay-kinds"
+    >
       <span class="text-[var(--pymud-ui-dim)]">类型</span>
       <button
         v-for="kind in KIND_OPTIONS"
@@ -200,7 +270,7 @@ function submitExport(scope) {
         v-model="searchText"
         data-testid="replay-search-input"
         type="text"
-        placeholder="搜索（ANSI 模式支持 \e[31m / ␛[31m）"
+        :placeholder="store.source === 'logger' ? '搜索 Logger 日志' : '搜索（ANSI 模式支持 \e[31m / ␛[31m）'"
         class="w-56 border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-1 py-0.5 text-[var(--pymud-ui-fg)]"
         @keyup.enter="submitSearch"
       />
@@ -356,7 +426,7 @@ function submitExport(scope) {
         data-testid="replay-delete-filtered"
         class="border border-[var(--pymud-ui-border)] px-1.5 py-0.5 hover:bg-[var(--pymud-ui-surface-2)] disabled:opacity-50"
         :disabled="!session"
-        title="按当前时间 / 类型 / 搜索条件删除命中记录"
+        :title="store.source === 'logger' ? '按当前时间 / 日志 / 搜索条件删除命中 Logger 日志' : '按当前时间 / 类型 / 搜索条件删除命中记录'"
         @click="emit('delete-filtered')"
       >删除筛选结果</button>
       <button

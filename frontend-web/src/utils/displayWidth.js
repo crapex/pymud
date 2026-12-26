@@ -17,8 +17,8 @@
 //   - 宽字符（CJK 统一表意文字、假名、谚文、全角形式、CJK 符号与标点、emoji）→ 2
 //   - 其余 → 1
 
-/** 控制符：C0 与 C1。 */
-const CONTROL_MAX = 0x9f
+/** ANSI CSI 转义序列（不占显示宽度）。 */
+const ANSI_RE = /\x1b\[[0-9;]*[a-zA-Z]/g
 
 /** 零宽：组合记号 / 变体选择符 / ZWJ / ZWNJ 等。 */
 const ZERO_WIDTH_RANGES = [
@@ -116,9 +116,12 @@ function inRanges(code, ranges) {
 
 /** 单个码点的显示宽度。 */
 function charWidth(code) {
-  // C0 / C1 控制符：调用方据此判断「这串不是纯文本」。
-  if (code <= CONTROL_MAX && code !== 0x09 && code !== 0x0a && code !== 0x0d) return -1
-  if (code === 0x09 || code === 0x0a || code === 0x0d) return -1
+  // NUL 不占宽（与旧前端 / wcwidth 口径一致）
+  if (code === 0) return 0
+  // C0（0x01–0x1F，含 tab / 换行）与 C1（0x7F–0x9F）控制符。
+  // ⚠️ 不能按 `code <= 0x9f` 一刀切 —— 0x20–0x7E 是可打印 ASCII，
+  //    误判会让所有英文 / `=` / 空格宽度变成 -1 → 排版全部失效。
+  if (code <= 0x1f || (code >= 0x7f && code <= 0x9f)) return -1
   if (inRanges(code, ZERO_WIDTH_RANGES)) return 0
   if (inRanges(code, WIDE_RANGES)) return 2
   return 1
@@ -127,10 +130,11 @@ function charWidth(code) {
 /**
  * 字符串的显示宽度（格）。
  *
- * 含控制符 → 返回 -1（沿用旧前端语义，调用方用 Math.max(0, …) 兜底）。
+ * ANSI 转义序列先剥掉再量（不占宽）；含控制符 → 返回 -1
+ * （沿用旧前端语义，调用方用 Math.max(0, …) 兜底）。
  */
 export function displayWidth(text) {
-  const str = String(text ?? '')
+  const str = String(text ?? '').replace(ANSI_RE, '')
   let width = 0
   for (const ch of str) {
     const w = charWidth(ch.codePointAt(0))

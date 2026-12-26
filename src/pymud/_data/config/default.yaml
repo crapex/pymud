@@ -236,7 +236,13 @@ fastapi:
   #           删除若干遗留字段。GET /config、schema、session params 形状变更；MINOR。
   # v0.33.0 —— 移除 client.frontend.theme（前端界面样式统一跟随终端主题，
   #           不再保留独立前端主题配置）。schema / GET /config 形状变更；MINOR。
-  api_version: "0.33.0"
+  # v0.34.0 —— 新增 WS 上行帧 mud.session.clipboard.copy（前端复制内容原样上报，后端写入
+  #           会话系统变量 %copy；单帧文本按 UTF-8 限 64 KiB，超限拒绝）；变量变更日志
+  #           排除 %line/%raw/%copy 系统变量。新增 WS 帧 = MINOR。
+  # v0.35.0 —— 用户偏好支持设备级隔离：可选请求头 X-Pymud-Client-Id（8–64 位）
+  #           存在时读写 device_prefs(user_id, device_id, key)，缺失时维持旧用户级
+  #           user_prefs；非法设备标识返回 23206。响应形状不变，新增头语义 = MINOR。
+  api_version: "0.37.1"
 
   # 认证 / JWT
   # 一人使用项目；dev 兜底占位值，仍建议按需覆盖。
@@ -302,6 +308,16 @@ persistence:
   retention_days: 30            # traces / var_changes 保留天数（0 = 不清理）
   max_bytes: 268435456          # 会话库字节上限（0 = 不限制）
   prune_interval: 60            # 清理检查间隔（秒）
+
+
+# ── 版本更新检查（只探查 PyPI，不执行自动更新）────────────────────────
+# 前端「关于」面板点击「检查更新」时请求 PyPI JSON API，仅返回是否有更新
+# 与对应版本页链接；enabled=false 时关闭该能力。
+update:
+  enabled: true
+  pypi_url: https://pypi.org/pypi/pymud/json
+  timeout: 5.0
+  include_prerelease: false
 
 
 # ── MUD 服务器配置 ────────────────────────────────────────────────────

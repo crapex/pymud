@@ -496,6 +496,7 @@ function onContextMenu(event) {
 /** 菜单项 → 复制（走统一的提示口径）。 */
 async function pickCopy(kind) {
   closeContextMenu()
+  // 回放页无实时会话 WS 连接：不传 sessionId，只记录本地剪贴板、不上报 %copy。
   await copyWithFeedback(kind, { copyText, copyANSI })
 }
 

@@ -13,6 +13,7 @@
 // 项里带 children 的（视图 → 显示 / 字体 / 字号 / 布局）再展开一层子菜单，勾选用 checked；
 // 带 group 的（系统 → 账号 / 服务）渲染成灰字分组标题。
 import { computed, ref } from 'vue'
+import { submenuWidthCh } from '../utils/menuLayout.js'
 
 // 只有「世界」菜单的 items 来自 props 而非 staticMenus，必须从通用渲染分支里排除，
 // 否则会被重复渲染成两套。
@@ -106,6 +107,11 @@ function subKey(menuKey, itemKey) {
   return `${menuKey}:${itemKey}`
 }
 
+/** 视图子菜单按最长标签撑开（字体名较长，避免折成两三行）。 */
+function submenuStyle(children) {
+  return { minWidth: `max(11rem, ${submenuWidthCh(children)}ch)` }
+}
+
 function hoverSub(menuKey, itemKey) {
   openSub.value = subKey(menuKey, itemKey)
 }
@@ -172,10 +178,19 @@ function refreshSessions() {
 
 <template>
   <div
-    class="relative flex h-8 items-center gap-1 border-b border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-2 text-[13px]"
+    class="pymud-ui-menu-height relative flex items-center gap-1 border-b border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-2 pymud-ui-text"
     data-testid="menubar"
     @mouseleave="closeMenus"
   >
+    <!-- 品牌图标：主界面左上角常驻展示 -->
+    <img
+      src="/pymud-logo.svg"
+      alt="PyMUD"
+      class="ml-1 mr-1 h-5 w-5 shrink-0 select-none"
+      draggable="false"
+      title="PyMUD"
+      data-testid="menubar-logo"
+    />
     <!-- 世界菜单（带二级 hover + 两个分组） -->
     <div class="relative" data-testid="menu-world-wrap">
       <button
@@ -199,7 +214,7 @@ function refreshSessions() {
         -->
         <li
           v-if="!canCreateSession"
-          class="px-3 py-1 text-[12px] text-[var(--pymud-ui-dim)]"
+          class="px-3 py-1 pymud-ui-text-sm text-[var(--pymud-ui-dim)]"
           data-testid="menu-world-login-hint"
         >
           登录后可浏览预设服务器与订阅会话
@@ -216,7 +231,7 @@ function refreshSessions() {
 
         <!-- 分组一：预设服务器（建会话） -->
         <li class="list-none" data-testid="menu-world-group-preset">
-          <div class="px-3 pb-0 pt-2 text-[11px] text-[var(--pymud-ui-dim)]">预设服务器</div>
+          <div class="px-3 pb-0 pt-2 pymud-ui-text-xs text-[var(--pymud-ui-dim)]">预设服务器</div>
           <div class="mx-3 my-1 h-px bg-[var(--pymud-ui-surface-2)]"></div>
         </li>
         <li
@@ -239,7 +254,7 @@ function refreshSessions() {
             @click.stop="hoverServer(srv.key)"
           >
             <span>{{ srv.label }}</span>
-            <span class="text-[11px] text-[var(--pymud-ui-dim)]">▶</span>
+            <span class="pymud-ui-text-xs text-[var(--pymud-ui-dim)]">▶</span>
           </button>
           <ul
             v-if="openServer === srv.key && srv.chars.length"
@@ -258,7 +273,7 @@ function refreshSessions() {
                 @click="pickChar(srv.key, c.key)"
               >
                 <span>{{ c.label }}</span>
-                <span v-if="hasNetworkItems" class="text-[11px] text-[var(--pymud-ui-dim)]">▶</span>
+                <span v-if="hasNetworkItems" class="pymud-ui-text-xs text-[var(--pymud-ui-dim)]">▶</span>
               </button>
               <!-- 三级：网络项（本地地址 / 代理服务器）。组标题不可点，只作分组说明。 -->
               <ul
@@ -268,7 +283,7 @@ function refreshSessions() {
               >
                 <li v-if="ipList.length" class="list-none">
                   <div
-                    class="px-3 pb-0 pt-1 text-[11px] text-[var(--pymud-ui-dim)]"
+                    class="px-3 pb-0 pt-1 pymud-ui-text-xs text-[var(--pymud-ui-dim)]"
                     data-testid="menu-world-network-group-ip"
                   >
                     本地地址
@@ -288,7 +303,7 @@ function refreshSessions() {
                 </li>
                 <li v-if="proxyList.length" class="list-none">
                   <div
-                    class="px-3 pb-0 pt-1 text-[11px] text-[var(--pymud-ui-dim)]"
+                    class="px-3 pb-0 pt-1 pymud-ui-text-xs text-[var(--pymud-ui-dim)]"
                     data-testid="menu-world-network-group-proxy"
                   >
                     代理服务器
@@ -313,7 +328,7 @@ function refreshSessions() {
 
         <!-- 分组二：订阅会话（连服务端已有的会话） -->
         <li class="list-none" data-testid="menu-world-group-subscribe">
-          <div class="px-3 pb-0 pt-2 text-[11px] text-[var(--pymud-ui-dim)]">订阅会话</div>
+          <div class="px-3 pb-0 pt-2 pymud-ui-text-xs text-[var(--pymud-ui-dim)]">订阅会话</div>
           <div class="mx-3 my-1 h-px bg-[var(--pymud-ui-surface-2)]"></div>
         </li>
         <li>
@@ -377,7 +392,7 @@ function refreshSessions() {
           <!-- 分组标题：灰字 + 细线，不可点 -->
           <template v-if="i.group">
             <div
-              class="px-3 pb-0 pt-2 text-[11px] text-[var(--pymud-ui-dim)]"
+              class="px-3 pb-0 pt-2 pymud-ui-text-xs text-[var(--pymud-ui-dim)]"
               :data-testid="`menu-${m.key}-${i.key}`"
             >
               {{ i.label }}
@@ -395,7 +410,7 @@ function refreshSessions() {
               @click="closeMenus()"
             >
               <span>{{ i.label }}</span>
-              <span class="text-[11px] text-[var(--pymud-ui-dim)]">{{ i.shortcut }}</span>
+              <span class="pymud-ui-text-xs text-[var(--pymud-ui-dim)]">{{ i.shortcut }}</span>
             </a>
             <button
               v-else
@@ -413,11 +428,12 @@ function refreshSessions() {
               "
             >
               <span>{{ i.label }}</span>
-              <span class="text-[11px] text-[var(--pymud-ui-dim)]">{{ i.children && i.children.length ? '▶' : i.shortcut }}</span>
+              <span class="pymud-ui-text-xs text-[var(--pymud-ui-dim)]">{{ i.children && i.children.length ? '▶' : i.shortcut }}</span>
             </button>
             <ul
               v-if="i.children && i.children.length && openSub === subKey(m.key, i.key)"
-              class="absolute left-full top-0 z-30 min-w-44 border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] py-1 shadow-lg"
+              class="absolute left-full top-0 z-30 w-max min-w-44 whitespace-nowrap border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] py-1 shadow-lg"
+              :style="submenuStyle(i.children)"
               :data-testid="`menu-${m.key}-${i.key}-list`"
             >
               <li v-for="c in i.children" :key="c.key">
@@ -427,7 +443,7 @@ function refreshSessions() {
                   @click="pickStatic(m.key, c)"
                 >
                   <span>{{ c.label }}</span>
-                  <span class="text-[11px] text-[var(--pymud-ui-dim)]">{{ c.checked ? '✓' : c.shortcut }}</span>
+                  <span class="pymud-ui-text-xs text-[var(--pymud-ui-dim)]">{{ c.checked ? '✓' : c.shortcut }}</span>
                 </button>
               </li>
             </ul>

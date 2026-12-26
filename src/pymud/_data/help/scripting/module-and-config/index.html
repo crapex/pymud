@@ -21,7 +21,7 @@
     
     
       
-        <title>模块与 IConfig - PyMUD 0.27.dev 文档</title>
+        <title>模块与 IConfig - PyMUD 0.27.dev+258 文档</title>
       
     
     
@@ -35,12 +35,8 @@
     
     
       
-        
-        
-        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
-      
     
-        <link rel="stylesheet" type="text/css" href="../../_static/sphinx_immaterial_theme.52c4e8fabf605a32c.min.css?v=d165d98b" />
+        <link rel="stylesheet" type="text/css" href="../../_static/sphinx_immaterial_theme.6f0d2a77b1b821632.min.css?v=27a6e6bb" />
         <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=2f42bc77" />
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
@@ -77,7 +73,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="页眉">
-    <a href="../../" title="PyMUD 0.27.dev 文档" class="md-header__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+    <a href="../../" title="PyMUD 0.27.dev+258 文档" class="md-header__button md-logo" aria-label="PyMUD 0.27.dev+258 文档" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
@@ -90,7 +86,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            PyMUD 0.27.dev 文档
+            PyMUD 0.27.dev+258 文档
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -190,12 +186,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="导航栏" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../../" title="PyMUD 0.27.dev 文档" class="md-nav__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+    <a href="../../" title="PyMUD 0.27.dev+258 文档" class="md-nav__button md-logo" aria-label="PyMUD 0.27.dev+258 文档" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
     </a>
-    PyMUD 0.27.dev 文档
+    PyMUD 0.27.dev+258 文档
   </label>
   
     <div class="md-nav__source">
@@ -702,6 +698,81 @@
       
   
   
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>日志与诊断</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            <span>日志与诊断</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../logging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>日志与回放</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
     
   
   
@@ -718,10 +789,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
         
           
-          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
             
   
   
@@ -734,8 +805,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_3">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
             <span class="md-nav__icon md-icon"></span>
             <span>脚本开发</span>
           </label>
@@ -758,7 +829,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_1" checked>
         
           
           <div class="md-nav__link md-nav__container">
@@ -775,14 +846,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_3_1" id="__nav_3_1_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_4_1" id="__nav_4_1_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_1_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_3_1">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4_1">
             <span class="md-nav__icon md-icon"></span>
             <span>脚本开发</span>
           </label>
@@ -805,7 +876,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1_1" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_1_1" checked>
         
           
           <div class="md-nav__link md-nav__container">
@@ -814,7 +885,7 @@
   
   
   <span class="md-ellipsis">
-    <span>4.<wbr> 本章页面导览</span>
+    <span>5.<wbr> 本章页面导览</span>
     
   </span>
   
@@ -822,16 +893,16 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_3_1_1" id="__nav_3_1_1_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_4_1_1" id="__nav_4_1_1_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_1_1_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_3_1_1">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_1_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4_1_1">
             <span class="md-nav__icon md-icon"></span>
-            <span>4.<wbr> 本章页面导览</span>
+            <span>5.<wbr> 本章页面导览</span>
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
             
@@ -893,7 +964,7 @@
   <a href="#id1" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>本页覆盖</span>
+      <span>1.<wbr> 本页覆盖</span>
     </span>
   </a>
   
@@ -903,7 +974,7 @@
   <a href="#id2" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>1.<wbr> 模块放在哪里、叫什么名字</span>
+      <span>2.<wbr> 模块放在哪里、叫什么名字</span>
     </span>
   </a>
   
@@ -913,18 +984,18 @@
   <a href="#id3" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr> IConfig：自动实例化与装饰器物化</span>
+      <span>3.<wbr> IConfig：自动实例化与装饰器物化</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="2. IConfig：自动实例化与装饰器物化">
+    <nav class="md-nav" aria-label="3. IConfig：自动实例化与装饰器物化">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#id4" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>1 构造约定</span>
+      <span>3.<wbr>1 构造约定</span>
     </span>
   </a>
   
@@ -934,7 +1005,7 @@
   <a href="#id5" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>2 装饰器方法如何被扫描成对象</span>
+      <span>3.<wbr>2 装饰器方法如何被扫描成对象</span>
     </span>
   </a>
   
@@ -944,7 +1015,7 @@
   <a href="#objs-obj-id" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>3 只读属性 objs / 方法 obj<wbr>(id)</span>
+      <span>3.<wbr>3 只读属性 objs / 方法 obj<wbr>(id)</span>
     </span>
   </a>
   
@@ -954,7 +1025,7 @@
   <a href="#unload" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>4 手动创建的对象与 __<wbr>unload__<wbr></span>
+      <span>3.<wbr>4 手动创建的对象与 __<wbr>unload__<wbr></span>
     </span>
   </a>
   
@@ -969,7 +1040,7 @@
   <a href="#id6" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr> 主配置模块的识别规则</span>
+      <span>4.<wbr> 主配置模块的识别规则</span>
     </span>
   </a>
   
@@ -979,18 +1050,18 @@
   <a href="#load-reload-unload" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr> #load / #reload / #unload 与自动加载</span>
+      <span>5.<wbr> #load / #reload / #unload 与自动加载</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="4. #load / #reload / #unload 与自动加载">
+    <nav class="md-nav" aria-label="5. #load / #reload / #unload 与自动加载">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#default-script-chars" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr>1 配置自动加载（default_<wbr>script / chars）</span>
+      <span>5.<wbr>1 配置自动加载（default_<wbr>script / chars）</span>
     </span>
   </a>
   
@@ -1005,7 +1076,7 @@
   <a href="#id7" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>待补充（需实测 / 截图）</span>
+      <span>6.<wbr> 待补充（需实测 / 截图）</span>
     </span>
   </a>
   
@@ -1378,10 +1449,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
         
           
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
             
   
   
@@ -1394,8 +1465,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
             <span>命令参考</span>
           </label>
@@ -1453,10 +1524,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
             
   
   
@@ -1469,8 +1540,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             <span>API 速查</span>
           </label>
@@ -1672,10 +1743,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
         
           
-          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
             
   
   
@@ -1688,8 +1759,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             <span>旧版迁移</span>
           </label>
@@ -1771,10 +1842,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_8" >
         
           
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
             
   
   
@@ -1787,8 +1858,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
             <span class="md-nav__icon md-icon"></span>
             <span>其他</span>
           </label>
@@ -1901,7 +1972,7 @@
   <a href="#id1" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>本页覆盖</span>
+      <span>1.<wbr> 本页覆盖</span>
     </span>
   </a>
   
@@ -1911,7 +1982,7 @@
   <a href="#id2" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>1.<wbr> 模块放在哪里、叫什么名字</span>
+      <span>2.<wbr> 模块放在哪里、叫什么名字</span>
     </span>
   </a>
   
@@ -1921,18 +1992,18 @@
   <a href="#id3" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr> IConfig：自动实例化与装饰器物化</span>
+      <span>3.<wbr> IConfig：自动实例化与装饰器物化</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="2. IConfig：自动实例化与装饰器物化">
+    <nav class="md-nav" aria-label="3. IConfig：自动实例化与装饰器物化">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#id4" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>1 构造约定</span>
+      <span>3.<wbr>1 构造约定</span>
     </span>
   </a>
   
@@ -1942,7 +2013,7 @@
   <a href="#id5" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>2 装饰器方法如何被扫描成对象</span>
+      <span>3.<wbr>2 装饰器方法如何被扫描成对象</span>
     </span>
   </a>
   
@@ -1952,7 +2023,7 @@
   <a href="#objs-obj-id" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>3 只读属性 objs / 方法 obj<wbr>(id)</span>
+      <span>3.<wbr>3 只读属性 objs / 方法 obj<wbr>(id)</span>
     </span>
   </a>
   
@@ -1962,7 +2033,7 @@
   <a href="#unload" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>4 手动创建的对象与 __<wbr>unload__<wbr></span>
+      <span>3.<wbr>4 手动创建的对象与 __<wbr>unload__<wbr></span>
     </span>
   </a>
   
@@ -1977,7 +2048,7 @@
   <a href="#id6" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr> 主配置模块的识别规则</span>
+      <span>4.<wbr> 主配置模块的识别规则</span>
     </span>
   </a>
   
@@ -1987,18 +2058,18 @@
   <a href="#load-reload-unload" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr> #load / #reload / #unload 与自动加载</span>
+      <span>5.<wbr> #load / #reload / #unload 与自动加载</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="4. #load / #reload / #unload 与自动加载">
+    <nav class="md-nav" aria-label="5. #load / #reload / #unload 与自动加载">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#default-script-chars" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr>1 配置自动加载（default_<wbr>script / chars）</span>
+      <span>5.<wbr>1 配置自动加载（default_<wbr>script / chars）</span>
     </span>
   </a>
   
@@ -2013,7 +2084,7 @@
   <a href="#id7" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>待补充（需实测 / 截图）</span>
+      <span>6.<wbr> 待补充（需实测 / 截图）</span>
     </span>
   </a>
   
@@ -2038,9 +2109,9 @@
 <h1 id="iconfig"><span id="模块与-iconfig"></span>模块与 IConfig<a class="headerlink" href="#iconfig" title="链接到此标题。">¶</a></h1>
 <blockquote>
 <div><p>脚本模块如何被加载、<code class="docutils literal notranslate"><span class="pre">IConfig</span></code> 如何自动创建对象并正确清理。
-适用版本：api_version 0.33.0 · 包 0.27.dev 系列</p>
+适用版本：api_version 0.37.1 · 包 0.27.dev 系列</p>
 </div></blockquote>
-<h2 id="id1"><span id="本页覆盖"></span>本页覆盖<a class="headerlink" href="#id1" title="链接到此标题。">¶</a></h2>
+<h2 id="id1"><span id="1-本页覆盖"></span>1. 本页覆盖<a class="headerlink" href="#id1" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p>模块放置位置与导入名</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">IConfig</span></code> 的构造、装饰器物化与只读 <code class="docutils literal notranslate"><span class="pre">objs</span></code></p></li>
@@ -2048,14 +2119,14 @@
 <li><p>主配置模块识别与多 <code class="docutils literal notranslate"><span class="pre">IConfig</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">#load</span></code> / <code class="docutils literal notranslate"><span class="pre">#reload</span></code> / <code class="docutils literal notranslate"><span class="pre">#unload</span></code> 与配置自动加载</p></li>
 </ul>
-<h2 id="id2"><span id="1-模块放在哪里叫什么名字"></span>1. 模块放在哪里、叫什么名字<a class="headerlink" href="#id2" title="链接到此标题。">¶</a></h2>
+<h2 id="id2"><span id="2-模块放在哪里叫什么名字"></span>2. 模块放在哪里、叫什么名字<a class="headerlink" href="#id2" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p>脚本就是普通 Python 模块，放在<strong>启动目录</strong>下（启动目录会自动加入 <code class="docutils literal notranslate"><span class="pre">sys.path</span></code>）。</p></li>
 <li><p>可以是单文件（如 <code class="docutils literal notranslate"><span class="pre">my_script.py</span></code>）或包（如 <code class="docutils literal notranslate"><span class="pre">script/</span></code>）；模块名就是 Python 导入名，不带 <code class="docutils literal notranslate"><span class="pre">.py</span></code>，例如 <code class="docutils literal notranslate"><span class="pre">#load</span> <span class="pre">my_script</span></code>、<code class="docutils literal notranslate"><span class="pre">#load</span> <span class="pre">script.common</span></code>。</p></li>
 <li><p>加载后可通过只读属性 <code class="docutils literal notranslate"><span class="pre">session.modules</span></code> 查看已加载模块（<code class="docutils literal notranslate"><span class="pre">OrderedDict</span></code>，值为模块信息对象，含 <code class="docutils literal notranslate"><span class="pre">module</span></code> / <code class="docutils literal notranslate"><span class="pre">config</span></code> / <code class="docutils literal notranslate"><span class="pre">filename</span></code> / <code class="docutils literal notranslate"><span class="pre">ismainmodule</span></code>）。</p></li>
 <li><p>加载/卸载/重载可用嵌入命令，也可在脚本中调用 <code class="docutils literal notranslate"><span class="pre">session.load_module(...)</span></code>、<code class="docutils literal notranslate"><span class="pre">session.reload_module(...)</span></code>、<code class="docutils literal notranslate"><span class="pre">session.unload_module(...)</span></code>（参数可传单个字符串或列表）。</p></li>
 </ul>
-<h2 id="id3"><span id="2-iconfig自动实例化与装饰器物化"></span>2. IConfig：自动实例化与装饰器物化<a class="headerlink" href="#id3" title="链接到此标题。">¶</a></h2>
+<h2 id="id3"><span id="3-iconfig自动实例化与装饰器物化"></span>3. IConfig：自动实例化与装饰器物化<a class="headerlink" href="#id3" title="链接到此标题。">¶</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pymud</span><span class="w"> </span><span class="kn">import</span> <span class="n">IConfig</span><span class="p">,</span> <span class="n">Session</span><span class="p">,</span> <span class="n">alias</span><span class="p">,</span> <span class="n">trigger</span>
 
 <span class="k">class</span><span class="w"> </span><span class="nc">MyConfig</span><span class="p">(</span><span class="n">IConfig</span><span class="p">):</span>
@@ -2077,20 +2148,20 @@
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">__unload__</span><span class="p">()</span>                        <span class="c1"># 必须调用，清理装饰器对象</span>
 </code></pre></div>
 </div>
-<h3 id="id4"><span id="21-构造约定"></span>2.1 构造约定<a class="headerlink" href="#id4" title="链接到此标题。">¶</a></h3>
+<h3 id="id4"><span id="31-构造约定"></span>3.1 构造约定<a class="headerlink" href="#id4" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p>构造签名写 <code class="docutils literal notranslate"><span class="pre">__init__(self,</span> <span class="pre">session,</span> <span class="pre">*args,</span> <span class="pre">**kwargs)</span></code>，首句调用 <code class="docutils literal notranslate"><span class="pre">super().__init__(session,</span> <span class="pre">*args,</span> <span class="pre">**kwargs)</span></code>。</p></li>
 <li><p>加载器在自动创建配置实例时会额外传入 <code class="docutils literal notranslate"><span class="pre">reload:</span> <span class="pre">bool</span></code>（首次加载为 <code class="docutils literal notranslate"><span class="pre">False</span></code>，<code class="docutils literal notranslate"><span class="pre">#reload</span></code> 重载时为 <code class="docutils literal notranslate"><span class="pre">True</span></code>）。需要区分时先读 <code class="docutils literal notranslate"><span class="pre">reload</span> <span class="pre">=</span> <span class="pre">kwargs.get(&quot;reload&quot;,</span> <span class="pre">False)</span></code>，再把 <code class="docutils literal notranslate"><span class="pre">*args,</span> <span class="pre">**kwargs</span></code> 继续传给父类。</p></li>
 <li><p>装饰器对象由元类扫描并在 <code class="docutils literal notranslate"><span class="pre">IConfig</span></code> 构造阶段创建；<strong>若覆盖 <code class="docutils literal notranslate"><span class="pre">__init__</span></code> 却未调用 <code class="docutils literal notranslate"><span class="pre">super().__init__</span></code>，装饰器不会生效</strong>。</p></li>
 <li><p>模块加载时，只会自动实例化<strong>定义在该模块内</strong>、继承自 <code class="docutils literal notranslate"><span class="pre">IConfig</span></code> 的类，以及名字恰为 <code class="docutils literal notranslate"><span class="pre">Configuration</span></code> 的类（后者常用于根入口加载器，见 <a class="reference internal" href="../project-layout/"><span class="std std-doc">工程组织</span></a>）。</p></li>
 </ul>
-<h3 id="id5"><span id="22-装饰器方法如何被扫描成对象"></span>2.2 装饰器方法如何被扫描成对象<a class="headerlink" href="#id5" title="链接到此标题。">¶</a></h3>
+<h3 id="id5"><span id="32-装饰器方法如何被扫描成对象"></span>3.2 装饰器方法如何被扫描成对象<a class="headerlink" href="#id5" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p>装饰器本身只给函数打标记（<code class="docutils literal notranslate"><span class="pre">__pymud_decorators__</span></code>）。</p></li>
 <li><p>类创建时元类收集带标记的方法；实例化时 <code class="docutils literal notranslate"><span class="pre">IConfig</span></code> 按标记创建 <code class="docutils literal notranslate"><span class="pre">Alias</span></code> / <code class="docutils literal notranslate"><span class="pre">Trigger</span></code> / <code class="docutils literal notranslate"><span class="pre">Timer</span></code> / <code class="docutils literal notranslate"><span class="pre">GMCPTrigger</span></code> / <code class="docutils literal notranslate"><span class="pre">Watcher</span></code> 对象，并以 <code class="docutils literal notranslate"><span class="pre">onSuccess=绑定方法</span></code> 回调。</p></li>
 <li><p>所有这类对象自动加入会话，并登记在该配置实例的内联对象表中。</p></li>
 </ul>
-<h3 id="objs-obj-id"><span id="23-只读属性-objs--方法-objid"></span>2.3 只读属性 <code class="docutils literal notranslate"><span class="pre">objs</span></code> / 方法 <code class="docutils literal notranslate"><span class="pre">obj(id)</span></code><a class="headerlink" href="#objs-obj-id" title="链接到此标题。">¶</a></h3>
+<h3 id="objs-obj-id"><span id="33-只读属性-objs--方法-objid"></span>3.3 只读属性 <code class="docutils literal notranslate"><span class="pre">objs</span></code> / 方法 <code class="docutils literal notranslate"><span class="pre">obj(id)</span></code><a class="headerlink" href="#objs-obj-id" title="链接到此标题。">¶</a></h3>
 <table class="docutils data align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>用法</p></th>
@@ -2113,21 +2184,21 @@
 <p class="admonition-title">警告</p>
 <p>不存在 <code class="docutils literal notranslate"><span class="pre">self._objs</span></code> 托管约定。<code class="docutils literal notranslate"><span class="pre">self.objs</span></code> 是只读属性，只包含装饰器创建的对象；把手动创建的对象塞进 <code class="docutils literal notranslate"><span class="pre">self._objs</span></code> 不会被框架自动清理。</p>
 </div>
-<h3 id="unload"><span id="24-手动创建的对象与-__unload__"></span>2.4 手动创建的对象与 <code class="docutils literal notranslate"><span class="pre">__unload__</span></code><a class="headerlink" href="#unload" title="链接到此标题。">¶</a></h3>
+<h3 id="unload"><span id="34-手动创建的对象与-__unload__"></span>3.4 手动创建的对象与 <code class="docutils literal notranslate"><span class="pre">__unload__</span></code><a class="headerlink" href="#unload" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p>手动创建对象（<code class="docutils literal notranslate"><span class="pre">Trigger(...)</span></code>、<code class="docutils literal notranslate"><span class="pre">SimpleAlias(...)</span></code> 等）时，构造器会自动把对象注册到会话；但框架<strong>不托管</strong>它们的销毁。</p></li>
 <li><p>请把它们保存在自己的容器（如 <code class="docutils literal notranslate"><span class="pre">self._my_objs</span> <span class="pre">=</span> <span class="pre">[...]</span></code>）中，在 <code class="docutils literal notranslate"><span class="pre">__unload__()</span></code> 里调用 <code class="docutils literal notranslate"><span class="pre">self.session.delObjects(self._my_objs)</span></code>。</p></li>
 <li><p>覆盖 <code class="docutils literal notranslate"><span class="pre">__unload__()</span></code> 时<strong>必须</strong>调用 <code class="docutils literal notranslate"><span class="pre">super().__unload__()</span></code>，否则 <code class="docutils literal notranslate"><span class="pre">IConfig</span></code> 不会清理装饰器对象。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">delObjects</span></code> 接受单个对象、列表/元组或字典；单个对象也可用 <code class="docutils literal notranslate"><span class="pre">delObject</span></code> 或各类型的 <code class="docutils literal notranslate"><span class="pre">delAlias</span></code> / <code class="docutils literal notranslate"><span class="pre">delTrigger</span></code> 等。</p></li>
 </ul>
-<h2 id="id6"><span id="3-主配置模块的识别规则"></span>3. 主配置模块的识别规则<a class="headerlink" href="#id6" title="链接到此标题。">¶</a></h2>
+<h2 id="id6"><span id="4-主配置模块的识别规则"></span>4. 主配置模块的识别规则<a class="headerlink" href="#id6" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p>模块加载时会遍历模块自身定义的类：**任意一个 <code class="docutils literal notranslate"><span class="pre">IConfig</span></code> 子类（或名为 <code class="docutils literal notranslate"><span class="pre">Configuration</span></code> 的类）**都会被实例化。</p></li>
 <li><p>只要模块中至少实例化了一个配置类，该模块就被视为主配置模块（<code class="docutils literal notranslate"><span class="pre">ismainmodule</span></code> 为真）；<code class="docutils literal notranslate"><span class="pre">#modules</span> <span class="pre">&lt;模块名&gt;</span></code> 会列出它包含的配置类。</p></li>
 <li><p><strong>多个 <code class="docutils literal notranslate"><span class="pre">IConfig</span></code> 类会全部实例化</strong>（因此一个模块内可以有多个配置类，但也意味着每个类都会创建自己的装饰器对象）。</p></li>
 <li><p>若某个配置类实例化抛异常，该错误会记录日志，模块加载结果为失败，但不会阻断同模块其它配置类的尝试。</p></li>
 </ul>
-<h2 id="load-reload-unload"><span id="4-load--reload--unload-与自动加载"></span>4. <code class="docutils literal notranslate"><span class="pre">#load</span></code> / <code class="docutils literal notranslate"><span class="pre">#reload</span></code> / <code class="docutils literal notranslate"><span class="pre">#unload</span></code> 与自动加载<a class="headerlink" href="#load-reload-unload" title="链接到此标题。">¶</a></h2>
+<h2 id="load-reload-unload"><span id="5-load--reload--unload-与自动加载"></span>5. <code class="docutils literal notranslate"><span class="pre">#load</span></code> / <code class="docutils literal notranslate"><span class="pre">#reload</span></code> / <code class="docutils literal notranslate"><span class="pre">#unload</span></code> 与自动加载<a class="headerlink" href="#load-reload-unload" title="链接到此标题。">¶</a></h2>
 <table class="docutils data align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>操作</p></th>
@@ -2157,7 +2228,7 @@
 <li><p>加载/重载顺序按命令给出的顺序执行；模块间有依赖时请手动安排先后顺序。</p></li>
 <li><p>对已加载模块再次 <code class="docutils literal notranslate"><span class="pre">session.load_module(name)</span></code> 会触发该模块重载（而不是忽略）。</p></li>
 </ul>
-<h3 id="default-script-chars"><span id="41-配置自动加载default_script--chars"></span>4.1 配置自动加载（<code class="docutils literal notranslate"><span class="pre">default_script</span></code> / <code class="docutils literal notranslate"><span class="pre">chars</span></code>）<a class="headerlink" href="#default-script-chars" title="链接到此标题。">¶</a></h3>
+<h3 id="default-script-chars"><span id="51-配置自动加载default_script--chars"></span>5.1 配置自动加载（<code class="docutils literal notranslate"><span class="pre">default_script</span></code> / <code class="docutils literal notranslate"><span class="pre">chars</span></code>）<a class="headerlink" href="#default-script-chars" title="链接到此标题。">¶</a></h3>
 <p>在 <code class="docutils literal notranslate"><span class="pre">pymud.yaml</span></code> 的 <code class="docutils literal notranslate"><span class="pre">sessions.&lt;组&gt;</span></code> 下可指定自动加载脚本：</p>
 <div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><code><span class="nt">sessions</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">pkuxkx</span><span class="p">:</span>
@@ -2177,7 +2248,7 @@
 <p class="admonition-title">备注</p>
 <p>若模块里既有装饰器写法又有手动创建的对象，推荐：装饰器对象交给 <code class="docutils literal notranslate"><span class="pre">self.objs</span></code> 与 <code class="docutils literal notranslate"><span class="pre">super().__unload__()</span></code>，手动对象放进自己的列表并在 <code class="docutils literal notranslate"><span class="pre">__unload__</span></code> 里 <code class="docutils literal notranslate"><span class="pre">delObjects</span></code>。</p>
 </div>
-<h2 id="id7"><span id="待补充需实测--截图"></span>待补充（需实测 / 截图）<a class="headerlink" href="#id7" title="链接到此标题。">¶</a></h2>
+<h2 id="id7"><span id="6-待补充需实测--截图"></span>6. 待补充（需实测 / 截图）<a class="headerlink" href="#id7" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p>多 <code class="docutils literal notranslate"><span class="pre">IConfig</span></code> 同模块、模块加载失败时的会话提示实拍。</p></li>
 <li><p>不同启动目录结构下 <code class="docutils literal notranslate"><span class="pre">#load</span></code> 相对/绝对导入名示例的实测。</p></li>

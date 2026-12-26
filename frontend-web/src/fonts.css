@@ -1,4 +1,7 @@
-/* 自托管等宽字体（**三个 face**：Regular / Bold / Italic）。
+/* 后端内置字体（**三个 face**：Regular / Bold / Italic）。
+ *
+ * 三个 woff2 只保存在后端 `fonts/` 目录，由 `/fonts/default/*` 静态下发；
+ * 前端不打包字体文件，@font-face 直接引用后端同源 URL。
  *
  * PymudMono SC = **Sarasa Term SC 子集 + Noto Sans Mono CJK SC 的 2 格宽符号字形**
  * （family 名已改，避免与本机安装的同名字体抢名；两个源都是 OFL-1.1）。
@@ -19,7 +22,7 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url('./assets/fonts/pymud-mono.woff2') format('woff2');
+  src: url('/fonts/default/pymud-mono.woff2') format('woff2');
 }
 
 /* 真粗体 face（不是 faux bold）—— 框线笔宽 90（Regular 是 70）。 */
@@ -28,7 +31,7 @@
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url('./assets/fonts/pymud-mono-bold.woff2') format('woff2');
+  src: url('/fonts/default/pymud-mono-bold.woff2') format('woff2');
 }
 
 /* 真斜体 face —— 框线保持正立（合成斜体会把满高 '│' 变成斜杠，框线全毁）。 */
@@ -37,7 +40,7 @@
   font-style: italic;
   font-weight: 400;
   font-display: swap;
-  src: url('./assets/fonts/pymud-mono-italic.woff2') format('woff2');
+  src: url('/fonts/default/pymud-mono-italic.woff2') format('woff2');
 }
 
 /* 等宽栈。--font-mono 由 src/main.js 从 src/fonts.js 的 MONO_FONT_STACK 注入，

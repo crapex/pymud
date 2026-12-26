@@ -1,38 +1,60 @@
+"""会话级记录器（Logger）：命名日志写入会话 SQLite 库，默认 Logger 仅作 trace 开关。
+
+会话销毁不再落盘 ``log/*.log`` 文件；写入统一经 app 层注入的持久化端口
+（``SessionSink``）入队并批量落库。
+"""
+from __future__ import annotations
+
 import datetime
-import threading
-from pathlib import Path
-from queue import Empty, SimpleQueue
+import logging
+import time
+from typing import Any
 
 from pymud.core import PLAIN_TEXT_REGX
 from pymud.i18n import t
 
+_log = logging.getLogger("pymud.Logger")
+
+
 class Logger:
     """
-    PyMUD 的记录器类型，可用于会话中向文件记录数据。记录文件保存在当前目录下的 log 子目录中
+    PyMUD 的会话级记录器。
 
-    :param name: 记录器名称，各记录器名称应保持唯一。记录器名称会作为记录文件名称的主要参数
-    :param mode: 记录模式。可选模式包括 a, w, n 三种。
-       - a为添加模式，当新开始记录时，会添加在原有记录文件（name.log）之后。
-       - w为覆写模式，当新开始记录时，会覆写原记录文件（name.log）。
-       - n为新建模式，当新开始记录时，会以name和当前时间为参数新建一个文件（name.now.log）用于记录。
-    :param encoding: 记录文件的编码格式，默认为 "utf-8"
-    :param errors: 当编码模式失败时的处理方式，默认为 "ignore"
-    :param raw: 记录带ANSI标记的原始内容，还是记录纯文本内容，默认为True，即记录带ANSI标记的原始内容。
+    - 命名记录器（名称 ≠ 会话名）：``log()`` 写入本会话数据库 ``logger_logs`` 表；
+    - 默认记录器（名称 == 会话名）：只作为本会话运行时 ``trace_enabled`` 开关，
+      ``log()`` 不写入 ``logger_logs``；trace 数据仍写入 ``traces`` 表。
+
+    :param name: 记录器名称（同一会话内唯一；不同会话互相独立）
+    :param mode: 记录模式 ``a`` 追加 / ``w`` 覆写默认流 / ``n`` 新建批次（仅命名记录器有效）
+    :param encoding: 保留参数（SQLite 固定 UTF-8，不再生效）
+    :param errors: 保留参数（不再生效）
+    :param raw: 是否保留 ANSI 标记；``False`` 时入库前剥离 ANSI
+    :param sink: 会话持久化端口（由 ``Session.getLogger`` 注入；缺省 = 不可写）
+    :param trace_switch: 是否为默认会话日志（trace 开关）
     """
 
-    # _esc_regx = re.compile(r"\x1b\[[\d;]+[abcdmz]", flags = re.IGNORECASE)
-
-    def __init__(self, name, mode="a", encoding="utf-8", errors="ignore", raw=False):
-        self._name = name
-        self._enabled = False
-        self._raw = raw
+    def __init__(
+        self,
+        name,
+        mode="a",
+        encoding="utf-8",
+        errors="ignore",
+        raw=False,
+        *,
+        sink: Any = None,
+        trace_switch: bool = False,
+    ):
+        self._name = str(name)
+        self._mode = "a"
         self.mode = mode
+        self._enabled = False
+        self._raw = bool(raw)
         self._encoding = encoding
         self._errors = errors
-        self._lock = threading.RLock()
-        self._stream = None
-
-        self._queue = SimpleQueue()
+        self._sink = sink
+        self._trace_switch = bool(trace_switch)
+        self._run = ""
+        self._closed = False
 
     @property
     def name(self):
@@ -40,53 +62,82 @@ class Logger:
         return self._name
 
     @property
+    def is_trace_switch(self) -> bool:
+        """是否为默认会话日志（只做 trace_enabled 开关，不写 logger_logs）。"""
+        return self._trace_switch
+
+    @property
+    def run(self) -> str:
+        """当前批次标签：``a``/``w`` 为空串，``n`` 为启动时刻标签。"""
+        return self._run
+
+    @property
+    def blocked_by_persistence(self) -> bool:
+        """用户意图开启，但被持久化总闸拦截。"""
+        if self._sink is None or self._sink.enabled:
+            return False
+        if self._trace_switch:
+            return bool(self._sink.trace_enabled)
+        return bool(self._enabled)
+
+    @property
     def enabled(self):
         """
-        使能属性。
-        从false切换到true时，会打开文件，创建后台线程进行记录。
-        从true切换到false时，会终止后台记录线程，并关闭记录文件。
+        有效使能状态：同时要求持久化端口存在且持久化总闸开启。
+
+        默认会话日志映射本会话运行时 ``trace_enabled``；命名记录器映射自身开关。
         """
-        return self._enabled
+        if self._sink is None:
+            return False
+        if not self._sink.enabled:
+            return False
+        if self._trace_switch:
+            return bool(self._sink.trace_enabled)
+        return bool(self._enabled)
 
     @enabled.setter
     def enabled(self, enabled):
-        if self._enabled != enabled:
-            if enabled:
-                mode = "a"
+        value = bool(enabled)
+        if self._sink is None:
+            if value:
+                _log.warning(t("logger.persistence.unavailable", logger=self._name))
+            self._enabled = False
+            return
 
-                if self._mode in ("a", "w"):
-                    filename = f"{self.name}.log"
-                    mode = self._mode
-                elif self._mode == "n":
-                    now = datetime.datetime.now().strftime("%Y_%m_%d_%H_%M_%S")
-                    filename = f"{self.name}.{now}.log"
-
-                else:
-                    raise ValueError(
-                        t("Logger.logmode.error", mode = self._mode)
-                    )
-
-                logdir = Path.cwd().joinpath("log")
-                if not logdir.exists() or not logdir.is_dir():
-                    logdir.mkdir()
-
-                filename = logdir.joinpath(filename)
-                # filename = os.path.abspath(filename)
-                self._stream = open(
-                    filename, mode=mode, encoding=self._encoding, errors=self._errors
-                )
-                self._thread = th = threading.Thread(target=self._monitor)
-                th.daemon = True
-                th.start()
-
+        if self._trace_switch:
+            if value:
+                if not self._sink.enabled:
+                    _log.warning(t("logger.blocked.master", logger=self._name))
+                    return
+                self._sink.set_trace_enabled(True)
+                self._enabled = True
             else:
-                self._queue.put_nowait(None)
-                if self._thread:
-                    self._thread.join(2)
-                    self._thread = None
-                self._closeFile()
+                self._sink.set_trace_enabled(False)
+                self._enabled = False
+            return
 
-            self._enabled = enabled
+        if not value:
+            self._enabled = False
+            return
+
+        if not self._sink.enabled:
+            _log.warning(t("logger.blocked.master", logger=self._name))
+            return
+        if self._enabled:
+            return
+
+        mode = self._mode
+        if mode not in ("a", "w", "n"):
+            raise ValueError(t("Logger.logmode.error", mode=mode))
+        if mode == "w":
+            self._run = ""
+            # 同队列先清默认流，再写后续日志，避免清空晚于新记录落库
+            self._sink.clear_logger_stream(self._name, "")
+        elif mode == "n":
+            self._run = datetime.datetime.now().strftime("%Y_%m_%d_%H_%M_%S_%f")
+        else:
+            self._run = ""
+        self._enabled = True
 
     @property
     def raw(self):
@@ -95,7 +146,7 @@ class Logger:
 
     @raw.setter
     def raw(self, val: bool):
-        self._raw = val
+        self._raw = bool(val)
 
     @property
     def mode(self):
@@ -107,67 +158,32 @@ class Logger:
         if value in ("a", "w", "n"):
             self._mode = value
 
-    def _closeFile(self):
-        """
-        Closes the stream.
-        """
-        self._lock.acquire()
-        try:
-            if self._stream:
-                try:
-                    self._stream.flush()
-                finally:
-                    stream = self._stream
-                    self._stream = None
-                    stream.close()
-        finally:
-            self._lock.release()
-
     def log(self, msg):
         """
-        向记录器记录信息。记录的信息会通过队列发送到独立的记录线程。
-        当记录器未使能时，使用该函数调用也不会记录。
-
-        :param msg: 要记录的信息
+        记录一条日志。默认会话日志不写 ``logger_logs``（no-op）；
+        命名记录器仅在有效使能时入队，由 ``SessionSink`` 异步批量落库。
         """
-        if self._enabled:
-            self._queue.put_nowait(msg)
+        if self._trace_switch or self._sink is None:
+            return
+        if not self.enabled:
+            return
+        text = msg if isinstance(msg, str) else str(msg)
+        if not self._raw:
+            text = PLAIN_TEXT_REGX.sub("", text)
+        self._sink.record_logger_log(
+            self._name,
+            text,
+            run=self._run,
+            raw=self._raw,
+            ts_ns=time.time_ns(),
+        )
 
-    def _monitor(self):
-        """
-        Monitor the queue for records, and ask the handler
-        to deal with them.
-
-        This method runs on a separate, internal thread.
-        The thread will terminate if it sees a sentinel object in the queue.
-        """
-        newline = True
-        while self._stream:
-            try:
-                data = self._queue.get(block=True)
-                if data:
-                    self._lock.acquire()
-
-                    if newline:
-                        now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-                        header = f"{now} {self._name}: "
-                        self._stream.write(header)
-                        newline = False
-
-                    if data.endswith("\n"):
-                        data = data.rstrip("\n").rstrip("\r") + "\n"
-                        newline = True
-
-                    if not self._raw:
-                        data = PLAIN_TEXT_REGX.sub("", data)
-                        # data = self._esc_regx.sub("", data)
-
-                    self._stream.write(data)
-
-                    self._stream.flush()
-                    self._lock.release()
-
-                else:
-                    break
-            except Empty:
-                break
+    def close(self) -> None:
+        """会话关闭时解除绑定（不抛异常；不改变持久化配置）。"""
+        if self._closed:
+            return
+        self._closed = True
+        if self._trace_switch and self._sink is not None:
+            self._sink.set_trace_enabled(False)
+        self._enabled = False
+        self._sink = None

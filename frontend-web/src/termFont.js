@@ -20,16 +20,12 @@ export const TERM_FONT_SIZE_DEFAULT = 14
 export const TERM_FONT_SIZE_OPTIONS = [12, 13, 14, 15, 16, 17, 18, 19, 20]
 
 /**
- * 字号档的**菜单文案**。
- *
- * 奇数字号 → 格宽是半像素 → 字形发毛（known-defects.md D5）→ 标注出来，
- * 让用户知道「这一档有代价」；偶数字号不加标注。
+ * 字号档的**菜单文案**：只显示原始数字（2026-12-26 用户裁定）。
  *
  * @param size 字号档
  */
 export function termFontSizeLabel(size) {
-  const value = Number(size)
-  return value % 2 === 0 ? String(value) : `${value}（半像素格）`
+  return String(size)
 }
 
 /**
@@ -41,16 +37,21 @@ export function termFontSizeLabel(size) {
  *
  * ⚠️ 目标字体**必须真的加载**（注册进 document.fonts）：没加载 → 量到的
  * 是系统回退字体的宽度 → 判据失效 → 框线退成「居中」→ 被画成断续虚线。
- * 该字体由**前端 CSS @font-face** 自托管（`src/fonts.css`）—— **不再走后端**。
+ * ⚠️ **2026-12-26 变更**：随包字体只保存在后端 `fonts/`，由后端
+ * `/fonts/default/*` 静态托管；前端 `@font-face`（`src/fonts.css`）指向
+ * 这些 URL，前端构建产物不再携带字体文件。
+ *
+ * 该字体由 **CSS `@font-face`** 提供 → 前端不拉 `GET /api/v1/pymud/fonts`
+ * 清单、也不由清单决定默认字体（默认项固定写死第一项）。
  *
  * ⚠️ **2026-12-25 用户裁定**：目标从「后端托管的 Noto Sans Mono CJK SC」
- *   改成「**自托管的合并字体 PymudMono SC**」（Sarasa Term SC 主体 + Noto 的
+ *   改成「**合并字体 PymudMono SC**」（Sarasa Term SC 主体 + Noto 的
  *   2 格宽符号字形，见渲染层规范 D-R20）：
  *   ① **回落能力不降级** —— D-R20 的合并集判据（引擎跨度 = 2 ∧ 当前字体字形
  *      < 1.5 格 ∧ Noto 字形 ≥ 1.5 格）**恰好**就是四象限「往宽回落」的触发
  *      集合 → 合并字体在这些码位上**就是 2 格** → 目标仍然成立；
- *   ② **不再走后端** —— 不必拉 `GET /api/v1/pymud/fonts` 清单、也不必下载
- *      3MB 的 Noto OTF。
+ *   ② **不经清单** —— 目标字体由 CSS `@font-face` 固定引用后端内置文件，
+ *      不拉 `GET /api/v1/pymud/fonts` 清单（清单只列运行目录自定义字体）。
  */
 export const WIDE_FALLBACK_FAMILY = 'PymudMono SC'
 
@@ -202,8 +203,8 @@ export async function ensureTermFontLoaded(font) {
  * 目标字体没加载 → 量到的是系统回退字体的宽度 → 判据失效 → 框线退成
  * 「居中」→ 被画成**断续虚线**（专文记的「框线断成虚线」现象）。
  *
- * 目标字体 = **自托管的合并字体 PymudMono SC**（CSS `@font-face`，见
- * `src/fonts.css`）→ **不拉后端清单、不下载 3MB 的 OTF**。
+ * 目标字体 = **后端内置的合并字体 PymudMono SC**（CSS `@font-face` 指向
+ * `/fonts/default/*`，见 `src/fonts.css`）→ 不经后端字体清单。
  *
  * **绝不阻塞调用方**：字体是网络资源（woff2），
  * 终端挂载不能被它拖住 —— 调用方拿到的是「共享的同一个 Promise」，

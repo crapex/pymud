@@ -1,16 +1,16 @@
 # 工程组织
 
 > 把脚本放进启动目录的标准分层：根入口加载器、`script/` 包、命令层与作业层、依赖与清理清单。
-> 适用版本：api_version 0.33.0 · 包 0.27.dev 系列
+> 适用版本：api_version 0.37.1 · 包 0.27.dev 系列
 
-## 本页覆盖
+## 1. 本页覆盖
 - 启动目录的推荐结构与各目录职责
 - 根入口脚本 `Configuration` 自动发现并加载 `script/`
 - `script/` 内部的分层、命名与导入
 - 命令层（`Command` / `SimpleCommand`）与作业层约定
 - 依赖管理、HTTP 请求与清理检查清单
 
-## 1. 启动目录结构
+## 2. 启动目录结构
 
 启动目录（`pymud -s DIR`，缺省为当前目录）会加入 `sys.path` 并作为工作目录，配置、脚本、插件、存档都以它为基准。
 
@@ -26,15 +26,15 @@ my-mud/                  # 启动目录
 │   ├── commands/        # 命令层：cmd_*.py
 │   └── jobs/            # 作业层：job.py（基类）+ job_*.py
 ├── plugins/             # 插件目录（可选，见 [插件](plugins.md)）
-├── save/                # #save 变量存档；会话 SQLite 库也默认落在此目录（persistence.dir，自动创建）
-├── log/                 # 日志文件目录（getLogger 写入）
+├── save/                # 会话 SQLite 库目录（persistence.dir，含 traces / variables / logger_logs）
+│   └── <会话名>.db      # 每会话独立库（扁平布局；旧 <会话名>/session.db 自动迁移）
 └── app.db               # 应用数据库（自动创建）
 ```
 
 - 脚本也可以用单文件模块（如 `myscript.py`），用 `#load myscript` 加载；多文件时推荐 `script/` 包 + 根入口的方式。
 - `pymud.yaml` 中可用 `default_script`（组级）与 `chars.<角色>` 第三项配置自动加载的模块名（见 [模块与 IConfig](module-and-config.md)）。
 
-## 2. 根入口加载器
+## 3. 根入口加载器
 
 把下面的 `my.py` 放在启动目录（与 `script/` 同级），会话中执行 `#load my` 或把 `my` 配成自动加载脚本：
 
@@ -68,7 +68,7 @@ class MyEntry(IConfig):
 - `#reload my` 会先调用 `Configuration.__unload__()` 卸载全部子模块，再重新执行入口模块；`reload=True` 时对子模块调用 `reload_module` 以重新导入代码。
 - 动态增删 `script/` 文件后，执行 `#reload my` 即可重新发现并加载。
 
-## 3. `script/` 分层与导入规则
+## 4. `script/` 分层与导入规则
 
 - 导入名就是相对启动目录的路径，把 `/` 换成 `.`、去掉 `.py`：
   - `script/common.py` → `script.common`
@@ -86,9 +86,9 @@ class MyEntry(IConfig):
 | 命令层 | `script/commands/cmd_*.py` | 一条或一组用户命令的匹配与执行 |
 | 作业层 | `script/jobs/job.py` + `job_*.py` | 跨命令、跨响应的长流程编排 |
 
-## 4. 命令层与作业层约定
+## 5. 命令层与作业层约定
 
-### 4.1 命令层
+### 5.1 命令层
 
 - 常用继承组合：
 
@@ -125,7 +125,7 @@ class CmdLook(Command, IConfig):
 - 命令内部创建的手动触发器（如上面的临时触发器）应保存在 `self._tris` / `self._objs` 这类自定义容器（**注意：不要依赖框架清理 `_objs` 这个名字**）中，并在 `__unload__` 里 `self.session.delObjects(...)`。
 - 命令对象的完整写法（标准骨架、三种调用方式、重试与常见坑）见 [命令对象（Command）](command.md)。
 
-### 4.2 作业层
+### 5.2 作业层
 
 - 作业是较长的流程（采集、巡逻、任务循环），通常不注册为 `Command`，而是由命令或定时器启动。
 - 建议定义自己的 `Job` 基类：保存 `session`、作业状态、当前子任务；提供 `start()` / `stop()` / `status()` 与 `__unload__`。
@@ -136,7 +136,7 @@ class CmdLook(Command, IConfig):
   - 超时与取消用 `asyncio.wait_for`，并在 `finally` 中删除临时对象/恢复开关。
 - 一个作业同时只应运行一份：用状态标志或运行中任务检查防重入。
 
-## 5. 依赖管理、配置与 HTTP
+## 6. 依赖管理、配置与 HTTP
 
 - 第三方依赖只在启动目录用 `uv add <package>`（或 `pip install` 到同一虚拟环境）安装，不要修改 PyMUD 自身依赖；脚本顶部的 `import` 应在启动虚拟环境中可解析。
 - 不要在脚本中硬编码密码、token 等敏感信息：放在环境变量或本地未提交的配置文件中，通过 `os.environ` 读取。
@@ -144,7 +144,7 @@ class CmdLook(Command, IConfig):
 
 - 耗时计算或同步第三方库请放入 `asyncio.to_thread(...)`，避免阻塞共享事件循环。
 
-## 6. 清理与自测清单
+## 7. 清理与自测清单
 
 - [ ] 每个 `IConfig` 子类：`__init__` 调用 `super().__init__(session, *args, **kwargs)`；`__unload__` 调用 `super().__unload__()`。
 - [ ] 手动创建的对象（触发器、别名、定时器、命令、Watcher）都保存在自有容器中，并在 `__unload__` 里 `delObjects`。
@@ -154,7 +154,7 @@ class CmdLook(Command, IConfig):
 - [ ] `#modules` / `#tri` / `#ali` / `#timers` / `#commands` 检查对象数量与 `id` 命名。
 - [ ] `pymud.yaml` 的自动加载配置在**新建会话**后生效；断线重连不会重新加载模块（模块实例与变量保留，见 [变量、展开与持久化](variables.md)）。
 
-## 待补充（需实测 / 截图）
+## 8. 待补充（需实测 / 截图）
 - 完整示例工程目录的 `#load my` / `#reload my` / `#unload my` 输出实拍。
 - 含 `commands/`、`jobs/` 子包时相对导入与自动发现顺序的验证。
 - `uv add` 后重启服务加载第三方库的实测记录。

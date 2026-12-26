@@ -10,6 +10,7 @@ from pymud.ws.downstream import MudFramePublisher
 from pymud.ws.ports import FrameConnection, WsApp
 from pymud.ws.protocol import (
     BufferClearFrame,
+    ClipboardCopyFrame,
     ClientSettingSetFrame,
     CommandInterruptFrame,
     CommandSendFrame,
@@ -85,6 +86,24 @@ class LinkClickHandler(UpstreamHandler):
         if session is not None:
             session.record_command(frame.command)
         app.pymud.execute_command(frame.command, frame.session_id)
+
+
+class ClipboardCopyHandler(UpstreamHandler):
+    """处理前端复制内容上报帧：原样写入目标会话的系统变量 ``%copy``。"""
+
+    async def handle(
+        self,
+        app: WsApp,
+        frame: ClipboardCopyFrame,
+        connection: FrameConnection,
+    ) -> None:
+        """空内容忽略；未知会话静默忽略（标签页过期属正常竞态）。"""
+        del connection
+        if not frame.text:
+            return
+        session = app.pymud.sessions.get(frame.session_id)
+        if session is not None:
+            session.setVariable("%copy", frame.text)
 
 
 class CommandInterruptHandler(UpstreamHandler):

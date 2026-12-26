@@ -1,0 +1,2115 @@
+
+
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="../ui/server-logs/">
+      
+      
+        <link rel="next" href="../scripting/">
+      
+      
+      <link rel="icon" href="">
+    
+    
+      
+        <title>日志与回放 - PyMUD 0.27.dev+258 文档</title>
+      
+    
+    
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+        <link rel="stylesheet" type="text/css" href="../_static/sphinx_immaterial_theme.6f0d2a77b1b821632.min.css?v=27a6e6bb" />
+        <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=2f42bc77" />
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#id2" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../" title="PyMUD 0.27.dev+258 文档" class="md-header__button md-logo" aria-label="PyMUD 0.27.dev+258 文档" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            PyMUD 0.27.dev+258 文档
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              日志与回放
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="分享" aria-label="分享" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/crapex/pymud" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81"/></svg>
+  </div>
+  <div class="md-source__repository">
+    PyMUD
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="导航栏" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../" title="PyMUD 0.27.dev+258 文档" class="md-nav__button md-logo" aria-label="PyMUD 0.27.dev+258 文档" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
+    </a>
+    PyMUD 0.27.dev+258 文档
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/crapex/pymud" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81"/></svg>
+  </div>
+  <div class="md-source__repository">
+    PyMUD
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_1" id="__nav_1_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>开始使用</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            <span>开始使用</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/install-and-run/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>安装与启动</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/first-login/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>首次登录</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/basic-usage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>基本使用</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/settings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>配置（pymud.<wbr>yaml）</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/first-script/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>第一个脚本</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>界面与操作</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            <span>界面与操作</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/workspace/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>工作区</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/world-menu-and-sessions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>世界菜单与会话</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/terminal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>终端显示</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/input-and-completion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>输入与补全</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/key-bindings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>按键绑定</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/direction-pad/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>方向盘</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/panels/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>面板</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/config-page/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>配置页</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/editor-and-sqlite/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>脚本编辑器与 SQLite 查看</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/replay/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>日志回放</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ui/server-logs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>服务端日志</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>日志与诊断</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            <span>日志与诊断</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    <span>日志与回放</span>
+    
+  </span>
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="#" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>日志与回放</span>
+    
+  </span>
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary">
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#id2" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>1.<wbr> 日志体系概览</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id3" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>2.<wbr> 系统日志</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#trace" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>3.<wbr> 会话 trace 与默认会话日志</span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. 会话 trace 与默认会话日志">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#id4" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>3.<wbr>1 trace 持久化</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#session-log" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>3.<wbr>2 session.<wbr>log</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#logger" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>4.<wbr> 自定义 Logger</span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. 自定义 Logger">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#id5" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>4.<wbr>1 命名 Logger 写入哪里</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#id6" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>4.<wbr>2 在脚本中使用</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#id7" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>4.<wbr>3 开关、总闸与持久化关闭</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#log" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>4.<wbr>4 #log 命令</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#replay" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>5.<wbr> 回放页 <wbr>(/replay)</span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. 回放页 (/replay)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#id8" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>5.<wbr>1 数据来源切换</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#id9" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>5.<wbr>2 查询、搜索、导出与清理</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id10" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>6.<wbr> 相关配置速查</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id11" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>7.<wbr> 从旧版本迁移</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id12" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>8.<wbr> 常见问题</span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>脚本开发</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            <span>脚本开发</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scripting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>脚本开发</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>命令参考</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            <span>命令参考</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../commands/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>命令参考</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>API 速查</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            <span>API 速查</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/session-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>Session API 速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/objects-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>对象与装饰器速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/conditions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>条件（Conditions）速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/events-and-callbacks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>事件与回调速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/status-panel-schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>状态面板与概览 Schema 速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/settings-schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>配置字段速查（pymud.<wbr>yaml）</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/error-codes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>错误码速查</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>旧版迁移</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            <span>旧版迁移</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration/from-0.22/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>从旧版（0.<wbr>22.<wbr>x）迁移</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration/breaking-changes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>破坏性变更与行为变化</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>其他</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            <span>其他</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>常见问题（FAQ）</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>术语表</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>更新记录（用户向）</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary">
+  
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#id2" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>1.<wbr> 日志体系概览</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id3" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>2.<wbr> 系统日志</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#trace" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>3.<wbr> 会话 trace 与默认会话日志</span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. 会话 trace 与默认会话日志">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#id4" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>3.<wbr>1 trace 持久化</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#session-log" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>3.<wbr>2 session.<wbr>log</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#logger" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>4.<wbr> 自定义 Logger</span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. 自定义 Logger">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#id5" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>4.<wbr>1 命名 Logger 写入哪里</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#id6" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>4.<wbr>2 在脚本中使用</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#id7" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>4.<wbr>3 开关、总闸与持久化关闭</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#log" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>4.<wbr>4 #log 命令</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#replay" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>5.<wbr> 回放页 <wbr>(/replay)</span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. 回放页 (/replay)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#id8" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>5.<wbr>1 数据来源切换</span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#id9" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>5.<wbr>2 查询、搜索、导出与清理</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id10" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>6.<wbr> 相关配置速查</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id11" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>7.<wbr> 从旧版本迁移</span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#id12" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>8.<wbr> 常见问题</span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset" role="main">
+                
+                
+                  
+
+
+<h1 id="id1"><span id="日志与回放"></span>日志与回放<a class="headerlink" href="#id1" title="链接到此标题。">¶</a></h1>
+<blockquote>
+<div><p>面向使用者和脚本作者：说明系统日志、会话 trace、默认会话日志开关、自定义 Logger 日志、<code class="docutils literal notranslate"><span class="pre">#log</span></code> 命令与回放页的完整关系。
+适用版本：api_version 0.37.1 · 包 0.27.dev 系列</p>
+</div></blockquote>
+<h2 id="id2"><span id="1-日志体系概览"></span>1. 日志体系概览<a class="headerlink" href="#id2" title="链接到此标题。">¶</a></h2>
+<p>PyMUD 里同时存在四类容易混淆的“日志”，它们的目的、存储位置和查看入口都不同：</p>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>类型</p></th>
+<th class="head"><p>记录什么</p></th>
+<th class="head"><p>存储位置</p></th>
+<th class="head"><p>查看入口</p></th>
+<th class="head"><p>控制方式</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>系统日志</p></td>
+<td><p>FastAPI / 后端框架运行日志（请求、错误、警告等）</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">app.db</span></code> 的 <code class="docutils literal notranslate"><span class="pre">app_logs</span></code> 表（或 <code class="docutils literal notranslate"><span class="pre">fastapi.log_db_url</span></code> 指定的独立库）</p></td>
+<td><p>服务端日志页、<code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/api/v1/logs</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">fastapi.log_db_enabled</span></code> / <code class="docutils literal notranslate"><span class="pre">fastapi.log_enabled</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>会话 trace</p></td>
+<td><p>终端收发内容、客户端输入、提示、GMCP/MSDP/MSSP、连接事件、watcher 命中等</p></td>
+<td><p>本会话库 <code class="docutils literal notranslate"><span class="pre">save/{slug}.db</span></code> 的 <code class="docutils literal notranslate"><span class="pre">traces</span></code> 表</p></td>
+<td><p>回放页「事件回放」</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">persistence.trace_enabled</span></code>（初始值） + 默认会话日志开关</p></td>
+</tr>
+<tr class="row-even"><td><p>默认会话日志</p></td>
+<td><p>不是普通文本日志，仅作为本会话运行时 <code class="docutils literal notranslate"><span class="pre">trace_enabled</span></code> 开关</p></td>
+<td><p>不写独立表；trace 仍进 <code class="docutils literal notranslate"><span class="pre">traces</span></code> 表</p></td>
+<td><p>回放页「事件回放」</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">#log</span> <span class="pre">start</span></code> / <code class="docutils literal notranslate"><span class="pre">#log</span> <span class="pre">stop</span></code>（不带名称）</p></td>
+</tr>
+<tr class="row-odd"><td><p>自定义 Logger 日志</p></td>
+<td><p>脚本显式 <code class="docutils literal notranslate"><span class="pre">logger.log(msg)</span></code> 写入的内容</p></td>
+<td><p>本会话库 <code class="docutils literal notranslate"><span class="pre">save/{slug}.db</span></code> 的 <code class="docutils literal notranslate"><span class="pre">logger_logs</span></code> 表</p></td>
+<td><p>回放页「Logger 日志」</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">session.getLogger(name)</span></code> + <code class="docutils literal notranslate"><span class="pre">#log</span> <span class="pre">start/stop</span> <span class="pre">&lt;name&gt;</span></code> 或 <code class="docutils literal notranslate"><span class="pre">logger.enabled</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p>另外还有 <code class="docutils literal notranslate"><span class="pre">fastapi.log_*</span></code> 与 <code class="docutils literal notranslate"><span class="pre">pymud/self</span></code>（Python 标准 <code class="docutils literal notranslate"><span class="pre">logging.getLogger</span></code>）产生的<strong>进程级 stderr / 控制台日志</strong>，不在本页重点内；写入数据库并可从界面查询的是表中的“系统日志”。</p>
+<h2 id="id3"><span id="2-系统日志"></span>2. 系统日志<a class="headerlink" href="#id3" title="链接到此标题。">¶</a></h2>
+<ul class="simple">
+<li><p>系统日志由框架的日志落库机制写入 <code class="docutils literal notranslate"><span class="pre">app_logs</span></code> 表，默认与主库 <code class="docutils literal notranslate"><span class="pre">app.db</span></code> 同库；配置 <code class="docutils literal notranslate"><span class="pre">fastapi.log_db_url</span></code> 后可指向独立数据库。</p></li>
+<li><p>开关（见 <a class="reference internal" href="../ui/config-page/"><span class="std std-doc">配置页</span></a> 与 <a class="reference internal" href="../getting-started/settings/"><span class="std std-doc">配置说明</span></a>）：</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">fastapi.log_db_enabled</span></code>：是否异步写日志库；关闭时日志页没有新数据；</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">fastapi.log_enabled</span></code>：是否挂载日志管理端点；关闭时日志接口 404；</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">fastapi.log_retention_days</span></code>：保留天数，<code class="docutils literal notranslate"><span class="pre">0</span></code> 表示不清理。</p></li>
+</ul>
+</li>
+<li><p>在界面中打开「系统 → 服务 → 服务端日志」进入日志视图，可按级别、logger 名、关键词、request_id 与时间范围筛选，支持自动刷新、按条件删除、清空和回收空间。详见 <a class="reference internal" href="../ui/server-logs/"><span class="std std-doc">服务端日志</span></a>。</p></li>
+<li><p>用户脚本的 <code class="docutils literal notranslate"><span class="pre">Logger</span></code> 与系统日志<strong>互不混库、互不影响清理</strong>：清空系统日志不会删除 <code class="docutils literal notranslate"><span class="pre">logger_logs</span></code> 或 trace。</p></li>
+</ul>
+<h2 id="trace"><span id="3-会话-trace-与默认会话日志"></span>3. 会话 trace 与默认会话日志<a class="headerlink" href="#trace" title="链接到此标题。">¶</a></h2>
+<h3 id="id4"><span id="31-trace-持久化"></span>3.1 trace 持久化<a class="headerlink" href="#id4" title="链接到此标题。">¶</a></h3>
+<ul class="simple">
+<li><p>每个会话拥有独立 SQLite 库：<code class="docutils literal notranslate"><span class="pre">{fastapi.files_root_dir}/{persistence.dir}/{slug}.db</span></code>，默认即 <code class="docutils literal notranslate"><span class="pre">save/{slug}.db</span></code>（<code class="docutils literal notranslate"><span class="pre">slug</span></code> 是会话名清洗结果，重名 slug 冲突时追加会话名哈希）。</p></li>
+<li><p>库中主要表：</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">traces</span></code>：Trace 事件（<code class="docutils literal notranslate"><span class="pre">seq</span></code> / <code class="docutils literal notranslate"><span class="pre">ts_ns</span></code> / <code class="docutils literal notranslate"><span class="pre">kind</span></code> / <code class="docutils literal notranslate"><span class="pre">payload</span></code>）；</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">variables</span></code> / <code class="docutils literal notranslate"><span class="pre">var_changes</span></code>：变量快照与可选变更日志；</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">logger_logs</span></code>：命名 Logger 日志（见第 4 节）。</p></li>
+</ul>
+</li>
+<li><p>旧版本 <code class="docutils literal notranslate"><span class="pre">save/{slug}/session.db</span></code> 目录布局会在首次解析或列表扫描时自动迁移为 <code class="docutils literal notranslate"><span class="pre">save/{slug}.db</span></code>（连同 <code class="docutils literal notranslate"><span class="pre">-wal</span></code> / <code class="docutils literal notranslate"><span class="pre">-shm</span></code> 副文件）。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">persistence.trace_enabled</span></code> 是<strong>新建会话时的初始开关</strong>（默认 <code class="docutils literal notranslate"><span class="pre">false</span></code>）。会话运行期间的开启/关闭由默认会话日志控制，不写回配置文件：</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">#log</span> <span class="pre">start</span></code>（不带名称）：开启当前会话的运行时 trace 落库；</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">#log</span> <span class="pre">stop</span></code>（不带名称）：关闭当前会话的运行时 trace 落库。</p></li>
+</ul>
+</li>
+<li><p>默认会话日志（<code class="docutils literal notranslate"><span class="pre">session.log</span></code>，名称等于会话名）<strong>只作为 trace 开关</strong>：</p>
+<ul>
+<li><p>不支持 <code class="docutils literal notranslate"><span class="pre">-a/-w/-n/-r</span></code> 等参数；写了参数会提示用法错误；</p></li>
+<li><p>对默认日志调用 <code class="docutils literal notranslate"><span class="pre">session.log.log(msg)</span></code> 不会写入 <code class="docutils literal notranslate"><span class="pre">logger_logs</span></code>；</p></li>
+<li><p>不再在 <code class="docutils literal notranslate"><span class="pre">log/</span></code> 下生成文件；</p></li>
+<li><p>命令行输入内容已经作为 <code class="docutils literal notranslate"><span class="pre">client_input</span></code> 等 trace 保存，不再额外写入默认 Logger。</p></li>
+</ul>
+</li>
+<li><p><code class="docutils literal notranslate"><span class="pre">#persist</span> <span class="pre">on</span></code> / <code class="docutils literal notranslate"><span class="pre">#persist</span> <span class="pre">off</span></code> 是会话持久化的总闸：关闭时 trace、变量、命名 Logger 日志的写入全部被拦截（包括已开启的 Logger）。<code class="docutils literal notranslate"><span class="pre">#persist</span> <span class="pre">on</span></code> 后按各 Logger / trace 的开启状态恢复。</p></li>
+</ul>
+<h3 id="session-log"><span id="32-sessionlog"></span>3.2 <code class="docutils literal notranslate"><span class="pre">session.log</span></code><a class="headerlink" href="#session-log" title="链接到此标题。">¶</a></h3>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">session.log</span></code> 是一个对象而不是方法，名称就是当前会话名，作为默认 trace 开关使用。</p></li>
+<li><p>脚本里若需要记录自己的文本日志，请用 <code class="docutils literal notranslate"><span class="pre">session.getLogger(&quot;...&quot;)</span></code> 创建命名记录器，或使用 <code class="docutils literal notranslate"><span class="pre">session.info()</span></code> / <code class="docutils literal notranslate"><span class="pre">warning()</span></code> / <code class="docutils literal notranslate"><span class="pre">error()</span></code> 输出提示；默认 Logger 的 <code class="docutils literal notranslate"><span class="pre">.log()</span></code> 不产生 <code class="docutils literal notranslate"><span class="pre">logger_logs</span></code> 记录。</p></li>
+</ul>
+<h2 id="logger"><span id="4-自定义-logger"></span>4. 自定义 Logger<a class="headerlink" href="#logger" title="链接到此标题。">¶</a></h2>
+<h3 id="id5"><span id="41-命名-logger-写入哪里"></span>4.1 命名 Logger 写入哪里<a class="headerlink" href="#id5" title="链接到此标题。">¶</a></h3>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">session.getLogger(name,</span> <span class="pre">...)</span></code> 创建的记录器<strong>属于当前会话</strong>：不同会话中的同名 Logger 互相独立，不再跨会话共享，也不再有“其它会话中的记录器”提示。</p></li>
+<li><p>日志写入<strong>当前会话库</strong>的 <code class="docutils literal notranslate"><span class="pre">logger_logs</span></code> 表；不再写入 <code class="docutils literal notranslate"><span class="pre">log/*.log</span></code> 文件，也不再有文件编码参数。</p></li>
+<li><p>表结构主要字段：<code class="docutils literal notranslate"><span class="pre">id</span></code>（序号，供回放分页与跳转）、<code class="docutils literal notranslate"><span class="pre">ts_ns</span></code>（UTC 时间戳）、<code class="docutils literal notranslate"><span class="pre">logger</span></code>（记录器名）、<code class="docutils literal notranslate"><span class="pre">run</span></code>（批次标签）、<code class="docutils literal notranslate"><span class="pre">content</span></code>（文本）、<code class="docutils literal notranslate"><span class="pre">raw</span></code>（是否保留 ANSI）。</p></li>
+<li><p>写入复用会话持久化队列与批量落库机制：<code class="docutils literal notranslate"><span class="pre">logger.log()</span></code> 同步入队不阻塞 MUD 循环；会话关闭时会冲刷队列。</p></li>
+</ul>
+<h3 id="id6"><span id="42-在脚本中使用"></span>4.2 在脚本中使用<a class="headerlink" href="#id6" title="链接到此标题。">¶</a></h3>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span class="c1"># 获取本会话的命名记录器（默认 enabled=False）</span>
+<span class="n">logger</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s2">"combat"</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"a"</span><span class="p">,</span> <span class="n">raw</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">logger</span><span class="o">.</span><span class="n">enabled</span> <span class="o">=</span> <span class="kc">True</span>          <span class="c1"># 启用；若持久化关闭会警告并保持关闭</span>
+<span class="n">logger</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="s2">"战斗中：气血低于阈值"</span><span class="p">)</span>
+
+<span class="c1"># 之后可随时关闭</span>
+<span class="n">logger</span><span class="o">.</span><span class="n">enabled</span> <span class="o">=</span> <span class="kc">False</span>
+</code></pre></div>
+</div>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">raw=False</span></code>（默认）写入前剥离 ANSI 转义；<code class="docutils literal notranslate"><span class="pre">raw=True</span></code> 保留带颜色的原始文本。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">encoding</span></code> / <code class="docutils literal notranslate"><span class="pre">encoding_errors</span></code> 参数仅为兼容旧脚本保留，SQLite 固定 UTF-8，不再生效。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">mode</span></code> 参数（仅命名 Logger 生效）：</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">a</span></code>（追加，默认）：向该 Logger 的默认流继续追加；</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">w</span></code>（覆写）：下次启动该 Logger 时先清空默认流旧记录，再写新记录；不会删除 <code class="docutils literal notranslate"><span class="pre">n</span></code> 模式产生的历史批次；</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">n</span></code>（新建）：每次启动生成新的时间标签批次（写入 <code class="docutils literal notranslate"><span class="pre">run</span></code> 列），历史批次保留。</p></li>
+</ul>
+</li>
+<li><p><code class="docutils literal notranslate"><span class="pre">session.closeLoggers()</span></code> 停用并移除当前会话的全部记录器，不影响其它会话；会话销毁后日志仍留在会话库中可回放。</p></li>
+</ul>
+<h3 id="id7"><span id="43-开关总闸与持久化关闭"></span>4.3 开关、总闸与持久化关闭<a class="headerlink" href="#id7" title="链接到此标题。">¶</a></h3>
+<ul class="simple">
+<li><p>命名 Logger 需要同时满足：<code class="docutils literal notranslate"><span class="pre">persistence.enabled=true</span></code>、会话持久化总开关开启（未被 <code class="docutils literal notranslate"><span class="pre">#persist</span> <span class="pre">off</span></code> 拦截）、<code class="docutils literal notranslate"><span class="pre">logger.enabled=true</span></code>，才会真正写入。</p></li>
+<li><p>持久化关闭（<code class="docutils literal notranslate"><span class="pre">persistence.enabled=false</span></code>）时记录器不可用，<code class="docutils literal notranslate"><span class="pre">#log</span> <span class="pre">start</span></code> 或 <code class="docutils literal notranslate"><span class="pre">logger.enabled</span> <span class="pre">=</span> <span class="pre">True</span></code> 会给提示并保持禁用；不会回退写 <code class="docutils literal notranslate"><span class="pre">.log</span></code> 文件。</p></li>
+<li><p>可用 <code class="docutils literal notranslate"><span class="pre">#persist</span> <span class="pre">off</span></code> 临时拦截全部写入；此时 <code class="docutils literal notranslate"><span class="pre">#log</span></code> 状态会标注“持久化总开关已关闭，写入被拦截”。</p></li>
+<li><p>日志保留与空间：</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">persistence.retention_days</span></code> 同时清理 <code class="docutils literal notranslate"><span class="pre">traces</span></code>、<code class="docutils literal notranslate"><span class="pre">var_changes</span></code>、<code class="docutils literal notranslate"><span class="pre">logger_logs</span></code> 超期行；</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">persistence.max_bytes</span></code> 超限时按最旧记录清理并回收空间（含 <code class="docutils literal notranslate"><span class="pre">logger_logs</span></code>）；</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">persistence.max_rows</span></code> 仍只限制 <code class="docutils literal notranslate"><span class="pre">traces</span></code>；</p></li>
+<li><p>回放页“回收空间”会对整个会话库执行 checkpoint + VACUUM。</p></li>
+</ul>
+</li>
+</ul>
+<h3 id="log"><span id="44-log-命令"></span>4.4 <code class="docutils literal notranslate"><span class="pre">#log</span></code> 命令<a class="headerlink" href="#log" title="链接到此标题。">¶</a></h3>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>写法</p></th>
+<th class="head"><p>作用</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">#log</span></code></p></td>
+<td><p>查看本会话默认 trace 开关状态与命名记录器状态（不再列出其它会话的记录器）</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">#log</span> <span class="pre">start</span></code></p></td>
+<td><p>开启当前会话运行时 trace 落库（默认会话日志，不接受 <code class="docutils literal notranslate"><span class="pre">-a/-w/-n/-r</span></code>）</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">#log</span> <span class="pre">stop</span></code></p></td>
+<td><p>关闭当前会话运行时 trace 落库</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">#log</span> <span class="pre">start</span> <span class="pre">&lt;name&gt;</span> <span class="pre">[-a|-w|-n]</span> <span class="pre">[-r]</span></code></p></td>
+<td><p>启动命名记录器并写入本会话库 <code class="docutils literal notranslate"><span class="pre">logger_logs</span></code>；<code class="docutils literal notranslate"><span class="pre">-r</span></code> 保留 ANSI</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">#log</span> <span class="pre">stop</span> <span class="pre">&lt;name&gt;</span></code></p></td>
+<td><p>停止命名记录器</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">#log</span> <span class="pre">show</span> <span class="pre">[name]</span></code></p></td>
+<td><p>查看本会话库中已有 Logger 日志的条数与时间范围摘要，并提示到回放页查看；不再打开本地日志文件</p></td>
+</tr>
+</tbody>
+</table>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">#log</span> <span class="pre">show</span></code> 不再支持文件路径/文件名；对默认会话日志的 <code class="docutils literal notranslate"><span class="pre">#log</span> <span class="pre">show</span></code> 会提示到回放页「事件回放」查看 trace。</p></li>
+<li><p>完整命令用法与参数规则见 <a class="reference internal" href="../commands/advanced/#log"><span class="std std-ref">高级与调试</span></a>。</p></li>
+</ul>
+<h2 id="replay"><span id="5-回放页-replay"></span>5. 回放页 (/replay)<a class="headerlink" href="#replay" title="链接到此标题。">¶</a></h2>
+<p>入口：「系统 → 服务 → 日志回放」（新标签页打开 <code class="docutils literal notranslate"><span class="pre">/replay</span></code>，需登录），详见 <a class="reference internal" href="../ui/replay/"><span class="std std-doc">日志回放</span></a>。</p>
+<h3 id="id8"><span id="51-数据来源切换"></span>5.1 数据来源切换<a class="headerlink" href="#id8" title="链接到此标题。">¶</a></h3>
+<ul class="simple">
+<li><p><strong>事件回放</strong>（默认）：读取当前会话库的 <code class="docutils literal notranslate"><span class="pre">traces</span></code> 表，按 kind、时间范围、搜索等条件筛选；支持连接/断开事件行、触发标记显示等原有能力。</p></li>
+<li><p><strong>Logger 日志</strong>：读取当前会话库的 <code class="docutils literal notranslate"><span class="pre">logger_logs</span></code> 表，按 logger 名称、批次（<code class="docutils literal notranslate"><span class="pre">run</span></code>）与时间范围筛选；每行显示 <code class="docutils literal notranslate"><span class="pre">[logger&#64;run]</span></code> 标签（无批次时只显示 <code class="docutils literal notranslate"><span class="pre">[logger]</span></code>）与原始文本，<code class="docutils literal notranslate"><span class="pre">raw=True</span></code> 的内容保留 ANSI 颜色；「原始视图」可把 ESC 等控制字符显形。</p></li>
+<li><p>切换来源不会影响另一数据源的内容；URL 中会保存来源、logger 与批次选择，刷新或分享链接可复现。</p></li>
+</ul>
+<h3 id="id9"><span id="52-查询搜索导出与清理"></span>5.2 查询、搜索、导出与清理<a class="headerlink" href="#id9" title="链接到此标题。">¶</a></h3>
+<ul class="simple">
+<li><p>Logger 模式下：</p>
+<ul>
+<li><p>搜索支持“已载入窗口内”与“全库”两种范围，全库检索由后端按 logger/内容匹配；</p></li>
+<li><p>导出支持 <code class="docutils literal notranslate"><span class="pre">.ansi</span></code>（保留转义）、<code class="docutils literal notranslate"><span class="pre">.txt</span></code>（去 ANSI）、<code class="docutils literal notranslate"><span class="pre">.json</span></code>（结构化条目）；</p></li>
+<li><p>「删除筛选结果」至少需要一个条件（时间、logger、批次或搜索词）；「清空当前库」只清空 <code class="docutils literal notranslate"><span class="pre">logger_logs</span></code>，不会删除 <code class="docutils literal notranslate"><span class="pre">traces</span></code>；</p></li>
+<li><p>「回收空间」作用于整个会话库（VACUUM），会影响所有表占用的磁盘空间。</p></li>
+</ul>
+</li>
+</ul>
+<div class="warning admonition">
+<p class="admonition-title">警告</p>
+<p>删除与清空会直接改动会话数据库且不可恢复；清理前建议先导出需要保留的内容。</p>
+</div>
+<h2 id="id10"><span id="6-相关配置速查"></span>6. 相关配置速查<a class="headerlink" href="#id10" title="链接到此标题。">¶</a></h2>
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>配置</p></th>
+<th class="head"><p>默认</p></th>
+<th class="head"><p>说明</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">persistence.enabled</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p>会话持久化总开关；关 = 不建库、不写库、Logger 不可用</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">persistence.dir</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">save</span></code></p></td>
+<td><p>会话库根目录（相对 <code class="docutils literal notranslate"><span class="pre">fastapi.files_root_dir</span></code> 或绝对路径）</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">persistence.trace_enabled</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
+<td><p>新建会话时运行时 trace 开关初始值</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">persistence.retention_days</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">30</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">traces</span></code> / <code class="docutils literal notranslate"><span class="pre">var_changes</span></code> / <code class="docutils literal notranslate"><span class="pre">logger_logs</span></code> 保留天数（<code class="docutils literal notranslate"><span class="pre">0</span></code> 不清理）</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">persistence.max_bytes</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">268435456</span></code></p></td>
+<td><p>会话库体积上限（<code class="docutils literal notranslate"><span class="pre">0</span></code> 不限制）</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">persistence.max_rows</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">200000</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">traces</span></code> 行数上限</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">fastapi.log_db_enabled</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">true</span></code>（基线）</p></td>
+<td><p>系统日志异步落库开关</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">fastapi.log_enabled</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">true</span></code>（基线）</p></td>
+<td><p>服务端日志管理端点开关</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">fastapi.log_retention_days</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">7</span></code></p></td>
+<td><p>系统日志保留天数</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">fastapi.log_db_url</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code></p></td>
+<td><p>系统日志独立库地址（留空 = 与 <code class="docutils literal notranslate"><span class="pre">app.db</span></code> 同库）</p></td>
+</tr>
+</tbody>
+</table>
+<h2 id="id11"><span id="7-从旧版本迁移"></span>7. 从旧版本迁移<a class="headerlink" href="#id11" title="链接到此标题。">¶</a></h2>
+<ul class="simple">
+<li><p>旧的 <code class="docutils literal notranslate"><span class="pre">log/{name}.log</span></code> 文件<strong>不再由 PyMUD 创建或追加</strong>；升级前的历史 <code class="docutils literal notranslate"><span class="pre">.log</span></code> 文件仍保留在原目录，但回放页不会读取它们。</p></li>
+<li><p>默认会话日志不再把屏幕输出/命令输入写入独立日志文件；这些内容改由 trace 体系保存（<code class="docutils literal notranslate"><span class="pre">#log</span> <span class="pre">start/stop</span></code> 控制 <code class="docutils literal notranslate"><span class="pre">trace_enabled</span></code>）。</p></li>
+<li><p>自定义 Logger 从应用级共享改为<strong>会话级独立</strong>，并存入会话库 <code class="docutils literal notranslate"><span class="pre">logger_logs</span></code> 表；旧脚本里的 <code class="docutils literal notranslate"><span class="pre">session.getLogger(...)</span></code> / <code class="docutils literal notranslate"><span class="pre">logger.log(...)</span></code> / <code class="docutils literal notranslate"><span class="pre">logger.enabled</span></code> API 形式仍然可用，但不再生成文件，也不跨会话共享。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">save/{slug}/session.db</span></code> 目录布局会自动迁移为 <code class="docutils literal notranslate"><span class="pre">save/{slug}.db</span></code>；已有会话库会在后续建会话时自动补齐 <code class="docutils literal notranslate"><span class="pre">logger_logs</span></code> 表（schema 版本升级为 2）。</p></li>
+</ul>
+<h2 id="id12"><span id="8-常见问题"></span>8. 常见问题<a class="headerlink" href="#id12" title="链接到此标题。">¶</a></h2>
+<ul class="simple">
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">#log</span> <span class="pre">start</span></code> 提示持久化总开关已关闭</strong>：先执行 <code class="docutils literal notranslate"><span class="pre">#persist</span> <span class="pre">on</span></code>，或检查配置 <code class="docutils literal notranslate"><span class="pre">persistence.enabled</span></code> 与 <code class="docutils literal notranslate"><span class="pre">fastapi.files_root_dir</span></code> 权限。</p></li>
+<li><p><strong>默认 <code class="docutils literal notranslate"><span class="pre">#log</span> <span class="pre">start</span></code> 写不出 <code class="docutils literal notranslate"><span class="pre">logger_logs</span></code></strong>：这是设计行为；默认日志只切换 <code class="docutils literal notranslate"><span class="pre">trace_enabled</span></code>，trace 在回放页「事件回放」中查看。要写自定义日志请使用命名 Logger。</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">#log</span> <span class="pre">stop</span> <span class="pre">chat</span></code> 后默认 trace 也被关闭了吗</strong>：不会；<code class="docutils literal notranslate"><span class="pre">#log</span> <span class="pre">stop</span> <span class="pre">&lt;name&gt;</span></code> 只停止指定命名记录器，<code class="docutils literal notranslate"><span class="pre">#log</span> <span class="pre">stop</span></code> 不带名称才关闭默认 trace 开关。</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">logger.log()</span></code> 没有记录</strong>：检查记录器 <code class="docutils literal notranslate"><span class="pre">enabled</span></code> 是否为 <code class="docutils literal notranslate"><span class="pre">True</span></code>、是否被 <code class="docutils literal notranslate"><span class="pre">#persist</span> <span class="pre">off</span></code> 拦截、当前会话是否处于持久化启用状态。</p></li>
+<li><p><strong>同名 Logger 在不同会话里内容不共享</strong>：符合新设计——Logger 为会话级，每个会话各自维护自己的 <code class="docutils literal notranslate"><span class="pre">logger_logs</span></code>。</p></li>
+</ul>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  
+  
+  <div class="md-footer-meta md-typeset">
+    
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-footer-copyright__highlight">
+        &#169; Copyright 2023-2026, pymud.cn.
+        
+    </div>
+  
+    Created using
+    <a href="https://www.sphinx-doc.org/" target="_blank" rel="noopener">Sphinx</a>
+    9.2.0.
+     and
+    <a href="https://github.com/jbms/sphinx-immaterial/" target="_blank" rel="noopener">Sphinx-Immaterial</a>
+  
+</div>
+      
+    </div>
+    
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "..", "features": ["navigation.expand", "navigation.sections", "toc.follow", "toc.sticky", "search.share"], "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}}</script>
+    
+      
+        <script src="../_static/sphinx_immaterial_theme.ce3f826234c1e494c.min.js?v=6917d573"></script>
+    
+  </body>
+</html>

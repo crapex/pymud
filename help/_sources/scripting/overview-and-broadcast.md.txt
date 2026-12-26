@@ -1,9 +1,9 @@
 # 概览、广播、补全与日志
 
 > 会话概览、右侧面板消息广播、输入补全预测、文件日志与异步 HTTP 辅助接口。
-> 适用版本：api_version 0.33.0 · 包 0.27.dev 系列
+> 适用版本：api_version 0.37.1 · 包 0.27.dev 系列
 
-## 本页覆盖
+## 1. 本页覆盖
 - `setOverview`：会话概览字段与默认值合并
 - `broadcast`：右侧面板消息与图片
 - `getHttpClient`：异步网页/图片抓取
@@ -11,7 +11,7 @@
 - `getLogger` 与 `session.log`
 - 常见误区与边界
 
-## 1. 会话概览：`setOverview`
+## 2. 会话概览：`setOverview`
 
 - `session.setOverview(fn)` 只接受 callable；`session.overview_maker` 是**只读属性**（未设置时返回 `lambda: {}`），不要给它赋值。
 - 每次生成概览时先构造默认字典，再用 `fn()` 的返回**覆盖同名键**：
@@ -45,7 +45,7 @@ class OverviewConfig(IConfig):
         # ID / CONNECTED 会自动提供，无需重复写；写了会覆盖默认值
 ```
 
-## 2. 右侧面板广播：`broadcast`
+## 3. 右侧面板广播：`broadcast`
 
 ```python
 session.broadcast(panel, text_message, img_data="")
@@ -64,7 +64,7 @@ session.broadcast(panel, text_message, img_data="")
   - 没有任何 WebSocket 连接时，消息进入 WS 管理层的内存离线缓冲（上限 200 条），首个连接建立时补发。
 - 不适合用 `broadcast` 替代日志或调试输出：终端提示请用 `session.info/warning/error(...)`。
 
-## 3. 异步 HTTP 客户端 `getHttpClient`
+## 4. 异步 HTTP 客户端 `getHttpClient`
 
 - `session.getHttpClient()` 返回一个 `HttpClient`，与会话共用同一套网络配置（代理、本地地址），基于异步 HTTP 客户端实现，**不会阻塞事件循环**。
 - 使用步骤：
@@ -76,7 +76,7 @@ session.broadcast(panel, text_message, img_data="")
   5. `await client.close()`（务必用 `try/finally` 关闭）。
 - 抓取结果不要直接 `session.writeline`，也不要同步写文件；需要输出时配合 `broadcast` / 变量 / 日志。
 
-## 4. 输入补全：`setCompletionPredictor`
+## 5. 输入补全：`setCompletionPredictor`
 
 - `session.setCompletionPredictor(predictor)` 只接受 callable；`session.completion_predictor` 是只读属性（未设置时返回 `lambda: []`）。
 - 约束（三条都要遵守）：
@@ -98,24 +98,25 @@ session.broadcast(panel, text_message, img_data="")
     - `CompletionResult.disabled()`：本次完全禁用（无候选、不并历史、不自动弹、不抢数字键）；
     - `CompletionResult.passive(items, *, include_history=None, auto_show=None)`：候选照给但不抢数字键（`digit_select=False`），面板只作预览。
 
-## 5. 日志：`getLogger` 与 `session.log`
+## 6. 日志：`getLogger` 与 `session.log`
 
 ```python
-logger = session.getLogger("combat", mode="a", raw=False)  # 文件名 combat.log
+logger = session.getLogger("combat", mode="a", raw=False)  # 本会话命名记录器
 logger.enabled = True                                      # 默认关闭，显式启用
 logger.log("战斗中：气血低于阈值")
 ```
 
-- `session.getLogger(name, mode="a", encoding="utf-8", encoding_errors="ignore", raw=False)` 按名称获取或创建 `Logger`；同名 logger 在应用内共享（其它会话已创建同名时本会话复用时可能提示重名警告）。
-- 记录文件写在**当前工作目录的 `log/` 子目录**下：
-  - `mode="a"`：追加到 `name.log`；
-  - `mode="w"`：覆写 `name.log`；
-  - `mode="n"`：按当前时间新建 `name.<时间>.log`。
-- 默认 `enabled=False`，调用 `log()` 不会写文件；将 `logger.enabled = True` 后打开文件并启动独立写线程（入队异步落盘），关闭置 `False`。
-- `raw=False`（默认）记录去除 ANSI 转义后的纯文本；`raw=True` 保留带颜色控制符的原始文本。
-- `session.log` 本身是一个以会话名为名称的 `Logger` 对象，**不是方法**；需要独立文件时请显式 `getLogger(...)`。
+- `session.getLogger(name, mode="a", encoding="utf-8", encoding_errors="ignore", raw=False)` 获取或创建**本会话**的 `Logger`；同名 logger 在不同会话中互相独立，不再跨会话共享。
+- 命名记录器日志写入**本会话 SQLite 库**（`save/{slug}.db`）的 `logger_logs` 表，不再写 `log/*.log` 文件：
+  - `mode="a"`：追加到该 logger 默认流；
+  - `mode="w"`：下次启动时清空该 logger 默认流旧记录后再写；
+  - `mode="n"`：每次启动生成新的时间标签批次（保留历史批次）。
+- 默认 `enabled=False`，调用 `log()` 不会落库；置 `True` 后经会话持久化队列批量写入；关闭置 `False`。
+- `raw=False`（默认）在入库前剥离 ANSI 转义；`raw=True` 保留原始文本。`encoding` / `encoding_errors` 仅为兼容参数，不再生效。
+- `session.log` 本身是一个以会话名为名称的 `Logger` 对象，**不是方法**；它只作为当前会话运行时 `trace_enabled` 开关（`#log start` / `#log stop`），不写入 `logger_logs`，其 trace 记录在回放页「事件回放」查看。需要文本日志请显式 `getLogger(...)`。
+- 持久化关闭时记录器不可用；`#persist off` 总闸会拦截全部写入。完整说明见 [日志与回放](../logging.md)。
 
-## 6. 常见误区与边界
+## 7. 常见误区与边界
 
 | 误区 | 实际行为 / 处理 |
 |---|---|
@@ -126,9 +127,9 @@ logger.log("战斗中：气血低于阈值")
 | `HttpClient` 忘了 `start()` / `close()` | 未启动会抛 `RuntimeError`；结束务必 `await client.close()` |
 | 把补全预测写成 `async def` 或做网络查询 | 必须是同步快纯函数；耗时查询请提前缓存到变量 |
 | `getLogger` 后直接 `log()` 没输出 | 默认 `enabled=False`，需显式置 `True` |
-| 把 `session.log(...)` 当方法调用 | `session.log` 是 `Logger` 对象，写入用 `session.log.log(msg)` |
+| 默认 `session.log.log()` 没产生 Logger 日志 | 默认会话日志只作 trace 开关，不写入 `logger_logs`；请用命名 Logger |
 
-## 待补充（需实测 / 截图）
+## 8. 待补充（需实测 / 截图）
 - 概览表多列与 `CONNECTED` 行色在亮/暗主题下的截图。
 - 右侧面板广播文本 + 图片消息的实际布局，以及超过 8 面板/200 条时的裁剪表现。
 - 补全候选 `auto_show` / `digit_select` 三态组合在输入框中的交互录像。

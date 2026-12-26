@@ -31,7 +31,7 @@ onBeforeUnmount(() => clearInterval(timer))
 
 <template>
   <div
-    class="flex h-6 items-center gap-4 border-t border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-3 text-[12px] text-[var(--pymud-ui-fg)]"
+    class="pymud-ui-status-height flex items-center gap-4 border-t border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-3 pymud-ui-text-sm text-[var(--pymud-ui-fg)]"
   >
     <!--
       底色与前景跟着终端主题走（概览表、右侧面板同理）：

@@ -1,9 +1,9 @@
 # 对象与装饰器速查
 
 > 会话对象（Trigger / Alias / Timer / Command / GMCPTrigger / Watcher）的构造参数、属性与装饰器对照。
-> 适用版本：api_version 0.33.0 · 包 0.27.dev 系列
+> 适用版本：api_version 0.37.1 · 包 0.27.dev 系列
 
-## 本页覆盖
+## 1. 本页覆盖
 
 | 类别 | 内容 |
 |---|---|
@@ -13,7 +13,7 @@
 | 异常 | `ObjectCancelled` / `TriggerCancelled` / `WatcherCancelled` |
 | 装饰器 | `@alias` / `@trigger` / `@timer` / `@gmcp` / `@watcher` / `@exception` 参数对照 |
 
-## 类层次与构造签名
+## 2. 类层次与构造签名
 
 | 类 | 基类 | 构造签名 | 说明 |
 |---|---|---|---|
@@ -33,7 +33,7 @@
 
 > 所有对象构造时会自动加入所属会话；`Simple*` 的第三个（或第二个）位置参数 `code` 是交给 `CodeBlock` 执行的命令代码字符串。
 
-## BaseObject 构造参数（kwargs）
+## 3. BaseObject 构造参数（kwargs）
 
 | 关键字 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
@@ -48,7 +48,7 @@
 | `onFailure` | callable | `self.onFailure` | 失败回调 |
 | `onTimeout` | callable | `self.onTimeout` | 超时回调 |
 
-## BaseObject 属性与方法
+## 4. BaseObject 属性与方法
 
 | 成员 | 类型 / 签名 | 说明 |
 |---|---|---|
@@ -68,7 +68,7 @@
 | `set()` | 方法 | 人工设置内部事件标记（用于强制触发等待），仅异步等待生效 |
 | `info` / `warning` / `error` | 方法 | 转发到所属会话输出（`debug` 只写 logging） |
 
-## MatchObject（Trigger / Alias / Command 共用）
+## 5. MatchObject（Trigger / Alias / Command 共用）
 
 | 构造关键字 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
@@ -90,7 +90,7 @@
 | `await matched()` | `-> State` | 异步等待匹配成功（`Trigger` 与 `Alias` 均可用）；等待期间对象被删除抛 `TriggerCancelled` |
 | `unload()` | 方法 | 对象被移出会话时调用，结束等待中的协程（抛 `TriggerCancelled`） |
 
-## Trigger / Alias 与 Simple 变体
+## 6. Trigger / Alias 与 Simple 变体
 
 | 名称 | 说明 |
 |---|---|
@@ -101,7 +101,7 @@
 | `await tri` / `await tri.triggered()` | 等待触发器命中，返回 `State`（两者等价）；不限时，需限时用 `asyncio.wait_for(tri, 秒数)` |
 | `await ali.matched()` | 等待别名匹配成功（`Alias` **没有** `triggered()`） |
 
-## Timer / SimpleTimer
+## 7. Timer / SimpleTimer
 
 | 成员 | 签名 / 类型 | 说明 |
 |---|---|---|
@@ -112,7 +112,7 @@
 | `reset()` | 方法 | 停止并取消定时任务（`_halt=True`） |
 | `oneShot=True` | 构造关键字 | 触发一次后停止循环 |
 
-## GMCPTrigger
+## 8. GMCPTrigger
 
 | 成员 | 签名 / 类型 | 说明 |
 |---|---|---|
@@ -122,7 +122,7 @@
 | `await triggered()` | 方法 | 等待触发，返回 `State`（第四项为解析后的值）；**不支持** `await gmcp` 直接等待，可 `session.create_task(gmcp.triggered())` |
 | `code=` 参数 | **不存在** | `GMCPTrigger` 没有 `code=` 构造参数，也没有对应的 `Simple*` 变体；需要代码块形态用 `@gmcp` 装饰器或子类覆写 `onSuccess` |
 
-## Watcher
+## 9. Watcher
 
 | 成员 | 签名 / 类型 | 说明 |
 |---|---|---|
@@ -137,7 +137,7 @@
 | `unload()` | 方法 | 等同 `reset()`（供移除路径调用） |
 | `SimpleWatcher(session, condition, code, ...)` | 构造 | 条件成立时执行 `code`；受 `policy` 约束；`onSuccess` 回调与 `code` 同时给出时回调优先 |
 
-## Command / SimpleCommand
+## 10. Command / SimpleCommand
 
 | 成员 | 签名 / 类型 | 说明 |
 |---|---|---|
@@ -154,7 +154,7 @@
 
 > `Command` 的完整用法（继承写法、标准骨架、调用方式、常见坑）见 [命令对象（Command）](../scripting/command.md)。
 
-## 异常
+## 11. 异常
 
 | 异常 | 继承 | 触发时机 |
 |---|---|---|
@@ -164,7 +164,7 @@
 
 三者均可从 `pymud` 顶层导入；脚本可统一 `except ObjectCancelled`。
 
-## 装饰器参数对照表
+## 12. 装饰器参数对照表
 
 | 装饰器 | 必填位置参数 | 显式可选参数 | 等价对象 | 回调签名（方法形式） |
 |---|---|---|---|---|
@@ -184,7 +184,7 @@
 | 叠加 | 同一方法可叠加多个装饰器（会创建多个对象共用一个回调） |
 | `@exception` | 捕获方法异常并通过 `session.error` 输出错误与 traceback；若 `self` 不是 `Session` / 对象 / `IConfig` / 模块（无 `session` 可用）则重新抛出 |
 
-## 待补充（需实测 / 核对）
+## 13. 待补充（需实测 / 核对）
 
 - `onFailure` / `onTimeout` 在普通 `Trigger` / `Alias` 上的实际触发路径（当前匹配流程只产生 `SUCCESS` / `NOTSET`）。
 - `ABORT` 状态与 `BaseObject.set()` 在各类对象上的实际效果需实测。

@@ -126,8 +126,9 @@ onBeforeUnmount(() => {
   min-width: 24px;
   height: 22px;
   padding: 0 6px;
-  font-size: 11px;
+  font-size: var(--pymud-ui-font-size-xs, 11px);
   line-height: 1;
+  font-family: var(--pymud-ui-font-family, system-ui, sans-serif);
   color: var(--pymud-ui-fg);
   background: var(--pymud-ui-surface-2);
   border: 1px solid var(--pymud-ui-border);
@@ -155,8 +156,8 @@ onBeforeUnmount(() => {
   display: block;
   width: 100%;
   padding: 4px 8px;
-  font-size: 11px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--pymud-ui-font-size-xs, 11px);
+  font-family: var(--pymud-ui-font-family, system-ui, sans-serif);
   line-height: 1.2;
   text-align: left;
   color: var(--pymud-ui-fg);

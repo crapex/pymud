@@ -44,7 +44,7 @@ if TYPE_CHECKING:
 
 from pymud.core import PLAIN_TEXT_REGX
 from pymud.models import SessionContext, CompletionPredictorInput
-from pymud.event import EventType, MudEvent
+from pymud.event import EventType, LazyMudEvent, MudEvent
 from pymud.core.objects import (
     Alias,
     BaseObject,
@@ -66,6 +66,32 @@ from pymud.core.protocol import AsyncSocks5MudClientProtocol, MudClientProtocol,
 LINE_LENGTH = 120
 
 logger = logging.getLogger("pymud.session")
+logger_sys = logging.getLogger("pymud.Logger")
+
+
+def _has_subscribers(publisher: Any, session_name: str) -> bool:
+    """无订阅者短路：publisher 实现 subscriber_count 时才判断；简化替身视为有订阅者。"""
+    counter = getattr(publisher, "subscriber_count", None)
+    if callable(counter):
+        return counter(session_name) > 0
+    return True
+
+
+def _emit_lazy_event(
+    publisher: Any,
+    session_name: str,
+    event_type: EventType,
+    raw_data_factory: Callable[[], str],
+    *,
+    seq: int = -1,
+) -> None:
+    """同步入队一条延迟序列化事件；无订阅者时连事件包装都不构造。"""
+    if not _has_subscribers(publisher, session_name):
+        return
+    publisher.publish_event(
+        session_name,
+        LazyMudEvent(event_type, raw_data_factory, seq=seq),
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -484,15 +510,16 @@ class Session:
 
         # 将变量加载和脚本加载调整到会话创建时刻（所有持久化统一在 SQLite）
         if context.client.var_autoload and self._persistence is not None:
+            persistence_file = self._persistence_file_name()
             try:
                 loaded = self._persistence.load_variables()
             except Exception as e:
-                self.warning(t("var.autoload.fail", file = "session.db", ex= e))
+                self.warning(t("var.autoload.fail", file = persistence_file, ex= e))
                 loaded = {}
             if loaded:
                 with self._variables.quiet():
                     self._variables.update(loaded)
-                self.info(t("var.autoload.success", file = "session.db"))
+                self.info(t("var.autoload.success", file = persistence_file))
 
         if self._auto_script:
             self.info(t("auto.load.scripts", scripts = self._auto_script))
@@ -513,16 +540,33 @@ class Session:
                 return module
         return None
 
+    def _persistence_file_name(self) -> str:
+        """当前会话数据库文件名（用于 #save / 自动加载等用户可见提示）。"""
+        persistence = getattr(self, "_persistence", None)
+        if persistence is not None:
+            name = getattr(persistence, "db_name", None)
+            if name:
+                return str(name)
+            db_path = getattr(persistence, "db_path", None)
+            if db_path:
+                return Path(str(db_path)).name
+        return f"{self.name}.db"
+
     def publishTrace(self, trace: Trace) -> None:
-        """把 Trace 翻译成 MudEvent，并广播给该会话的订阅连接。"""
+        """把 Trace 翻译成延迟序列化事件，并同步入队给该会话的订阅连接。"""
         persistence = getattr(self, "_persistence", None)
         if persistence is not None:
             try:
                 persistence.record_trace(trace)
             except Exception:  # noqa: BLE001 - 持久化异常不得影响 WS 实时广播
                 logger.exception("持久化记录 Trace 失败（会话 %s，seq=%s）", self.name, trace.seq)
-        event = MudEvent(EventType.SESSION_TEXT, trace.payload.model_dump_json(), seq=trace.seq)
-        self.create_task(self._publisher.publish_event(self.name, event))
+        _emit_lazy_event(
+            self._publisher,
+            self.name,
+            EventType.SESSION_TEXT,
+            lambda: trace.payload.model_dump_json(),
+            seq=trace.seq,
+        )
 
     def _subscribe_persistence_changes(self) -> None:
         """订阅应用级事件总线的变量变化事件（供变更日志落库）。"""
@@ -539,6 +583,10 @@ class Session:
 
     def _on_var_changed(self, event: VarChangedEvent) -> None:
         if event.scope != self.name:
+            return
+        # 系统变量（%line / %raw / %copy）不落变量变更日志：%line/%raw 逐行刷新会
+        # 淹没日志，%copy 是前端剪贴板内容，可能与敏感文本有关。
+        if event.key in ("%line", "%raw", "%copy"):
             return
         persistence = getattr(self, "_persistence", None)
         if persistence is not None:
@@ -592,8 +640,12 @@ class Session:
 
         SESSION_DATA 不进 TraceHistory、不占 seq、不进终端 —— 只做实时数据传递。
         """
-        event = MudEvent(EventType.SESSION_DATA, json.dumps({key: payload}))
-        self.create_task(self._publisher.publish_event(self.name, event))
+        _emit_lazy_event(
+            self._publisher,
+            self.name,
+            EventType.SESSION_DATA,
+            lambda key=key, payload=payload: json.dumps({key: payload}),
+        )
 
     def publishSessionView(self, payload: dict) -> None:
         """推一次性视图内容：进终端，但不进 TraceHistory、不占 seq、不被补发重放。
@@ -602,8 +654,12 @@ class Session:
         SESSION_VIEW 专供「要按前端终端宽度特殊排版、但不该进历史也不该重放」
         的内容（如 help 主题表）。前端负责排版，后端不排版（后端不知道列数）。
         """
-        event = MudEvent(EventType.SESSION_VIEW, json.dumps(payload, ensure_ascii=False))
-        self.create_task(self._publisher.publish_event(self.name, event))
+        _emit_lazy_event(
+            self._publisher,
+            self.name,
+            EventType.SESSION_VIEW,
+            lambda payload=payload: json.dumps(payload, ensure_ascii=False),
+        )
 
     def backfill_events(self, since_seq: int) -> tuple[list[MudEvent], int, int]:
         """按 since_seq 计算订阅补发范围。
@@ -777,8 +833,12 @@ class Session:
         for timer in self._timers.values():
             timer.enabled = timer.enabled
 
-        event = MudEvent(EventType.SESSION_DATA, json.dumps({"session.connected": True}))
-        self.create_task(self._publisher.publish_event(self.name, event))
+        _emit_lazy_event(
+            self._publisher,
+            self.name,
+            EventType.SESSION_DATA,
+            lambda: json.dumps({"session.connected": True}),
+        )
 
     def disconnect(self):
         "断开到服务器的连接（发送 EOF，等待对端/协议回调）。"
@@ -828,8 +888,12 @@ class Session:
             wait = self.context.client.reconnect_wait
             self.create_task(self.reconnect(wait))
 
-        event = MudEvent(EventType.SESSION_DATA, json.dumps({"session.connected": False}))
-        self.create_task(self._publisher.publish_event(self.name, event))
+        _emit_lazy_event(
+            self._publisher,
+            self.name,
+            EventType.SESSION_DATA,
+            lambda: json.dumps({"session.connected": False}),
+        )
 
     @property
     def connected(self) -> bool:
@@ -969,9 +1033,12 @@ class Session:
             "img": img_data
             }
 
-        event = MudEvent(type=EventType.APP_MESSAGE, raw_data=json.dumps(data, ensure_ascii=False))
-        # 无任何连接时由 MudWSManager 入离线缓冲，首个连接建立时补发
-        self.create_task(self._publisher.publish_app_message(self.name, event))
+        event = LazyMudEvent(
+            EventType.APP_MESSAGE,
+            lambda data=data: json.dumps(data, ensure_ascii=False),
+        )
+        # 无任何连接时由 MudWSManager 入离线缓冲，首个连接建立时补发；端口为同步入队
+        self._publisher.publish_app_message(self.name, event)
 
     @property
     def event_connected(self):
@@ -1017,39 +1084,47 @@ class Session:
         self, name: str, mode="a", encoding="utf-8", encoding_errors="ignore", raw=False
     ) -> Logger:
         """
-        根据指定名称和参数获取并返回一个记录器。若指定名称不存在，则创建一个该名称记录器。
+        获取或创建**本会话**的记录器（同名 Logger 在不同会话之间互相独立）。
 
-        :param name: 指定的记录器名称
-        :param mode: 记录器的模式，可接受值为 a, w, n。 具体请参见 Logger 对象中 mode 参数
-        :param encoding: 记录文件的编码格式
-        :param encoding_errors: 编码错误的处理方式
-        :param raw: 是否以带ANSI标记的原始格式进行记录
+        名称等于会话名的记录器是默认会话日志，只作为 ``trace_enabled`` 运行时开关，
+        不接受 mode/raw 参数，也不会写入 ``logger_logs`` 表；其它名称是命名 Logger，
+        日志写入本会话 SQLite 库的 ``logger_logs`` 表。
 
-        :return 指定名称的记录器 Logger 对象
+        :param name: 记录器名称
+        :param mode: 命名记录器模式 ``a`` 追加 / ``w`` 覆写默认流 / ``n`` 新建批次
+        :param encoding: 保留参数（SQLite 固定 UTF-8，不再生效）
+        :param encoding_errors: 保留参数（不再生效）
+        :param raw: 是否保留 ANSI 标记（仅命名记录器有效）
+        :return: 本会话的记录器对象
         """
-        if name not in self.application.loggers.keys():
-            logger = Logger(name, mode, encoding, encoding_errors, raw)
-            self._loggers[name] = logger
-            self.application.loggers[name] = logger
+        if name in self._loggers:
+            logger = self._loggers[name]
+            if isinstance(logger, Logger) and not logger.is_trace_switch:
+                logger.mode = mode
+                logger.raw = raw
+            return logger
 
-        else:
-            if name not in self._loggers.keys():
-                self.warning(t("log.name.duplicated", name=name))
-
-            logger = self.application.loggers[name]
-            logger.mode = mode
-            logger.raw = raw
-
+        logger = Logger(
+            name,
+            mode,
+            encoding,
+            encoding_errors,
+            raw,
+            sink=getattr(self, "_persistence", None),
+            trace_switch=(name == self.name),
+        )
+        self._loggers[name] = logger
         return logger
 
     def closeLoggers(self):
-        "移除本会话所有相关Logger"
-        for name in self._loggers.keys():
-            if isinstance(self._loggers[name], Logger):
-                self._loggers[name].enabled = False
-
-            if name in self.application.loggers.keys():
-                self.application.loggers.pop(name)
+        "关闭并移除本会话的全部记录器（不影响其它会话）"
+        for logger in list(self._loggers.values()):
+            if isinstance(logger, Logger):
+                try:
+                    logger.close()
+                except Exception:  # noqa: BLE001 - 关闭期兜底
+                    logger_sys.exception("关闭记录器失败（会话 %s）", self.name)
+        self._loggers.clear()
 
     @property
     def modules(self) -> OrderedDict:
@@ -4542,7 +4617,7 @@ class Session:
             - #save: 保存当前会话变量
 
         注意:
-            1. 所有持久化统一写入会话 SQLite 库（``persistence.dir`` 下 ``session.db``）
+            1. 所有持久化统一写入会话 SQLite 库（``persistence.dir`` 下 ``{slug}.db``，旧 ``session.db`` 布局自动迁移）
             2. 变量值以 pickle BLOB 保存，因此所有变量都应是类型自省的
             3. 虽然变量支持所有的Python类型，但是仍然建议仅在变量中使用可以序列化的类型。
             4. namedtuple不建议使用，因为加载后在类型匹配比较时会失败，不认为两个相同定义的namedtuple是同一种类型。
@@ -4558,7 +4633,7 @@ class Session:
 
         saved = self._exportable_variables()
         persistence.snapshot_variables(saved)
-        self.info(t("variables.saved", file="session.db"))
+        self.info(t("variables.saved", file=self._persistence_file_name()))
 
     def handle_clear(self, code: CodeLine, *args, **kwargs):
         """
@@ -4570,8 +4645,12 @@ class Session:
         """
 
         self._traces.clear()
-        event = MudEvent(EventType.APP_CONTROL, json.dumps({"action": "clear"}))
-        self.create_task(self._publisher.publish_event(self.name, event))
+        _emit_lazy_event(
+            self._publisher,
+            self.name,
+            EventType.APP_CONTROL,
+            lambda: json.dumps({"action": "clear"}),
+        )
 
     def trigger_test(self, testtype:str, lines: List[str]):
         """
@@ -5188,133 +5267,186 @@ class Session:
     def handle_log(self, code: CodeLine, *args, **kwargs):
         """
         嵌入命令 #log 的执行函数，控制当前会话的记录状态。
-        该函数不应该在代码中直接调用。
 
         使用:
-            - #log : 显示所有记录器的状态情况
-            - #log start [logger-name] [-a|-w|-n] [-r] : 启动一个记录器
+            - ``#log`` : 查看本会话默认 trace 开关与命名记录器状态
+            - ``#log start`` / ``#log stop`` : 开启/关闭默认会话日志
+              （即当前会话的运行时 ``trace_enabled`` 开关；不接受 ``-a/-w/-n/-r``）
 
-                参数:
-                    - :logger-name: 记录器名称。当不指定时，选择名称为会话名称的记录器（会话默认记录器）
-                    - :-a|-w|-n: 记录器模式选择。 -a 为添加模式（未指定时默认值），在原记录文件后端添加； -w 为覆写模式，清空原记录文件并重新记录； -n 为新建模式，以名称和当前时间为参数，使用 name.now.log 形式创建新的记录文件
-                    - :-r: 指定记录器是否使用 raw 模式
+            - ``#log start <name> [-a|-w|-n] [-r]`` : 启动命名记录器
+              记录写入本会话 SQLite 库 ``logger_logs`` 表：
+              - ``-a`` 追加（默认）
+              - ``-w`` 覆写该记录器默认流旧记录
+              - ``-n`` 新建一个时间标签批次，保留历史批次
+              - ``-r`` 保留 ANSI 标记（默认剥离）
 
-            - #log stop [logger-name] : 停止一个记录器
-
-                参数:
-                    - :logger-name: 记录器名称。当不指定时，选择名称为会话名称的记录器（会话默认记录器）
-
-            - #log show [loggerFile]: 显示全部日志记录或指定记录文件
-
-                参数:
-                    - :loggerFile: 要显示的记录文件名称。当不指定时，弹出对话框列出当前目录下所有记录文件
-
-        示例:
-            - ``#log`` : 在当前会话窗口列出所有记录器状态
-            - ``#log start`` : 启动本会话默认记录器（记录器名为会话名）。该记录器以纯文本模式，将后续所有屏幕输出、键盘键入、命令输入等记录到 log 目录下 name.log 文件的后端
-            - ``#log start -r`` : 启动本会话默认记录器。该记录器以raw模式，将后续所有屏幕输出、键盘键入、命令输入等记录到 log 目录下 name.log 文件的后端
-            - ``#log start chat`` : 启动名为 chat 的记录器。该记录器以纯文本模式，记录代码中调用过该记录器 .log 进行记录的信息
-            - ``#log stop`` : 停止本会话默认记录器（记录器名为会话名）。
+            - ``#log stop [name]`` : 停止命名记录器（缺省为默认会话日志）
+            - ``#log show [name]`` : 汇总本会话库中已有 Logger 日志并提示到回放页查看
 
         注意:
-            - 记录器文件模式（-a|-w|-n）在修改后，只有在下一次该记录器启动时才会生效
-            - 记录器记录模式（-r）在修改后立即生效
+            - 不再写入 ``log/*.log`` 文件；持久化关闭时记录器不可用
+            - 持久化总开关（``#persist off``）会拦截全部记录器写入
+            - 默认会话日志的 trace 数据保存于 ``traces`` 表，由回放页「事件回放」查看
         """
+        args = list(code.code[2:]) if isinstance(code, CodeLine) else []
+        persistence = getattr(self, "_persistence", None)
 
-        args = list()
-        if isinstance(code, CodeLine):
-            args = code.code[2:]
+        def _warn_unavailable(name: str) -> None:
+            self.warning(t("logger.persistence.unavailable", logger=name))
 
-        if len(args) == 0:
-            session_loggers = set(self._loggers.keys())
-            app_loggers = set(self.application.loggers.keys()).difference(
-                session_loggers
-            )
-
+        if not args:
             self.info(t("logger.title"))
-            # self.info("本会话中的记录器情况:")
-            for name in session_loggers:
-                logger = self.application.loggers[name]
-                self.info(
-                    f"{t('logger')} {logger.name}, {t('logger_status')}: {t('enabled') if logger.enabled else t('disabled')}, {t('file_mode')}: {logger.mode}, {t('logger_mode')}: {t('ANSI') if logger.raw else t('plain_text')}"
-                )
-                # self.info(f"记录器 {logger.name}, 当前状态: {'开启' if logger.enabled else '关闭'}, 文件模式: {logger.mode}, 记录模式: {'ANSI' if logger.raw else '纯文本'}")
-
-            if len(app_loggers) > 0:
-                self.info(t("logger.title2"))
-                # self.info("本应用其他会话中的记录器情况:")
-                for name in app_loggers:
-                    logger = self.application.loggers[name]
-                    self.info(
-                        f"{t('logger')} {logger.name}, {t('logger_status')}: {t('enabled') if logger.enabled else t('disabled')}, {t('file_mode')}: {logger.mode}, {t('logger_mode')}: {t('ANSI') if logger.raw else t('plain_text')}"
-                    )
-                    # self.info(f"记录器 {logger.name}, 当前状态: {'开启' if logger.enabled else '关闭'}, 文件模式: {logger.mode}, 记录模式: {'ANSI' if logger.raw else '纯文本'}")
-
-        else:
-            name = self.name
-            if len(args) > 1 and not args[1].startswith("-"):
-                name = args[1]
-
-            if args[0] == "start":
-                if "-n" in args:
-                    mode = "n"
-                    # mode_name = '新建'
-                    mode_name = t("filemode_new")
-                elif "-w" in args:
-                    mode = "w"
-                    # mode_name = '覆写'
-                    mode_name = t("filemode_overwrite")
-                else:
-                    mode = "a"
-                    # mode_name = '追加'
-                    mode_name = t("filemode_append")
-
-                raw = True if "-r" in args else False
-                # raw_name = '原始ANSI' if raw else '纯文本'
-                raw_name = (
-                    t("ANSI") if raw else t("plain_text")
-                )
-
-                logger = self.getLogger(name=name, mode=mode, raw=raw)
-                logger.enabled = True
-
-                # self.info(f"{datetime.datetime.now()}: 记录器{name}以{mode_name}文件模式以及{raw_name}记录模式开启。")
+            if persistence is None:
+                _warn_unavailable(self.name)
+            else:
+                trace_status = t("enabled") if persistence.trace_enabled else t("disabled")
+                master = t("enabled") if persistence.enabled else t("disabled")
+                state = t("enabled") if self.log.enabled else t("disabled")
                 self.info(
                     t(
-                        "logger.enabled",
-                        time=datetime.datetime.now(),
-                        logger=name,
-                        file_mode=mode_name,
+                        "logger.trace.status",
+                        logger=self.log.name,
+                        status=state,
+                        trace=trace_status,
+                        master=master,
+                    )
+                )
+                if self.log.blocked_by_persistence:
+                    self.info(t("logger.blocked.master", logger=self.log.name))
+            named = [
+                item
+                for item in self._loggers.values()
+                if isinstance(item, Logger) and not item.is_trace_switch
+            ]
+            for item in sorted(named, key=lambda x: x.name):
+                state = t("enabled") if item.enabled else t("disabled")
+                raw_name = t("ANSI") if item.raw else t("plain_text")
+                self.info(
+                    t(
+                        "logger.status.named",
+                        logger=item.name,
+                        status=state,
+                        file_mode=item.mode,
                         log_mode=raw_name,
                     )
                 )
+                if item.blocked_by_persistence:
+                    self.info(t("logger.blocked.master", logger=item.name))
+            return
 
-            elif args[0] == "stop":
-                # self.info(f"{datetime.datetime.now()}: 记录器{name}记录已关闭。")
+        action = args[0].lower()
+        rest = args[1:]
+        if action not in ("start", "stop", "show"):
+            self.warning(t("logger.usage"))
+            return
+
+        if rest and not rest[0].startswith("-"):
+            name = rest[0]
+            flags = rest[1:]
+        else:
+            name = self.name
+            flags = rest
+
+        if action == "start":
+            if name == self.name:
+                if flags:
+                    self.warning(t("logger.trace.noargs"))
+                    return
+                if persistence is None:
+                    _warn_unavailable(self.name)
+                    return
+                self.log.enabled = True
+                if not self.log.enabled:
+                    self.warning(t("logger.blocked.master", logger=self.name))
+                    return
+                now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                self.info(t("logger.trace.enabled", time=now))
+                return
+
+            invalid = [flag for flag in flags if flag not in ("-a", "-w", "-n", "-r")]
+            if invalid:
+                self.warning(t("logger.usage"))
+                return
+            mode = "n" if "-n" in flags else ("w" if "-w" in flags else "a")
+            raw = "-r" in flags
+            if persistence is None:
+                _warn_unavailable(name)
+                return
+            item = self.getLogger(name=name, mode=mode, raw=raw)
+            item.enabled = True
+            if not item.enabled:
+                self.warning(t("logger.blocked.master", logger=name))
+                return
+            mode_name = {
+                "a": t("filemode_append"),
+                "w": t("filemode_overwrite"),
+                "n": t("filemode_new"),
+            }[mode]
+            raw_name = t("ANSI") if raw else t("plain_text")
+            now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            self.info(
+                t(
+                    "logger.enabled",
+                    time=now,
+                    logger=name,
+                    file_mode=mode_name,
+                    log_mode=raw_name,
+                )
+            )
+            return
+
+        if action == "stop":
+            if name == self.name:
+                if persistence is None:
+                    _warn_unavailable(self.name)
+                    return
+                self.log.enabled = False
+                now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                self.info(t("logger.trace.disabled", time=now))
+                return
+            item = self._loggers.get(name)
+            if not isinstance(item, Logger) or item.is_trace_switch:
+                self.warning(t("logger.not.exists", name=name))
+                return
+            item.enabled = False
+            now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            self.info(t("logger.disabled", time=now, logger=name))
+            return
+
+        # action == "show"
+        if persistence is None:
+            _warn_unavailable(self.name)
+            return
+        if not rest:
+            self.info(t("logger.show.trace_hint"))
+        try:
+            index = persistence.logger_log_index()
+        except Exception:  # noqa: BLE001 - 查询失败不抛
+            logger.exception("读取 Logger 日志概况失败（会话 %s）", self.name)
+            self.warning(t("logger.show.empty"))
+            return
+        if rest:
+            run = flags[0] if flags and not flags[0].startswith("-") else None
+            selected = [
+                row
+                for row in index
+                if row.get("logger") == name and (run is None or row.get("run") == run)
+            ]
+        else:
+            selected = index
+        if not selected:
+            self.info(t("logger.show.empty"))
+        else:
+            for row in selected:
+                run_text = f"@{row['run']}" if row.get("run") else ""
                 self.info(
                     t(
-                        "logger.disabled",
-                        time=datetime.datetime.now(),
-                        logger=name,
+                        "logger.show.entry",
+                        logger=row.get("logger", ""),
+                        run=run_text,
+                        rows=row.get("rows", 0),
+                        first=row.get("first_ts") or "-",
+                        last=row.get("last_ts") or "-",
                     )
                 )
-                self.log.enabled = False
-
-            elif args[0] == "show":
-                if len(args) > 1 and not args[1].startswith("-"):
-                    file = args[1]
-                    if os.path.exists(file):
-                        filepath = os.path.abspath(file)
-                        # self.info(f'file {filepath} exists, will be shown.')
-                        self.application.logFileShown = filepath
-                        self.application.showLogInTab()
-                    elif os.path.exists(os.path.join("./log", file)):
-                        filepath = os.path.abspath(os.path.join("./log", file))
-                        # self.info(f'file {filepath} exists, will be shown.')
-                        self.application.logFileShown = filepath
-                        self.application.showLogInTab()
-                    else:
-                        self.warning(t("logger.file.not.exists", file=file))
-
-                else:
-                    self.application.show_logSelectDialog()
+        self.info(t("logger.show.hint"))

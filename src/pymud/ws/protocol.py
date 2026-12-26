@@ -1,7 +1,7 @@
-"""pymud WS 帧协议：15 种帧类型常量 + pydantic 模型（§2.5 硬约束）。
+"""pymud WS 帧协议：16 种帧类型常量 + pydantic 模型（§2.5 硬约束）。
 
 帧 `type` 字段统一用 ``xxx.xxx.xxx`` 点号分段、``mud.`` 前缀（§2.5 v0.1 硬约束）；
-8 种上行（客户端 → 服务端）+ 7 种下行（服务端 → 客户端）。
+9 种上行（客户端 → 服务端）+ 7 种下行（服务端 → 客户端）。
 
 阶段 4 迁移：模型继承框架 ``WebsocketFrame`` / ``ErrorReportFrame`` /
 ``HeartbeatFrame`` 模板并注册进框架 ``FrameRegistry``——框架层不声明任何
@@ -10,6 +10,8 @@
 from __future__ import annotations
 
 from typing import Any, Awaitable, Callable, Literal, cast
+
+from pydantic import field_validator
 
 from app_framework.websocket.protocol import (
     ErrorReportFrame as FrameworkErrorReportFrame,
@@ -30,6 +32,10 @@ BUFFER_CLEAR = "mud.session.buffer.clear"
 EVENT_SUBSCRIBE = "mud.session.event.subscribe"
 EVENT_UNSUBSCRIBE = "mud.session.event.unsubscribe"
 SESSION_CLOSE_CONFIRM = "mud.session.close.confirm"
+CLIPBOARD_COPY = "mud.session.clipboard.copy"
+
+#: 前端复制内容上报 JSON 帧的 UTF-8 字节上限（64 KiB）；超限帧按非法帧拒绝。
+COPY_TEXT_MAX_BYTES = 64 * 1024
 
 # --- 下行帧类型常量（服务端 → 客户端，§2.5）---
 EVENT_PUBLISH = "mud.session.event.publish"
@@ -42,7 +48,7 @@ CONFIG_RELOAD = "mud.app.config.reload"
 
 
 class MudFrame(WebsocketFrame):
-    """WS 帧基类：15 种帧的共同父类。
+    """WS 帧基类：16 种帧的共同父类。
 
     继承框架 ``WebsocketFrame``（``extra="forbid"``——帧来自浏览器，信任边界，
     未知字段一律拒绝而非静默丢弃）。
@@ -119,6 +125,27 @@ class LinkClickFrame(MudFrame):
     session_id: str
     command: str
     link_id: str | None = None
+
+
+class ClipboardCopyFrame(MudFrame):
+    """``mud.session.clipboard.copy``：前端复制成功后上报剪贴板内容。
+
+    `kind` 保留复制口径（纯文本 / 源 raw ANSI / VT 序列）；`text` 必须与写入
+    剪贴板的字符串逐字符一致，后端原样写入会话系统变量 ``%copy``。
+    """
+
+    type: Literal[CLIPBOARD_COPY] = CLIPBOARD_COPY # pyright: ignore[reportInvalidTypeForm]
+    session_id: str
+    text: str
+    kind: Literal["text", "ansi", "vt"] = "text"
+
+    @field_validator("text")
+    @classmethod
+    def _check_text_size(cls, value: str) -> str:
+        """按 UTF-8 字节数限制单帧复制内容（不截断，超限直接拒绝）。"""
+        if len(value.encode("utf-8")) > COPY_TEXT_MAX_BYTES:
+            raise ValueError(f"复制内容超过传输上限（{COPY_TEXT_MAX_BYTES} 字节）")
+        return value
 
 
 # --------------------------------------------------------------------------- #
@@ -204,7 +231,7 @@ class ConfigReloadFrame(MudFrame):
     generation: int = 0
 
 
-#: 帧类型 → 帧模型：dispatcher 据此解析与路由（§2.5 的 15 种帧，无遗漏）
+#: 帧类型 → 帧模型：dispatcher 据此解析与路由（§2.5 的 16 种帧，无遗漏）
 FRAME_MODELS: dict[str, type[MudFrame]] = {
     CMD_SEND: CommandSendFrame,
     LINK_CLICK: LinkClickFrame,
@@ -214,6 +241,7 @@ FRAME_MODELS: dict[str, type[MudFrame]] = {
     EVENT_SUBSCRIBE: EventSubscribeFrame,
     EVENT_UNSUBSCRIBE: EventUnsubscribeFrame,
     SESSION_CLOSE_CONFIRM: SessionCloseConfirmFrame,
+    CLIPBOARD_COPY: ClipboardCopyFrame,
     SESSION_CLOSE_REQUEST: SessionCloseRequestFrame,
     EVENT_PUBLISH: EventPublishFrame,
     EVENT_BATCH: EventBatchFrame,

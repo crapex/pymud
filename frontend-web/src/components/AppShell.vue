@@ -6,7 +6,7 @@
 
 <template>
   <div
-    class="grid h-screen w-screen grid-rows-[32px_auto_1fr_24px] overflow-hidden bg-[var(--pymud-window-bg)] text-[13px] text-[var(--pymud-ui-fg)]"
+    class="pymud-app-shell grid h-screen w-screen overflow-hidden bg-[var(--pymud-window-bg)] pymud-ui-text text-[var(--pymud-ui-fg)]"
   >
     <!--
       背景 / 前景走主题变量（--pymud-window-bg / --pymud-window-fg）：
@@ -15,7 +15,7 @@
     -->
     <slot name="menu" />
     <slot name="toolbar" />
-    <div class="grid min-h-0 grid-cols-[1fr_auto]">
+    <div class="grid min-h-0 min-w-0 grid-cols-[1fr_auto]">
       <div class="grid min-h-0 min-w-0 grid-rows-[1fr_auto]">
         <div class="min-h-0 min-w-0">
           <slot name="workspace" />
@@ -29,3 +29,16 @@
     <slot name="status" />
   </div>
 </template>
+
+<style scoped>
+.pymud-app-shell {
+  /* 显式把根列钉在容器宽度上：缺省隐式 auto 列会被工具栏里的固定像素宽
+     （如概览表）撑住 → 浏览器窗口缩窄时主行仍保留旧宽度、右侧栏被挤出屏幕。 */
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows:
+    var(--pymud-ui-menu-height, 32px)
+    auto
+    minmax(0, 1fr)
+    var(--pymud-ui-status-height, 24px);
+}
+</style>

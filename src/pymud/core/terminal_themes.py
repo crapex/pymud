@@ -31,7 +31,7 @@ DEFAULT_THEME_NAME = "default"
 
 THEME_PRESETS: Dict[str, ThemePreset] = {
     "default": ThemePreset(
-        label="默认（当前配色）",
+        label="默认",
         background="#1e1e1e",
         foreground="#d4d4d4",
         selection_background="#264f78",

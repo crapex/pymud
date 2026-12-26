@@ -13,9 +13,17 @@
 //
 // 纯函数：几何计算不掺组件状态，便于单测。
 
-// 浮窗宽度区间：太窄就没法用，太宽会盖满 xterm 区。
+// 浮窗宽度区间：太窄就没法用；太宽会盖满 xterm 区。
 export const MIN_DOCK_WIDTH = 320
+// 未提供「标准终端宽度」时的回退默认（保持原自适应行为）。
 export const MAX_DOCK_WIDTH = 452
+
+// 触发器测试窗口除预览网格外的固定横向占用：
+// 面板左右边框 2 + 内容区 px-3 24 + 预览框边框 2 + 预览内边距 12 = 40。
+export const TRIGGER_TEST_DIALOG_CHROME_WIDTH = 40
+
+// 标准终端列数：触发器测试预览默认按 80 列展开，复制来的 80 列文本不再折行。
+export const STANDARD_TERMINAL_COLS = 80
 
 // 浮窗与 xterm 区右缘之间留的缝（也是 splitter 的宽度，两者同一个值）。
 export const SIDEBAR_GAP = 4
@@ -24,12 +32,34 @@ export const SIDEBAR_GAP = 4
 export const ACTIVITY_BAR_WIDTH = 32
 
 /**
- * @param {{viewportWidth:number, sidebarWidth:number, sidebarCollapsed:boolean}} input
+ * 触发器测试浮窗显示标准终端宽度所需的宽度（像素）。
+ *
+ * @param {number} cellWidth 终端格宽（像素）
+ * @param {number} cols 列数（缺省 80）
+ * @returns {number} 浮窗总宽；格宽 / 列数非法时返回 0（调用方回退默认宽度）
+ */
+export function standardTerminalDialogWidth(cellWidth, cols = STANDARD_TERMINAL_COLS) {
+  const width = Number(cellWidth)
+  const columns = Number(cols)
+  if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(columns) || columns <= 0) {
+    return 0
+  }
+  return Math.ceil(width * columns) + TRIGGER_TEST_DIALOG_CHROME_WIDTH
+}
+
+/**
+ * @param {{viewportWidth:number, sidebarWidth:number, sidebarCollapsed:boolean, preferredWidth?:number}} input
  * @returns {{right:number, width:number, maxWidth:number}}
- *   right 是距视口右缘的像素，width 是自适应宽度，
+ *   right 是距视口右缘的像素，width 是默认宽度（优先 preferredWidth，
+ *   缺省 / 非法回退 MAX_DOCK_WIDTH；受可用宽度与最小宽度约束），
  *   maxWidth 是**用户主动拖宽**的上限（xterm 区宽度，不受 452 约束）
  */
-export function dockGeometry({ viewportWidth, sidebarWidth, sidebarCollapsed } = {}) {
+export function dockGeometry({
+  viewportWidth,
+  sidebarWidth,
+  sidebarCollapsed,
+  preferredWidth,
+} = {}) {
   const viewport = Number.isFinite(viewportWidth) ? viewportWidth : 0
   const panel = Number.isFinite(sidebarWidth) && sidebarWidth > 0 ? sidebarWidth : 0
   // 折叠只把面板本身收掉；活动条与 splitter 的处理不同 —— 活动条始终在，
@@ -38,13 +68,18 @@ export function dockGeometry({ viewportWidth, sidebarWidth, sidebarCollapsed } =
     ACTIVITY_BAR_WIDTH + (sidebarCollapsed ? 0 : panel + SIDEBAR_GAP)
 
   const xtermWidth = viewport - occupied
-  // xterm 区宽度减去右侧的缝，得到浮窗可用宽度；再夹到 [320, 452]。
+  // xterm 区宽度减去右侧的缝，得到浮窗可用宽度。
   const available = xtermWidth - SIDEBAR_GAP
-  const width = Math.min(MAX_DOCK_WIDTH, Math.max(MIN_DOCK_WIDTH, available))
+  const upper = Math.max(MIN_DOCK_WIDTH, available)
+  // 默认宽度优先用调用方目标（触发器测试窗口 = 80 列标准终端宽度），
+  // 但不能超过 xterm 区可用宽度；无目标时沿用 MAX_DOCK_WIDTH 回退。
+  const preferred =
+    Number.isFinite(preferredWidth) && preferredWidth > 0 ? preferredWidth : MAX_DOCK_WIDTH
+  const width = Math.min(upper, Math.max(MIN_DOCK_WIDTH, preferred))
 
   // 用户主动拖宽的上限：就是 xterm 区宽度（不能盖满终端），
-  // 不受 MAX_DOCK_WIDTH 约束；xterm 区比下限还窄时保底 320。
-  const maxWidth = Math.max(MIN_DOCK_WIDTH, available)
+  // 不受默认宽度约束；xterm 区比下限还窄时保底 320。
+  const maxWidth = upper
 
   return { right: occupied, width, maxWidth }
 }

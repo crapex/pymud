@@ -15,6 +15,7 @@ from pymud.ws.ports import WsApp
 from pymud.ws.protocol import (
     BUFFER_CLEAR,
     CMD_INTERRUPT,
+    CLIPBOARD_COPY,
     CMD_SEND,
     EVENT_SUBSCRIBE,
     EVENT_UNSUBSCRIBE,
@@ -25,6 +26,7 @@ from pymud.ws.protocol import (
 )
 from pymud.ws.upstream import (
     BufferClearHandler,
+    ClipboardCopyHandler,
     ClientSettingSetHandler,
     CommandInterruptHandler,
     CommandSendHandler,
@@ -34,7 +36,7 @@ from pymud.ws.upstream import (
     SessionCloseConfirmHandler,
 )
 
-#: 上行帧类型 → 处理器类（§2.5 的 8 种上行，无遗漏）
+#: 上行帧类型 → 处理器类（§2.5 的 9 种上行，无遗漏）
 _UPSTREAM_HANDLERS = {
     CMD_SEND: CommandSendHandler,
     LINK_CLICK: LinkClickHandler,
@@ -44,6 +46,7 @@ _UPSTREAM_HANDLERS = {
     EVENT_SUBSCRIBE: EventSubscribeHandler,
     EVENT_UNSUBSCRIBE: EventUnsubscribeHandler,
     SESSION_CLOSE_CONFIRM: SessionCloseConfirmHandler,
+    CLIPBOARD_COPY: ClipboardCopyHandler,
 }
 
 

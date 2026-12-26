@@ -101,6 +101,8 @@ const canvasEl = ref(null)
 const hostEl = ref(null)
 /** 引擎装配失败时的错误信息（null = 正常）。 */
 const mountError = ref(null)
+/** 连续滚动模式下视口离开底部时，是否显示底部中央的回底悬浮按钮。 */
+const showJumpBottom = ref(false)
 
 /** 本会话的行缓冲（v1 的同一套 store —— 宽度裁决在写入前做，行缓冲仍是原文）。 */
 const lines = computed(() => store.eachSession[props.sessionId]?.bufferLines ?? [])
@@ -241,7 +243,7 @@ async function ensureFontReady() {
   } catch {
     // 量不到就用兜底值
   }
-  // 「往宽回落」的目标字体（自托管的合并字体 PymudMono SC）也必须就位：
+  // 「往宽回落」的目标字体（后端内置 PymudMono SC，经 CSS @font-face 引用后端 URL）也必须就位：
   // 四象限的往宽回落分支要用它；没加载 → 判据按回退字体算 → 框线画成断续虚线。
   //
   // ⚠️ **不 await**：字体是网络资源（woff2），挂载不能被它拖住。
@@ -629,6 +631,8 @@ function updateTriggerTip(event) {
  */
 function renderFrame() {
   if (!terminal) return
+  // 回底悬浮按钮的显隐跟随引擎视口位置（滚动 / 新数据 / 尺寸变化都会走到这里）。
+  syncJumpBottom()
   // 选区快照（叠加层的把手要用）—— 只在**触摸叠加层可见时**才读。
   // ⚠️ 桌面端不显示把手 → 不需要快照 → 也不该每帧做一次 WASM 读 + 分配。
   if (touchSelection.value) {
@@ -914,6 +918,7 @@ function flush() {
   // 客户端**不干预**视口：跟随与否由引擎的 native viewport 决定
   // （专文 §6.1）。这里只是把「新数据到了」这个事件显式化。
   viewport?.notifyData()
+  syncJumpBottom()
   scheduleRender()
 }
 
@@ -1816,6 +1821,7 @@ function scrollPage(direction) {
     }
   }
   viewport.scrollBy(dir * pageLines)
+  syncJumpBottom()
   scheduleRender()
   return true
 }
@@ -1852,6 +1858,7 @@ const copyApi = {
   copyVT,
   hasSelection,
   scrollPage,
+  returnToLatest,
 }
 
 // ── 复制的右键菜单（D17）──────────────────────────────────────────
@@ -1875,7 +1882,7 @@ function onContextMenu(event) {
 /** 菜单项 → 复制（三种口径复用同一套提示）。 */
 async function pickCopy(kind) {
   closeContextMenu()
-  await copyWithFeedback(kind, copyApi)
+  await copyWithFeedback(kind, copyApi, { sessionId: props.sessionId })
 }
 
 /**
@@ -1913,6 +1920,7 @@ function gotoMessage(messageIndex) {
     engineRows: terminal.engine.rows,
   })
   viewport.scrollToRow(row)
+  syncJumpBottom()
   // ⚠️ **滚完必须重画**：引擎的视口是「状态」，画布是「快照」——
   //   `scrollViewport()` 只改状态，不碰画布（与滚轮同一条纪律）。
   terminal.invalidateAll()
@@ -1948,6 +1956,7 @@ function onWheel(event) {
   if (!lines) return
   event.preventDefault()
   viewport.scrollBy(lines)
+  syncJumpBottom()
   // 重绘必须紧跟在滚动**之后**：先画后滚 = 画面停在旧视口。
   scheduleRender()
 }
@@ -1973,6 +1982,38 @@ function engineScrollDepth() {
   } catch {
     return 0
   }
+}
+
+/**
+ * 同步回底悬浮按钮的显隐。
+ *
+ * 仅连续滚动模式、且引擎视口离开底部（上滚深度 > 0）时显示；
+ * 分屏模式下视口由应用层锁底，不显示该按钮。
+ */
+function syncJumpBottom() {
+  showJumpBottom.value = Boolean(
+    terminal &&
+    props.sessionId &&
+    config.scrollMode === 'continuous' &&
+    engineScrollDepth() > 0,
+  )
+}
+
+/**
+ * 回到最底部（连续滚动模式）。
+ *
+ * 供悬浮按钮与 Ctrl+Z 快捷键共用；返回是否真的执行了回底。
+ * 已在底部 / 非连续模式时返回 false —— 调用方据此决定要不要吞掉按键。
+ */
+function returnToLatest() {
+  if (!terminal || !viewport) return false
+  if (config.scrollMode !== 'continuous') return false
+  if (engineScrollDepth() <= 0) return false
+  viewport.jumpToBottom()
+  terminal.invalidateAll()
+  syncJumpBottom()
+  scheduleRender()
+  return true
 }
 
 /**
@@ -2088,6 +2129,9 @@ onMounted(async () => {
     rows = geometry.rows
     cellWidth = geometry.cellWidth
     cellHeight = geometry.cellHeight
+    // 把实际列数同步给 store：`session_view`（#help / #var 等）按本地列数排版；
+    // 若该会话已有 rawEvents，会立即重排（终端挂上后由 flush / renderKey 写入）。
+    store.setTerminalCols(props.sessionId, cols)
     terminal = await mountTerminal(canvas, {
       cols,
       rows,
@@ -2170,12 +2214,15 @@ onMounted(async () => {
         cellWidth: next.cellWidth,
         cellHeight: next.cellHeight,
       })
+      store.setTerminalCols(props.sessionId, next.cols)
       wheelReader = createWheelScrollReader({ rowHeight: next.cellHeight, rows: next.rows })
+      syncJumpBottom()
       scheduleRender()
     })
     resizeObserver.observe(hostEl.value)
   }
   flush()
+  syncJumpBottom()
   // 复制 API 登记到**终端注册表**（菜单 / 快捷键按 sid 取用）。
   registerTerminal(props.sessionId, copyApi)
   window.addEventListener('keydown', onPageKeydown)
@@ -2186,13 +2233,19 @@ watch(
   () => props.sessionId,
   (next, previous) => {
     if (previous) unregisterTerminal(previous, copyApi)
-    if (next) registerTerminal(next, copyApi)
+    if (next) {
+      registerTerminal(next, copyApi)
+      // 新会话按当前终端列数重排并重绘（尺寸可能与该会话上次不同）。
+      store.setTerminalCols(next, geometry.value.cols)
+    }
+    showJumpBottom.value = false
   },
 )
 
-// 渲染状态的变化键：会话 / 行数 / 重建纪元 / 已丢弃行数。
-// ⚠️ 不能直接 watch `lines`（数组）：行缓冲是**原地 push** 的，数组引用不变 →
-// 普通 watcher 不会触发。这里盯**长度与纪元**。
+// 渲染状态的变化键：会话 / 行数 / 重建纪元 / 已丢弃行数 / 缓冲版本。
+// ⚠️ 不能直接 watch `lines`（数组）：行缓冲是**原始数组**（markRaw，不参与
+// Vue 深度代理），原地 push / splice 不会触发普通 watcher → 由 `bufferRevision`
+// 显式驱动（追加 / 裁剪 / 重建 / 清空都会递增）。
 const renderKey = computed(() => {
   const session = store.eachSession[props.sessionId]
   return [
@@ -2200,6 +2253,7 @@ const renderKey = computed(() => {
     session?.bufferLines?.length ?? 0,
     session?.renderEpoch ?? 0,
     session?.droppedLines ?? 0,
+    session?.bufferRevision ?? 0,
     // 制表位改了 → 上半屏的排版（制表符展开）要重来
     session?.tabstop ?? 0,
   ].join('|')
@@ -2329,8 +2383,12 @@ function relayout() {
     cellWidth: next.cellWidth,
     cellHeight: next.cellHeight,
   })
+  // 列数变了且 store 已完成 session_view 重排 → 由 renderEpoch 的 watcher 走 rebuild；
+  // 否则（仅格宽 / 格高变化，或没有可重排的原始事件）在这里直接重建。
+  const storeRebuilt = store.setTerminalCols(props.sessionId, next.cols)
   wheelReader = createWheelScrollReader({ rowHeight: next.cellHeight, rows: next.rows })
-  rebuild()
+  if (!storeRebuilt) rebuild()
+  syncJumpBottom()
 }
 
 // 主题切换 → 只改颜色，不改布局（P1）。
@@ -2406,6 +2464,8 @@ watch(
 watch(
   () => config.scrollMode,
   (mode) => {
+    // 滚动模式切换会影响「回底按钮」是否允许显示。
+    syncJumpBottom()
     if (mode === 'split') return
     if (!splitExpanded.value) return
     store.collapseSplit(props.sessionId)
@@ -2527,9 +2587,22 @@ onUnmounted(() => {
       :items="COPY_MENU_ITEMS"
       @pick="pickCopy"
     />
+    <!--
+      连续滚动模式的回底悬浮按钮（v1 复刻）：视口离开底部时出现在底部中央，
+      单击直接回底，到底后自动隐藏。
+    -->
+    <button
+      v-if="showJumpBottom"
+      type="button"
+      data-testid="scroll-to-bottom"
+      aria-label="滚动到底部"
+      title="滚动到底部"
+      class="absolute bottom-3 left-1/2 z-20 flex h-7 w-7 -translate-x-1/2 cursor-pointer items-center justify-center rounded-full border border-[var(--pymud-ui-border)] bg-[var(--pymud-ui-surface-2)] pymud-ui-text-sm text-[var(--pymud-ui-fg)] shadow-lg hover:bg-[var(--pymud-ui-surface-2)]"
+      @click="returnToLatest"
+    >▼</button>
     <p
       v-if="mountError"
-      class="absolute inset-0 flex items-center justify-center p-4 text-center text-[13px] text-[var(--pymud-ui-fg,#d4d4d4)]"
+      class="absolute inset-0 flex items-center justify-center p-4 text-center pymud-ui-text text-[var(--pymud-ui-fg,#d4d4d4)]"
       data-test="terminal-error"
     >
       终端内核加载失败：{{ mountError }}

@@ -1,20 +1,20 @@
 # 配置字段速查（pymud.yaml）
 
 > 全部配置段与字段的类型、默认值、生效时机，以及配置页读写规则（参考表）。
-> 适用版本：api_version 0.33.0 · 包 0.27.dev 系列
+> 适用版本：api_version 0.37.1 · 包 0.27.dev 系列
 
-## 本页覆盖
+## 1. 本页覆盖
 
 | 类别 | 内容 |
 |---|---|
 | 加载 | 配置文件查找顺序、深合并、生效时机 |
 | 配置页规则 | 来源、只读、隐藏、密钥、需重启、错误码 |
-| 字段表 | `language` / `fastapi` / `appinfo` / `terminal` / `sessions` / `preset_servers` / `auto_chars` / `client` / `network` / `default` / `persistence` |
+| 字段表 | `language` / `fastapi` / `appinfo` / `terminal` / `sessions` / `preset_servers` / `auto_chars` / `client` / `network` / `default` / `persistence` / `update` |
 | 差异 | 模型默认值与 `config/default.yaml` 生效值不同的字段 |
 
 > 面向使用者的配置说明与修改方式见 [配置（pymud.yaml）](../getting-started/settings.md)；配置页界面见 [配置页](../ui/config-page.md)。
 
-## 一、文件与加载
+## 2. 文件与加载
 
 | 项 | 说明 |
 |---|---|
@@ -25,18 +25,19 @@
 | 写入粒度 | 只写变化的叶子键（不覆盖同级其它键；YAML 文件保留注释与键序） |
 | 启动目录 | 由 `pymud -s <目录>` 指定；未指定时为进程工作目录 |
 
-### 生效时机
+### 2.1 生效时机
 
 | 配置范围 | 生效时机 |
 |---|---|
 | `fastapi.*` | 修改后**需重启**后端服务 |
 | `persistence.*` | 下次创建会话（L1） |
+| `update.*` | 立即生效（下次点击「检查更新」） |
 | `sessions` / `default` | 下次创建会话 |
 | `preset_servers` | 界面重新拉取列表即见 |
 | `terminal.*` / `client.*` / `network.*` | 写内存并 WS 广播 `mud.app.config.reload`，立即生效；少数在会话初始化时引用的字段（`terminal.newline` 等）对已有会话下次建会话生效 |
 | `language` | 仅 CLI 启动时读取 locale（运行时切换行为待核对） |
 
-## 二、配置页读写规则（`ConfigStore`）
+## 3. 配置页读写规则（`ConfigStore`）
 
 | 规则 | 值 |
 |---|---|
@@ -60,7 +61,7 @@
 
 > 错误码规范见 [错误码速查](error-codes.md)。
 
-## 三、顶层段
+## 4. 顶层段
 
 | 段 | 类型 | 说明 |
 |---|---|---|
@@ -74,9 +75,10 @@
 | `client` | 模型 | 客户端 / 前端行为配置 |
 | `network` | 模型 | 网络 / 出口配置 |
 | `default` | 会话配置模型（只读） | 新建会话的默认参数 |
-| `persistence` | 模型 | 会话数据 SQLite 持久化 |
+| `persistence` | 模型 | 会话数据 SQLite 持久化（trace / 变量 / logger_logs） |
+| `update` | 模型 | PyPI 版本更新检查（只探查并给版本链接，不自动更新） |
 
-## 四、`fastapi`（服务器 / 框架）
+## 5. `fastapi`（服务器 / 框架）
 
 默认值列中「基线」指 `config/default.yaml` 的生效值；未列出者为框架 / 模型默认值。
 
@@ -115,7 +117,7 @@
 | `log_enabled` | `true` | 基线 | 是否开放日志管理端点 |
 | `log_retention_days` | `7` | 基线 | 日志保留天数（`0` = 永不清理） |
 
-## 五、`appinfo`（只读）
+## 6. `appinfo`（只读）
 
 | 字段 | 值 |
 |---|---|
@@ -128,7 +130,7 @@
 | `website` | `https://www.pymud.cn/doc/` |
 | `forum` | `https://bbs.pymud.cn/` |
 
-## 六、`terminal`
+## 7. `terminal`
 
 终端本身的配置统一由 `terminal` 段承载（`TerminalSettings`）；原顶层 `styles` 段已删除，
 旧 `styles.*` 键不再兼容。输出样式键统一为小写 snake_case。
@@ -136,7 +138,7 @@
 | 字段 | 默认值 | 说明 |
 |---|---|---|
 | `theme` | `default` | 终端主题名（预设名或 `custom`） |
-| `theme_custom.colors` | xterm/Tango 16 色（见下） | 16 色映射（基本色 8 + 亮色 8） |
+| `theme_custom.colors` | 默认 Tango 16 色（见下） | 16 色映射（基本色 8 + 亮色 8） |
 | `theme_custom.foreground` | `#d4d4d4` | 默认前景色 |
 | `theme_custom.background` | `#1e1e1e` | 默认背景色 |
 | `blink_mode` | `inverse` | 闪烁（SGR 5/6）的**视觉形态**：`inverse` = 前景/背景互换（缺省）· `hidden` = 文字消失/出现 · `background` = 只闪底色；非法值回落 `inverse` |
@@ -176,7 +178,7 @@
 > `client.status_width`、`client.status_height`、`client.frontend.overview_panel`、
 > `client.frontend.refresh_interval` 已删除。
 
-## 七、`sessions` / `preset_servers` / `default`（MUD 服务器配置）
+## 8. `sessions` / `preset_servers` / `default`（MUD 服务器配置）
 
 `sessions` 的键是会话名；`preset_servers` 的键是显示名；`default` 使用同一字段模型（只读，作为新建会话初始值）。
 
@@ -204,7 +206,7 @@
 - 基线预置 2 个预设服务器：`北大侠客行`（`mud.pkuxkx.net:8081`，`utf8`）与 `清华西游记`（`xyj.thu.cn:6666`，`gbk`）。
 - 基线 `sessions` 刻意留空 `{}`（会话地址与环境相关，应由用户配置提供）。
 
-## 八、`client`
+## 9. `client`
 
 `client` 只保留客户端行为配置（终端本身配置见 `terminal` 段）。
 
@@ -229,7 +231,7 @@
 | `refresh_interval` | `100` | 状态窗口刷新推送周期（毫秒，`0` = 关闭） |
 | `status_display` | `1` | 状态窗口显示位置：`0`=不显示 · `1`=终端下方（默认） · `2`=终端右侧；非法值回落 `1` |
 
-### 8.1 `client.frontend`
+### 9.1 `client.frontend`
 
 | 字段 | 默认值（基线生效） | 说明 |
 |---|---|---|
@@ -245,7 +247,7 @@
 | `keys.pad_numpad.enabled` | **基线 `true`**（模型默认 `false`） | 小键盘数字区是否归方向 Pad 映射（开启后同键静态绑定禁用） |
 | `keys.pad_numpad.hub` | `true` | `Numpad5` / `Numpad0` 是否映射轮毂（`u` / `d`） |
 
-### 8.2 模型与基线默认值不同
+### 9.2 模型与基线默认值不同
 
 | 字段 | 模型默认 | `config/default.yaml`（生效） |
 |---|---|---|
@@ -257,7 +259,7 @@
 
 > 未在用户配置中显式声明时，基线值生效；配置页对这类字段会标「默认（基线）」。
 
-## 九、`network`
+## 10. `network`
 
 | 字段 | 默认值 | 说明 |
 |---|---|---|
@@ -268,13 +270,13 @@
 | `proxy` | `false` | 是否显示代理服务器分组 |
 | `proxies` | `{}` | 代理预设（键 = 显示名，值 = 代理地址，如 `socks5://127.0.0.1:1080`） |
 
-## 十、`persistence`（会话库）
+## 11. `persistence`（会话库）
 
 | 字段 | 默认值 | 说明 |
 |---|---|---|
 | `enabled` | `true` | 持久化总开关（关 = 不建库、不写库） |
 | `dir` | `save` | 会话库根目录；相对路径相对 `fastapi.files_root_dir`，也可写绝对路径 |
-| `trace_enabled` | `false` | 是否把 TraceHistory 落库 |
+| `trace_enabled` | `false` | 新建会话时运行时 trace 落库开关的初始值（可由 `#log start/stop` 运行期切换） |
 | `store_display` | `false` | 是否保留 `ServerText.display`（默认裁掉，由 raw 重算） |
 | `exclude_kinds` | `["telnet_command"]` | 不落库的 Trace 载荷 kind 列表 |
 | `redact_secrets` | `true` | `ClientInput` 中登录密码替换为 `***` |
@@ -285,14 +287,27 @@
 | `flush_interval` | `1.0` | 后台批量刷盘间隔（秒） |
 | `batch_size` | `500` | 单批写入条数上限 |
 | `max_rows` | `200000` | `traces` 表行数上限（`0` = 不限制） |
-| `retention_days` | `30` | `traces` / `var_changes` 保留天数（`0` = 不清理） |
+| `retention_days` | `30` | `traces` / `var_changes` / `logger_logs` 保留天数（`0` = 不清理） |
 | `max_bytes` | `268435456` | 会话库文件字节上限（`0` = 不限制） |
 | `prune_interval` | `60` | 清理检查间隔（秒） |
 
-- 会话库路径：`{files_root_dir}/{persistence.dir}/{slug}/session.db`（`slug` 为会话名清洗结果；冲突时追加以会话名哈希）。
+- 会话库路径：`{files_root_dir}/{persistence.dir}/{slug}.db`（`slug` 为会话名清洗结果；冲突时追加 `slug-{hash8}.db`）。旧 `{slug}/session.db` 目录布局首次访问或列表扫描时自动迁移。
+- 会话库 schema v2 新增 `logger_logs` 表（命名 Logger 日志）；默认会话日志仅作 `trace_enabled` 开关，不写该表。旧 `log/*.log` 文件不再创建。
 - 早期设计文档中 `persistence.dir` 示例曾写 `sessions`；当前模型默认与基线生效值均为 `save`。
 
-## 待补充（需实测 / 核对）
+## 12. `update`（版本更新检查）
+
+| 字段 | 默认值 | 说明 |
+|---|---|---|
+| `enabled` | `true` | 是否允许从前端「关于」面板检查 PyPI 更新 |
+| `pypi_url` | `https://pypi.org/pypi/pymud/json` | PyPI JSON API 地址（可配置镜像） |
+| `timeout` | `5.0` | 请求超时秒数 |
+| `include_prerelease` | `false` | 稳定版是否也把预发布版本视为可用更新；当前版本本身为预发布/dev 时始终纳入预发布 |
+
+- 更新检查只返回是否有新版本与对应 PyPI 版本页链接（`GET /api/v1/pymud/update/check`，需登录），**不执行自动更新**。
+- 检查失败或 `enabled=false` 时返回错误码 `33002`。
+
+## 13. 待补充（需实测 / 核对）
 
 - `language` 在运行期经配置页修改后是否需要刷新页面 / 重启前端生效，需实测。
 - 已删除字段（`client.lazy_mode`、`client.cursor`、`client.remain_last_input`、`client.encoding_errors`、`client.status_divider`、`client.status_width`、`client.status_height`、`client.frontend.overview_panel`、`client.frontend.refresh_interval`、`client.frontend.theme`、`styles.custom`）不再出现在配置页 schema 中。

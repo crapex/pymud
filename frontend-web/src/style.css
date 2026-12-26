@@ -10,6 +10,9 @@
  */
 :root {
   color-scheme: dark;
+  /* 主页面 UI 系统 UI 字体栈（与 src/uiTypography.js 的 UI_FONT_FAMILY 同源）。 */
+  --pymud-ui-font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei',
+    'PingFang SC', 'Hiragino Sans GB', sans-serif;
 }
 html:not(.dark) {
   color-scheme: light;
@@ -18,7 +21,7 @@ html:not(.dark) {
 /* VS Code Dark 基调：主窗口背景与滚动条 */
 body {
   margin: 0;
-  font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif;
+  font-family: var(--pymud-ui-font-family, system-ui, sans-serif);
   overflow: hidden;
 }
 
@@ -71,8 +74,8 @@ body {
 
   /*
    * 16 个 ANSI 色（终端主题的色板）→ CSS 变量。
-   * DOM 侧的 ANSI 文本（上半年历史窗 / 触发器预览）靠它们与终端**同色**：
-   * ansi_up 输出 class="ansi-<name>-fg"，下面 .ansi-* 规则把它接到这些变量上。
+   * DOM 侧的 ANSI 文本（状态面板等）靠它们与终端**同色**：
+   * 组件把这些变量接到自身的内联样式 / class 上。
    * 默认值 = 内置默认主题的色板（与后端 DEFAULT_TERMINAL_COLORS 一致）。
    */
   --pymud-term-black: #2e3436;
@@ -157,49 +160,64 @@ html:not(.dark) {
   --pymud-ui-success-bg: #e7f6ec;
 }
 
-/*
- * ansi_up 的 16 色 class → 主题色变量。
+/* 主页面 UI 排版（2026-12-26）：字号来自「视图 → 字号」，字体固定为系统 UI 栈；
+ * 由 Home.vue 的 useTypographyVars() 挂成 CSS 变量（同时同步到 body 供
+ * Element Plus teleport 弹层继承）。「视图 → 字体」只影响终端与状态窗口。
  *
- * 必须是**全局**样式：这些 class 出现在 v-html 注入的 HTML 里，
- * 而 v-html 的内容拿不到 scoped 的 data-v 属性（scoped 规则对它们无效）。
- *
- * 变量名与 ansi_up 的 class 名一一对应：
- *   class="ansi-red-fg"  → var(--pymud-term-red)
- *   class="ansi-bright-red-bg" → var(--pymud-term-bright-red)
+ * 分级保留：基准档（原 13px）直接等于所选字号；12 / 11 / 10 档按 12/13、
+ * 11/13、10/13 同比例跟随 —— 不再逐组件写死 px。
  */
-.ansi-black-fg { color: var(--pymud-term-black); }
-.ansi-red-fg { color: var(--pymud-term-red); }
-.ansi-green-fg { color: var(--pymud-term-green); }
-.ansi-yellow-fg { color: var(--pymud-term-yellow); }
-.ansi-blue-fg { color: var(--pymud-term-blue); }
-.ansi-magenta-fg { color: var(--pymud-term-magenta); }
-.ansi-cyan-fg { color: var(--pymud-term-cyan); }
-.ansi-white-fg { color: var(--pymud-term-white); }
-.ansi-bright-black-fg { color: var(--pymud-term-bright-black); }
-.ansi-bright-red-fg { color: var(--pymud-term-bright-red); }
-.ansi-bright-green-fg { color: var(--pymud-term-bright-green); }
-.ansi-bright-yellow-fg { color: var(--pymud-term-bright-yellow); }
-.ansi-bright-blue-fg { color: var(--pymud-term-bright-blue); }
-.ansi-bright-magenta-fg { color: var(--pymud-term-bright-magenta); }
-.ansi-bright-cyan-fg { color: var(--pymud-term-bright-cyan); }
-.ansi-bright-white-fg { color: var(--pymud-term-bright-white); }
+.pymud-main {
+  font-family: var(--pymud-ui-font-family, system-ui, sans-serif);
+  font-size: var(--pymud-ui-font-size, 13px);
+  /* 供 Home 子树里的 Element Plus 组件继承（teleport 到 body 的由 JS 同步） */
+  --el-font-family: var(--pymud-ui-font-family, inherit);
+  --el-font-size-base: var(--pymud-ui-font-size, 14px);
+  --el-font-size-medium: var(--pymud-ui-font-size, 14px);
+  --el-font-size-large: var(--pymud-ui-font-size, 14px);
+  --el-font-size-extra-large: var(--pymud-ui-font-size, 14px);
+  --el-font-size-small: var(--pymud-ui-font-size-sm, 12px);
+  --el-font-size-extra-small: var(--pymud-ui-font-size-2xs, 10px);
+  --el-component-size-small: var(--pymud-ui-control-height, 24px);
+}
+.pymud-ui-text { font-size: var(--pymud-ui-font-size, 13px); }
+.pymud-ui-text-sm { font-size: var(--pymud-ui-font-size-sm, 12px); }
+.pymud-ui-text-xs { font-size: var(--pymud-ui-font-size-xs, 11px); }
+.pymud-ui-text-2xs { font-size: var(--pymud-ui-font-size-2xs, 10px); }
+.pymud-ui-menu-height { height: var(--pymud-ui-menu-height, 32px); }
+.pymud-ui-tab-height { height: var(--pymud-ui-tab-height, 32px); }
+.pymud-ui-status-height { height: var(--pymud-ui-status-height, 24px); }
 
-.ansi-black-bg { background-color: var(--pymud-term-black); }
-.ansi-red-bg { background-color: var(--pymud-term-red); }
-.ansi-green-bg { background-color: var(--pymud-term-green); }
-.ansi-yellow-bg { background-color: var(--pymud-term-yellow); }
-.ansi-blue-bg { background-color: var(--pymud-term-blue); }
-.ansi-magenta-bg { background-color: var(--pymud-term-magenta); }
-.ansi-cyan-bg { background-color: var(--pymud-term-cyan); }
-.ansi-white-bg { background-color: var(--pymud-term-white); }
-.ansi-bright-black-bg { background-color: var(--pymud-term-bright-black); }
-.ansi-bright-red-bg { background-color: var(--pymud-term-bright-red); }
-.ansi-bright-green-bg { background-color: var(--pymud-term-bright-green); }
-.ansi-bright-yellow-bg { background-color: var(--pymud-term-bright-yellow); }
-.ansi-bright-blue-bg { background-color: var(--pymud-term-bright-blue); }
-.ansi-bright-magenta-bg { background-color: var(--pymud-term-bright-magenta); }
-.ansi-bright-cyan-bg { background-color: var(--pymud-term-bright-cyan); }
-.ansi-bright-white-bg { background-color: var(--pymud-term-bright-white); }
+/* Element Plus 小号输入框 / 下拉：字号与高度跟随所选字号（EP 内置固定 12px/24px） */
+.pymud-main .el-input--small {
+  --el-input-height: var(--pymud-ui-control-height, 24px);
+  font-size: var(--pymud-ui-font-size-sm, 12px);
+}
+.pymud-main .el-input__inner,
+.pymud-main .el-textarea__inner {
+  font-size: inherit;
+  font-family: inherit;
+}
+/* Home 挂载期间，teleport 到 body 的 Element Plus 弹层也统一字体 / 字号 */
+body.pymud-ui-scope .el-popper,
+body.pymud-ui-scope .el-overlay,
+body.pymud-ui-scope .el-message,
+body.pymud-ui-scope .el-message-box {
+  font-family: var(--pymud-ui-font-family, system-ui, sans-serif);
+  font-size: var(--pymud-ui-font-size, 13px);
+}
+body.pymud-ui-scope .el-select-dropdown__item {
+  font-family: inherit;
+  font-size: var(--pymud-ui-font-size, 13px);
+}
+.pymud-main .el-select--small .el-select__wrapper {
+  min-height: var(--pymud-ui-control-height, 24px);
+  font-size: var(--pymud-ui-font-size-sm, 12px);
+  line-height: 1.4;
+  font-family: inherit;
+}
+.pymud-main .el-dialog__title { font-size: var(--pymud-ui-font-size, 13px); }
+.pymud-main .el-form-item__label { font-size: var(--pymud-ui-font-size-sm, 12px); }
 
 /*
  * 文本选区高亮：跟终端的选区底色同源（xterm 的 selectionBackground）。
@@ -242,7 +260,7 @@ html:not(.dark) {
   background: #252526;
   color: #d4d4d4;
   box-shadow: 0 4px 12px #0008;
-  font-size: 12px;
+  font-size: var(--pymud-ui-font-size-sm, 12px);
   line-height: 1.5;
   user-select: none;
   pointer-events: auto;
@@ -255,19 +273,7 @@ html:not(.dark) {
 .trigger-tip-group { color: #9cdcfe; }
 /* 字段：左边的标签列固定宽度，右边的值占满剩下的宽度。 */
 .trigger-tip-field { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 8px; }
-/* 「模式 / 通配」的值用等宽字体 —— 正则与通配命中读起来才准。 */
+/* 「模式 / 通配」的值用固定等宽栈 —— 正则与通配命中读起来才准。
+ * 不跟随「视图 → 字体」选择（终端字体设定只影响终端与状态窗口）。 */
 .trigger-tip-mono { font-family: var(--font-mono, monospace); }
 
-/*
- * 触发器测试窗口的终端预览：闪烁（SGR 5/6）用 CSS 动画表示
- * （不再依赖已移除的 styles.blink_style 降级样式映射）。
- */
-.ansi-blink {
-  animation: pymud-ansi-blink 1s steps(1, end) infinite;
-}
-
-@keyframes pymud-ansi-blink {
-  50% {
-    opacity: 0;
-  }
-}

@@ -500,6 +500,16 @@ class AuthProvider(RouterProvider):
                     if clash is not None:
                         return AuthProvider._fail(10222, "auth.user_exists", status=409)
 
+                # 换发新令牌：JWT 的 sub 是用户名，改名后旧令牌必然失效。
+                # 令牌签发放在数据库写入之前：纯计算失败时不产生任何状态变更。
+                settings = _settings(request)
+                access = create_access_token(settings, subject=new_username)
+                refresh = create_refresh_token(settings, subject=new_username)
+
+                # ⚠️ 单事务（2026-12-25 修复）：改名/改密、吊销旧 refresh、
+                #   写入新 refresh 必须在**同一个**事务里一次 commit。
+                #   旧实现分两次 commit → 第二阶段异常时旧 refresh 已被吊销、
+                #   新令牌又没写回 → 客户端后续刷新拿到 10210 被迫登出。
                 try:
                     if payload.new_username and payload.new_username != target.username:
                         await UserRepository.update_username(
@@ -511,23 +521,22 @@ class AuthProvider(RouterProvider):
                         )
                     # 旧 refresh 全部吊销（改名 / 改密后旧会话立即失效）
                     await UserRepository.revoke_user_refresh_tokens(session, target.id)
+                    await UserRepository.create_refresh_token(
+                        session,
+                        target.id,
+                        token=refresh,
+                        expires_at=_refresh_expiry(settings),
+                    )
                     await session.commit()
                 except IntegrityError:
                     # 并发下用户名撞车（预检与写入之间的竞态）
                     await session.rollback()
                     return AuthProvider._fail(10222, "auth.user_exists", status=409)
-
-                # 换发新令牌：JWT 的 sub 是用户名，改名后旧令牌必然失效
-                settings = _settings(request)
-                access = create_access_token(settings, subject=new_username)
-                refresh = create_refresh_token(settings, subject=new_username)
-                await UserRepository.create_refresh_token(
-                    session,
-                    target.id,
-                    token=refresh,
-                    expires_at=_refresh_expiry(settings),
-                )
-                await session.commit()
+                except Exception:
+                    # 任意写入 / 换发异常都整体回滚：旧凭据与旧 refresh 保持可用，
+                    # 异常继续交给全局处理器返回 500/10901（非终局错误，不触发登出）。
+                    await session.rollback()
+                    raise
 
                 return ok(
                     message=t("auth.default_account_reset"),

@@ -17,16 +17,31 @@
 //
 // **预填 / 跟随替换**：打开时用「最近一次复制的内容」预填输入框；
 // 窗口开着期间再复制一次，输入框内容自动替换成新的复制内容。
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { regexTest, triggerSessionTest } from '../api/sessions.js'
 import { useClipboardStore } from '../stores/clipboard.js'
 import { usePanelsStore } from '../stores/panels.js'
-import { ansiToHtml, hasAnsi } from '../utils/ansiToHtml.js'
+import TriggerTestPreview from './terminal/TriggerTestPreview.vue'
+import { decodeEscapeSequences } from '../utils/escapeSequences.js'
+import {
+  ensureTermFontLoaded,
+  termFont,
+  termFontPrimaryFamily,
+  termFontSize,
+  termFontStack,
+} from '../termFont.js'
+import {
+  alignCellWidthToDevicePixels,
+  cellWidthFor,
+  measureCellWidth,
+} from '../terminal/view/canvas2d/geometry.ts'
+import { waitForFontReady } from '../terminal/view/fontReady.ts'
 import {
   clampPosition,
   dockGeometry,
   resolveDropPosition,
+  standardTerminalDialogWidth,
   MIN_DOCK_WIDTH,
 } from '../utils/dockLayout.js'
 
@@ -37,6 +52,24 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue'])
 
 const text = ref('')
+// 输入框允许写 \x1b / \e / \033 / \u001b / \n / \t 等转义写法；预览与测试都用解码后的文本。
+// 关闭时按字面输入原样发送（粘贴进来的真实 ANSI 原始字节不受影响）。
+const parseEscapes = ref(true)
+const decodedText = computed(() =>
+  parseEscapes.value ? decodeEscapeSequences(text.value) : String(text.value ?? ''),
+)
+// 常用 ANSI 片段（解析开启时插入可读转义写法，关闭时插入真实控制序列）。
+const ANSI_SNIPPETS = [
+  { key: 'esc', label: 'ESC', notation: '\\x1b' },
+  { key: 'reset', label: '重置', notation: '\\x1b[0m' },
+  { key: 'red', label: '红', notation: '\\x1b[31m' },
+  { key: 'green', label: '绿', notation: '\\x1b[32m' },
+  { key: 'yellow', label: '黄', notation: '\\x1b[33m' },
+  { key: 'blue', label: '蓝', notation: '\\x1b[34m' },
+  { key: 'bold', label: '粗体', notation: '\\x1b[1m' },
+  { key: 'underline', label: '下划线', notation: '\\x1b[4m' },
+  { key: 'blink', label: '闪烁', notation: '\\x1b[5m' },
+]
 const mode = ref('show')
 // 页签：hit = 命中测试（跑真实触发器），match = 匹配测试（只测正则）
 const tab = ref('hit')
@@ -49,27 +82,67 @@ const clipboard = useClipboardStore()
 const panels = usePanelsStore()
 const textRef = ref(null)
 
-/** 供全局快捷键（⌘/Ctrl+/）聚焦「测试内容」输入框。 */
-defineExpose({
-  focusText() {
-    textRef.value?.focus()
-  },
-})
-
 // 停靠几何：浮窗要让开右侧系统信息面板，右缘贴在 xterm 区右缘。
 // 面板宽度/折叠状态、视口宽度任一变化都要跟着动 —— 面板是能被拖的。
+//
+// 默认宽度按**标准 80 列终端宽度**展开（复制来的 80 列文本不折行）；
+// 格宽与预览同源（实测 'M' advance × 格宽倍数，并对齐设备像素）。
+// 字体晚就位 / 换字体 / 换字号后重算。
 const viewportWidth = ref(typeof window === 'undefined' ? 0 : window.innerWidth)
 const onResize = () => {
   viewportWidth.value = window.innerWidth
 }
-onMounted(() => window.addEventListener('resize', onResize))
-onBeforeUnmount(() => window.removeEventListener('resize', onResize))
+
+const fontEpoch = ref(0)
+let dialogDisposed = false
+
+function measuredDialogCellWidth() {
+  const fontSize = Number(termFontSize.value) || 14
+  let base = fontSize * 0.5
+  try {
+    const measured = measureCellWidth(termFontStack(termFont.value), fontSize)
+    if (Number.isFinite(measured) && measured > 0) base = measured
+  } catch {
+    // 量不到（无 canvas 环境）→ 退回 0.5em 口径
+  }
+  const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1
+  return alignCellWidthToDevicePixels(cellWidthFor(base, 1), dpr)
+}
+
+const standardDialogWidth = computed(() => {
+  // fontEpoch 只用于字体就位后触发重算（格宽会随实际字体变化）。
+  void fontEpoch.value
+  return standardTerminalDialogWidth(measuredDialogCellWidth())
+})
+
+async function syncDialogFontMetrics() {
+  try {
+    if (termFont.value) await ensureTermFontLoaded(termFont.value)
+    await waitForFontReady(termFontPrimaryFamily(), Number(termFontSize.value) || 14)
+  } catch {
+    // 字体加载失败沿用兜底格宽，不阻塞窗口
+  }
+  if (!dialogDisposed) fontEpoch.value += 1
+}
+
+onMounted(() => {
+  window.addEventListener('resize', onResize)
+  void syncDialogFontMetrics()
+})
+onBeforeUnmount(() => {
+  dialogDisposed = true
+  window.removeEventListener('resize', onResize)
+})
+watch([termFont, termFontSize], () => {
+  void syncDialogFontMetrics()
+})
 
 const dock = computed(() =>
   dockGeometry({
     viewportWidth: viewportWidth.value,
     sidebarWidth: panels.width,
     sidebarCollapsed: panels.collapsed,
+    preferredWidth: standardDialogWidth.value,
   }),
 )
 
@@ -185,12 +258,12 @@ onBeforeUnmount(() => {
 // 宽度拖动（用户主动拉宽）：把手在浮窗**左下角**，向左拖动 → 变宽，**右缘不动**。
 //
 // 宽度来源的优先级：
-//   userWidth = null → 没拖过，跟 dock.width 走（自适应，右侧面板变化会跟着变）
+//   userWidth = null → 没拖过，跟 dock.width 走（默认按 80 列标准终端宽度展开；
+//                     右侧面板变化 / 字体字号变化会跟着重算）
 //   userWidth = 数字 → 用户拖出来的宽度，优先于 dock.width；
 //                     右侧面板变宽时只在新上限之外才夹住，其余保持用户宽度。
-// 上限是 xterm 区宽度（dock.maxWidth，不能盖满终端）——比 MAX_DOCK_WIDTH(452) 大，
-// 用户主动拖宽允许超过 452；下限是 MIN_DOCK_WIDTH(320)。
-// 双击把手 → userWidth = null，回到自适应。
+// 上限是 xterm 区宽度（dock.maxWidth，不能盖满终端），下限是 MIN_DOCK_WIDTH(320)。
+// 双击把手 → userWidth = null，回到默认（80 列）宽度。
 //
 // 纵向完全不动：vTop 保持原值（居中态继续居中），与「吸附只切横向」一致。
 // ---------------------------------------------------------------------------
@@ -199,8 +272,16 @@ const resizing = ref(false)
 // 拖动起点：起始宽度、鼠标起点 x、**固定的右缘**（视口坐标）。
 let resizeState = { width: 0, clientX: 0, rightEdge: 0 }
 
-/** 浮窗实际宽度：用户拖出来的优先，否则自适应。 */
+/** 浮窗实际宽度：用户拖出来的优先，否则默认（80 列 / 可用宽度）。 */
 const dialogWidth = computed(() => userWidth.value ?? dock.value.width)
+
+defineExpose({
+  /** 供全局快捷键（⌘/Ctrl+/）聚焦「测试内容」输入框。 */
+  focusText() {
+    textRef.value?.focus()
+  },
+  dialogWidth,
+})
 
 /** 宽度夹取：下限 320，上限是 xterm 区宽度。 */
 function clampWidth(w) {
@@ -316,12 +397,10 @@ const resultRows = computed(() => {
 })
 
 /**
- * 终端预览：把输入框里的原始 ANSI 按终端的实际效果显示出来
- * （颜色 / 粗体 / 下划线），换行是真实换行。
- * 没有 ANSI 时就是原始文本（此时与输入框内容一致，无需额外渲染）。
+ * 终端预览用自研 Canvas2D 引擎渲染（TriggerTestPreview）；
+ * 这里只判断（解析转义后的）输入里是否有 ANSI 序列，用于显示右上角提示。
  */
-const previewHtml = computed(() => ansiToHtml(text.value))
-const containsAnsi = computed(() => hasAnsi(text.value))
+const containsAnsi = computed(() => /\x1b\[/.test(decodedText.value))
 
 function close() {
   emit('update:modelValue', false)
@@ -369,13 +448,30 @@ function onTextPaste(event) {
   text.value = text.value.slice(0, startPos) + pasted.replace(/\r\n|\r|\n/g, ' ') + text.value.slice(endPos)
 }
 
+/** 在输入框光标处插入 ANSI 片段（按当前解析开关选择可读写法或真实控制序列）。 */
+function insertSnippet(snippet) {
+  const payload = parseEscapes.value ? snippet.notation : decodeEscapeSequences(snippet.notation)
+  const el = textRef.value
+  const focused = !!el && typeof document !== 'undefined' && document.activeElement === el
+  const start = focused && Number.isFinite(el.selectionStart) ? el.selectionStart : text.value.length
+  const end = focused && Number.isFinite(el.selectionEnd) ? el.selectionEnd : start
+  text.value = text.value.slice(0, start) + payload + text.value.slice(end)
+  nextTick(() => {
+    const target = textRef.value
+    if (!target) return
+    const caret = start + payload.length
+    target.focus()
+    target.setSelectionRange(caret, caret)
+  })
+}
+
 /** 命中测试：发给后端跑真实触发器，结果由 WS 推回终端。 */
 async function submitHit() {
   if (submitting.value) return
   submitting.value = true
   try {
-    // 原样发送：ANSI 不能剥，后端要的是原始字节。
-    await triggerSessionTest(props.sessionName, mode.value, text.value)
+    // 发送解析后的文本：ANSI 控制字节原样保留（不剥不删）。
+    await triggerSessionTest(props.sessionName, mode.value, decodedText.value)
     ElMessage.success(`已提交测试（${mode.value}）· 结果将推送到终端`)
   } catch (err) {
     ElMessage.error(err?.message || '触发器测试失败')
@@ -389,7 +485,7 @@ async function submitMatch() {
   if (submitting.value) return
   submitting.value = true
   try {
-    result.value = await regexTest(pattern.value, text.value, ignoreCase.value)
+    result.value = await regexTest(pattern.value, decodedText.value, ignoreCase.value)
   } catch (err) {
     result.value = null
     ElMessage.error(err?.message || '正则匹配失败')
@@ -443,13 +539,13 @@ function submit() {
           @mousedown="onDragStart"
         >
           <div class="flex items-baseline gap-2">
-            <span class="text-[13px] text-[var(--pymud-ui-fg)]">触发器测试</span>
-            <span class="font-mono text-[11px] text-[var(--pymud-ui-dim)]">{{ sessionName }}</span>
+            <span class="pymud-ui-text text-[var(--pymud-ui-fg)]">触发器测试</span>
+            <span class="pymud-ui-text-xs text-[var(--pymud-ui-dim)]">{{ sessionName }}</span>
           </div>
           <button
             type="button"
             data-testid="trigger-test-close"
-            class="px-1 text-[13px] leading-none text-[var(--pymud-ui-dim)] hover:text-[var(--pymud-ui-fg)]"
+            class="px-1 pymud-ui-text leading-none text-[var(--pymud-ui-dim)] hover:text-[var(--pymud-ui-fg)]"
             title="关闭"
             @click="close"
           >
@@ -464,7 +560,7 @@ function submit() {
             :key="t.key"
             type="button"
             :data-testid="`trigger-test-tab-${t.key}`"
-            class="px-2 py-1 text-[12px]"
+            class="px-2 py-1 pymud-ui-text-sm"
             :class="
               tab === t.key
                 ? 'border-b-2 border-[var(--pymud-ui-accent)] text-[var(--pymud-ui-fg)]'
@@ -479,9 +575,9 @@ function submit() {
       <div class="px-3">
         <!-- 测试内容 -->
         <div class="mb-1 flex items-baseline justify-between">
-          <label class="text-[12px] text-[var(--pymud-ui-fg)]" for="trigger-test-text">测试内容</label>
-          <span class="text-[11px] text-[var(--pymud-ui-dim)]">
-            {{ tab === 'match' ? '单行测试，多行请逐行测试' : '可粘贴 ANSI 序列；多行按行分别测试' }}
+          <label class="pymud-ui-text-sm text-[var(--pymud-ui-fg)]" for="trigger-test-text">测试内容</label>
+          <span class="pymud-ui-text-xs text-[var(--pymud-ui-dim)]">
+            {{ tab === 'match' ? '单行测试，多行请逐行测试' : '可粘贴 ANSI 序列；支持 \\x1b 等转义写法' }}
           </span>
         </div>
         <textarea
@@ -489,35 +585,54 @@ function submit() {
           ref="textRef"
           v-model="text"
           data-testid="trigger-test-text"
-          class="block h-[118px] w-full resize-y border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] p-2 font-mono text-[12px] text-[var(--pymud-ui-fg)] focus:border-[var(--pymud-ui-accent)] focus:outline-none"
-          placeholder="粘贴要测试的文本（可含 ANSI 控制序列）"
+          class="block h-[118px] w-full resize-y border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] p-2 pymud-ui-text-sm text-[var(--pymud-ui-fg)] focus:border-[var(--pymud-ui-accent)] focus:outline-none"
+          placeholder="粘贴要测试的文本，或输入 \x1b[31m 等转义写法"
           @keydown="onTextKeydown"
           @paste="onTextPaste"
         ></textarea>
+        <!-- 转义解析开关 + 常用 ANSI 片段快捷插入 -->
+        <div class="mt-1 flex flex-wrap items-center gap-1">
+          <label class="mr-1 flex cursor-pointer items-center gap-1 pymud-ui-text-xs text-[var(--pymud-ui-dim)]">
+            <input
+              v-model="parseEscapes"
+              type="checkbox"
+              data-testid="trigger-test-parse-escapes"
+              class="accent-[var(--pymud-ui-accent)]"
+            />
+            解析转义（\x1b 等）
+          </label>
+          <span class="pymud-ui-text-2xs text-[var(--pymud-ui-dim-2)]">插入：</span>
+          <button
+            v-for="snippet in ANSI_SNIPPETS"
+            :key="snippet.key"
+            type="button"
+            :data-testid="`trigger-test-snippet-${snippet.key}`"
+            :title="`插入 ${snippet.notation}`"
+            class="border border-[var(--pymud-ui-border)] px-1.5 py-0.5 pymud-ui-text-2xs leading-none text-[var(--pymud-ui-fg)] hover:bg-[var(--pymud-window-hover)]"
+            @mousedown.prevent
+            @click="insertSnippet(snippet)"
+          >
+            {{ snippet.label }}
+          </button>
+        </div>
 
         <!-- ===================== 命中测试 ===================== -->
         <template v-if="tab === 'hit'">
           <!--
-            终端预览：按终端的实际效果显示（颜色 / 粗体 / 下划线），换行是真实换行。
-            v-html 的内容来自 ansiToHtml —— 内部已做 HTML 转义，只有我们自己拼的 span 带标签。
-          -->
-          <!--
-            预览框跟随终端主题：ANSI 文本走 ansi_up 的 class（style.css 里 .ansi-*
-            接到 --pymud-term-* 变量上），所以底色可以与终端一致，不必保持深底。
+            终端预览：改用自研终端引擎（libghostty-vt + Canvas2D），
+            与主终端同口径解析 ANSI、宽度裁决、主题、字体与闪烁。
           -->
           <div
             data-testid="trigger-test-preview"
             class="mt-1.5 border border-dashed border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)]"
           >
             <div class="flex items-baseline justify-between border-b border-[var(--pymud-ui-border)] px-1.5 py-0.5">
-              <span class="text-[11px] text-[var(--pymud-ui-dim)]">终端预览</span>
-              <span v-if="containsAnsi" class="text-[11px] text-[var(--pymud-ui-accent)]">含 ANSI，按终端效果显示</span>
+              <span class="pymud-ui-text-xs text-[var(--pymud-ui-dim)]">终端预览</span>
+              <span v-if="containsAnsi" class="pymud-ui-text-xs text-[var(--pymud-ui-accent)]">含 ANSI，按终端效果显示</span>
             </div>
-            <div
-              data-testid="trigger-test-preview-body"
-              class="max-h-[132px] min-h-[36px] overflow-auto whitespace-pre-wrap break-words px-1.5 py-1 font-mono text-[12px] leading-[18px] text-[var(--pymud-ui-fg)]"
-              v-html="previewHtml"
-            ></div>
+            <div data-testid="trigger-test-preview-body" class="w-full">
+              <TriggerTestPreview :text="decodedText" />
+            </div>
           </div>
 
           <!-- 三个模式 -->
@@ -538,8 +653,8 @@ function submit() {
                 :value="m.key"
                 class="mt-0.5 accent-[var(--pymud-ui-accent)]"
               />
-              <span class="font-mono text-[12px] text-[var(--pymud-ui-fg)]">{{ m.key }}</span>
-              <span class="text-[11px] leading-4 text-[var(--pymud-ui-dim-2)]">{{ m.desc }}</span>
+              <span class="pymud-ui-text-sm text-[var(--pymud-ui-fg)]">{{ m.key }}</span>
+              <span class="pymud-ui-text-xs leading-normal text-[var(--pymud-ui-dim-2)]">{{ m.desc }}</span>
             </label>
           </div>
 
@@ -547,7 +662,7 @@ function submit() {
           <p
             v-if="mode === 'echo'"
             data-testid="trigger-test-echo-warning"
-            class="mt-2 border border-[var(--pymud-ui-danger)] bg-[var(--pymud-ui-danger-soft)] p-2 text-[11px] leading-4 text-[var(--pymud-ui-danger)]"
+            class="mt-2 border border-[var(--pymud-ui-danger)] bg-[var(--pymud-ui-danger-soft)] p-2 pymud-ui-text-xs leading-normal text-[var(--pymud-ui-danger)]"
           >
             echo 会真实注入服务器数据：可能向 MUD 发送命令、改写 %line/%raw，并移除一次性（oneShot）触发器。
           </p>
@@ -556,17 +671,17 @@ function submit() {
         <!-- ===================== 匹配测试 ===================== -->
         <template v-else>
           <div class="mt-2">
-            <label class="mb-1 block text-[12px] text-[var(--pymud-ui-fg)]" for="trigger-test-regex">正则表达式</label>
+            <label class="mb-1 block pymud-ui-text-sm text-[var(--pymud-ui-fg)]" for="trigger-test-regex">正则表达式</label>
             <div class="flex items-center gap-2">
               <input
                 id="trigger-test-regex"
                 v-model="pattern"
                 data-testid="trigger-test-regex"
-                class="min-w-0 flex-1 border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-2 py-1 font-mono text-[12px] text-[var(--pymud-ui-fg)] focus:border-[var(--pymud-ui-accent)] focus:outline-none"
+                class="min-w-0 flex-1 border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-2 py-1 pymud-ui-text-sm text-[var(--pymud-ui-fg)] focus:border-[var(--pymud-ui-accent)] focus:outline-none"
                 placeholder="Python re 正则，如 (?P<name>.+) 或 (?i)hello"
                 @keydown.enter.prevent="submitMatch"
               />
-              <label class="flex shrink-0 items-center gap-1 text-[11px] text-[var(--pymud-ui-dim-2)]">
+              <label class="flex shrink-0 items-center gap-1 pymud-ui-text-xs text-[var(--pymud-ui-dim-2)]">
                 <input
                   v-model="ignoreCase"
                   type="checkbox"
@@ -581,7 +696,7 @@ function submit() {
           <!-- 结果区：只显示匹配状态与捕获组（不做高亮） -->
           <div
             data-testid="trigger-test-result"
-            class="mt-2 border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] p-2 font-mono text-[12px] leading-[18px]"
+            class="mt-2 border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] p-2 pymud-ui-text-sm leading-normal"
           >
             <!-- 正则语法错误：后端 re.error 原文 -->
             <template v-if="result && result.error">
@@ -620,7 +735,7 @@ function submit() {
         <button
           type="button"
           data-testid="trigger-test-cancel"
-          class="border border-[var(--pymud-ui-border)] px-3 py-1 text-[12px] text-[var(--pymud-ui-fg)] hover:bg-[var(--pymud-window-hover)]"
+          class="border border-[var(--pymud-ui-border)] px-3 py-1 pymud-ui-text-sm text-[var(--pymud-ui-fg)] hover:bg-[var(--pymud-window-hover)]"
           @click="close"
         >
           取消
@@ -629,7 +744,7 @@ function submit() {
           type="button"
           data-testid="trigger-test-submit"
           :disabled="submitting"
-          class="bg-[var(--pymud-ui-accent-2)] px-3 py-1 text-[12px] text-white hover:bg-[var(--pymud-ui-accent)] disabled:opacity-50"
+          class="bg-[var(--pymud-ui-accent-2)] px-3 py-1 pymud-ui-text-sm text-white hover:bg-[var(--pymud-ui-accent)] disabled:opacity-50"
           @click="submit"
         >
           {{ submitting ? '提交中…' : tab === 'match' ? '匹配' : '测试' }}
@@ -637,13 +752,18 @@ function submit() {
       </div>
     </div>
 
-    <!-- 左下角宽度把手：向左拖动让浮窗变宽（右缘不动）；双击回到自适应宽度 -->
+    <!-- 左下角宽度把手：向左拖动让浮窗变宽（右缘不动）；双击回到默认 80 列宽度 -->
     <div
       data-testid="trigger-test-resize-handle"
-      class="pointer-events-auto absolute bottom-0 left-0 h-3 w-3 cursor-ew-resize border-b-2 border-l-2 border-[var(--pymud-ui-border)]"
-      title="拖动调整宽度（双击重置）"
+      class="pointer-events-auto absolute bottom-0 left-0 z-10 flex h-5 w-5 cursor-ew-resize select-none items-center justify-center border-b-2 border-l-2 border-[var(--pymud-ui-border)] text-[10px] leading-none text-[var(--pymud-ui-dim)] hover:border-[var(--pymud-ui-accent)] hover:bg-[var(--pymud-window-hover)] hover:text-[var(--pymud-ui-fg)]"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="调整触发器测试窗口宽度（双击恢复默认）"
+      title="左右拖动调整宽度（双击恢复 80 列默认宽度）"
       @mousedown="onResizeStart"
       @dblclick="onResetWidth"
-    ></div>
+    >
+      ↔
+    </div>
   </div>
 </template>

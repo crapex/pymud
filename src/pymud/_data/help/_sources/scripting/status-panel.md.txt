@@ -1,9 +1,9 @@
 # 状态面板
 
 > 用 layout（结构）+ data（数据）两个生成器驱动终端下方的状态栏：布局尽量固定，数据每次刷新。
-> 适用版本：api_version 0.33.0 · 包 0.27.dev 系列
+> 适用版本：api_version 0.37.1 · 包 0.27.dev 系列
 
-## 本页覆盖
+## 1. 本页覆盖
 - `setStatusLayout` / `setStatusData` 双生成器与注册方式
 - layout 各 widget 的字段与列表模板
 - `progress` 进度条、`thresholds` 与三值形态
@@ -16,7 +16,7 @@
 七类控件逐个怎么写、每类的实战例子与排错速查，见 [状态面板控件实战](status-panel-widgets.md)。
 ```
 
-## 1. 最小可用：两个生成器
+## 2. 最小可用：两个生成器
 
 ![状态面板渲染效果（由脚本的 layout / data 生成器驱动）](../_static/screenshots/07-status-panel.png)
 
@@ -52,7 +52,7 @@ class PanelConfig(IConfig):
 
 - 字段级协议见 [状态面板协议速查](../reference/status-panel-schema.md)。
 
-## 2. layout：结构稳定，只放“长什么样”
+## 3. layout：结构稳定，只放“长什么样”
 
 - 顶层必须是 `list[dict]`；widget 的 `id` 若给出，必须是非空字符串且在**顶层**唯一。
 - widget 类型与字段：
@@ -68,8 +68,8 @@ class PanelConfig(IConfig):
 | `spacer` | 空白间隔 | `width`（字符宽，数字或绑定，缺省 1，`0` 表示不占宽） |
 
 - `text` 的 `spans` 是片段数组，每个片段为 `{"text": "..."}` 或 `{"$bind": "key"}`，可带 `tone`（字面量或 `$bind` 绑定）。同一片段同时给出 `text` 与 `$bind` 时 `$bind` 优先；绑定缺失显示占位符 `—`。
-- **文本里可以直接写 ANSI 颜色码**：只认 16 基本前景色，映射终端主题色板，其余序列剥除 —— 适合原样透传服务端带色原文（见 [控件实战](status-panel-widgets.md) §7）。
-- **Text 对象**（`{"type":"text","spans":[...]}`）可以放在 `link.text` / `button.label` 以及 list 的 data 侧元素属性值上，让一段文字分段着色（见 [控件实战](status-panel-widgets.md) §8）。
+- **文本里可以直接写 ANSI 颜色码**：只认 16 基本前景色，映射终端主题色板，其余序列剥除 —— 适合原样透传服务端带色原文（见 [控件实战](status-panel-widgets.md) §8）。
+- **Text 对象**（`{"type":"text","spans":[...]}`）可以放在 `link.text` / `button.label` 以及 list 的 data 侧元素属性值上，让一段文字分段着色（见 [控件实战](status-panel-widgets.md) §9）。
 - `link` 动作对象两种形态：
   - `{"kind": "command", "command": "..."}`：`command` 支持绑定；
   - `{"kind": "url", "url": "https://..."}`：`url` **只接受字面量**（不能绑定）。
@@ -86,7 +86,7 @@ class PanelConfig(IConfig):
   - `item` 模板非空、元素为 dict、内部 `id` 在模板内唯一、不得嵌套 `list`；
   - `separator` 为可选字符串，在相邻两项之间插入分隔文本。
 
-## 3. progress 进度条与 thresholds
+## 4. progress 进度条与 thresholds
 
 - 必填 `slot` 与 `max`，二者都可以写字面量数字或 `{"$bind": "key"}` 绑定；绑定缺失、非数字或 `max <= 0` → 该进度条进入占位态（显示 `—`）。
 - 三值形态：只要 layout 中声明了 `effSlot`（非 `null` 即触发）就进入三值形态，需满足不变式 `0 <= current <= eff <= max`，违反则占位。
@@ -104,7 +104,7 @@ class PanelConfig(IConfig):
   - 数组内按 `value` **严格递增**；
   - 后端校验不通过会导致整份 layout 失败（保留旧布局、跳过本次推送）。
 
-## 4. data 与绑定
+## 5. data 与绑定
 
 - `data_maker` 返回 `dict`（扁平 slot 表）；返回非 dict 或抛异常都会记日志并跳过本次推送，**保留上一次有效帧**。
 - 任何需要变化的文字、颜色（`tone`）、进度值、列表内容都放进 `data`，用绑定对象 `{"$bind": "key"}` 引用：
@@ -116,7 +116,7 @@ class PanelConfig(IConfig):
   - **布局保持固定**：动态文字、颜色、进度、条目数都通过 data 变化；
   - 只有“这块 widget 在不在”的结构性开关才放进 layout；频繁切换 layout 会触发整份重推。
 
-## 5. 校验降级、刷新与推送节奏
+## 6. 校验降级、刷新与推送节奏
 
 - 生成器调用异常 → 记日志，返回 `None`（跳过本次，保留旧值）。
 - layout 校验失败（非 `list[dict]`、顶层 `id` 重复、`thresholds` 非法、`list` 的 `items` / `item` 非法等）→ 记日志，整份跳过并保留旧值。
@@ -131,7 +131,7 @@ class PanelConfig(IConfig):
   - 新订阅建立时会补发一次完整快照。
 - 去重按稳定 JSON（键排序）比较，因此 data 键顺序变化不会造成无谓推送。
 
-## 6. 迁移与常见错误
+## 7. 迁移与常见错误
 
 | 现象 | 原因 | 处理 |
 |---|---|---|
@@ -147,7 +147,7 @@ class PanelConfig(IConfig):
 状态面板只负责“会话级状态条”。会话概览（侧栏键值）、右侧面板消息广播与输入补全不在本页范围，见 [概览、广播、补全与日志](overview-and-broadcast.md)。
 ```
 
-## 待补充（需实测 / 截图）
+## 8. 待补充（需实测 / 截图）
 - 各类 widget（`text`/`progress`/`link`/`button`/`break`/`spacer`/`list`）在不同 `status_display` / `status_width` 下的渲染实拍。
 - `thresholds` 边界值（`0`、接近 `1`）与 `effSlot` 三值形态的实测截图。
 - 布局校验失败时后端日志与前端“保持旧帧”的实际表现。

@@ -62,7 +62,7 @@ class PymudFastAPIApp(FrameworkApp):
             ws_heartbeat_manager=self.ws,
             ws_heartbeat_frame_factory=MudFramePublisher.build_heartbeat,
             on_startup=[self._start_refresh_loop],
-            on_shutdown=[self._stop_refresh_loop],
+            on_shutdown=[self._stop_refresh_loop, self._stop_ws],
             **fastapi_kwargs,
         )
 
@@ -108,6 +108,10 @@ class PymudFastAPIApp(FrameworkApp):
         await self.pymud.finalize_all_sessions()
         await self.pymud.stop_refresh_loop()
 
+    async def _stop_ws(self, _app: "FrameworkApp") -> None:
+        """关闭 WebSocket 出站发送任务（lifespan 关闭钩子）。"""
+        await self.ws.aclose()
+
     def register_default_routes(self) -> None:
         # 业务路由统一通过 RouterProvider 装配（启动期路由装配原语）
         # 必须在 FrameworkApp.__init__ 完成后调用
@@ -124,7 +128,7 @@ class PymudFastAPIApp(FrameworkApp):
             UserPrefsProvider(),
             PyMudProvider(self, self.all_settings),
             SessionProvider(self, self.all_settings),
-            FontsProvider(default_fonts_dir, local_fonts_dir),
+            FontsProvider(local_fonts_dir),
             SqliteProvider(self, self.all_settings),
             StylesProvider(),
             # 此处暂时仅挂载已开发完成的Provider，其他 Provider 先占坑（501 Not Implemented）

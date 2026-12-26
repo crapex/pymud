@@ -37,7 +37,8 @@ const layoutTick = ref(0)
 
 /** 状态窗口显示位置：0=不显示，1=下方（默认），2=右侧（client.status_display）。 */
 const statusDisplay = computed(() => configStore.statusDisplay)
-const statusVisible = computed(() => statusDisplay.value !== 0)
+// 未接入任何会话（该栏没有当前标签）时不显示状态面板，避免露出 last_event_seq 等占位指标。
+const statusVisible = computed(() => statusDisplay.value !== 0 && !!activeSessionId.value)
 const statusRight = computed(() => statusDisplay.value === 2)
 
 /** 状态窗口尺寸样式：下方模式用高度，右侧模式用宽度；未手动调整时右侧给默认宽度。 */

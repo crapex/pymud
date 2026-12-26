@@ -26,7 +26,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
-from pymud.event import MudEvent
+from pymud.event import MudEventLike
 from pymud.models.sessions import SessionStateList
 
 if TYPE_CHECKING:
@@ -36,14 +36,22 @@ if TYPE_CHECKING:
 
 @runtime_checkable
 class SessionEventPublisher(Protocol):
-    """会话事件下行投递端口（``Session`` 需要的全部能力）。"""
+    """会话事件下行投递端口（``Session`` 需要的全部能力）。
 
-    async def publish_event(self, session_id: str, event: MudEvent) -> None:
-        """把事件广播给订阅了该会话的连接。"""
+    投递入口是**同步入队**：调用方（会话事件循环）不再为每条事件
+    ``create_task``；真正的异步发送由 ws 适配器内部队列负责。
+    """
+
+    def subscriber_count(self, topic: str) -> int:
+        """返回指定主题的订阅连接数（0 → 可短路，不构造/不发送事件）。"""
         ...
 
-    async def publish_app_message(self, session_id: str, event: MudEvent) -> bool:
-        """把应用级消息广播给所有连接；返回是否实时发出（False = 进离线缓冲）。"""
+    def publish_event(self, session_id: str, event: MudEventLike) -> None:
+        """把事件入队，由发送适配器广播给订阅了该会话的连接。"""
+        ...
+
+    def publish_app_message(self, session_id: str, event: MudEventLike) -> bool:
+        """把应用级消息入队广播给所有连接；返回是否实时发出（False = 进离线缓冲）。"""
         ...
 
 
@@ -59,10 +67,6 @@ class AppEventPublisher(SessionEventPublisher, Protocol):
         self, request_id: str, action: str, sessions: list[str]
     ) -> None:
         """广播关闭确认请求。"""
-        ...
-
-    def subscriber_count(self, topic: str) -> int:
-        """返回指定主题的订阅连接数。"""
         ...
 
 
@@ -84,8 +88,42 @@ class SessionPersistencePort(Protocol):
         """运行时开关（``#persist on/off``）。"""
         ...
 
+    @property
+    def db_name(self) -> str:
+        """本会话数据库文件名（如 ``demo.db``，用于用户可见提示）。"""
+        ...
+
+    @property
+    def trace_enabled(self) -> bool:
+        """本会话运行时 trace 落库开关（默认取配置，可由默认 Logger 切换）。"""
+        ...
+
+    def set_trace_enabled(self, enabled: bool) -> None:
+        """切换本会话运行时 trace 落库开关（不影响持久化配置）。"""
+        ...
+
     def record_trace(self, trace: "Trace") -> None:
         """记录一条 Trace（已按配置裁剪 / 脱敏 / 排除）。"""
+        ...
+
+    def record_logger_log(
+        self,
+        logger: str,
+        content: str,
+        *,
+        run: str = "",
+        raw: bool = False,
+        ts_ns: int | None = None,
+    ) -> None:
+        """记录一条命名 Logger 日志（同步入队，零阻塞）。"""
+        ...
+
+    def clear_logger_stream(self, logger: str, run: str = "") -> None:
+        """清空指定 Logger 流（``mode="w"`` 启用时调用；按队列顺序执行）。"""
+        ...
+
+    def logger_log_index(self) -> list[dict[str, Any]]:
+        """读取 logger_logs 概况（供 ``#log show`` 汇总展示）。"""
         ...
 
     def record_var_change(self, event: "VarChangedEvent") -> None:

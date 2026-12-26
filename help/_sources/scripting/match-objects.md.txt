@@ -1,9 +1,9 @@
 # 匹配对象
 
 > Trigger / Alias / Timer / GMCPTrigger / Command / Watcher 及 `Simple*` 变体的构造、回调与生命周期。
-> 适用版本：api_version 0.33.0 · 包 0.27.dev 系列
+> 适用版本：api_version 0.37.1 · 包 0.27.dev 系列
 
-## 本页覆盖
+## 1. 本页覆盖
 - 六类对象的用途、构造与回调签名
 - 通用参数：`id/group/enabled/priority/timeout/sync/oneShot`
 - 匹配参数：`patterns/isRegExp/ignoreCase/keepEval/raw/expandVar`
@@ -11,7 +11,7 @@
 - 点访问器、删除方法与 `enableGroup`
 - 状态 `State`、常量与 `await` 等待
 
-## 1. 对象一览与回调签名
+## 2. 对象一览与回调签名
 
 所有对象创建时**自动加入所属会话**，可随时用点访问器取用。装饰器写法与对象构造等价（见 [装饰器](decorators.md)）。
 
@@ -41,7 +41,7 @@ SimpleAlias(session, r"^kill\s(.+)$", "kill %1;look", group="fight")
 SimpleTimer(session, "#save", timeout=10, group="auto")
 ```
 
-## 2. 通用参数（BaseObject）
+## 3. 通用参数（BaseObject）
 
 | 参数 | 默认值 | 说明 |
 |---|---|---|
@@ -56,7 +56,7 @@ SimpleTimer(session, "#save", timeout=10, group="auto")
 
 所有对象还提供 `reset()`（取消自身任务、清空事件）、`info/warning/error` 输出快捷方法。
 
-## 3. 匹配参数（MatchObject）
+## 4. 匹配参数（MatchObject）
 
 适用于 `Trigger` / `Alias` / `Command`：
 
@@ -72,9 +72,9 @@ SimpleTimer(session, "#save", timeout=10, group="auto")
 - 正则匹配使用 `re.match` 语义（从行首开始匹配），不是 `search`。
 - 多行模式按顺序逐行推进，中间行不匹配会回到起始状态；匹配成功时 `line` 为参与匹配的各行拼接。
 
-## 4. Simple* 变体与 Command
+## 5. Simple* 变体与 Command
 
-### 4.1 Simple* 变体
+### 5.1 Simple* 变体
 
 用一段命令代码（字符串）代替回调函数，代码中的 `%1`~`%9`、`%line`、`%raw`、`%var`、`@var` 会在执行时展开：
 
@@ -86,7 +86,7 @@ SimpleTimer(session, "#save", timeout=10, group="auto")
 | `SimpleWatcher` | `SimpleWatcher(session, condition, code, *args, **kwargs)` |
 | `SimpleCommand` | `SimpleCommand(session, patterns, succ_tri, *args, **kwargs)`；支持 `fail_tri=`、`retry_tri=` |
 
-### 4.2 Command
+### 5.2 Command
 
 - `Command` 用于把“匹配命令 → 发送 → 等待成功/失败/重试”封装成一个对象。**不要直接使用 `Command`，必须继承并覆盖 `async def execute(self, cmd, *args, **kwargs)`**。
 - `Command` 强制 `sync=False`；通过 `session.exec_command(...)` / `exec(...)` 匹配到命令后，会在任务中执行其 `execute(cmd)`。
@@ -112,9 +112,9 @@ class CmdLook(Command):
         return state
 ```
 
-## 5. 访问、删除与分组启停
+## 6. 访问、删除与分组启停
 
-### 5.1 点访问器（只读属性）
+### 6.1 点访问器（只读属性）
 
 | 属性 | 对应对象 |
 |---|---|
@@ -128,7 +128,7 @@ class CmdLook(Command):
 - 这些容器是点访问字典：`session.tris.my_tri.enabled = False`，也可用下标 `session.cmds["cmd.xxx"]`。
 - 运行中修改 `enabled` 立即生效；删除用专门的 `del*` 方法更安全。
 
-### 5.2 删除方法
+### 6.2 删除方法
 
 | 方法 | 接受参数 |
 |---|---|
@@ -140,9 +140,9 @@ class CmdLook(Command):
 | `session.delGMCP(gmcp_or_id)` / `delGMCPs(iter)` | 对象或名称 |
 | `session.delWatcher(wri_or_id)` / `delWatchers(iter)` | 对象或 id |
 
-删除触发器/别名/命令会结束正在等待它们的协程（抛出取消异常，见 §6）；删除定时器会停止其计时任务。
+删除触发器/别名/命令会结束正在等待它们的协程（抛出取消异常，见 §7）；删除定时器会停止其计时任务。
 
-### 5.3 `enableGroup`
+### 6.3 `enableGroup`
 
 ```python
 session.enableGroup(group, enabled=True, subgroup=True, types=(Alias, Trigger, Command, Timer, GMCPTrigger, Watcher))
@@ -153,9 +153,9 @@ session.enableGroup(group, enabled=True, subgroup=True, types=(Alias, Trigger, C
 - `types` 可传单个类型或类型列表/元组，只操作指定类型。
 - 对应嵌入命令 `#t+` / `#t-`；列出组内对象可用 `#tri =group` / `#tri >group`（`>` 含子组）。
 
-## 6. 状态 State 与等待（await）
+## 7. 状态 State 与等待（await）
 
-### 6.1 `State` 与结果常量
+### 7.1 `State` 与结果常量
 
 匹配/触发结果以命名元组返回：
 
@@ -174,7 +174,7 @@ State(result, id, line, wildcards)
 - 常量可在任意对象类上取得（如 `Trigger.SUCCESS`）；`BaseObject` 未从 `pymud` 顶层导出，脚本中直接使用对象类常量或数值比较即可。
 - `GMCPTrigger.triggered()` 返回的 `State` 中，`line` 是原始文本，第 4 项 `wildcards` 是解析后的 `value_exp`。
 
-### 6.2 等待对象
+### 7.2 等待对象
 
 | 写法 | 说明 |
 |---|---|
@@ -195,6 +195,6 @@ State(result, id, line, wildcards)
 触发器等对象要命中，必须 `enabled=True`，且不能处于被 `#ignore` 全局忽略的状态；若对象属于某分组被整体禁用，也会等不到结果。
 ```
 
-## 待补充（需实测 / 截图）
+## 8. 待补充（需实测 / 截图）
 - 多行触发器在带 ANSI 颜色与 `raw=True` 下的匹配效果实测。
 - 各类型删除后等待异常的完整终端示例。

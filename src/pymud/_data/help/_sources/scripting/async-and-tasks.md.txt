@@ -1,9 +1,9 @@
 # 异步与任务
 
 > 脚本与后端共用同一个 asyncio 事件循环：弄清回调如何被调度、任务如何登记取消、以及怎样等待异步结果而不泄漏。
-> 适用版本：api_version 0.33.0 · 包 0.27.dev 系列
+> 适用版本：api_version 0.37.1 · 包 0.27.dev 系列
 
-## 本页覆盖
+## 1. 本页覆盖
 - 共用事件循环与同步/异步回调分流
 - 任务登记、取消与清理接口
 - 可 `await` 的对象（Trigger / GMCPTrigger / Watcher / Alias）
@@ -11,7 +11,7 @@
 - 阻塞事件循环、重入与清理
 - 常见坑速查
 
-## 1. 执行模型：一个事件循环，两种回调
+## 2. 执行模型：一个事件循环，两种回调
 
 - PyMUD 后端、WebSocket 刷新、MUD 连接和所有脚本运行在**同一个 asyncio 事件循环**中。任何同步阻塞（`time.sleep`、同步 HTTP 库、长时间纯 Python 计算）都会拖慢所有会话、状态推送和心跳。
 - 回调统一按函数类型分流（`Alias` / `Trigger` / `Command` / `Timer` / `GMCPTrigger` / `Watcher` 一致）：
@@ -22,7 +22,7 @@
   - `await session.exec_command_async(line)` 逐条等待 `Command.execute()`，但匹配到 `Alias` 时其异步回调仍只是被建任务，不会被等到。
 - 回调里抛出的异常由框架捕获并打印到会话错误输出（也可用 `@exception` 包装）；`Watcher` 的同步回调运行在事件总线派发任务内，异常同样被捕获打印，不影响其它订阅者，但耗时阻塞会同时拖住后续事件派发。
 
-## 2. 任务管理
+## 3. 任务管理
 
 | 接口 | 说明 |
 |---|---|
@@ -38,7 +38,7 @@
 - `Timer` 的周期循环由定时器自身维护（`enabled` / `reset()` / 对象卸载时停止），脚本无需手动管理。
 - `exec_command_after(秒, 行)` 内部同样通过 `session.create_task` 调度，会随会话清理被取消。
 
-## 3. 可 `await` 的对象
+## 4. 可 `await` 的对象
 
 | 对象 | 等待写法 | 返回值 |
 |---|---|---|
@@ -71,7 +71,7 @@ async def ask_and_wait(session, cmd, pattern, timeout=5):
         session.delObject(tri)   # 临时触发器用完即删
 ```
 
-## 4. 等待多个对象与超时、取消
+## 5. 等待多个对象与超时、取消
 
 - 多个触发器一起等：
   - 推荐用 `await session.wait_triggers(line, ...)`（详见 [执行 API](execution-api.md)），内部为每个目标建等待任务、写行、按 `timeout` / `return_when` 等待，并自动取消未完成的任务。
@@ -84,7 +84,7 @@ async def ask_and_wait(session, cmd, pattern, timeout=5):
     - 共同基类均为 `ObjectCancelled`（可从 `pymud` 顶层导入）。
   - 若在 `try/finally` 中清理临时对象，注意区分“被外部删除”的 `TriggerCancelled` 与超时的 `asyncio.TimeoutError`。
 
-## 5. 阻塞、重入与清理
+## 6. 阻塞、重入与清理
 
 - **不要在同步回调里做耗时操作**：WD 会话不仅不响应命令，还会阻塞状态面板与概览的周期刷新。耗时的网络请求请用异步客户端（见 [概览、广播、补全与日志](overview-and-broadcast.md)），必要时用 `await asyncio.sleep(0)` 让出事件循环。
 - **避免同一逻辑重入**：触发器/命令回调可能在上一条逻辑尚未结束时再次被调用。用一次性标志位、`asyncio.Lock`、`oneShot=True`，或把 `enabled=False` 后再恢复来防重入。
@@ -93,7 +93,7 @@ async def ask_and_wait(session, cmd, pattern, timeout=5):
   - 停止定时器用 `timer.enabled = False` 或 `delObject(timer)`；删除匹配对象会结束其挂起等待（`GMCPTrigger` 例外，见 [匹配对象](match-objects.md)）并取消对象任务。
   - 断线触发 `session.clean()`：取消会话任务、复位对象，但模块与变量保留；重连后如需恢复逻辑，请在 `event_connected` 中重新设置状态或启用对象组。
 
-## 6. 常见坑速查
+## 7. 常见坑速查
 
 | 坑 | 后果 | 正确做法 |
 |---|---|---|
@@ -105,7 +105,7 @@ async def ask_and_wait(session, cmd, pattern, timeout=5):
 | 忘了删除临时对象 | 触发器/等待累积、重复命中 | `oneShot=True` 或 `finally: delObject` |
 | 同步回调里直接改同一批对象导致重入 | 逻辑叠加、重复发命令 | 标志位 / `asyncio.Lock` / 先禁用再恢复 |
 
-## 待补充（需实测 / 截图）
+## 8. 待补充（需实测 / 截图）
 - 断线重连（`clean()`）时挂起等待的异常输出样式与日志实拍。
 - `Watcher.wait()` 快照事件在 `#watcher` 调试行的展示效果。
 - 高并发回调下 `client.interval` 与等待超时的时序实测。

@@ -15,14 +15,17 @@ import { ref } from 'vue'
 const ITEM_TEXT = { kind: 'text', label: '复制文本' }
 /** 「复制 ANSI」菜单项（服务端原文，逐字节原样）。 */
 const ITEM_ANSI = { kind: 'ansi', label: '复制ANSI' }
-/** 「复制 VT」菜单项（引擎 formatter 的 VT 序列）。 */
-const ITEM_VT = { kind: 'vt', label: '复制VT' }
 
-/** 实时终端的菜单项（三种复制口径都有）。 */
-export const COPY_MENU_ITEMS = [ITEM_TEXT, ITEM_ANSI, ITEM_VT]
+/**
+ * 右键菜单的复制项（文本 / ANSI）。
+ *
+ * ⚠️ 复制 VT 的 UI 入口已移除（2026-12-25）：终端仍保留 `copyVT` API，
+ *   但下拉菜单与右键/弹出菜单都不再展示该操作项。
+ */
+export const COPY_MENU_ITEMS = [ITEM_TEXT, ITEM_ANSI]
 
-/** 回放页的菜单项（**没有 VT 口径** —— v1 的回放终端也只有文本 / ANSI 两种）。 */
-export const COPY_MENU_ITEMS_NO_VT = [ITEM_TEXT, ITEM_ANSI]
+/** 回放页菜单项（沿用旧导出名；与实时终端同为文本 / ANSI 两项）。 */
+export const COPY_MENU_ITEMS_NO_VT = COPY_MENU_ITEMS
 
 /**
  * 右键菜单的开合状态。

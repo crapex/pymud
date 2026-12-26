@@ -1,6 +1,7 @@
 """会话事件抽象：EventType + MudEvent（架构契约 §4.1 / §4.2）。"""
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
@@ -36,3 +37,56 @@ class MudEvent:
     timestamp: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     # SESSION_TEXT = Trace 序号（会话内单调递增）；其它类型 = -1
     seq: int = -1
+
+    def materialize(self) -> "MudEvent":
+        """已是实体事件，物化返回自身。"""
+        return self
+
+
+class LazyMudEvent:
+    """延迟序列化的出站事件：发送前（或外部读取 raw_data 时）才计算 JSON。
+
+    生产者只捕获类型 / 序号 / 产生时刻与一个 raw_data 工厂；无订阅者时
+    工厂不会被调用（不会做无用序列化）。``materialize()`` 之后得到标准
+    ``MudEvent``，结果会缓存，保证同一事件只序列化一次。
+    """
+
+    __slots__ = ("type", "timestamp", "seq", "_raw_data_factory", "_raw_data", "_materialized")
+
+    def __init__(
+        self,
+        type: EventType,
+        raw_data_factory: Callable[[], str],
+        *,
+        seq: int = -1,
+        timestamp: datetime | None = None,
+    ) -> None:
+        self.type = type
+        self.timestamp = timestamp or datetime.now(timezone.utc)
+        self.seq = seq
+        self._raw_data_factory = raw_data_factory
+        self._raw_data: str | None = None
+        self._materialized: MudEvent | None = None
+
+    @property
+    def raw_data(self) -> str:
+        if self._raw_data is None:
+            self._raw_data = self._raw_data_factory()
+        return self._raw_data
+
+    def materialize(self) -> MudEvent:
+        if self._materialized is None:
+            self._materialized = MudEvent(
+                type=self.type,
+                raw_data=self.raw_data,
+                timestamp=self.timestamp,
+                seq=self.seq,
+            )
+        return self._materialized
+
+    def __repr__(self) -> str:
+        state = "materialized" if self._raw_data is not None else "lazy"
+        return f"LazyMudEvent(type={self.type.value!r}, seq={self.seq}, {state})"
+
+
+MudEventLike = MudEvent | LazyMudEvent

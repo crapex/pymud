@@ -21,7 +21,7 @@
     
     
       
-        <title>执行 API - PyMUD 0.27.dev 文档</title>
+        <title>执行 API - PyMUD 0.27.dev+258 文档</title>
       
     
     
@@ -35,12 +35,8 @@
     
     
       
-        
-        
-        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
-      
     
-        <link rel="stylesheet" type="text/css" href="../../_static/sphinx_immaterial_theme.52c4e8fabf605a32c.min.css?v=d165d98b" />
+        <link rel="stylesheet" type="text/css" href="../../_static/sphinx_immaterial_theme.6f0d2a77b1b821632.min.css?v=27a6e6bb" />
         <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=2f42bc77" />
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
@@ -77,7 +73,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="页眉">
-    <a href="../../" title="PyMUD 0.27.dev 文档" class="md-header__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+    <a href="../../" title="PyMUD 0.27.dev+258 文档" class="md-header__button md-logo" aria-label="PyMUD 0.27.dev+258 文档" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
@@ -90,7 +86,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            PyMUD 0.27.dev 文档
+            PyMUD 0.27.dev+258 文档
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -190,12 +186,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="导航栏" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../../" title="PyMUD 0.27.dev 文档" class="md-nav__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+    <a href="../../" title="PyMUD 0.27.dev+258 文档" class="md-nav__button md-logo" aria-label="PyMUD 0.27.dev+258 文档" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
     </a>
-    PyMUD 0.27.dev 文档
+    PyMUD 0.27.dev+258 文档
   </label>
   
     <div class="md-nav__source">
@@ -702,6 +698,81 @@
       
   
   
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>日志与诊断</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            <span>日志与诊断</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../logging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>日志与回放</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
     
   
   
@@ -718,10 +789,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
         
           
-          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
             
   
   
@@ -734,8 +805,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_3">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
             <span class="md-nav__icon md-icon"></span>
             <span>脚本开发</span>
           </label>
@@ -758,7 +829,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_1" checked>
         
           
           <div class="md-nav__link md-nav__container">
@@ -775,14 +846,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_3_1" id="__nav_3_1_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_4_1" id="__nav_4_1_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_1_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_3_1">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4_1">
             <span class="md-nav__icon md-icon"></span>
             <span>脚本开发</span>
           </label>
@@ -805,7 +876,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1_1" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_1_1" checked>
         
           
           <div class="md-nav__link md-nav__container">
@@ -814,7 +885,7 @@
   
   
   <span class="md-ellipsis">
-    <span>4.<wbr> 本章页面导览</span>
+    <span>5.<wbr> 本章页面导览</span>
     
   </span>
   
@@ -822,16 +893,16 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_3_1_1" id="__nav_3_1_1_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_4_1_1" id="__nav_4_1_1_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_1_1_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_3_1_1">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_1_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4_1_1">
             <span class="md-nav__icon md-icon"></span>
-            <span>4.<wbr> 本章页面导览</span>
+            <span>5.<wbr> 本章页面导览</span>
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
             
@@ -965,7 +1036,7 @@
   <a href="#id1" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>本页覆盖</span>
+      <span>1.<wbr> 本页覆盖</span>
     </span>
   </a>
   
@@ -975,7 +1046,7 @@
   <a href="#id2" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>1.<wbr> 决策表</span>
+      <span>2.<wbr> 决策表</span>
     </span>
   </a>
   
@@ -985,18 +1056,18 @@
   <a href="#id3" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr> 写入与执行</span>
+      <span>3.<wbr> 写入与执行</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="2. 写入与执行">
+    <nav class="md-nav" aria-label="3. 写入与执行">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#writeline-line" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>1 writeline<wbr>(line)</span>
+      <span>3.<wbr>1 writeline<wbr>(line)</span>
     </span>
   </a>
   
@@ -1006,7 +1077,7 @@
   <a href="#exec-command-line-exec-cmd-name-none" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>2 exec_<wbr>command<wbr>(line) 与 exec<wbr>(cmd, name=None)</span>
+      <span>3.<wbr>2 exec_<wbr>command<wbr>(line) 与 exec<wbr>(cmd, name=None)</span>
     </span>
   </a>
   
@@ -1016,7 +1087,7 @@
   <a href="#exec-async-exec-command-async" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>3 exec_<wbr>async 与 exec_<wbr>command_<wbr>async</span>
+      <span>3.<wbr>3 exec_<wbr>async 与 exec_<wbr>command_<wbr>async</span>
     </span>
   </a>
   
@@ -1026,7 +1097,7 @@
   <a href="#exec-command-after-seconds-line" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>4 exec_<wbr>command_<wbr>after<wbr>(seconds, line)</span>
+      <span>3.<wbr>4 exec_<wbr>command_<wbr>after<wbr>(seconds, line)</span>
     </span>
   </a>
   
@@ -1041,18 +1112,18 @@
   <a href="#id4" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr> 等待响应</span>
+      <span>4.<wbr> 等待响应</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="3. 等待响应">
+    <nav class="md-nav" aria-label="4. 等待响应">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#await-session-waitfor-line-awaitable-wait-time-0-05" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr>1 await session.<wbr>waitfor<wbr>(line, awaitable, wait_<wbr>time=0.<wbr>05)</span>
+      <span>4.<wbr>1 await session.<wbr>waitfor<wbr>(line, awaitable, wait_<wbr>time=0.<wbr>05)</span>
     </span>
   </a>
   
@@ -1062,7 +1133,7 @@
   <a href="#await-session-wait-triggers" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr>2 await session.<wbr>wait_<wbr>triggers<wbr>(...<wbr>)</span>
+      <span>4.<wbr>2 await session.<wbr>wait_<wbr>triggers<wbr>(...<wbr>)</span>
     </span>
   </a>
   
@@ -1072,7 +1143,7 @@
   <a href="#asyncio-wait-for-trigger-triggered-timeout" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr>3 asyncio.<wbr>wait_<wbr>for<wbr>(trigger.<wbr>triggered<wbr>(), timeout=...<wbr>)</span>
+      <span>4.<wbr>3 asyncio.<wbr>wait_<wbr>for<wbr>(trigger.<wbr>triggered<wbr>(), timeout=...<wbr>)</span>
     </span>
   </a>
   
@@ -1087,7 +1158,7 @@
   <a href="#id5" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr> 任务管理</span>
+      <span>5.<wbr> 任务管理</span>
     </span>
   </a>
   
@@ -1097,7 +1168,7 @@
   <a href="#command-execute" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>5.<wbr> Command.<wbr>execute 内的组合调用</span>
+      <span>6.<wbr> Command.<wbr>execute 内的组合调用</span>
     </span>
   </a>
   
@@ -1107,7 +1178,7 @@
   <a href="#id6" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>6.<wbr> 反例：发命令不等待导致乱序</span>
+      <span>7.<wbr> 反例：发命令不等待导致乱序</span>
     </span>
   </a>
   
@@ -1117,7 +1188,7 @@
   <a href="#id7" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>待补充（需实测 / 截图）</span>
+      <span>8.<wbr> 待补充（需实测 / 截图）</span>
     </span>
   </a>
   
@@ -1418,10 +1489,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
         
           
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
             
   
   
@@ -1434,8 +1505,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
             <span>命令参考</span>
           </label>
@@ -1493,10 +1564,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
             
   
   
@@ -1509,8 +1580,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             <span>API 速查</span>
           </label>
@@ -1712,10 +1783,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
         
           
-          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
             
   
   
@@ -1728,8 +1799,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             <span>旧版迁移</span>
           </label>
@@ -1811,10 +1882,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_8" >
         
           
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
             
   
   
@@ -1827,8 +1898,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
             <span class="md-nav__icon md-icon"></span>
             <span>其他</span>
           </label>
@@ -1941,7 +2012,7 @@
   <a href="#id1" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>本页覆盖</span>
+      <span>1.<wbr> 本页覆盖</span>
     </span>
   </a>
   
@@ -1951,7 +2022,7 @@
   <a href="#id2" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>1.<wbr> 决策表</span>
+      <span>2.<wbr> 决策表</span>
     </span>
   </a>
   
@@ -1961,18 +2032,18 @@
   <a href="#id3" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr> 写入与执行</span>
+      <span>3.<wbr> 写入与执行</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="2. 写入与执行">
+    <nav class="md-nav" aria-label="3. 写入与执行">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#writeline-line" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>1 writeline<wbr>(line)</span>
+      <span>3.<wbr>1 writeline<wbr>(line)</span>
     </span>
   </a>
   
@@ -1982,7 +2053,7 @@
   <a href="#exec-command-line-exec-cmd-name-none" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>2 exec_<wbr>command<wbr>(line) 与 exec<wbr>(cmd, name=None)</span>
+      <span>3.<wbr>2 exec_<wbr>command<wbr>(line) 与 exec<wbr>(cmd, name=None)</span>
     </span>
   </a>
   
@@ -1992,7 +2063,7 @@
   <a href="#exec-async-exec-command-async" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>3 exec_<wbr>async 与 exec_<wbr>command_<wbr>async</span>
+      <span>3.<wbr>3 exec_<wbr>async 与 exec_<wbr>command_<wbr>async</span>
     </span>
   </a>
   
@@ -2002,7 +2073,7 @@
   <a href="#exec-command-after-seconds-line" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr>4 exec_<wbr>command_<wbr>after<wbr>(seconds, line)</span>
+      <span>3.<wbr>4 exec_<wbr>command_<wbr>after<wbr>(seconds, line)</span>
     </span>
   </a>
   
@@ -2017,18 +2088,18 @@
   <a href="#id4" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr> 等待响应</span>
+      <span>4.<wbr> 等待响应</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="3. 等待响应">
+    <nav class="md-nav" aria-label="4. 等待响应">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#await-session-waitfor-line-awaitable-wait-time-0-05" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr>1 await session.<wbr>waitfor<wbr>(line, awaitable, wait_<wbr>time=0.<wbr>05)</span>
+      <span>4.<wbr>1 await session.<wbr>waitfor<wbr>(line, awaitable, wait_<wbr>time=0.<wbr>05)</span>
     </span>
   </a>
   
@@ -2038,7 +2109,7 @@
   <a href="#await-session-wait-triggers" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr>2 await session.<wbr>wait_<wbr>triggers<wbr>(...<wbr>)</span>
+      <span>4.<wbr>2 await session.<wbr>wait_<wbr>triggers<wbr>(...<wbr>)</span>
     </span>
   </a>
   
@@ -2048,7 +2119,7 @@
   <a href="#asyncio-wait-for-trigger-triggered-timeout" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr>3 asyncio.<wbr>wait_<wbr>for<wbr>(trigger.<wbr>triggered<wbr>(), timeout=...<wbr>)</span>
+      <span>4.<wbr>3 asyncio.<wbr>wait_<wbr>for<wbr>(trigger.<wbr>triggered<wbr>(), timeout=...<wbr>)</span>
     </span>
   </a>
   
@@ -2063,7 +2134,7 @@
   <a href="#id5" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr> 任务管理</span>
+      <span>5.<wbr> 任务管理</span>
     </span>
   </a>
   
@@ -2073,7 +2144,7 @@
   <a href="#command-execute" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>5.<wbr> Command.<wbr>execute 内的组合调用</span>
+      <span>6.<wbr> Command.<wbr>execute 内的组合调用</span>
     </span>
   </a>
   
@@ -2083,7 +2154,7 @@
   <a href="#id6" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>6.<wbr> 反例：发命令不等待导致乱序</span>
+      <span>7.<wbr> 反例：发命令不等待导致乱序</span>
     </span>
   </a>
   
@@ -2093,7 +2164,7 @@
   <a href="#id7" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>待补充（需实测 / 截图）</span>
+      <span>8.<wbr> 待补充（需实测 / 截图）</span>
     </span>
   </a>
   
@@ -2118,9 +2189,9 @@
 <h1 id="api"><span id="执行-api"></span>执行 API<a class="headerlink" href="#api" title="链接到此标题。">¶</a></h1>
 <blockquote>
 <div><p>发送命令、经过别名/命令解析执行、等待响应与任务调度：选对入口，避免乱序与空等。
-适用版本：api_version 0.33.0 · 包 0.27.dev 系列</p>
+适用版本：api_version 0.37.1 · 包 0.27.dev 系列</p>
 </div></blockquote>
-<h2 id="id1"><span id="本页覆盖"></span>本页覆盖<a class="headerlink" href="#id1" title="链接到此标题。">¶</a></h2>
+<h2 id="id1"><span id="1-本页覆盖"></span>1. 本页覆盖<a class="headerlink" href="#id1" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p>发送与执行 API 决策表</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">writeline</span></code> / <code class="docutils literal notranslate"><span class="pre">exec</span></code> / <code class="docutils literal notranslate"><span class="pre">exec_command</span></code> 的区别</p></li>
@@ -2130,7 +2201,7 @@
 <li><p>任务管理：<code class="docutils literal notranslate"><span class="pre">session.create_task</span></code> / <code class="docutils literal notranslate"><span class="pre">remove_task</span></code> / <code class="docutils literal notranslate"><span class="pre">clean_finished_tasks</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">Command.execute</span></code> 组合调用与乱序反例</p></li>
 </ul>
-<h2 id="id2"><span id="1-决策表"></span>1. 决策表<a class="headerlink" href="#id2" title="链接到此标题。">¶</a></h2>
+<h2 id="id2"><span id="2-决策表"></span>2. 决策表<a class="headerlink" href="#id2" title="链接到此标题。">¶</a></h2>
 <table class="docutils data align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>需求</p></th>
@@ -2186,14 +2257,14 @@
 <li><p>输出请用 <code class="docutils literal notranslate"><span class="pre">session.info(...)</span></code> / <code class="docutils literal notranslate"><span class="pre">warning(...)</span></code> / <code class="docutils literal notranslate"><span class="pre">error(...)</span></code>；<code class="docutils literal notranslate"><span class="pre">session.log</span></code> 是一个 <code class="docutils literal notranslate"><span class="pre">Logger</span></code> 对象（日志器），不是方法。</p></li>
 </ul>
 </div>
-<h2 id="id3"><span id="2-写入与执行"></span>2. 写入与执行<a class="headerlink" href="#id3" title="链接到此标题。">¶</a></h2>
-<h3 id="writeline-line"><span id="21-writelineline"></span>2.1 <code class="docutils literal notranslate"><span class="pre">writeline(line)</span></code><a class="headerlink" href="#writeline-line" title="链接到此标题。">¶</a></h3>
+<h2 id="id3"><span id="3-写入与执行"></span>3. 写入与执行<a class="headerlink" href="#id3" title="链接到此标题。">¶</a></h2>
+<h3 id="writeline-line"><span id="31-writelineline"></span>3.1 <code class="docutils literal notranslate"><span class="pre">writeline(line)</span></code><a class="headerlink" href="#writeline-line" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p>直接向服务器写入一行，自动在行尾追加服务器换行符（按服务器配置编码）。</p></li>
 <li><p>若行内包含分隔符（<code class="docutils literal notranslate"><span class="pre">client.seperator</span></code>，默认为 <code class="docutils literal notranslate"><span class="pre">;</span></code>），会拆成多行<strong>依次直接写入</strong>。</p></li>
 <li><p><strong>不经过</strong> <code class="docutils literal notranslate"><span class="pre">#</span></code> 嵌入命令、Alias、Command 解析；不展开 <code class="docutils literal notranslate"><span class="pre">%var</span></code>/<code class="docutils literal notranslate"><span class="pre">&#64;var</span></code>。适合在脚本已经确定最终 MUD 指令时使用。</p></li>
 </ul>
-<h3 id="exec-command-line-exec-cmd-name-none"><span id="22-exec_commandline-与-execcmd-namenone"></span>2.2 <code class="docutils literal notranslate"><span class="pre">exec_command(line)</span></code> 与 <code class="docutils literal notranslate"><span class="pre">exec(cmd,</span> <span class="pre">name=None)</span></code><a class="headerlink" href="#exec-command-line-exec-cmd-name-none" title="链接到此标题。">¶</a></h3>
+<h3 id="exec-command-line-exec-cmd-name-none"><span id="32-exec_commandline-与-execcmd-namenone"></span>3.2 <code class="docutils literal notranslate"><span class="pre">exec_command(line)</span></code> 与 <code class="docutils literal notranslate"><span class="pre">exec(cmd,</span> <span class="pre">name=None)</span></code><a class="headerlink" href="#exec-command-line-exec-cmd-name-none" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">exec_command(line)</span></code> 在当前会话执行，等价于在输入框输入：</p>
 <ul>
@@ -2205,7 +2276,7 @@
 <li><p>保留 <code class="docutils literal notranslate"><span class="pre">exec_command</span></code> 主要用于兼容旧脚本；新代码可用 <code class="docutils literal notranslate"><span class="pre">exec</span></code>（跨会话）或 <code class="docutils literal notranslate"><span class="pre">exec_command</span></code>（当前会话）。</p></li>
 <li><p>实现注意：当前同步路径 <code class="docutils literal notranslate"><span class="pre">exec_text</span></code> 遍历 Command 时<strong>未按 <code class="docutils literal notranslate"><span class="pre">enabled</span></code> 过滤、也未按 <code class="docutils literal notranslate"><span class="pre">priority</span></code> 排序</strong>；需要严格按启停与优先级调度命令时，请使用 <code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">exec_command_async(...)</span></code> / <code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">exec_async(...)</span></code>（其按 <code class="docutils literal notranslate"><span class="pre">enabled</span></code> 过滤并按 <code class="docutils literal notranslate"><span class="pre">priority</span></code> 升序匹配）。</p></li>
 </ul>
-<h3 id="exec-async-exec-command-async"><span id="23-exec_async-与-exec_command_async"></span>2.3 <code class="docutils literal notranslate"><span class="pre">exec_async</span></code> 与 <code class="docutils literal notranslate"><span class="pre">exec_command_async</span></code><a class="headerlink" href="#exec-async-exec-command-async" title="链接到此标题。">¶</a></h3>
+<h3 id="exec-async-exec-command-async"><span id="33-exec_async-与-exec_command_async"></span>3.3 <code class="docutils literal notranslate"><span class="pre">exec_async</span></code> 与 <code class="docutils literal notranslate"><span class="pre">exec_command_async</span></code><a class="headerlink" href="#exec-async-exec-command-async" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">session.exec_async(cmd,</span> <span class="pre">name=None)</span></code> / <code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">session.exec_command_async(line)</span></code> 是异步形式：</p>
 <ul>
@@ -2216,19 +2287,19 @@
 </li>
 <li><p>需要“保证上一条命令处理完再发下一条”时用这套接口，而不是同步的 <code class="docutils literal notranslate"><span class="pre">exec_command</span></code>。</p></li>
 </ul>
-<h3 id="exec-command-after-seconds-line"><span id="24-exec_command_afterseconds-line"></span>2.4 <code class="docutils literal notranslate"><span class="pre">exec_command_after(seconds,</span> <span class="pre">line)</span></code><a class="headerlink" href="#exec-command-after-seconds-line" title="链接到此标题。">¶</a></h3>
+<h3 id="exec-command-after-seconds-line"><span id="34-exec_command_afterseconds-line"></span>3.4 <code class="docutils literal notranslate"><span class="pre">exec_command_after(seconds,</span> <span class="pre">line)</span></code><a class="headerlink" href="#exec-command-after-seconds-line" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p>延时 <code class="docutils literal notranslate"><span class="pre">seconds</span></code> 秒后在当前会话调用 <code class="docutils literal notranslate"><span class="pre">exec_command(line)</span></code>；内部通过 <code class="docutils literal notranslate"><span class="pre">session.create_task</span></code> 调度，调用本身立即返回。</p></li>
 <li><p>适合在触发器回调里延迟补发后续指令（例如 <code class="docutils literal notranslate"><span class="pre">#wa</span></code> 的脚本版）；任务会随会话清理而取消。</p></li>
 </ul>
-<h2 id="id4"><span id="3-等待响应"></span>3. 等待响应<a class="headerlink" href="#id4" title="链接到此标题。">¶</a></h2>
-<h3 id="await-session-waitfor-line-awaitable-wait-time-0-05"><span id="31-await-sessionwaitforline-awaitable-wait_time005"></span>3.1 <code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">session.waitfor(line,</span> <span class="pre">awaitable,</span> <span class="pre">wait_time=0.05)</span></code><a class="headerlink" href="#await-session-waitfor-line-awaitable-wait-time-0-05" title="链接到此标题。">¶</a></h3>
+<h2 id="id4"><span id="4-等待响应"></span>4. 等待响应<a class="headerlink" href="#id4" title="链接到此标题。">¶</a></h2>
+<h3 id="await-session-waitfor-line-awaitable-wait-time-0-05"><span id="41-await-sessionwaitforline-awaitable-wait_time005"></span>4.1 <code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">session.waitfor(line,</span> <span class="pre">awaitable,</span> <span class="pre">wait_time=0.05)</span></code><a class="headerlink" href="#await-session-waitfor-line-awaitable-wait-time-0-05" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p>行为顺序：先 <code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">asyncio.sleep(wait_time)</span></code>，再 <code class="docutils literal notranslate"><span class="pre">writeline(line)</span></code>，最后 <code class="docutils literal notranslate"><span class="pre">await</span></code> 传入的 <code class="docutils literal notranslate"><span class="pre">awaitable</span></code> 并返回其结果。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">line</span></code> 走 <code class="docutils literal notranslate"><span class="pre">writeline</span></code>（不解析别名/命令、不做变量展开）；<code class="docutils literal notranslate"><span class="pre">awaitable</span></code> 可以是 <code class="docutils literal notranslate"><span class="pre">Trigger.triggered()</span></code> 协程、已创建的任务、<code class="docutils literal notranslate"><span class="pre">asyncio.wait(...)</span></code> 等。</p></li>
 <li><p><strong>务必先创建好等待对象再传入</strong>：例如先 <code class="docutils literal notranslate"><span class="pre">task</span> <span class="pre">=</span> <span class="pre">session.create_task(tri.triggered())</span></code> 或直接传 <code class="docutils literal notranslate"><span class="pre">tri.triggered()</span></code>（等待本身会在写行前启动），更推荐把等待提前建好，避免响应先于等待注册。</p></li>
 </ul>
-<h3 id="await-session-wait-triggers"><span id="32-await-sessionwait_triggers"></span>3.2 <code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">session.wait_triggers(...)</span></code><a class="headerlink" href="#await-session-wait-triggers" title="链接到此标题。">¶</a></h3>
+<h3 id="await-session-wait-triggers"><span id="42-await-sessionwait_triggers"></span>4.2 <code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">session.wait_triggers(...)</span></code><a class="headerlink" href="#await-session-wait-triggers" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p>调用签名：<code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">session.wait_triggers(line,</span> <span class="pre">group=None,</span> <span class="pre">inc_subgroup=False,</span> <span class="pre">tri_list=None,</span> <span class="pre">tri_id_list=None,</span> <span class="pre">timeout=10,</span> <span class="pre">return_when=&quot;FIRST_COMPLETED&quot;,</span> <span class="pre">wait_time=0.05)</span></code>。</p></li>
 <li><p>选择要等待的触发器（优先级：<code class="docutils literal notranslate"><span class="pre">group</span></code> &gt; <code class="docutils literal notranslate"><span class="pre">tri_list</span></code> &gt; <code class="docutils literal notranslate"><span class="pre">tri_id_list</span></code>；<code class="docutils literal notranslate"><span class="pre">group</span></code> 支持 <code class="docutils literal notranslate"><span class="pre">inc_subgroup</span></code> 包含子组；<code class="docutils literal notranslate"><span class="pre">tri_id_list</span></code> 忽略不存在的 id）。</p></li>
@@ -2237,7 +2308,7 @@
 <li><p>超时且无命中时返回 <code class="docutils literal notranslate"><span class="pre">(0,</span> <span class="pre">[],</span> <span class="pre">[])</span></code>。</p></li>
 <li><p>经验：<code class="docutils literal notranslate"><span class="pre">return_when</span></code> 常用 <code class="docutils literal notranslate"><span class="pre">&quot;FIRST_COMPLETED&quot;</span></code>（首个触发即返回）或 <code class="docutils literal notranslate"><span class="pre">&quot;ALL_COMPLETED&quot;</span></code>（等全部触发或超时）；<strong>至少指定一个有效目标</strong>，等待集合为空时 <code class="docutils literal notranslate"><span class="pre">asyncio.wait</span></code> 会直接报错。</p></li>
 </ul>
-<h3 id="asyncio-wait-for-trigger-triggered-timeout"><span id="33-asynciowait_fortriggertriggered-timeout"></span>3.3 <code class="docutils literal notranslate"><span class="pre">asyncio.wait_for(trigger.triggered(),</span> <span class="pre">timeout=...)</span></code><a class="headerlink" href="#asyncio-wait-for-trigger-triggered-timeout" title="链接到此标题。">¶</a></h3>
+<h3 id="asyncio-wait-for-trigger-triggered-timeout"><span id="43-asynciowait_fortriggertriggered-timeout"></span>4.3 <code class="docutils literal notranslate"><span class="pre">asyncio.wait_for(trigger.triggered(),</span> <span class="pre">timeout=...)</span></code><a class="headerlink" href="#asyncio-wait-for-trigger-triggered-timeout" title="链接到此标题。">¶</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">trigger.triggered()</span></code> / <code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">trigger</span></code> <strong>不接受 <code class="docutils literal notranslate"><span class="pre">timeout</span></code> 参数</strong>；需要限时用 <code class="docutils literal notranslate"><span class="pre">asyncio.wait_for(...,</span> <span class="pre">timeout=秒)</span></code>。</p></li>
 <li><p>超时会抛出 <code class="docutils literal notranslate"><span class="pre">asyncio.TimeoutError</span></code>（<code class="docutils literal notranslate"><span class="pre">asyncio.wait_for</span></code> 会取消内部等待）；请用 <code class="docutils literal notranslate"><span class="pre">try/except</span></code> 处理并在 <code class="docutils literal notranslate"><span class="pre">finally</span></code> 清理临时触发器。</p></li>
@@ -2261,7 +2332,7 @@
         <span class="n">session</span><span class="o">.</span><span class="n">delObject</span><span class="p">(</span><span class="n">tri</span><span class="p">)</span>     <span class="c1"># 临时触发器用完即删</span>
 </code></pre></div>
 </div>
-<h2 id="id5"><span id="4-任务管理"></span>4. 任务管理<a class="headerlink" href="#id5" title="链接到此标题。">¶</a></h2>
+<h2 id="id5"><span id="5-任务管理"></span>5. 任务管理<a class="headerlink" href="#id5" title="链接到此标题。">¶</a></h2>
 <table class="docutils data align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>接口</p></th>
@@ -2287,7 +2358,7 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">session.clean()</span></code>（断线/复位时触发）会取消所有未完成的会话任务并复位匹配对象；<code class="docutils literal notranslate"><span class="pre">#reset</span></code> 还会清空对象与变量。</p></li>
 <li><p>需要后台独立任务时优先用 <code class="docutils literal notranslate"><span class="pre">session.create_task</span></code>，不要裸用 <code class="docutils literal notranslate"><span class="pre">asyncio.create_task</span></code>，否则会话关闭/复位时无法统一取消。</p></li>
 </ul>
-<h2 id="command-execute"><span id="5-commandexecute-内的组合调用"></span>5. <code class="docutils literal notranslate"><span class="pre">Command.execute</span></code> 内的组合调用<a class="headerlink" href="#command-execute" title="链接到此标题。">¶</a></h2>
+<h2 id="command-execute"><span id="6-commandexecute-内的组合调用"></span>6. <code class="docutils literal notranslate"><span class="pre">Command.execute</span></code> 内的组合调用<a class="headerlink" href="#command-execute" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p>通过 <code class="docutils literal notranslate"><span class="pre">exec_command</span></code> / <code class="docutils literal notranslate"><span class="pre">exec</span></code> 输入匹配到命令时，框架调用 <code class="docutils literal notranslate"><span class="pre">Command</span></code> 实例的 <code class="docutils literal notranslate"><span class="pre">execute(cmd)</span></code>；在别的命令或作业逻辑中直接调用某条命令时，用：</p></li>
 </ul>
@@ -2300,7 +2371,7 @@
 <li><p>如果希望经过匹配流程（可能触发别名/其它命令）则用 <code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">session.exec_async(&quot;l&quot;)</span></code>。</p></li>
 <li><p><strong>命令对象的完整写法（继承 <code class="docutils literal notranslate"><span class="pre">Command</span></code>、等待响应、判定结果、卸载清理）见 <a class="reference internal" href="../command/"><span class="std std-doc">命令对象（Command）</span></a>。</strong></p></li>
 </ul>
-<h2 id="id6"><span id="6-反例发命令不等待导致乱序"></span>6. 反例：发命令不等待导致乱序<a class="headerlink" href="#id6" title="链接到此标题。">¶</a></h2>
+<h2 id="id6"><span id="7-反例发命令不等待导致乱序"></span>7. 反例：发命令不等待导致乱序<a class="headerlink" href="#id6" title="链接到此标题。">¶</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span class="c1"># 错误：连续同步执行不会等待上一条响应，第二条可能先到或与第一条交错</span>
 <span class="n">session</span><span class="o">.</span><span class="n">exec_command</span><span class="p">(</span><span class="s2">"n"</span><span class="p">)</span>
 <span class="n">session</span><span class="o">.</span><span class="n">exec_command</span><span class="p">(</span><span class="s2">"s"</span><span class="p">)</span>
@@ -2321,7 +2392,7 @@
 <li><p>在命令之间需要停顿，可用命令行 <code class="docutils literal notranslate"><span class="pre">#wa</span> <span class="pre">&lt;毫秒&gt;</span></code>、<code class="docutils literal notranslate"><span class="pre">asyncio.sleep(秒)</span></code>，或 <code class="docutils literal notranslate"><span class="pre">exec_command_after(秒,</span> <span class="pre">下一行)</span></code>；需要保证顺序时使用 <code class="docutils literal notranslate"><span class="pre">exec_async</span></code> / <code class="docutils literal notranslate"><span class="pre">exec_command_async</span></code> 或显式的响应等待。</p></li>
 <li><p>把“发命令 → 等响应 → 判定结果”固化成一个可复用对象，见 <a class="reference internal" href="../command/"><span class="std std-doc">命令对象（Command）</span></a>。</p></li>
 </ul>
-<h2 id="id7"><span id="待补充需实测--截图"></span>待补充（需实测 / 截图）<a class="headerlink" href="#id7" title="链接到此标题。">¶</a></h2>
+<h2 id="id7"><span id="8-待补充需实测--截图"></span>8. 待补充（需实测 / 截图）<a class="headerlink" href="#id7" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">wait_triggers</span></code> 在 <code class="docutils literal notranslate"><span class="pre">return_when=&quot;ALL_COMPLETED&quot;</span></code> 与超时组合下的返回值实测。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">exec_command_async</span></code> 的多命令间隔在 <code class="docutils literal notranslate"><span class="pre">client.interval</span></code> 不同取值下的时序验证。</p></li>

@@ -1,0 +1,44 @@
+MIT License
+
+Copyright (c) 2023-2026 pymud.cn and contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+License history / 授权变更说明
+
+PyMUD 0.27 and later releases are licensed under the MIT License as reproduced
+above. Starting with version 0.27, the project relicensed from
+GPL-3.0-or-later to MIT.
+
+PyMUD 0.27 及后续版本采用 MIT 授权（即上文全文）。自 0.27 版起，本项目授权由
+GPL-3.0-or-later 变更为 MIT。
+
+Releases prior to 0.27 (including the 0.22.x series) were published under the
+GNU General Public License version 3 or later (GPL-3.0-or-later); that grant is
+not retroactively revoked for copies already obtained under those releases.
+0.27 之前的版本（含 0.22.x 系列）仍以 GPL-3.0-or-later 发布；已按旧版本授权
+取得的副本不受此次变更影响。
+
+Third-party components bundled with or required by PyMUD (fonts, the Ghostty
+VT WASM engine, Python and npm dependencies) keep their own licenses. See
+THIRD_PARTY_NOTICES.md for the full inventory and attribution notes.
+随项目分发或依赖的第三方组件（字体、Ghostty VT WASM 引擎、Python 与 npm 依赖）
+保留各自原有的许可证，清单与说明见 THIRD_PARTY_NOTICES.md。

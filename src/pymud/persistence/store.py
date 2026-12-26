@@ -329,23 +329,24 @@ def _row_to_item(row: tuple[Any, ...]) -> dict[str, Any]:
 
 
 def list_persisted_sessions(root: Path | str) -> list[dict[str, Any]]:
-    """扫描会话库根目录，返回每个 ``session.db`` 的概况。
+    """扫描会话库根目录，返回每个扁平稳态库（``*.db``）的概况。
 
-    目录不存在返回空列表；单个库损坏不整体失败，在该项上标 ``error``。
-    归属名称优先取库内 ``meta.session_name``，缺失时回落目录名。
+    先尝试自动迁移旧布局子目录库；目录不存在返回空列表；单个库损坏不整体
+    失败，在该项上标 ``error``。归属名称优先取库内 ``meta.session_name``，
+    缺失时回落文件名 stem。
     """
+    from pymud.persistence.paths import migrate_legacy_session_dbs
+
     root_path = Path(root)
     if not root_path.is_dir():
         return []
+    migrate_legacy_session_dbs(root_path)
     out: list[dict[str, Any]] = []
-    for child in sorted(root_path.iterdir()):
-        if not child.is_dir():
-            continue
-        db_path = child / "session.db"
-        if not db_path.is_file():
+    for db_path in sorted(root_path.iterdir()):
+        if not db_path.is_file() or db_path.suffix != ".db":
             continue
         item: dict[str, Any] = {
-            "name": child.name,
+            "name": db_path.stem,
             "rows": 0,
             "first_ts": None,
             "last_ts": None,
@@ -381,3 +382,194 @@ def list_persisted_sessions(root: Path | str) -> list[dict[str, Any]]:
         out.append(item)
     out.sort(key=lambda x: (x["last_ts"] or "", x["name"]), reverse=True)
     return out
+
+
+# --------------------------------------------------------------------------- #
+# 命名 Logger 日志（logger_logs 表）
+# --------------------------------------------------------------------------- #
+
+
+def _build_logger_where(
+    *,
+    logger: str | None = None,
+    run: str | None = None,
+    since_ns: int | None = None,
+    until_ns: int | None = None,
+    query: str | None = None,
+) -> tuple[str, list[Any]]:
+    clauses: list[str] = []
+    params: list[Any] = []
+    if logger:
+        clauses.append("logger = ?")
+        params.append(logger)
+    if run is not None and run != "":
+        clauses.append("run = ?")
+        params.append(run)
+    if since_ns is not None:
+        clauses.append("ts_ns >= ?")
+        params.append(since_ns)
+    if until_ns is not None:
+        clauses.append("ts_ns <= ?")
+        params.append(until_ns)
+    if query:
+        pattern = _like_pattern(query)
+        clauses.append("(content LIKE ? ESCAPE '\\' OR logger LIKE ? ESCAPE '\\')")
+        params.extend([pattern, pattern])
+    where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
+    return where, params
+
+
+def _logger_row_to_item(row: tuple[Any, ...]) -> dict[str, Any]:
+    return {
+        "seq": int(row[0]),
+        "ts": _iso(int(row[1])),
+        "kind": "logger_log",
+        "payload": {
+            "logger": row[2],
+            "run": row[3],
+            "content": row[4],
+            "raw": bool(row[5]),
+        },
+    }
+
+
+def _has_logger_table(conn: sqlite3.Connection) -> bool:
+    try:
+        return bool(
+            conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='logger_logs'"
+            ).fetchone()
+        )
+    except sqlite3.Error:
+        return False
+
+
+def query_logger_logs(
+    db_path: Path | str,
+    *,
+    logger: str | None = None,
+    run: str | None = None,
+    since_ns: int | None = None,
+    until_ns: int | None = None,
+    query: str | None = None,
+    limit: int = 500,
+    offset: int = 0,
+    order: str = "asc",
+) -> tuple[list[dict[str, Any]], int]:
+    """按 logger / 批次 / 时间 / 关键字回查命名 Logger 日志。"""
+    conn = connect(Path(db_path), readonly=True)
+    try:
+        if not _has_logger_table(conn):
+            return [], 0
+        where, params = _build_logger_where(
+            logger=logger, run=run, since_ns=since_ns, until_ns=until_ns, query=query
+        )
+        total_row = conn.execute(
+            f"SELECT COUNT(*) FROM logger_logs{where}", params
+        ).fetchone()
+        total = int(total_row[0]) if total_row else 0
+        direction = "DESC" if order == "desc" else "ASC"
+        rows = conn.execute(
+            f"SELECT id, ts_ns, logger, run, content, raw FROM logger_logs{where}"
+            f" ORDER BY id {direction} LIMIT ? OFFSET ?",
+            [*params, limit, offset],
+        ).fetchall()
+        return [_logger_row_to_item(row) for row in rows], total
+    finally:
+        conn.close()
+
+
+def fetch_logger_logs_for_export(
+    db_path: Path | str,
+    *,
+    logger: str | None = None,
+    run: str | None = None,
+    since_ns: int | None = None,
+    until_ns: int | None = None,
+    query: str | None = None,
+) -> list[dict[str, Any]]:
+    conn = connect(Path(db_path), readonly=True)
+    try:
+        if not _has_logger_table(conn):
+            return []
+        where, params = _build_logger_where(
+            logger=logger, run=run, since_ns=since_ns, until_ns=until_ns, query=query
+        )
+        rows = conn.execute(
+            f"SELECT id, ts_ns, logger, run, content, raw FROM logger_logs{where}"
+            " ORDER BY id ASC",
+            params,
+        ).fetchall()
+        return [_logger_row_to_item(row) for row in rows]
+    finally:
+        conn.close()
+
+
+def delete_logger_logs(
+    db_path: Path | str,
+    *,
+    logger: str | None = None,
+    run: str | None = None,
+    since_ns: int | None = None,
+    until_ns: int | None = None,
+    query: str | None = None,
+) -> int:
+    """按筛选条件删除命名 Logger 日志；调用方需保证至少一个条件。"""
+    if not any((logger, run, since_ns is not None, until_ns is not None, query)):
+        raise ValueError("删除必须至少给出一个筛选条件")
+    conn = connect(Path(db_path), readonly=False)
+    try:
+        if not _has_logger_table(conn):
+            return 0
+        where, params = _build_logger_where(
+            logger=logger, run=run, since_ns=since_ns, until_ns=until_ns, query=query
+        )
+        with conn:
+            cur = conn.execute(f"DELETE FROM logger_logs{where}", params)
+            return max(cur.rowcount or 0, 0)
+    finally:
+        conn.close()
+
+
+def clear_logger_logs(db_path: Path | str) -> int:
+    conn = connect(Path(db_path), readonly=False)
+    try:
+        if not _has_logger_table(conn):
+            return 0
+        with conn:
+            cur = conn.execute("DELETE FROM logger_logs")
+            return max(cur.rowcount or 0, 0)
+    finally:
+        conn.close()
+
+
+def list_logger_logs_index(db_path: Path | str) -> list[dict[str, Any]]:
+    """列出 logger_logs 的 logger/run 概况（库/表不存在或损坏返回 []）。"""
+    path = Path(db_path)
+    if not path.is_file():
+        return []
+    try:
+        conn = connect(path, readonly=True)
+    except sqlite3.Error:
+        return []
+    try:
+        if not _has_logger_table(conn):
+            return []
+        rows = conn.execute(
+            "SELECT logger, run, COUNT(*), MIN(ts_ns), MAX(ts_ns)"
+            " FROM logger_logs GROUP BY logger, run ORDER BY logger, run"
+        ).fetchall()
+        return [
+            {
+                "logger": row[0],
+                "run": row[1],
+                "rows": int(row[2]),
+                "first_ts": _iso(int(row[3])) if row[3] is not None else None,
+                "last_ts": _iso(int(row[4])) if row[4] is not None else None,
+            }
+            for row in rows
+        ]
+    except sqlite3.Error:
+        return []
+    finally:
+        conn.close()

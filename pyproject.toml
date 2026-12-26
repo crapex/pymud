@@ -4,38 +4,41 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pymud"
-version = "0.27.dev+250"
+version = "0.27.0a7"
 description = "PyMUD, a mudclient written in Python. The 2027 version is using FastAPI backend built on app-framework"
 readme = "README.md"
 requires-python = ">=3.10"
-license = "GPL-3.0-or-later"
-license-files = ["LICEN[CS]E*"]
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
 
 # 依赖已内联：app_framework 与 pymud 打进同一个 wheel，
 # 因此这里不再单独声明 app-framework。
 dependencies = [
+    "fastapi>=0.115.0",
+    "pydantic>=2.7.0",
+    "sqlalchemy[asyncio]>=2.0.0",
+    "starlette>=0.40.0",
+    "typing_extensions>=4.4.0; python_version < '3.13'",
     "pyyaml>=6.0.0",
-    "psutil",
     "wcwidth>=0.9.1",
+    "psutil",
     "aiohttp",
     "aiohttp_socks",
-    "fastapi>=0.115.0",
+    "packaging>=24",
     "uvicorn[standard]>=0.30.0",
-    "pydantic>=2.7.0",
     "pydantic-settings>=2.3.0",
-    "sqlalchemy[asyncio]>=2.0.0",
     "aiosqlite>=0.20.0",
     "bcrypt>=4.1.0",
     "pyjwt>=2.8.0",
     "email-validator>=2.1.0",
     "python-multipart>=0.0.9",
-    "typing_extensions>=4.4.0; python_version<'3.13'",
 ]
 
 [project.optional-dependencies]
 dev = [
-    "pytest>=8.0.0",
-    "pytest-asyncio>=0.23.0",
+    "pytest>=9.1.1",
+    "pytest-asyncio>=1.4.0",
+    "httpx>=0.28.1",
 ]
 
 [project.scripts]

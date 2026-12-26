@@ -2,6 +2,7 @@
 // eachSession[session_id] = { status, lastSeq, bufferLines, lineSources, rawEvents, renderEpoch }
 // wsStatus 是传输层状态（connecting / open / closed / error），与 session.status 无关。
 import { defineStore } from 'pinia'
+import { markRaw } from 'vue'
 import {
   appendTwoSegment,
   createTwoSegmentState,
@@ -109,8 +110,8 @@ export const useSessionStore = defineStore('session', {
     /**
      * 某会话当前是否**处于分屏态**（分屏状态机已展开）。
      *
-     * 「取消分屏」的入口（菜单项 / Ctrl+Z）用它判断**要不要生效**：
-     * 没分屏时不拦 Ctrl+Z —— 否则会无声吞掉用户在终端里的撤销键。
+     * 「取消分屏」的入口（菜单项 / Ctrl+Z）用它判断**要不要取消分屏**：
+     * 未分屏时也不会拦掉连续滚动模式的回底快捷键（见 Home 的快捷键处理）。
      *
      * 参数化 getter：传会话 id 返回布尔（不存在的会话 → false，不抛）。
      */
@@ -124,7 +125,30 @@ export const useSessionStore = defineStore('session', {
         //   见 terminal/source/twoSegmentCache.ts；
         // splitState = 分屏状态机（展开与否 + 锚点 + 合并阈值），
         //   见 terminal/view/splitState.ts。
-        this.eachSession[id] = { status: 'unknown', lastSeq: 0, bufferLines: [], lineSources: [], lineSegments: [], rawEvents: [], renderEpoch: 0, tabstop: 8, cols: 0, droppedLines: 0, statusContent: null, lastTraceSeq: -1, backfillPending: false, backfillQueue: [], splitCache: createTwoSegmentState(), splitState: createSplitState(), pendingGoto: null }
+        // ⚠️ 四个大数组用 markRaw 保持**原始数组**（不包 Vue 深度 Proxy）：
+        //   满 5000 条后每来一行都要头部裁剪，响应式数组 `splice(0, n)` 会
+        //   逐索引触发 Proxy set（5000 条时约 5–8ms/行，48 行地图 ≈ 390ms）。
+        //   视图刷新改由显式 `bufferRevision` 驱动（追加/裁剪/重建/清空都递增）。
+        this.eachSession[id] = {
+          status: 'unknown',
+          lastSeq: 0,
+          bufferLines: markRaw([]),
+          lineSources: markRaw([]),
+          lineSegments: markRaw([]),
+          rawEvents: markRaw([]),
+          bufferRevision: 0,
+          renderEpoch: 0,
+          tabstop: 8,
+          cols: 0,
+          droppedLines: 0,
+          statusContent: null,
+          lastTraceSeq: -1,
+          backfillPending: false,
+          backfillQueue: [],
+          splitCache: createTwoSegmentState(),
+          splitState: createSplitState(),
+          pendingGoto: null,
+        }
       }
       if (label && !this.sessions.some((s) => s.id === id)) {
         // overview 初始化用 undefined 而非 null：toEqual 忽略 undefined 值的键，
@@ -199,13 +223,19 @@ export const useSessionStore = defineStore('session', {
     /**
      * 记录该会话终端列数；列数变化时立即按新宽度重排（help 等实时跟随）。
      * 相同列数直接跳过，避免 rebuild → 渲染 → resize 的重复触发。
+     *
+     * @returns {boolean} 是否真的触发了重排（调用方据此避免重复 rebuild）
      */
     setTerminalCols(id, cols) {
       const target = this.ensureSession(id)
-      if (!target) return
-      if (target.cols === cols) return
-      target.cols = cols
+      if (!target) return false
+      const next = Math.floor(Number(cols))
+      if (!Number.isFinite(next) || next <= 0) return false
+      if (target.cols === next) return false
+      target.cols = next
+      const epochBefore = target.renderEpoch
       this.rebuildBuffer(id)
+      return target.renderEpoch !== epochBefore
     },
     setPresetSessions(dict) {
       this.presetSessions = dict && typeof dict === 'object' ? dict : {}
@@ -329,7 +359,12 @@ export const useSessionStore = defineStore('session', {
       // 一条都不裁 → 上半屏看到的历史不漂移；未冻结 → 进主区，超容量裁最旧的。
       const result = appendTwoSegment(target.splitCache, lines.length, totalBefore, this.bufferLimit)
       target.splitCache = result.state
-      if (result.dropped > 0) this.dropHead(id, target, result.dropped)
+      if (result.dropped > 0) {
+        // 头部裁剪会推进一次 bufferRevision（dropHead 内统一记）
+        this.dropHead(id, target, result.dropped)
+      } else {
+        target.bufferRevision += 1
+      }
     },
     /**
      * 裁掉最旧的 `count` 条（三组平行数组必须同步裁 —— 下标错位会让
@@ -345,6 +380,7 @@ export const useSessionStore = defineStore('session', {
       target.lineSources.splice(0, n)
       target.lineSegments.splice(0, n)
       target.droppedLines += n
+      if (n > 0) target.bufferRevision += 1
       // 锚点跟着回退（同一条消息的下标要减 n）
       this.shiftSplitAnchor(id, n)
       return n
@@ -479,14 +515,15 @@ export const useSessionStore = defineStore('session', {
     clearSessionBuffer(id) {
       const target = this.eachSession[id]
       if (!target) return false
-      target.bufferLines = []
-      target.lineSources = []
-      target.lineSegments = []
-      target.rawEvents = []
+      target.bufferLines = markRaw([])
+      target.lineSources = markRaw([])
+      target.lineSegments = markRaw([])
+      target.rawEvents = markRaw([])
       target.droppedLines = 0
       target.splitCache = createTwoSegmentState()
       // 清屏 → 上半屏立即关闭并回到 collapsed（专文 §4.6）
       target.splitState = createSplitState()
+      target.bufferRevision += 1
       target.renderEpoch += 1
       // lastTraceSeq 保留：清空的是显示内容，不是已读水位——
       // 否则下次订阅会把用户刚清掉的历史又灌回来
@@ -584,9 +621,10 @@ export const useSessionStore = defineStore('session', {
       // 「终端里少了多少行」两个语义混进同一个计数器，写游标就算不准了
       // （known-defects.md D1 的两条前置）。
       target.droppedLines = 0
-      target.bufferLines = keptLines
-      target.lineSources = keptSources
-      target.lineSegments = keptSegments
+      target.bufferLines = markRaw(keptLines)
+      target.lineSources = markRaw(keptSources)
+      target.lineSegments = markRaw(keptSegments)
+      target.bufferRevision += 1
       // 整段重建 → 主区条数跟着换新（冻结态保留：分屏期间仍不许新条目进主区）
       target.splitCache = {
         mainCount: keptLines.length,

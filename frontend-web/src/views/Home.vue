@@ -21,6 +21,7 @@ import { useLayoutStore } from '../stores/layout.js'
 import { useConfigStore } from '../stores/config.js'
 import { usePanelsStore } from '../stores/panels.js'
 import { useMudSocket, setCloseRequestHandler } from '../composables/useMudSocket.js'
+import { useSessionNavigator } from '../composables/useSessionNavigator.js'
 import { getTerminal } from '../composables/terminalRegistry.js'
 import { copyWithFeedback } from '../composables/copyFeedback.js'
 import { matchesShortcut, shortcutLabel, isInEditor } from '../utils/shortcuts.js'
@@ -32,6 +33,7 @@ import {
 } from '../utils/fullscreen.js'
 import { useKeyBindings } from '../composables/useKeyBindings.js'
 import { useThemeVars } from '../composables/useThemeVars.js'
+import { useTypographyVars } from '../composables/useTypographyVars.js'
 import {
   TERM_FONT_SIZE_OPTIONS,
   ensureWideFallbackFontLoaded,
@@ -58,6 +60,7 @@ import DefaultAccountDialog from '../components/DefaultAccountDialog.vue'
 import NewSessionDialog from '../components/NewSessionDialog.vue'
 import TriggerTestDialog from '../components/TriggerTestDialog.vue'
 import SearchBar from '../components/SearchBar.vue'
+import ImagePreviewOverlay from '../components/ImagePreviewOverlay.vue'
 import CommandLineInput from '../components/CommandLineInput.vue'
 import RightSidebar from '../components/RightSidebar.vue'
 import StatusBar from '../components/StatusBar.vue'
@@ -75,6 +78,8 @@ useKeyBindings()
 // 挂在**本视图的根 div**上（含 AppShell 与触发器浮窗，见模板里的注释）。
 // 作用域只到主窗体 —— 编辑器页不在这棵子树里，保持原样。
 const themeVars = useThemeVars()
+// 主页面 UI 字号（跟随终端字号档位；字体用系统 UI 栈，只有终端/状态窗口跟随所选终端字体）。
+const typographyVars = useTypographyVars()
 
 const closeRequests = new Set()
 setCloseRequestHandler(async (frame) => {
@@ -120,6 +125,19 @@ let stopFullscreenWatch = null
 // 已登录判据含 refresh：access 只在内存，刷新页面后必然为 null，
 // 但 refresh 还在 localStorage，此时点重启应该直接走续期而不是弹登录框。
 const isLoggedIn = computed(() => !!(auth.access || auth.refresh))
+
+// 右侧消息 / 顶部 Overview 点击共用的会话跳转逻辑（含后端会话打开与日志页切回终端）。
+const { activateOrOpenSession } = useSessionNavigator({ activeView, refreshServerSessions })
+// 页内图片预览（原尺寸）：右侧面板点图 → 打开；关闭后恢复原界面。
+const previewImage = ref(null)
+function openImagePreview(payload) {
+  const src = typeof payload?.src === 'string' ? payload.src : ''
+  if (!src) return
+  previewImage.value = { src, alt: typeof payload?.alt === 'string' ? payload.alt : '' }
+}
+function closeImagePreview() {
+  previewImage.value = null
+}
 
 // 「布局」的 5 个动作：2026-11-30 从顶级菜单降级为「视图 → 布局」二级子项。
 // 菜单结构（staticMenus）与分发（onMenuClick）共用这一份，避免两处 key 漂移。
@@ -182,9 +200,6 @@ const staticMenus = computed(() => {
       { key: 'close', label: '关闭当前会话', disabled: !hasSession },
       { key: 'copy_text', label: '复制文本', shortcut: shortcutLabel('copyText') },
       { key: 'copy_ansi', label: '复制ANSI', shortcut: shortcutLabel('copyAnsi') },
-      // 「复制为 VT」：引擎重建的 **VT 序列**（屏幕快照 + SGR 样式）。
-      // 与「复制ANSI」（服务端原文）不是一回事 —— 后者逐字节等于源 raw。
-      { key: 'copy_vt', label: '复制为 VT' },
       { key: 'clear_buffer', label: '清空会话缓冲', disabled: !hasSession },
       // 搜索消息（M5 S5.6-b）：**跨会话**搜前端消息缓存 → 命中可跳过去。
       // 不限当前会话（搜的就是所有会话的缓存）→ 不按 hasSession 禁用。
@@ -199,13 +214,13 @@ const staticMenus = computed(() => {
       shortcut: 'V',
       items: [
         {
-          // 「显示（全局）」：7 个全局开关（对所有会话生效并落盘）。checked → 菜单项右侧打 √。
+          // 「显示」：7 个全局开关（对所有会话生效并落盘）。checked → 菜单项右侧打 √。
           key: 'display',
-          label: '显示（全局）',
+          label: '显示',
           children: [
             { key: 'echo_input', label: '输入回显', checked: config.echoInput },
             { key: 'show_trigger_marks', label: '触发标记', checked: config.showTriggerMarks },
-            { key: 'watcher_debug', label: '命中调试', checked: config.watcherDebug },
+            { key: 'watcher_debug', label: 'Watcher调试', checked: config.watcherDebug },
             // GMCP 信息：控制后端推送的 GMCP 内容是否显示到终端（默认开）。
             { key: 'gmcp_info', label: 'GMCP信息', checked: config.gmcpInfo },
             // MSDP / MSSP 信息：与 GMCP 同机制，各自独立（默认开）。
@@ -213,8 +228,8 @@ const staticMenus = computed(() => {
             { key: 'mssp_info', label: 'MSSP信息', checked: config.msspInfo },
             // 光标：终端内是否画光标（terminal.show_cursor，默认**不画** ——
             // 终端是只读显示面，见渲染层规范 D-R11）。
-            // ⚠️ 渲染层的「画光标」分支尚未实现（TODO）→ 本项当前只落配置。
-            { key: 'show_cursor', label: '光标', checked: config.showCursor },
+            // ⚠️ 渲染层的「画光标」分支尚未实现（TODO）→ 因此，不显示此行配置
+            // { key: 'show_cursor', label: '光标', checked: config.showCursor },
           ],
         },
         {
@@ -222,7 +237,7 @@ const staticMenus = computed(() => {
           key: 'theme',
           label: '主题',
           children: [
-            ...Object.entries(config.themeCatalog?.themes || { default: { label: '默认（当前配色）' } }).map(([name, item]) => ({
+            ...Object.entries(config.themeCatalog?.themes || { default: { label: '默认' } }).map(([name, item]) => ({
               key: `theme:${name}`,
               label: item?.label || name,
               checked: config.terminalThemeName === name,
@@ -235,8 +250,9 @@ const staticMenus = computed(() => {
           // 终端、状态面板（LinkedSessionStatus）与右侧面板（RightSidebar）三处。
           label: '字体',
           children: [
-            // 展示名用用户拍板的文案；实际 @font-face 的 family 是 'PymudMono SC'（无空格，见 fonts.js）
-            { key: 'font:default', label: '默认（Pymud Mono SC）', checked: !termFont.value },
+            // 默认字体写死为映射第一项；实际 @font-face 的 family 是 'PymudMono SC'
+            // （无空格，见 fonts.js），后端内置字体不进入 termFonts 清单。
+            { key: 'font:default', label: 'Pymud Mono SC（默认）', checked: !termFont.value },
             ...termFonts.value.map((font, index) => ({
               key: `font:${index}`,
               label: `${font.family} · ${font.subfamily}`,
@@ -252,7 +268,7 @@ const staticMenus = computed(() => {
           label: '字号',
           children: TERM_FONT_SIZE_OPTIONS.map((size) => ({
             key: `size:${size}`,
-            // 奇数字号 → 格宽是半像素 → 字形发毛（known-defects.md D5）→ 标注出来
+            // 2026-12-26 用户裁定：只显示原始数字，不带（半像素格）等括号说明
             label: termFontSizeLabel(size),
             checked: termFontSize.value === size,
           })),
@@ -324,9 +340,9 @@ onMounted(async () => {
   void config.loadStyles().then(() => store.setBufferLimit(config.bufferLines))
   // 字体清单（「视图 → 字体」菜单用）。
   void loadTermFontList()
-  // 「往宽回落」的目标字体（自托管的合并字体 PymudMono SC）必须就位：
+  // 「往宽回落」的目标字体（后端内置 PymudMono SC，经 CSS @font-face 引用后端 URL）必须就位：
   // 没有它，四象限的往宽回落没有目标 → 框线被画成断续虚线。
-  // ⚠️ 与字体清单**解耦**：目标字体由 CSS @font-face 提供，不再走后端。
+  // ⚠️ 与字体清单**解耦**：默认项写死在前端菜单第一项，清单只列运行目录自定义字体。
   void ensureWideFallbackFontLoaded()
   watch(() => config.rightPanels, (list) => panels.initFromConfig(list), { immediate: true })
   window.addEventListener('keydown', onSplitCollapseShortcut)
@@ -707,8 +723,8 @@ function onMenuClick({ menu, item }) {
     }
     return
   }
-  if (menu === 'session' && (item === 'copy_text' || item === 'copy_ansi' || item === 'copy_vt')) {
-    void runCopy(item === 'copy_ansi' ? 'ansi' : item === 'copy_vt' ? 'vt' : 'text')
+  if (menu === 'session' && (item === 'copy_text' || item === 'copy_ansi')) {
+    void runCopy(item === 'copy_ansi' ? 'ansi' : 'text')
     return
   }
   if (menu === 'session' && item === 'clear_buffer') {
@@ -875,7 +891,7 @@ function onMenuClick({ menu, item }) {
  * 终端实例从注册表按 sid 取（选中行与内容都在那一侧的 xterm 里）。
  */
 async function runCopy(kind) {
-  return copyWithFeedback(kind, getTerminal(store.activeSessionId))
+  return copyWithFeedback(kind, getTerminal(store.activeSessionId), { sessionId: store.activeSessionId })
 }
 
 /**
@@ -894,10 +910,10 @@ function onSearchGoto({ sessionId, messageIndex } = {}) {
 
 /** ⌘/Ctrl+C 复制文本、⌘/Ctrl+R 复制 ANSI；平台由快捷键表判定，带 Alt 一律忽略。 */
 /**
- * 取消当前会话的上下分屏（等价于滚轮下滚回初始锚点）。
- *
- * 按键只在**真的处于分屏态**时才拦截：没分屏时 Ctrl+Z 仍是终端里的一个按键
- * （发给 MUD），否则会无声吞掉用户的操作。
+ * Ctrl+Z：
+ *   · 分屏态 → 取消当前会话的上下分屏（等价于滚轮下滚回初始锚点）；
+ *   · 连续滚动模式且视口离开底部 → 回到最底部；
+ *   · 已在底部 / 分屏未展开 → 不拦截（仍是终端 / 输入框里的一个按键）。
  */
 function onSplitCollapseShortcut(event) {
   if (!matchesShortcut(event, 'splitCollapse')) return
@@ -905,13 +921,20 @@ function onSplitCollapseShortcut(event) {
   // 对话框里的输入框仍归它自己（弹窗内的撤销不能被抢）
   if (event.target?.closest?.('.el-dialog, [role="dialog"]')) return
   const sid = store.activeSessionId
-  // 状态查询走 store（v2 的自研终端不在 v1 的终端注册表里）
-  if (!store.isSplitExpanded(sid)) return
   // 分屏态下**连命令输入框也让路**：点终端后焦点一定在命令行（TerminalPane 会把焦点交回去），
   // 若继续按「输入框内不抢」的老规则，快捷键实际永远按不响（2026-12-14 实测）。
   // 只在分屏态才拦，其余时刻输入框的撤销行为不变。
+  if (store.isSplitExpanded(sid)) {
+    event.preventDefault()
+    store.collapseSplit(sid)
+    return
+  }
+  // 连续滚动模式：Ctrl+Z 回到最底部（仅视口确实离开底部时接管）。
+  if (config.scrollMode !== 'continuous') return
+  const terminal = getTerminal(sid)
+  if (typeof terminal?.returnToLatest !== 'function') return
+  if (!terminal.returnToLatest()) return
   event.preventDefault()
-  store.collapseSplit(sid)
 }
 
 function onCopyShortcut(event) {
@@ -1009,7 +1032,7 @@ async function handleRestart() {
 </script>
 
 <template>
-  <div :style="themeVars" class="pymud-main h-screen w-screen">
+  <div :style="[themeVars, typographyVars]" class="pymud-main h-screen w-screen">
     <!--
       主题变量挂在**这一层**（主窗体根节点）上，而不是只挂 AppShell：
       触发器测试浮窗是 AppShell 的**兄弟**节点（浮窗要盖在终端上、不能被 AppShell
@@ -1037,7 +1060,7 @@ async function handleRestart() {
         />
       </template>
       <template #toolbar>
-        <GlobalToolbar />
+        <GlobalToolbar @session-picked="activateOrOpenSession" />
       </template>
       <template #workspace>
         <LogPanel v-if="activeView === 'logs'" @back="activeView = 'terminal'" />
@@ -1048,7 +1071,10 @@ async function handleRestart() {
         <CommandLineInput />
       </template>
       <template v-if="activeView !== 'logs'" #sidebar>
-        <RightSidebar />
+        <RightSidebar
+          @session-picked="activateOrOpenSession"
+          @image-open="openImagePreview"
+        />
       </template>
       <template #status>
         <StatusBar @login="loginVisible = true" @logout="doLogout" />
@@ -1070,5 +1096,12 @@ async function handleRestart() {
       不能被 AppShell 的 overflow-hidden 裁掉（与触发器测试浮窗同款）。
     -->
     <SearchBar v-if="searchVisible" @goto="onSearchGoto" @close="searchVisible = false" />
+    <!-- 图片预览弹窗：与 AppShell 同层，继承根节点主题变量并盖住整个主界面。 -->
+    <ImagePreviewOverlay
+      v-if="previewImage"
+      :src="previewImage.src"
+      :alt="previewImage.alt"
+      @close="closeImagePreview"
+    />
   </div>
 </template>

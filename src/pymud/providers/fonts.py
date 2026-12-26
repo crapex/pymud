@@ -1,7 +1,10 @@
-"""字体列表接口：合并「默认字体目录」与「运行目录字体」，喂给前端视图菜单。
+"""字体列表接口：列出「运行目录」自定义字体，喂给前端视图字体菜单。
 
-不引入 fontTools（pyproject 之外不许加依赖），所以 name / OS/2 表自己按
-sfnt 规范读；woff2 的表数据整体 brotli 压缩、stdlib 解不开，只能回退文件名。
+内置 PymudMono SC 随包放在后端默认字体目录（`/fonts/default/*` 静态下发），
+是前端写死的默认字体，不由本接口返回；本接口只列 `files_root_dir/fonts`
+下的用户自选字体。不引入 fontTools（pyproject 之外不许加依赖），所以
+name / OS/2 表自己按 sfnt 规范读；woff2 的表数据整体 brotli 压缩、stdlib
+解不开，只能回退文件名。
 """
 from __future__ import annotations
 
@@ -158,16 +161,19 @@ def collect_fonts(default_dir: Path | None, local_dir: Path | None) -> list[dict
 
 
 class FontsProvider(RouterProvider):
-    """``GET /api/v1/pymud/fonts`` —— 终端字体清单（鉴权同其余 pymud 端点）。"""
+    """``GET /api/v1/pymud/fonts`` —— 运行目录自定义终端字体清单。
 
-    def __init__(self, default_dir: Path, local_dir: Path) -> None:
+    内置 PymudMono SC 是前端写死的默认字体（菜单第一项），不进入本清单；
+    这里只列 ``files_root_dir/fonts`` 下的用户字体，供字体菜单追加显示。
+    """
+
+    def __init__(self, local_dir: Path) -> None:
         # 必须先存字段再 super().__init__()：基类末尾会调 register_endpoints()
-        self.default_dir = default_dir
         self.local_dir = local_dir
         super().__init__(prefix="/api/v1/pymud", tags=["pymud"])
 
     def register_endpoints(self) -> None:
         @self.router.get("/fonts", response_model=ApiResponse[dict[str, Any]])
         async def list_fonts(user: User = Depends(get_current_user)) -> ApiResponse:
-            """可用终端字体清单：默认目录 + 运行目录，同名时运行目录优先。"""
-            return ok(data={"fonts": collect_fonts(self.default_dir, self.local_dir)})
+            """运行时目录自定义字体清单（内置 PymudMono 不列，前端默认项写死）。"""
+            return ok(data={"fonts": collect_fonts(None, self.local_dir)})

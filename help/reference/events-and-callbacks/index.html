@@ -21,7 +21,7 @@
     
     
       
-        <title>事件与回调速查 - PyMUD 0.27.dev 文档</title>
+        <title>事件与回调速查 - PyMUD 0.27.dev+258 文档</title>
       
     
     
@@ -35,12 +35,8 @@
     
     
       
-        
-        
-        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
-      
     
-        <link rel="stylesheet" type="text/css" href="../../_static/sphinx_immaterial_theme.52c4e8fabf605a32c.min.css?v=d165d98b" />
+        <link rel="stylesheet" type="text/css" href="../../_static/sphinx_immaterial_theme.6f0d2a77b1b821632.min.css?v=27a6e6bb" />
         <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=2f42bc77" />
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
@@ -77,7 +73,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="页眉">
-    <a href="../../" title="PyMUD 0.27.dev 文档" class="md-header__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+    <a href="../../" title="PyMUD 0.27.dev+258 文档" class="md-header__button md-logo" aria-label="PyMUD 0.27.dev+258 文档" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
@@ -90,7 +86,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            PyMUD 0.27.dev 文档
+            PyMUD 0.27.dev+258 文档
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -190,12 +186,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="导航栏" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../../" title="PyMUD 0.27.dev 文档" class="md-nav__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+    <a href="../../" title="PyMUD 0.27.dev+258 文档" class="md-nav__button md-logo" aria-label="PyMUD 0.27.dev+258 文档" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
     </a>
-    PyMUD 0.27.dev 文档
+    PyMUD 0.27.dev+258 文档
   </label>
   
     <div class="md-nav__source">
@@ -726,7 +722,7 @@
   
   
   <span class="md-ellipsis">
-    <span>脚本开发</span>
+    <span>日志与诊断</span>
     
   </span>
   
@@ -736,6 +732,81 @@
         
         <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            <span>日志与诊断</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../logging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>日志与回放</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>脚本开发</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
             <span class="md-nav__icon md-icon"></span>
             <span>脚本开发</span>
           </label>
@@ -793,10 +864,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
         
           
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
             
   
   
@@ -809,8 +880,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
             <span>命令参考</span>
           </label>
@@ -868,10 +939,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
             
   
   
@@ -884,8 +955,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             <span>API 速查</span>
           </label>
@@ -1021,7 +1092,7 @@
   <a href="#id2" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>本页覆盖</span>
+      <span>1.<wbr> 本页覆盖</span>
     </span>
   </a>
   
@@ -1031,7 +1102,7 @@
   <a href="#id3" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>一、对象回调签名</span>
+      <span>2.<wbr> 对象回调签名</span>
     </span>
   </a>
   
@@ -1041,7 +1112,7 @@
   <a href="#state" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>二、等待对象与 State</span>
+      <span>3.<wbr> 等待对象与 State</span>
     </span>
   </a>
   
@@ -1051,7 +1122,7 @@
   <a href="#id4" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>三、取消异常</span>
+      <span>4.<wbr> 取消异常</span>
     </span>
   </a>
   
@@ -1061,7 +1132,7 @@
   <a href="#varchangedevent" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>四、变量变化事件 Var<wbr>Changed<wbr>Event</span>
+      <span>5.<wbr> 变量变化事件 Var<wbr>Changed<wbr>Event</span>
     </span>
   </a>
   
@@ -1071,7 +1142,7 @@
   <a href="#observabledict" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>五、可观察变量容器 Observable<wbr>Dict</span>
+      <span>6.<wbr> 可观察变量容器 Observable<wbr>Dict</span>
     </span>
   </a>
   
@@ -1081,7 +1152,7 @@
   <a href="#conditionmatchedevent" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>六、条件命中事件 Condition<wbr>Matched<wbr>Event</span>
+      <span>7.<wbr> 条件命中事件 Condition<wbr>Matched<wbr>Event</span>
     </span>
   </a>
   
@@ -1091,7 +1162,7 @@
   <a href="#eventbus" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>七、应用事件总线 Event<wbr>Bus</span>
+      <span>8.<wbr> 应用事件总线 Event<wbr>Bus</span>
     </span>
   </a>
   
@@ -1101,7 +1172,7 @@
   <a href="#eventtype-mudevent" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>八、会话事件类型 Event<wbr>Type 与 Mud<wbr>Event</span>
+      <span>9.<wbr> 会话事件类型 Event<wbr>Type 与 Mud<wbr>Event</span>
     </span>
   </a>
   
@@ -1111,7 +1182,7 @@
   <a href="#id5" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>九、连接事件回调</span>
+      <span>10.<wbr> 连接事件回调</span>
     </span>
   </a>
   
@@ -1121,7 +1192,7 @@
   <a href="#exception-print-exception" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>十、异常处理：@exception 与 print_<wbr>exception</span>
+      <span>11.<wbr> 异常处理：@exception 与 print_<wbr>exception</span>
     </span>
   </a>
   
@@ -1131,7 +1202,7 @@
   <a href="#id6" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>待补充（需实测 / 核对）</span>
+      <span>12.<wbr> 待补充（需实测 / 核对）</span>
     </span>
   </a>
   
@@ -1246,10 +1317,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
         
           
-          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
             
   
   
@@ -1262,8 +1333,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             <span>旧版迁移</span>
           </label>
@@ -1345,10 +1416,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_8" >
         
           
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
             
   
   
@@ -1361,8 +1432,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
             <span class="md-nav__icon md-icon"></span>
             <span>其他</span>
           </label>
@@ -1475,7 +1546,7 @@
   <a href="#id2" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>本页覆盖</span>
+      <span>1.<wbr> 本页覆盖</span>
     </span>
   </a>
   
@@ -1485,7 +1556,7 @@
   <a href="#id3" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>一、对象回调签名</span>
+      <span>2.<wbr> 对象回调签名</span>
     </span>
   </a>
   
@@ -1495,7 +1566,7 @@
   <a href="#state" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>二、等待对象与 State</span>
+      <span>3.<wbr> 等待对象与 State</span>
     </span>
   </a>
   
@@ -1505,7 +1576,7 @@
   <a href="#id4" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>三、取消异常</span>
+      <span>4.<wbr> 取消异常</span>
     </span>
   </a>
   
@@ -1515,7 +1586,7 @@
   <a href="#varchangedevent" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>四、变量变化事件 Var<wbr>Changed<wbr>Event</span>
+      <span>5.<wbr> 变量变化事件 Var<wbr>Changed<wbr>Event</span>
     </span>
   </a>
   
@@ -1525,7 +1596,7 @@
   <a href="#observabledict" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>五、可观察变量容器 Observable<wbr>Dict</span>
+      <span>6.<wbr> 可观察变量容器 Observable<wbr>Dict</span>
     </span>
   </a>
   
@@ -1535,7 +1606,7 @@
   <a href="#conditionmatchedevent" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>六、条件命中事件 Condition<wbr>Matched<wbr>Event</span>
+      <span>7.<wbr> 条件命中事件 Condition<wbr>Matched<wbr>Event</span>
     </span>
   </a>
   
@@ -1545,7 +1616,7 @@
   <a href="#eventbus" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>七、应用事件总线 Event<wbr>Bus</span>
+      <span>8.<wbr> 应用事件总线 Event<wbr>Bus</span>
     </span>
   </a>
   
@@ -1555,7 +1626,7 @@
   <a href="#eventtype-mudevent" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>八、会话事件类型 Event<wbr>Type 与 Mud<wbr>Event</span>
+      <span>9.<wbr> 会话事件类型 Event<wbr>Type 与 Mud<wbr>Event</span>
     </span>
   </a>
   
@@ -1565,7 +1636,7 @@
   <a href="#id5" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>九、连接事件回调</span>
+      <span>10.<wbr> 连接事件回调</span>
     </span>
   </a>
   
@@ -1575,7 +1646,7 @@
   <a href="#exception-print-exception" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>十、异常处理：@exception 与 print_<wbr>exception</span>
+      <span>11.<wbr> 异常处理：@exception 与 print_<wbr>exception</span>
     </span>
   </a>
   
@@ -1585,7 +1656,7 @@
   <a href="#id6" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>待补充（需实测 / 核对）</span>
+      <span>12.<wbr> 待补充（需实测 / 核对）</span>
     </span>
   </a>
   
@@ -1610,9 +1681,9 @@
 <h1 id="id1"><span id="事件与回调速查"></span>事件与回调速查<a class="headerlink" href="#id1" title="链接到此标题。">¶</a></h1>
 <blockquote>
 <div><p>会话对象回调签名、变量/条件事件、应用事件总线与会话事件类型速查。
-适用版本：api_version 0.33.0 · 包 0.27.dev 系列</p>
+适用版本：api_version 0.37.1 · 包 0.27.dev 系列</p>
 </div></blockquote>
-<h2 id="id2"><span id="本页覆盖"></span>本页覆盖<a class="headerlink" href="#id2" title="链接到此标题。">¶</a></h2>
+<h2 id="id2"><span id="1-本页覆盖"></span>1. 本页覆盖<a class="headerlink" href="#id2" title="链接到此标题。">¶</a></h2>
 <table class="docutils data align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>类别</p></th>
@@ -1643,7 +1714,7 @@
 </tr>
 </tbody>
 </table>
-<h2 id="id3"><span id="一对象回调签名"></span>一、对象回调签名<a class="headerlink" href="#id3" title="链接到此标题。">¶</a></h2>
+<h2 id="id3"><span id="2-对象回调签名"></span>2. 对象回调签名<a class="headerlink" href="#id3" title="链接到此标题。">¶</a></h2>
 <p>普通对象通过构造函数 kwargs（<code class="docutils literal notranslate"><span class="pre">onSuccess=</span></code> / <code class="docutils literal notranslate"><span class="pre">onFailure=</span></code> / <code class="docutils literal notranslate"><span class="pre">onTimeout=</span></code>）或子类覆盖同名方法提供回调；装饰器创建的对象把被装饰方法作为回调。</p>
 <table class="docutils data align-default">
 <thead>
@@ -1736,7 +1807,7 @@
 </tr>
 </tbody>
 </table>
-<h2 id="state"><span id="二等待对象与-state"></span>二、等待对象与 <code class="docutils literal notranslate"><span class="pre">State</span></code><a class="headerlink" href="#state" title="链接到此标题。">¶</a></h2>
+<h2 id="state"><span id="3-等待对象与-state"></span>3. 等待对象与 <code class="docutils literal notranslate"><span class="pre">State</span></code><a class="headerlink" href="#state" title="链接到此标题。">¶</a></h2>
 <table class="docutils data align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>写法</p></th>
@@ -1795,7 +1866,7 @@
 </tr>
 </tbody>
 </table>
-<h2 id="id4"><span id="三取消异常"></span>三、取消异常<a class="headerlink" href="#id4" title="链接到此标题。">¶</a></h2>
+<h2 id="id4"><span id="4-取消异常"></span>4. 取消异常<a class="headerlink" href="#id4" title="链接到此标题。">¶</a></h2>
 <table class="docutils data align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>异常</p></th>
@@ -1822,7 +1893,7 @@
 <li><p>三个异常均从 <code class="docutils literal notranslate"><span class="pre">pymud</span></code> 顶层导出。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">SimpleCommand</span></code> 等待的触发器若被删除（<code class="docutils literal notranslate"><span class="pre">ObjectCancelled</span></code>），该命令按 <code class="docutils literal notranslate"><span class="pre">TIMEOUT</span></code> 处理，不会把异常抛给调用方。</p></li>
 </ul>
-<h2 id="varchangedevent"><span id="四变量变化事件-varchangedevent"></span>四、变量变化事件 <code class="docutils literal notranslate"><span class="pre">VarChangedEvent</span></code><a class="headerlink" href="#varchangedevent" title="链接到此标题。">¶</a></h2>
+<h2 id="varchangedevent"><span id="5-变量变化事件-varchangedevent"></span>5. 变量变化事件 <code class="docutils literal notranslate"><span class="pre">VarChangedEvent</span></code><a class="headerlink" href="#varchangedevent" title="链接到此标题。">¶</a></h2>
 <p>导入位置：<code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">pymud.extras.observable</span> <span class="pre">import</span> <span class="pre">VarChangedEvent</span></code>（<strong>不在顶层导出</strong>）。它是 <code class="docutils literal notranslate"><span class="pre">Event</span></code> 子类。</p>
 <table class="docutils data align-default">
 <thead>
@@ -1877,7 +1948,7 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">session.vars.quiet()</span></code> 上下文内不产生事件、不记历史；<code class="docutils literal notranslate"><span class="pre">session.vars.touch(key)</span></code> 产生 <code class="docutils literal notranslate"><span class="pre">change=&quot;nested&quot;</span></code> 且不记历史样本。</p></li>
 <li><p>变量变化<strong>不写入 Trace</strong>（只有条件命中才写）。</p></li>
 </ul>
-<h2 id="observabledict"><span id="五可观察变量容器-observabledict"></span>五、可观察变量容器 <code class="docutils literal notranslate"><span class="pre">ObservableDict</span></code><a class="headerlink" href="#observabledict" title="链接到此标题。">¶</a></h2>
+<h2 id="observabledict"><span id="6-可观察变量容器-observabledict"></span>6. 可观察变量容器 <code class="docutils literal notranslate"><span class="pre">ObservableDict</span></code><a class="headerlink" href="#observabledict" title="链接到此标题。">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">session.vars</span></code> 是 <code class="docutils literal notranslate"><span class="pre">ObservableDict</span></code>（继承 <code class="docutils literal notranslate"><span class="pre">DotDict</span></code>，键只允许 <code class="docutils literal notranslate"><span class="pre">str</span></code>）。</p>
 <table class="docutils data align-default">
 <thead>
@@ -1929,7 +2000,7 @@
 </tr>
 </tbody>
 </table>
-<h2 id="conditionmatchedevent"><span id="六条件命中事件-conditionmatchedevent"></span>六、条件命中事件 <code class="docutils literal notranslate"><span class="pre">ConditionMatchedEvent</span></code><a class="headerlink" href="#conditionmatchedevent" title="链接到此标题。">¶</a></h2>
+<h2 id="conditionmatchedevent"><span id="7-条件命中事件-conditionmatchedevent"></span>7. 条件命中事件 <code class="docutils literal notranslate"><span class="pre">ConditionMatchedEvent</span></code><a class="headerlink" href="#conditionmatchedevent" title="链接到此标题。">¶</a></h2>
 <p>导入位置：<code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">pymud.extras.observable</span> <span class="pre">import</span> <span class="pre">ConditionMatchedEvent</span></code>（<strong>不在顶层导出</strong>）。它是 <code class="docutils literal notranslate"><span class="pre">Event</span></code> 子类。</p>
 <table class="docutils data align-default">
 <thead>
@@ -1970,7 +2041,7 @@
 </tbody>
 </table>
 <p><strong>条件命中写入 Trace</strong>（<code class="docutils literal notranslate"><span class="pre">watcher_fired</span></code>）：由 <code class="docutils literal notranslate"><span class="pre">client.trace_watchers</span></code>（默认 <code class="docutils literal notranslate"><span class="pre">True</span></code>）控制，占用 Trace <code class="docutils literal notranslate"><span class="pre">seq</span></code>、进环形缓冲、可补发重放；字段为 <code class="docutils literal notranslate"><span class="pre">watcher_id</span> <span class="pre">/</span> <span class="pre">group</span> <span class="pre">/</span> <span class="pre">condition(repr)</span> <span class="pre">/</span> <span class="pre">policy</span> <span class="pre">/</span> <span class="pre">key</span> <span class="pre">/</span> <span class="pre">change</span> <span class="pre">/</span> <span class="pre">direction</span> <span class="pre">/</span> <span class="pre">delta</span> <span class="pre">/</span> <span class="pre">old_value</span> <span class="pre">/</span> <span class="pre">new_value</span> <span class="pre">/</span> <span class="pre">values</span></code>；不可序列化的值降级为 <code class="docutils literal notranslate"><span class="pre">repr</span></code>，原样记录敏感值。前端渲染调试行由 <code class="docutils literal notranslate"><span class="pre">terminal.watcher_debug</span></code>（默认 <code class="docutils literal notranslate"><span class="pre">True</span></code>）单独控制，两个开关互相独立。</p>
-<h2 id="eventbus"><span id="七应用事件总线-eventbus"></span>七、应用事件总线 <code class="docutils literal notranslate"><span class="pre">EventBus</span></code><a class="headerlink" href="#eventbus" title="链接到此标题。">¶</a></h2>
+<h2 id="eventbus"><span id="8-应用事件总线-eventbus"></span>8. 应用事件总线 <code class="docutils literal notranslate"><span class="pre">EventBus</span></code><a class="headerlink" href="#eventbus" title="链接到此标题。">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">session.application.event_bus</span></code> 是应用级单例（<code class="docutils literal notranslate"><span class="pre">EventBus</span></code>）。导入 <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">pymud.extras.eventbus</span> <span class="pre">import</span> <span class="pre">Event,</span> <span class="pre">Subscription</span></code>。</p>
 <table class="docutils data align-default">
 <thead>
@@ -2035,7 +2106,7 @@
 </tr>
 </tbody>
 </table>
-<h2 id="eventtype-mudevent"><span id="八会话事件类型-eventtype-与-mudevent"></span>八、会话事件类型 <code class="docutils literal notranslate"><span class="pre">EventType</span></code> 与 <code class="docutils literal notranslate"><span class="pre">MudEvent</span></code><a class="headerlink" href="#eventtype-mudevent" title="链接到此标题。">¶</a></h2>
+<h2 id="eventtype-mudevent"><span id="9-会话事件类型-eventtype-与-mudevent"></span>9. 会话事件类型 <code class="docutils literal notranslate"><span class="pre">EventType</span></code> 与 <code class="docutils literal notranslate"><span class="pre">MudEvent</span></code><a class="headerlink" href="#eventtype-mudevent" title="链接到此标题。">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">EventType</span></code> 与 <code class="docutils literal notranslate"><span class="pre">MudEvent</span></code> 可从 <code class="docutils literal notranslate"><span class="pre">pymud</span></code> 顶层导入。</p>
 <table class="docutils data align-default">
 <thead>
@@ -2072,7 +2143,7 @@
 </tbody>
 </table>
 <p><code class="docutils literal notranslate"><span class="pre">MudEvent</span></code> 字段：<code class="docutils literal notranslate"><span class="pre">type</span></code>（<code class="docutils literal notranslate"><span class="pre">EventType</span></code>）、<code class="docutils literal notranslate"><span class="pre">raw_data</span></code>（<code class="docutils literal notranslate"><span class="pre">str</span></code>，JSON 字符串）、<code class="docutils literal notranslate"><span class="pre">timestamp</span></code>（UTC <code class="docutils literal notranslate"><span class="pre">datetime</span></code>）、<code class="docutils literal notranslate"><span class="pre">seq</span></code>（<code class="docutils literal notranslate"><span class="pre">SESSION_TEXT</span></code> 为 Trace 序号，其它为 <code class="docutils literal notranslate"><span class="pre">-1</span></code>）。</p>
-<h2 id="id5"><span id="九连接事件回调"></span>九、连接事件回调<a class="headerlink" href="#id5" title="链接到此标题。">¶</a></h2>
+<h2 id="id5"><span id="10-连接事件回调"></span>10. 连接事件回调<a class="headerlink" href="#id5" title="链接到此标题。">¶</a></h2>
 <table class="docutils data align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>属性</p></th>
@@ -2094,7 +2165,7 @@
 <ul class="simple">
 <li><p>与对象回调不同，这两个回调只以 <code class="docutils literal notranslate"><span class="pre">session</span></code> 一个参数调用；通常在 <code class="docutils literal notranslate"><span class="pre">IConfig.__init__</span></code> 中设置，并在 <code class="docutils literal notranslate"><span class="pre">__unload__</span></code> 中清理。</p></li>
 </ul>
-<h2 id="exception-print-exception"><span id="十异常处理exception-与-print_exception"></span>十、异常处理：<code class="docutils literal notranslate"><span class="pre">&#64;exception</span></code> 与 <code class="docutils literal notranslate"><span class="pre">print_exception</span></code><a class="headerlink" href="#exception-print-exception" title="链接到此标题。">¶</a></h2>
+<h2 id="exception-print-exception"><span id="11-异常处理exception-与-print_exception"></span>11. 异常处理：<code class="docutils literal notranslate"><span class="pre">&#64;exception</span></code> 与 <code class="docutils literal notranslate"><span class="pre">print_exception</span></code><a class="headerlink" href="#exception-print-exception" title="链接到此标题。">¶</a></h2>
 <table class="docutils data align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>名字</p></th>
@@ -2131,7 +2202,7 @@
 </tr>
 </tbody>
 </table>
-<h2 id="id6"><span id="待补充需实测--核对"></span>待补充（需实测 / 核对）<a class="headerlink" href="#id6" title="链接到此标题。">¶</a></h2>
+<h2 id="id6"><span id="12-待补充需实测--核对"></span>12. 待补充（需实测 / 核对）<a class="headerlink" href="#id6" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">GMCPTrigger</span></code> 回调中同步回调抛异常时的 <code class="docutils literal notranslate"><span class="pre">event.set</span></code> 是否被跳过，需实测确认。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">SimpleCommand</span></code> 在 <code class="docutils literal notranslate"><span class="pre">retry_tri</span></code> 连续命中达到 <code class="docutils literal notranslate"><span class="pre">MAX_RETRY=20</span></code> 后的实际耗时（每轮含 <code class="docutils literal notranslate"><span class="pre">sleep(2)</span></code>）需实测并给出建议。</p></li>

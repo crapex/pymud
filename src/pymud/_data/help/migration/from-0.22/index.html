@@ -21,7 +21,7 @@
     
     
       
-        <title>从旧版（0.22.x）迁移 - PyMUD 0.27.dev 文档</title>
+        <title>从旧版（0.22.x）迁移 - PyMUD 0.27.dev+258 文档</title>
       
     
     
@@ -35,12 +35,8 @@
     
     
       
-        
-        
-        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
-      
     
-        <link rel="stylesheet" type="text/css" href="../../_static/sphinx_immaterial_theme.52c4e8fabf605a32c.min.css?v=d165d98b" />
+        <link rel="stylesheet" type="text/css" href="../../_static/sphinx_immaterial_theme.6f0d2a77b1b821632.min.css?v=27a6e6bb" />
         <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=2f42bc77" />
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
@@ -77,7 +73,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="页眉">
-    <a href="../../" title="PyMUD 0.27.dev 文档" class="md-header__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+    <a href="../../" title="PyMUD 0.27.dev+258 文档" class="md-header__button md-logo" aria-label="PyMUD 0.27.dev+258 文档" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
@@ -90,7 +86,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            PyMUD 0.27.dev 文档
+            PyMUD 0.27.dev+258 文档
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -190,12 +186,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="导航栏" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../../" title="PyMUD 0.27.dev 文档" class="md-nav__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+    <a href="../../" title="PyMUD 0.27.dev+258 文档" class="md-nav__button md-logo" aria-label="PyMUD 0.27.dev+258 文档" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
     </a>
-    PyMUD 0.27.dev 文档
+    PyMUD 0.27.dev+258 文档
   </label>
   
     <div class="md-nav__source">
@@ -726,7 +722,7 @@
   
   
   <span class="md-ellipsis">
-    <span>脚本开发</span>
+    <span>日志与诊断</span>
     
   </span>
   
@@ -736,6 +732,81 @@
         
         <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            <span>日志与诊断</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../logging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>日志与回放</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>脚本开发</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
             <span class="md-nav__icon md-icon"></span>
             <span>脚本开发</span>
           </label>
@@ -793,10 +864,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
         
           
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
             
   
   
@@ -809,8 +880,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
             <span>命令参考</span>
           </label>
@@ -868,10 +939,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
             
   
   
@@ -884,8 +955,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             <span>API 速查</span>
           </label>
@@ -1087,10 +1158,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" checked>
         
           
-          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
             
   
   
@@ -1103,8 +1174,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             <span>旧版迁移</span>
           </label>
@@ -1168,7 +1239,7 @@
   <a href="#id1" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>本页覆盖</span>
+      <span>1.<wbr> 本页覆盖</span>
     </span>
   </a>
   
@@ -1178,7 +1249,7 @@
   <a href="#id2" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>一、架构变化</span>
+      <span>2.<wbr> 架构变化</span>
     </span>
   </a>
   
@@ -1188,7 +1259,7 @@
   <a href="#id3" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>二、首次上手</span>
+      <span>3.<wbr> 首次上手</span>
     </span>
   </a>
   
@@ -1198,18 +1269,18 @@
   <a href="#id4" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>三、脚本迁移对照</span>
+      <span>4.<wbr> 脚本迁移对照</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="三、脚本迁移对照">
+    <nav class="md-nav" aria-label="4. 脚本迁移对照">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#api" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr>1 类名与常用 API</span>
+      <span>4.<wbr>1 类名与常用 API</span>
     </span>
   </a>
   
@@ -1219,7 +1290,7 @@
   <a href="#id5" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr>2 装饰器与异常处理</span>
+      <span>4.<wbr>2 装饰器与异常处理</span>
     </span>
   </a>
   
@@ -1229,7 +1300,7 @@
   <a href="#id6" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr>3 对象与等待写法</span>
+      <span>4.<wbr>3 对象与等待写法</span>
     </span>
   </a>
   
@@ -1244,7 +1315,7 @@
   <a href="#id7" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>四、嵌入命令行为变化</span>
+      <span>5.<wbr> 嵌入命令行为变化</span>
     </span>
   </a>
   
@@ -1254,7 +1325,7 @@
   <a href="#id8" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>五、变量存档迁移</span>
+      <span>6.<wbr> 变量存档迁移</span>
     </span>
   </a>
   
@@ -1264,7 +1335,7 @@
   <a href="#id9" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>六、旧功能 → 新版位置对照</span>
+      <span>7.<wbr> 旧功能 → 新版位置对照</span>
     </span>
   </a>
   
@@ -1274,7 +1345,7 @@
   <a href="#id10" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>七、迁移检查清单</span>
+      <span>8.<wbr> 迁移检查清单</span>
     </span>
   </a>
   
@@ -1284,7 +1355,7 @@
   <a href="#id11" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>待补充（需实测 / 核对）</span>
+      <span>9.<wbr> 待补充（需实测 / 核对）</span>
     </span>
   </a>
   
@@ -1351,10 +1422,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_8" >
         
           
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
             
   
   
@@ -1367,8 +1438,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
             <span class="md-nav__icon md-icon"></span>
             <span>其他</span>
           </label>
@@ -1481,7 +1552,7 @@
   <a href="#id1" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>本页覆盖</span>
+      <span>1.<wbr> 本页覆盖</span>
     </span>
   </a>
   
@@ -1491,7 +1562,7 @@
   <a href="#id2" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>一、架构变化</span>
+      <span>2.<wbr> 架构变化</span>
     </span>
   </a>
   
@@ -1501,7 +1572,7 @@
   <a href="#id3" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>二、首次上手</span>
+      <span>3.<wbr> 首次上手</span>
     </span>
   </a>
   
@@ -1511,18 +1582,18 @@
   <a href="#id4" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>三、脚本迁移对照</span>
+      <span>4.<wbr> 脚本迁移对照</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="三、脚本迁移对照">
+    <nav class="md-nav" aria-label="4. 脚本迁移对照">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#api" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr>1 类名与常用 API</span>
+      <span>4.<wbr>1 类名与常用 API</span>
     </span>
   </a>
   
@@ -1532,7 +1603,7 @@
   <a href="#id5" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr>2 装饰器与异常处理</span>
+      <span>4.<wbr>2 装饰器与异常处理</span>
     </span>
   </a>
   
@@ -1542,7 +1613,7 @@
   <a href="#id6" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr>3 对象与等待写法</span>
+      <span>4.<wbr>3 对象与等待写法</span>
     </span>
   </a>
   
@@ -1557,7 +1628,7 @@
   <a href="#id7" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>四、嵌入命令行为变化</span>
+      <span>5.<wbr> 嵌入命令行为变化</span>
     </span>
   </a>
   
@@ -1567,7 +1638,7 @@
   <a href="#id8" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>五、变量存档迁移</span>
+      <span>6.<wbr> 变量存档迁移</span>
     </span>
   </a>
   
@@ -1577,7 +1648,7 @@
   <a href="#id9" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>六、旧功能 → 新版位置对照</span>
+      <span>7.<wbr> 旧功能 → 新版位置对照</span>
     </span>
   </a>
   
@@ -1587,7 +1658,7 @@
   <a href="#id10" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>七、迁移检查清单</span>
+      <span>8.<wbr> 迁移检查清单</span>
     </span>
   </a>
   
@@ -1597,7 +1668,7 @@
   <a href="#id11" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>待补充（需实测 / 核对）</span>
+      <span>9.<wbr> 待补充（需实测 / 核对）</span>
     </span>
   </a>
   
@@ -1622,9 +1693,9 @@
 <h1 id="x"><span id="从旧版022x迁移"></span>从旧版（0.22.x）迁移<a class="headerlink" href="#x" title="链接到此标题。">¶</a></h1>
 <blockquote>
 <div><p>旧版终端客户端用户迁到新版 Web 架构的对照清单：架构差异、脚本改法、存档与命令变化。
-适用版本：api_version 0.33.0 · 包 0.27.dev 系列</p>
+适用版本：api_version 0.37.1 · 包 0.27.dev 系列</p>
 </div></blockquote>
-<h2 id="id1"><span id="本页覆盖"></span>本页覆盖<a class="headerlink" href="#id1" title="链接到此标题。">¶</a></h2>
+<h2 id="id1"><span id="1-本页覆盖"></span>1. 本页覆盖<a class="headerlink" href="#id1" title="链接到此标题。">¶</a></h2>
 <table class="docutils data align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>类别</p></th>
@@ -1655,7 +1726,7 @@
 </tr>
 </tbody>
 </table>
-<h2 id="id2"><span id="一架构变化"></span>一、架构变化<a class="headerlink" href="#id2" title="链接到此标题。">¶</a></h2>
+<h2 id="id2"><span id="2-架构变化"></span>2. 架构变化<a class="headerlink" href="#id2" title="链接到此标题。">¶</a></h2>
 <table class="docutils data align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>维度</p></th>
@@ -1698,7 +1769,7 @@
 </tr>
 </tbody>
 </table>
-<h2 id="id3"><span id="二首次上手"></span>二、首次上手<a class="headerlink" href="#id3" title="链接到此标题。">¶</a></h2>
+<h2 id="id3"><span id="3-首次上手"></span>3. 首次上手<a class="headerlink" href="#id3" title="链接到此标题。">¶</a></h2>
 <ol class="arabic simple">
 <li><p>安装并启动后端服务：见 <a class="reference internal" href="../../getting-started/install-and-run/"><span class="std std-doc">安装与启动</span></a>（<code class="docutils literal notranslate"><span class="pre">pymud</span></code> 命令，默认监听 <code class="docutils literal notranslate"><span class="pre">0.0.0.0:8000</span></code>）。</p></li>
 <li><p>用默认管理员登录：用户 <code class="docutils literal notranslate"><span class="pre">admin</span></code>、密码 <code class="docutils literal notranslate"><span class="pre">admin123</span></code>（首次启动自动创建），登录后立即改密，见 <a class="reference internal" href="../../getting-started/first-login/"><span class="std std-doc">首次登录</span></a>。</p></li>
@@ -1707,8 +1778,8 @@
 <blockquote>
 <div><p>旧版的「保存技能 / 变量后重开程序仍在」体验在新版由<strong>服务端会话 + 会话库</strong>承接：关闭浏览器不是断线，重启后端后可恢复变量快照。</p>
 </div></blockquote>
-<h2 id="id4"><span id="三脚本迁移对照"></span>三、脚本迁移对照<a class="headerlink" href="#id4" title="链接到此标题。">¶</a></h2>
-<h3 id="api"><span id="31-类名与常用-api"></span>3.1 类名与常用 API<a class="headerlink" href="#api" title="链接到此标题。">¶</a></h3>
+<h2 id="id4"><span id="4-脚本迁移对照"></span>4. 脚本迁移对照<a class="headerlink" href="#id4" title="链接到此标题。">¶</a></h2>
+<h3 id="api"><span id="41-类名与常用-api"></span>4.1 类名与常用 API<a class="headerlink" href="#api" title="链接到此标题。">¶</a></h3>
 <table class="docutils data align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>旧写法</p></th>
@@ -1759,7 +1830,7 @@
 </tr>
 </tbody>
 </table>
-<h3 id="id5"><span id="32-装饰器与异常处理"></span>3.2 装饰器与异常处理<a class="headerlink" href="#id5" title="链接到此标题。">¶</a></h3>
+<h3 id="id5"><span id="42-装饰器与异常处理"></span>4.2 装饰器与异常处理<a class="headerlink" href="#id5" title="链接到此标题。">¶</a></h3>
 <table class="docutils data align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>旧写法</p></th>
@@ -1782,7 +1853,7 @@
 </tr>
 </tbody>
 </table>
-<h3 id="id6"><span id="33-对象与等待写法"></span>3.3 对象与等待写法<a class="headerlink" href="#id6" title="链接到此标题。">¶</a></h3>
+<h3 id="id6"><span id="43-对象与等待写法"></span>4.3 对象与等待写法<a class="headerlink" href="#id6" title="链接到此标题。">¶</a></h3>
 <table class="docutils data align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>项</p></th>
@@ -1813,7 +1884,7 @@
 <blockquote>
 <div><p>完整公开 API 见 <a class="reference internal" href="../../reference/session-api/"><span class="std std-doc">Session API 速查</span></a>、<a class="reference internal" href="../../reference/objects-api/"><span class="std std-doc">对象与装饰器速查</span></a>、<a class="reference internal" href="../../reference/conditions/"><span class="std std-doc">条件速查</span></a>。</p>
 </div></blockquote>
-<h2 id="id7"><span id="四嵌入命令行为变化"></span>四、嵌入命令行为变化<a class="headerlink" href="#id7" title="链接到此标题。">¶</a></h2>
+<h2 id="id7"><span id="5-嵌入命令行为变化"></span>5. 嵌入命令行为变化<a class="headerlink" href="#id7" title="链接到此标题。">¶</a></h2>
 <table class="docutils data align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>命令</p></th>
@@ -1842,7 +1913,7 @@
 </tbody>
 </table>
 <p>更多命令见 <a class="reference internal" href="../../commands/"><span class="std std-doc">命令参考</span></a>。</p>
-<h2 id="id8"><span id="五变量存档迁移"></span>五、变量存档迁移<a class="headerlink" href="#id8" title="链接到此标题。">¶</a></h2>
+<h2 id="id8"><span id="6-变量存档迁移"></span>6. 变量存档迁移<a class="headerlink" href="#id8" title="链接到此标题。">¶</a></h2>
 <table class="docutils data align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>场景</p></th>
@@ -1857,7 +1928,7 @@
 <td><p>不再自动移动；可自行归档到备份目录</p></td>
 </tr>
 <tr class="row-even"><td><p>会话库变量快照</p></td>
-<td><p>由 <code class="docutils literal notranslate"><span class="pre">session.db</span></code> 的 <code class="docutils literal notranslate"><span class="pre">variables</span></code> 表加载（<code class="docutils literal notranslate"><span class="pre">client.var_autoload=true</span></code>）</p></td>
+<td><p>由会话库 <code class="docutils literal notranslate"><span class="pre">{slug}.db</span></code> 的 <code class="docutils literal notranslate"><span class="pre">variables</span></code> 表加载（<code class="docutils literal notranslate"><span class="pre">client.var_autoload=true</span></code>；旧 <code class="docutils literal notranslate"><span class="pre">session.db</span></code> 自动迁移）</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">#save</span></code> 过滤规则</p></td>
 <td><p>排除 <code class="docutils literal notranslate"><span class="pre">_</span></code> 开头变量与 <code class="docutils literal notranslate"><span class="pre">%line</span></code> / <code class="docutils literal notranslate"><span class="pre">%raw</span></code> / <code class="docutils literal notranslate"><span class="pre">%copy</span></code>，并受 <code class="docutils literal notranslate"><span class="pre">persistence.variables_exclude</span></code> 通配黑名单约束</p></td>
@@ -1873,7 +1944,7 @@
 </tr>
 </tbody>
 </table>
-<h2 id="id9"><span id="六旧功能--新版位置对照"></span>六、旧功能 → 新版位置对照<a class="headerlink" href="#id9" title="链接到此标题。">¶</a></h2>
+<h2 id="id9"><span id="7-旧功能--新版位置对照"></span>7. 旧功能 → 新版位置对照<a class="headerlink" href="#id9" title="链接到此标题。">¶</a></h2>
 <table class="docutils data align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>旧版能力</p></th>
@@ -1916,17 +1987,17 @@
 </tr>
 </tbody>
 </table>
-<h2 id="id10"><span id="七迁移检查清单"></span>七、迁移检查清单<a class="headerlink" href="#id10" title="链接到此标题。">¶</a></h2>
+<h2 id="id10"><span id="8-迁移检查清单"></span>8. 迁移检查清单<a class="headerlink" href="#id10" title="链接到此标题。">¶</a></h2>
 <ol class="arabic simple">
 <li><p><strong>备份旧启动目录</strong>：至少保留 <code class="docutils literal notranslate"><span class="pre">save/*.mud</span></code> 与旧配置 / 脚本。</p></li>
 <li><p><strong>安装新版并启动</strong>，用 <code class="docutils literal notranslate"><span class="pre">admin</span></code> / <code class="docutils literal notranslate"><span class="pre">admin123</span></code> 登录后改密。</p></li>
-<li><p><strong>迁移脚本</strong>：先按第三节替换类名、设置写法、<code class="docutils literal notranslate"><span class="pre">&#64;async_exception</span></code>、<code class="docutils literal notranslate"><span class="pre">status_maker</span></code>、<code class="docutils literal notranslate"><span class="pre">self._objs</span></code>。</p></li>
+<li><p><strong>迁移脚本</strong>：先按第 4 节替换类名、设置写法、<code class="docutils literal notranslate"><span class="pre">&#64;async_exception</span></code>、<code class="docutils literal notranslate"><span class="pre">status_maker</span></code>、<code class="docutils literal notranslate"><span class="pre">self._objs</span></code>。</p></li>
 <li><p><strong>迁移配置</strong>：把旧配置改写到启动目录的 <code class="docutils literal notranslate"><span class="pre">pymud.yaml</span></code>（或直接在配置页填写）；<code class="docutils literal notranslate"><span class="pre">fastapi.*</span></code> 修改后需重启。</p></li>
 <li><p><strong>确认旧存档</strong>：如需保留旧版 <code class="docutils literal notranslate"><span class="pre">save/*.mud</span></code> 变量，请先自行备份并按需转换到 SQLite；新版本不再自动读取 <code class="docutils literal notranslate"><span class="pre">.mud</span></code>。</p></li>
 <li><p><strong>回归验证</strong>：重点检查触发器 / 别名 / 定时器 / 命令回调签名、<code class="docutils literal notranslate"><span class="pre">#message</span></code> 依赖点（当前不可用）、<code class="docutils literal notranslate"><span class="pre">#session</span></code> 地址语法（<code class="docutils literal notranslate"><span class="pre">&gt;&gt;#N</span></code> 改为 1 基）。</p></li>
 <li><p><strong>确认持久化开关</strong>：<code class="docutils literal notranslate"><span class="pre">persistence.enabled</span></code>、<code class="docutils literal notranslate"><span class="pre">client.var_autosave</span></code>、<code class="docutils literal notranslate"><span class="pre">client.var_autoload</span></code> 按需调整。</p></li>
 </ol>
-<h2 id="id11"><span id="待补充需实测--核对"></span>待补充（需实测 / 核对）<a class="headerlink" href="#id11" title="链接到此标题。">¶</a></h2>
+<h2 id="id11"><span id="9-待补充需实测--核对"></span>9. 待补充（需实测 / 核对）<a class="headerlink" href="#id11" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p>旧版配置文件（若使用）到 <code class="docutils literal notranslate"><span class="pre">pymud.yaml</span></code> 的逐字段自动转换 / 手工对照表需补充。</p></li>
 <li><p>旧版 <code class="docutils literal notranslate"><span class="pre">status_maker</span></code> 常见写法到新 <code class="docutils literal notranslate"><span class="pre">setStatusLayout</span></code> / <code class="docutils literal notranslate"><span class="pre">setStatusData</span></code> 的逐例改写需补充。</p></li>

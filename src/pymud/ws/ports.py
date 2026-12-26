@@ -28,6 +28,10 @@ class SessionHandle(Protocol):
         """把命令记入会话命令历史。"""
         ...
 
+    def setVariable(self, name: str, value: Any) -> None:  # noqa: N802 - 对齐 Session API
+        """设置会话变量（系统变量 ``%copy`` 等由处理器写入）。"""
+        ...
+
     def backfill_events(self, since_seq: int) -> tuple[list[MudEvent], int, int]:
         """按 since_seq 计算补发范围。"""
         ...

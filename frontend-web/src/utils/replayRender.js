@@ -125,6 +125,16 @@ export function connectionLine(item, styles = {}) {
   return `${style}${body}${clear}\n`
 }
 
+/** 命名 Logger 日志 → 单条回放行文本（含 logger / 批次标签，正文保留原样 ANSI）。 */
+export function loggerLine(item) {
+  const payload = item?.payload ?? {}
+  const logger = String(payload.logger ?? '')
+  const run = payload.run ? `@${payload.run}` : ''
+  const content = String(payload.content ?? '')
+  const line = `[${logger}${run}] ${content}`
+  return line.endsWith('\n') ? line : `${line}\n`
+}
+
 /**
  * items → 可直接写入引擎的行记录数组。
  *
@@ -151,8 +161,11 @@ export function renderReplayItems(items, styles = {}, opts = {}, renderEvents) {
   for (const item of list) {
     if (!item) continue
     const isConnection = item.kind === 'connection_opened' || item.kind === 'connection_closed'
+    const isLogger = item.kind === 'logger_log'
     let records = []
-    if (isConnection) {
+    if (isLogger) {
+      records = [{ text: loggerLine(item), seq: item.seq ?? null, raw: null, segments: null, triggered: [] }]
+    } else if (isConnection) {
       records = [{ text: connectionLine(item, styles), seq: item.seq ?? null, raw: null, segments: null, triggered: [] }]
     } else if (typeof renderEvents === 'function') {
       records = renderEvents([pseudoEvent(item)], styles, { tabstop, cols })
@@ -186,6 +199,10 @@ export function renderReplayItems(items, styles = {}, opts = {}, renderEvents) {
 export function itemSearchText(item, mode = 'text', styles = {}) {
   const p = item?.payload ?? {}
   const kind = item?.kind
+  if (kind === 'logger_log') {
+    const text = `${p.logger ?? ''} ${p.run ?? ''} ${p.content ?? ''}`.trim()
+    return mode === 'raw' ? text : stripAnsi(text)
+  }
   if (mode === 'raw' && kind === 'server_text') return String(p.raw ?? '')
   if (kind === 'server_text') {
     if (p.plain != null) return String(p.plain)
@@ -273,6 +290,10 @@ export function itemToAnsiText(item) {
   }
   if (kind === 'connection_closed') {
     return `〔断开〕reason=${p.reason ?? ''} clean=${p.clean ? 'true' : 'false'}\n`
+  }
+  if (kind === 'logger_log') {
+    const content = String(p.content ?? '')
+    return content.endsWith('\n') ? content : `${content}\n`
   }
   return `${JSON.stringify(p)}\n`
 }

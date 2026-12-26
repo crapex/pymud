@@ -15,10 +15,11 @@
 - ``runtime`` —— 无 ``extra`` 标记的条目；
 - ``dev`` —— 带 ``extra == "dev"`` 标记的条目。
 
-已知取舍
+开发依赖
 --------
-PEP 735 的 ``[dependency-groups]`` 不进发行包元数据，因此其中的包
-（如 httpx）不会出现在清单里——这是「以安装元数据为准」的必然结果。
+开发/测试工具统一声明在 ``[project.optional-dependencies].dev``（进入发行包
+``Provides-Extra: dev`` 元数据），因此可与运行时依赖一起从安装元数据读取；
+不再使用不会进入发行包元数据的 PEP 735 ``[dependency-groups]`` 重复声明。
 
 LICENSE 探测
 ------------
@@ -69,7 +70,7 @@ _DEV_EXTRA_RE = re.compile(r"""extra\s*==\s*['"]dev['"]""")
 def _split_requirement(requirement: str) -> Tuple[str, bool]:
     """拆 requirement 串 → (包名, 是否开发依赖)。
 
-    形如 ``pyyaml>=6.0.0`` 或 ``pytest>=8.0.0; extra == 'dev'``。
+    形如 ``pyyaml>=6.0.0`` 或 ``pytest>=9.1.1; extra == 'dev'``。
     """
     body, _, marker = requirement.partition(";")
     name_match = _NAME_RE.match(body.strip())

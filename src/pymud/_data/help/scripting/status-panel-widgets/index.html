@@ -21,7 +21,7 @@
     
     
       
-        <title>状态面板控件实战 - PyMUD 0.27.dev 文档</title>
+        <title>状态面板控件实战 - PyMUD 0.27.dev+258 文档</title>
       
     
     
@@ -35,12 +35,8 @@
     
     
       
-        
-        
-        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
-      
     
-        <link rel="stylesheet" type="text/css" href="../../_static/sphinx_immaterial_theme.52c4e8fabf605a32c.min.css?v=d165d98b" />
+        <link rel="stylesheet" type="text/css" href="../../_static/sphinx_immaterial_theme.6f0d2a77b1b821632.min.css?v=27a6e6bb" />
         <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=2f42bc77" />
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
@@ -77,7 +73,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="页眉">
-    <a href="../../" title="PyMUD 0.27.dev 文档" class="md-header__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+    <a href="../../" title="PyMUD 0.27.dev+258 文档" class="md-header__button md-logo" aria-label="PyMUD 0.27.dev+258 文档" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
@@ -90,7 +86,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            PyMUD 0.27.dev 文档
+            PyMUD 0.27.dev+258 文档
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -190,12 +186,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="导航栏" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../../" title="PyMUD 0.27.dev 文档" class="md-nav__button md-logo" aria-label="PyMUD 0.27.dev 文档" data-md-component="logo">
+    <a href="../../" title="PyMUD 0.27.dev+258 文档" class="md-nav__button md-logo" aria-label="PyMUD 0.27.dev+258 文档" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
     </a>
-    PyMUD 0.27.dev 文档
+    PyMUD 0.27.dev+258 文档
   </label>
   
     <div class="md-nav__source">
@@ -702,6 +698,81 @@
       
   
   
+  
+  
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>日志与诊断</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            <span>日志与诊断</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../logging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span>日志与回放</span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
     
   
   
@@ -718,10 +789,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
         
           
-          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
             
   
   
@@ -734,8 +805,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_3">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
             <span class="md-nav__icon md-icon"></span>
             <span>脚本开发</span>
           </label>
@@ -758,7 +829,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_1" checked>
         
           
           <div class="md-nav__link md-nav__container">
@@ -775,14 +846,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_3_1" id="__nav_3_1_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_4_1" id="__nav_4_1_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_1_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_3_1">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4_1">
             <span class="md-nav__icon md-icon"></span>
             <span>脚本开发</span>
           </label>
@@ -805,7 +876,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1_1" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_1_1" checked>
         
           
           <div class="md-nav__link md-nav__container">
@@ -814,7 +885,7 @@
   
   
   <span class="md-ellipsis">
-    <span>4.<wbr> 本章页面导览</span>
+    <span>5.<wbr> 本章页面导览</span>
     
   </span>
   
@@ -822,16 +893,16 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_3_1_1" id="__nav_3_1_1_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_4_1_1" id="__nav_4_1_1_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_1_1_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_3_1_1">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_1_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4_1_1">
             <span class="md-nav__icon md-icon"></span>
-            <span>4.<wbr> 本章页面导览</span>
+            <span>5.<wbr> 本章页面导览</span>
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
             
@@ -1109,7 +1180,7 @@
   <a href="#id2" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>本页覆盖</span>
+      <span>1.<wbr> 本页覆盖</span>
     </span>
   </a>
   
@@ -1119,7 +1190,7 @@
   <a href="#layout" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>1.<wbr> 先看整体：一份真实 layout 的骨架</span>
+      <span>2.<wbr> 先看整体：一份真实 layout 的骨架</span>
     </span>
   </a>
   
@@ -1129,7 +1200,7 @@
   <a href="#text" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr> text：文字与颜色两个独立绑定</span>
+      <span>3.<wbr> text：文字与颜色两个独立绑定</span>
     </span>
   </a>
   
@@ -1139,18 +1210,18 @@
   <a href="#progress" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr> progress：数值进度条</span>
+      <span>4.<wbr> progress：数值进度条</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="3. progress：数值进度条">
+    <nav class="md-nav" aria-label="4. progress：数值进度条">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#valueposition-inside" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr>1 数值写进条中间（value<wbr>Position:<wbr> &#34;inside&#34;）</span>
+      <span>4.<wbr>1 数值写进条中间（value<wbr>Position:<wbr> &#34;inside&#34;）</span>
     </span>
   </a>
   
@@ -1160,7 +1231,7 @@
   <a href="#effslot" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr>2 三值形态（eff<wbr>Slot）</span>
+      <span>4.<wbr>2 三值形态（eff<wbr>Slot）</span>
     </span>
   </a>
   
@@ -1170,7 +1241,7 @@
   <a href="#height" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr>3 条高：height 是「字高倍数」</span>
+      <span>4.<wbr>3 条高：height 是「字高倍数」</span>
     </span>
   </a>
   
@@ -1180,7 +1251,7 @@
   <a href="#id3" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr>4 实战：六条状态条</span>
+      <span>4.<wbr>4 实战：六条状态条</span>
     </span>
   </a>
   
@@ -1195,18 +1266,18 @@
   <a href="#link-button" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr> link 与 button：可点的入口</span>
+      <span>5.<wbr> link 与 button：可点的入口</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="4. link 与 button：可点的入口">
+    <nav class="md-nav" aria-label="5. link 与 button：可点的入口">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#id4" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr>1 实战：把状态值做成开关</span>
+      <span>5.<wbr>1 实战：把状态值做成开关</span>
     </span>
   </a>
   
@@ -1216,7 +1287,7 @@
   <a href="#id5" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr>2 实战：绑定到列表项的命令</span>
+      <span>5.<wbr>2 实战：绑定到列表项的命令</span>
     </span>
   </a>
   
@@ -1231,7 +1302,7 @@
   <a href="#list" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>5.<wbr> list：条数会变的内容</span>
+      <span>6.<wbr> list：条数会变的内容</span>
     </span>
   </a>
   
@@ -1241,18 +1312,18 @@
   <a href="#break-spacer-col" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>6.<wbr> break / spacer / col：排版三件套</span>
+      <span>7.<wbr> break / spacer / col：排版三件套</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="6. break / spacer / col：排版三件套">
+    <nav class="md-nav" aria-label="7. break / spacer / col：排版三件套">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#break" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>6.<wbr>1 break：换行</span>
+      <span>7.<wbr>1 break：换行</span>
     </span>
   </a>
   
@@ -1262,7 +1333,7 @@
   <a href="#spacer" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>6.<wbr>2 spacer：间隔</span>
+      <span>7.<wbr>2 spacer：间隔</span>
     </span>
   </a>
   
@@ -1272,7 +1343,7 @@
   <a href="#col" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>6.<wbr>3 col：列对齐</span>
+      <span>7.<wbr>3 col：列对齐</span>
     </span>
   </a>
   
@@ -1287,7 +1358,7 @@
   <a href="#ansi" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>7.<wbr> ANSI 旁路：直接透传带色的服务端原文</span>
+      <span>8.<wbr> ANSI 旁路：直接透传带色的服务端原文</span>
     </span>
   </a>
   
@@ -1297,7 +1368,7 @@
   <a href="#id6" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>8.<wbr> Text 对象：一段文字多段着色</span>
+      <span>9.<wbr> Text 对象：一段文字多段着色</span>
     </span>
   </a>
   
@@ -1307,7 +1378,7 @@
   <a href="#id7" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>9.<wbr> 排错速查</span>
+      <span>10.<wbr> 排错速查</span>
     </span>
   </a>
   
@@ -1317,7 +1388,7 @@
   <a href="#id8" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>待补充（需实测 / 截图）</span>
+      <span>11.<wbr> 待补充（需实测 / 截图）</span>
     </span>
   </a>
   
@@ -1474,10 +1545,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
         
           
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
             
   
   
@@ -1490,8 +1561,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
             <span>命令参考</span>
           </label>
@@ -1549,10 +1620,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
             
   
   
@@ -1565,8 +1636,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             <span>API 速查</span>
           </label>
@@ -1768,10 +1839,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
         
           
-          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
             
   
   
@@ -1784,8 +1855,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             <span>旧版迁移</span>
           </label>
@@ -1867,10 +1938,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_8" >
         
           
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
             
   
   
@@ -1883,8 +1954,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
             <span class="md-nav__icon md-icon"></span>
             <span>其他</span>
           </label>
@@ -1997,7 +2068,7 @@
   <a href="#id2" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>本页覆盖</span>
+      <span>1.<wbr> 本页覆盖</span>
     </span>
   </a>
   
@@ -2007,7 +2078,7 @@
   <a href="#layout" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>1.<wbr> 先看整体：一份真实 layout 的骨架</span>
+      <span>2.<wbr> 先看整体：一份真实 layout 的骨架</span>
     </span>
   </a>
   
@@ -2017,7 +2088,7 @@
   <a href="#text" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>2.<wbr> text：文字与颜色两个独立绑定</span>
+      <span>3.<wbr> text：文字与颜色两个独立绑定</span>
     </span>
   </a>
   
@@ -2027,18 +2098,18 @@
   <a href="#progress" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr> progress：数值进度条</span>
+      <span>4.<wbr> progress：数值进度条</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="3. progress：数值进度条">
+    <nav class="md-nav" aria-label="4. progress：数值进度条">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#valueposition-inside" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr>1 数值写进条中间（value<wbr>Position:<wbr> &#34;inside&#34;）</span>
+      <span>4.<wbr>1 数值写进条中间（value<wbr>Position:<wbr> &#34;inside&#34;）</span>
     </span>
   </a>
   
@@ -2048,7 +2119,7 @@
   <a href="#effslot" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr>2 三值形态（eff<wbr>Slot）</span>
+      <span>4.<wbr>2 三值形态（eff<wbr>Slot）</span>
     </span>
   </a>
   
@@ -2058,7 +2129,7 @@
   <a href="#height" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr>3 条高：height 是「字高倍数」</span>
+      <span>4.<wbr>3 条高：height 是「字高倍数」</span>
     </span>
   </a>
   
@@ -2068,7 +2139,7 @@
   <a href="#id3" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>3.<wbr>4 实战：六条状态条</span>
+      <span>4.<wbr>4 实战：六条状态条</span>
     </span>
   </a>
   
@@ -2083,18 +2154,18 @@
   <a href="#link-button" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr> link 与 button：可点的入口</span>
+      <span>5.<wbr> link 与 button：可点的入口</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="4. link 与 button：可点的入口">
+    <nav class="md-nav" aria-label="5. link 与 button：可点的入口">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#id4" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr>1 实战：把状态值做成开关</span>
+      <span>5.<wbr>1 实战：把状态值做成开关</span>
     </span>
   </a>
   
@@ -2104,7 +2175,7 @@
   <a href="#id5" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>4.<wbr>2 实战：绑定到列表项的命令</span>
+      <span>5.<wbr>2 实战：绑定到列表项的命令</span>
     </span>
   </a>
   
@@ -2119,7 +2190,7 @@
   <a href="#list" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>5.<wbr> list：条数会变的内容</span>
+      <span>6.<wbr> list：条数会变的内容</span>
     </span>
   </a>
   
@@ -2129,18 +2200,18 @@
   <a href="#break-spacer-col" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>6.<wbr> break / spacer / col：排版三件套</span>
+      <span>7.<wbr> break / spacer / col：排版三件套</span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="6. break / spacer / col：排版三件套">
+    <nav class="md-nav" aria-label="7. break / spacer / col：排版三件套">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#break" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>6.<wbr>1 break：换行</span>
+      <span>7.<wbr>1 break：换行</span>
     </span>
   </a>
   
@@ -2150,7 +2221,7 @@
   <a href="#spacer" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>6.<wbr>2 spacer：间隔</span>
+      <span>7.<wbr>2 spacer：间隔</span>
     </span>
   </a>
   
@@ -2160,7 +2231,7 @@
   <a href="#col" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>6.<wbr>3 col：列对齐</span>
+      <span>7.<wbr>3 col：列对齐</span>
     </span>
   </a>
   
@@ -2175,7 +2246,7 @@
   <a href="#ansi" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>7.<wbr> ANSI 旁路：直接透传带色的服务端原文</span>
+      <span>8.<wbr> ANSI 旁路：直接透传带色的服务端原文</span>
     </span>
   </a>
   
@@ -2185,7 +2256,7 @@
   <a href="#id6" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>8.<wbr> Text 对象：一段文字多段着色</span>
+      <span>9.<wbr> Text 对象：一段文字多段着色</span>
     </span>
   </a>
   
@@ -2195,7 +2266,7 @@
   <a href="#id7" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>9.<wbr> 排错速查</span>
+      <span>10.<wbr> 排错速查</span>
     </span>
   </a>
   
@@ -2205,7 +2276,7 @@
   <a href="#id8" class="md-nav__link">
     
     <span class="md-ellipsis">
-      <span>待补充（需实测 / 截图）</span>
+      <span>11.<wbr> 待补充（需实测 / 截图）</span>
     </span>
   </a>
   
@@ -2230,9 +2301,9 @@
 <h1 id="id1"><span id="状态面板控件实战"></span>状态面板控件实战<a class="headerlink" href="#id1" title="链接到此标题。">¶</a></h1>
 <blockquote>
 <div><p>七类控件逐个怎么写：每类给出最小示例、渲染效果、实战用法（取自 <code class="docutils literal notranslate"><span class="pre">newpkuxkx</span></code> 脚本）与常见坑。
-适用版本：api_version 0.33.0 · 包 0.27.dev 系列</p>
+适用版本：api_version 0.37.1 · 包 0.27.dev 系列</p>
 </div></blockquote>
-<h2 id="id2"><span id="本页覆盖"></span>本页覆盖<a class="headerlink" href="#id2" title="链接到此标题。">¶</a></h2>
+<h2 id="id2"><span id="1-本页覆盖"></span>1. 本页覆盖<a class="headerlink" href="#id2" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p>一份完整 layout 的骨架（先看清整体，再看每类控件）</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">text</span></code>：文字与颜色两个独立绑定</p></li>
@@ -2248,7 +2319,7 @@
 <p>本页讲&quot;怎么写&quot;。协议字段的完整定义见 <a class="reference internal" href="../../reference/status-panel-schema/"><span class="std std-doc">状态面板协议速查</span></a>，
 双生成器与推送节奏见 <a class="reference internal" href="../status-panel/"><span class="std std-doc">状态面板</span></a>。</p>
 </div>
-<h2 id="layout"><span id="1-先看整体一份真实-layout-的骨架"></span>1. 先看整体：一份真实 layout 的骨架<a class="headerlink" href="#layout" title="链接到此标题。">¶</a></h2>
+<h2 id="layout"><span id="2-先看整体一份真实-layout-的骨架"></span>2. 先看整体：一份真实 layout 的骨架<a class="headerlink" href="#layout" title="链接到此标题。">¶</a></h2>
 <p>下面这段取自 <code class="docutils literal notranslate"><span class="pre">newpkuxkx</span></code>（MUD 脚本工程）的 <code class="docutils literal notranslate"><span class="pre">script/main.py</span></code>，是它实际在用的状态面板。
 先扫一遍结构，再逐类展开：</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">_make_status_layout</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
@@ -2283,7 +2354,7 @@
 <p>改动 layout 会让客户端<strong>重建整块面板</strong>；只改 data 则原地更新。刷新周期默认 100 毫秒，
 所以 layout 里千万别写 <code class="docutils literal notranslate"><span class="pre">if</span></code> 分支。</p>
 </div>
-<h2 id="text"><span id="2-text文字与颜色两个独立绑定"></span>2. <code class="docutils literal notranslate"><span class="pre">text</span></code>：文字与颜色两个独立绑定<a class="headerlink" href="#text" title="链接到此标题。">¶</a></h2>
+<h2 id="text"><span id="3-text文字与颜色两个独立绑定"></span>3. <code class="docutils literal notranslate"><span class="pre">text</span></code>：文字与颜色两个独立绑定<a class="headerlink" href="#text" title="链接到此标题。">¶</a></h2>
 <p><strong>用途</strong>：面板的基本单位。一段文字可以拆成多个<strong>片段（span）</strong>，每个片段单独着色。</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"text"</span><span class="p">,</span> <span class="s2">"spans"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"text"</span><span class="p">:</span> <span class="s2">"HP: "</span><span class="p">},</span> <span class="p">{</span><span class="s2">"$bind"</span><span class="p">:</span> <span class="s2">"hpText"</span><span class="p">,</span> <span class="s2">"tone"</span><span class="p">:</span> <span class="s2">"danger"</span><span class="p">}]}</span>
 </code></pre></div>
@@ -2333,7 +2404,7 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">spans</span></code> 里写 <code class="docutils literal notranslate"><span class="pre">\n</span></code> <strong>不是换行</strong> —— 换行要用 <code class="docutils literal notranslate"><span class="pre">break</span></code> widget。</p></li>
 <li><p>没有 <code class="docutils literal notranslate"><span class="pre">indicator</span></code> 类型（老版本的圆点状态已移除）：要表达状态色就用 <code class="docutils literal notranslate"><span class="pre">tone</span></code>。</p></li>
 </ul>
-<h2 id="progress"><span id="3-progress数值进度条"></span>3. <code class="docutils literal notranslate"><span class="pre">progress</span></code>：数值进度条<a class="headerlink" href="#progress" title="链接到此标题。">¶</a></h2>
+<h2 id="progress"><span id="4-progress数值进度条"></span>4. <code class="docutils literal notranslate"><span class="pre">progress</span></code>：数值进度条<a class="headerlink" href="#progress" title="链接到此标题。">¶</a></h2>
 <p><strong>用途</strong>：把&quot;当前值 / 上限&quot;画成一条带颜色的条。</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"progress"</span><span class="p">,</span> <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"hpBar"</span><span class="p">,</span>
  <span class="s2">"slot"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"$bind"</span><span class="p">:</span> <span class="s2">"hp"</span><span class="p">},</span> <span class="s2">"max"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"$bind"</span><span class="p">:</span> <span class="s2">"hpMax"</span><span class="p">},</span>
@@ -2358,7 +2429,7 @@
 <td><p>正数（像素）或 <code class="docutils literal notranslate"><span class="pre">{&quot;flex&quot;:</span> <span class="pre">N}</span></code>（同行弹性权重）</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">height</span></code></p></td>
-<td><p>条高，见 §3.3</p></td>
+<td><p>条高，见 §4.3</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">showValue</span></code></p></td>
 <td><p>是否显示数值（缺省 <code class="docutils literal notranslate"><span class="pre">true</span></code>）</p></td>
@@ -2374,7 +2445,7 @@
 </tr>
 </tbody>
 </table>
-<h3 id="valueposition-inside"><span id="31-数值写进条中间valueposition-inside"></span>3.1 数值写进条中间（<code class="docutils literal notranslate"><span class="pre">valuePosition:</span> <span class="pre">&quot;inside&quot;</span></code>）<a class="headerlink" href="#valueposition-inside" title="链接到此标题。">¶</a></h3>
+<h3 id="valueposition-inside"><span id="41-数值写进条中间valueposition-inside"></span>4.1 数值写进条中间（<code class="docutils literal notranslate"><span class="pre">valuePosition:</span> <span class="pre">&quot;inside&quot;</span></code>）<a class="headerlink" href="#valueposition-inside" title="链接到此标题。">¶</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"progress"</span><span class="p">,</span> <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"qiBar"</span><span class="p">,</span> <span class="s2">"slot"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"$bind"</span><span class="p">:</span> <span class="s2">"qi"</span><span class="p">},</span> <span class="s2">"max"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"$bind"</span><span class="p">:</span> <span class="s2">"max_qi"</span><span class="p">},</span>
  <span class="s2">"height"</span><span class="p">:</span> <span class="s2">"large"</span><span class="p">,</span> <span class="s2">"valuePosition"</span><span class="p">:</span> <span class="s2">"inside"</span><span class="p">}</span>
 </code></pre></div>
@@ -2385,14 +2456,14 @@
 <li><p><strong>条太窄放不下时，数值自动退回条右侧显示</strong>，不会被藏起来 —— 数值必须始终看得见。</p></li>
 <li><p>内嵌数值的字号不会超过面板正文（数值是面板文字的一部分）。</p></li>
 </ul>
-<h3 id="effslot"><span id="32-三值形态effslot"></span>3.2 三值形态（<code class="docutils literal notranslate"><span class="pre">effSlot</span></code>）<a class="headerlink" href="#effslot" title="链接到此标题。">¶</a></h3>
+<h3 id="effslot"><span id="42-三值形态effslot"></span>4.2 三值形态（<code class="docutils literal notranslate"><span class="pre">effSlot</span></code>）<a class="headerlink" href="#effslot" title="链接到此标题。">¶</a></h3>
 <p>声明了 <code class="docutils literal notranslate"><span class="pre">effSlot</span></code> 就是三值形态：条分成三段 —— 当前值填充 / 有效上限未用 / <strong>受损段（红）</strong>。</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"progress"</span><span class="p">,</span> <span class="s2">"slot"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"$bind"</span><span class="p">:</span> <span class="s2">"hp"</span><span class="p">},</span> <span class="s2">"max"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"$bind"</span><span class="p">:</span> <span class="s2">"hpMax"</span><span class="p">},</span>
  <span class="s2">"effSlot"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"$bind"</span><span class="p">:</span> <span class="s2">"effHp"</span><span class="p">}}</span>
 </code></pre></div>
 </div>
 <p>不变式 <code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">&lt;=</span> <span class="pre">current</span> <span class="pre">&lt;=</span> <span class="pre">eff</span> <span class="pre">&lt;=</span> <span class="pre">max</span></code> 被违反时，该进度条进入<strong>占位态</strong>（空轨道 + 数值位 <code class="docutils literal notranslate"><span class="pre">—</span></code>）。</p>
-<h3 id="height"><span id="33-条高height-是字高倍数"></span>3.3 条高：<code class="docutils literal notranslate"><span class="pre">height</span></code> 是「字高倍数」<a class="headerlink" href="#height" title="链接到此标题。">¶</a></h3>
+<h3 id="height"><span id="43-条高height-是字高倍数"></span>4.3 条高：<code class="docutils literal notranslate"><span class="pre">height</span></code> 是「字高倍数」<a class="headerlink" href="#height" title="链接到此标题。">¶</a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">height</span></code> 可以写档位名，也可以直接写<strong>倍数</strong>（<code class="docutils literal notranslate"><span class="pre">1</span></code> = 一字高）：</p>
 <table class="docutils data align-default">
 <thead>
@@ -2425,7 +2496,7 @@
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">large</span></code> 高于一字高</strong>：这是&quot;数值写进条里&quot;能读的前提 —— 条比字矮时数值会被裁掉。</p></li>
 <li><p>未知档位 / 非正数 → 降级 <code class="docutils literal notranslate"><span class="pre">normal</span></code>。</p></li>
 </ul>
-<h3 id="id3"><span id="34-实战六条状态条"></span>3.4 实战：六条状态条<a class="headerlink" href="#id3" title="链接到此标题。">¶</a></h3>
+<h3 id="id3"><span id="44-实战六条状态条"></span>4.4 实战：六条状态条<a class="headerlink" href="#id3" title="链接到此标题。">¶</a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">newpkuxkx</span></code> 把精神 / 精力 / 食物 / 气血 / 内力 / 饮水画成六条 <code class="docutils literal notranslate"><span class="pre">large</span></code> 档、数值内嵌的条：</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span class="n">layout</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"text"</span><span class="p">,</span> <span class="s2">"spans"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"text"</span><span class="p">:</span> <span class="s2">"【精神】"</span><span class="p">}]})</span>
 <span class="n">layout</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"progress"</span><span class="p">,</span> <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"jingBar"</span><span class="p">,</span>
@@ -2444,7 +2515,7 @@
 面板保持上一帧不更新（后端日志里能看到原因）。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">thresholds</span></code> 只在 <code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">&lt;=</span> <span class="pre">ratio</span> <span class="pre">&lt;=</span> <span class="pre">1</span></code> 生效；超上限时走档位色。</p></li>
 </ul>
-<h2 id="link-button"><span id="4-link-与-button可点的入口"></span>4. <code class="docutils literal notranslate"><span class="pre">link</span></code> 与 <code class="docutils literal notranslate"><span class="pre">button</span></code>：可点的入口<a class="headerlink" href="#link-button" title="链接到此标题。">¶</a></h2>
+<h2 id="link-button"><span id="5-link-与-button可点的入口"></span>5. <code class="docutils literal notranslate"><span class="pre">link</span></code> 与 <code class="docutils literal notranslate"><span class="pre">button</span></code>：可点的入口<a class="headerlink" href="#link-button" title="链接到此标题。">¶</a></h2>
 <p>两者共用同一个 <code class="docutils literal notranslate"><span class="pre">link</span></code> 动作对象，区别只是外观（link 是文本流的一部分，button 是独立控件）。</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"link"</span><span class="p">,</span> <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"帮助"</span><span class="p">,</span> <span class="s2">"link"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"kind"</span><span class="p">:</span> <span class="s2">"command"</span><span class="p">,</span> <span class="s2">"command"</span><span class="p">:</span> <span class="s2">"help"</span><span class="p">}}</span>
 <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"button"</span><span class="p">,</span> <span class="s2">"label"</span><span class="p">:</span> <span class="s2">"治疗"</span><span class="p">,</span> <span class="s2">"link"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"kind"</span><span class="p">:</span> <span class="s2">"command"</span><span class="p">,</span> <span class="s2">"command"</span><span class="p">:</span> <span class="s2">"use antidote"</span><span class="p">}}</span>
@@ -2470,7 +2541,7 @@
 </table>
 <p><strong>为什么 <code class="docutils literal notranslate"><span class="pre">url</span></code> 不放开绑定</strong>：URL 来自不可信输入，scheme 白名单必须由后端在出参处逐条校验；
 若 <code class="docutils literal notranslate"><span class="pre">url</span></code> 可绑定，后端在出参时看不到最终值，安全边界就没了。</p>
-<h3 id="id4"><span id="41-实战把状态值做成开关"></span>4.1 实战：把状态值做成开关<a class="headerlink" href="#id4" title="链接到此标题。">¶</a></h3>
+<h3 id="id4"><span id="51-实战把状态值做成开关"></span>5.1 实战：把状态值做成开关<a class="headerlink" href="#id4" title="链接到此标题。">¶</a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">newpkuxkx</span></code> 把&quot;距上次饱食多久&quot;做成了可点的链接 —— 点一下就发 <code class="docutils literal notranslate"><span class="pre">fullme</span></code> 命令：</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span class="c1"># layout：文字用 Text 对象承载，颜色仍由 fullmeTone 决定</span>
 <span class="n">layout</span><span class="o">.</span><span class="n">append</span><span class="p">({</span>
@@ -2495,7 +2566,7 @@
 </code></pre></div>
 </div>
 <p>同一个脚本里还有&quot;持续 / 单次&quot;开关（点击发 <code class="docutils literal notranslate"><span class="pre">job</span> <span class="pre">always</span></code>），做法完全一样。</p>
-<h3 id="id5"><span id="42-实战绑定到列表项的命令"></span>4.2 实战：绑定到列表项的命令<a class="headerlink" href="#id5" title="链接到此标题。">¶</a></h3>
+<h3 id="id5"><span id="52-实战绑定到列表项的命令"></span>5.2 实战：绑定到列表项的命令<a class="headerlink" href="#id5" title="链接到此标题。">¶</a></h3>
 <p>路径链接的命令就是该项自己的属性：</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span class="p">{</span>
     <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"list"</span><span class="p">,</span> <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"pathLinks"</span><span class="p">,</span>
@@ -2516,7 +2587,7 @@
 <li><p>URL 型链接的 scheme 非法 → <strong>整条链接被丢弃</strong>（后端出参处过滤）。</p></li>
 <li><p>脚本需要&quot;点击执行复杂逻辑&quot;时，把逻辑注册成一条命令，再用命令型链接指向它。</p></li>
 </ul>
-<h2 id="list"><span id="5-list条数会变的内容"></span>5. <code class="docutils literal notranslate"><span class="pre">list</span></code>：条数会变的内容<a class="headerlink" href="#list" title="链接到此标题。">¶</a></h2>
+<h2 id="list"><span id="6-list条数会变的内容"></span>6. <code class="docutils literal notranslate"><span class="pre">list</span></code>：条数会变的内容<a class="headerlink" href="#list" title="链接到此标题。">¶</a></h2>
 <p><strong>用途</strong>：把&quot;有几条、每条是什么&quot;下沉到 data，layout 只留<strong>子项模板</strong>。</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span class="p">{</span>
     <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"list"</span><span class="p">,</span> <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"jobsList"</span><span class="p">,</span>
@@ -2558,8 +2629,8 @@
 <li><p><strong>不支持嵌套 list</strong>（作用域只有一层）；需要分组用 <code class="docutils literal notranslate"><span class="pre">break</span></code> 分行 + 多个平级 list。</p></li>
 <li><p>子项模板内<strong>不能声明 <code class="docutils literal notranslate"><span class="pre">col</span></code></strong>（模板会渲染多份，列位无意义）。</p></li>
 </ul>
-<h2 id="break-spacer-col"><span id="6-break--spacer--col排版三件套"></span>6. <code class="docutils literal notranslate"><span class="pre">break</span></code> / <code class="docutils literal notranslate"><span class="pre">spacer</span></code> / <code class="docutils literal notranslate"><span class="pre">col</span></code>：排版三件套<a class="headerlink" href="#break-spacer-col" title="链接到此标题。">¶</a></h2>
-<h3 id="break"><span id="61-break换行"></span>6.1 <code class="docutils literal notranslate"><span class="pre">break</span></code>：换行<a class="headerlink" href="#break" title="链接到此标题。">¶</a></h3>
+<h2 id="break-spacer-col"><span id="7-break--spacer--col排版三件套"></span>7. <code class="docutils literal notranslate"><span class="pre">break</span></code> / <code class="docutils literal notranslate"><span class="pre">spacer</span></code> / <code class="docutils literal notranslate"><span class="pre">col</span></code>：排版三件套<a class="headerlink" href="#break-spacer-col" title="链接到此标题。">¶</a></h2>
+<h3 id="break"><span id="71-break换行"></span>7.1 <code class="docutils literal notranslate"><span class="pre">break</span></code>：换行<a class="headerlink" href="#break" title="链接到此标题。">¶</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span class="n">layout</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"break"</span><span class="p">})</span>
 </code></pre></div>
 </div>
@@ -2568,7 +2639,7 @@
 <li><p>连续多个 <code class="docutils literal notranslate"><span class="pre">break</span></code> → 产生空行。</p></li>
 <li><p><strong>面板换行的唯一原语</strong>：<code class="docutils literal notranslate"><span class="pre">text</span></code> 里的 <code class="docutils literal notranslate"><span class="pre">\n</span></code> 不是换行（它最多让单个 widget 内部折行）。</p></li>
 </ul>
-<h3 id="spacer"><span id="62-spacer间隔"></span>6.2 <code class="docutils literal notranslate"><span class="pre">spacer</span></code>：间隔<a class="headerlink" href="#spacer" title="链接到此标题。">¶</a></h3>
+<h3 id="spacer"><span id="72-spacer间隔"></span>7.2 <code class="docutils literal notranslate"><span class="pre">spacer</span></code>：间隔<a class="headerlink" href="#spacer" title="链接到此标题。">¶</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span class="n">layout</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"spacer"</span><span class="p">,</span> <span class="s2">"width"</span><span class="p">:</span> <span class="mi">1</span><span class="p">})</span>
 </code></pre></div>
 </div>
@@ -2577,7 +2648,7 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">width</span></code> 可绑定；缺省 <code class="docutils literal notranslate"><span class="pre">1</span></code>；<code class="docutils literal notranslate"><span class="pre">0</span></code> 表示不占宽度；允许小数。</p></li>
 <li><p><strong>行内没有任何自动间距</strong> —— 所有间隔都靠 <code class="docutils literal notranslate"><span class="pre">spacer</span></code> 显式表达，单位是字符宽（随字号缩放）。</p></li>
 </ul>
-<h3 id="col"><span id="63-col列对齐"></span>6.3 <code class="docutils literal notranslate"><span class="pre">col</span></code>：列对齐<a class="headerlink" href="#col" title="链接到此标题。">¶</a></h3>
+<h3 id="col"><span id="73-col列对齐"></span>7.3 <code class="docutils literal notranslate"><span class="pre">col</span></code>：列对齐<a class="headerlink" href="#col" title="链接到此标题。">¶</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span class="n">layout</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"text"</span><span class="p">,</span> <span class="s2">"col"</span><span class="p">:</span> <span class="mi">38</span><span class="p">,</span> <span class="s2">"spans"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"text"</span><span class="p">:</span> <span class="s2">"【精力】"</span><span class="p">}]})</span>
 </code></pre></div>
 </div>
@@ -2596,7 +2667,7 @@
 <span class="n">layout</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"progress"</span><span class="p">,</span> <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"jingliBar"</span><span class="p">,</span> <span class="o">...</span><span class="p">})</span>
 </code></pre></div>
 </div>
-<h2 id="ansi"><span id="7-ansi-旁路直接透传带色的服务端原文"></span>7. ANSI 旁路：直接透传带色的服务端原文<a class="headerlink" href="#ansi" title="链接到此标题。">¶</a></h2>
+<h2 id="ansi"><span id="8-ansi-旁路直接透传带色的服务端原文"></span>8. ANSI 旁路：直接透传带色的服务端原文<a class="headerlink" href="#ansi" title="链接到此标题。">¶</a></h2>
 <p>服务端原文（战斗伤害、装备描述、状态列表）本来就带 ANSI 颜色码。
 <strong>文本内容里可以直接写 ANSI</strong>，客户端会解析成不同颜色的片段：</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span class="c1"># data：原样透传，不做任何处理</span>
@@ -2639,7 +2710,7 @@
 不会变成协议外的可点元素。</p></li>
 <li><p>语义色的正道仍是 <code class="docutils literal notranslate"><span class="pre">tone</span></code>；ANSI 是给&quot;原文透传&quot;用的旁路，不是样式系统。</p></li>
 </ul>
-<h2 id="id6"><span id="8-text-对象一段文字多段着色"></span>8. Text 对象：一段文字多段着色<a class="headerlink" href="#id6" title="链接到此标题。">¶</a></h2>
+<h2 id="id6"><span id="9-text-对象一段文字多段着色"></span>9. Text 对象：一段文字多段着色<a class="headerlink" href="#id6" title="链接到此标题。">¶</a></h2>
 <p><strong>Text 对象</strong>是与 <code class="docutils literal notranslate"><span class="pre">text</span></code> widget 同形的<strong>内容值</strong>（<code class="docutils literal notranslate"><span class="pre">{&quot;type&quot;:&quot;text&quot;,&quot;spans&quot;:[...]}</span></code>），
 可以放在&quot;本来只接受纯文本&quot;的位置：</p>
 <table class="docutils data align-default">
@@ -2674,7 +2745,7 @@
 放在 <code class="docutils literal notranslate"><span class="pre">button</span></code> 里是按钮前景色。</p></li>
 <li><p>片段里也可以写 ANSI，与普通 span 完全一致。</p></li>
 </ul>
-<h2 id="id7"><span id="9-排错速查"></span>9. 排错速查<a class="headerlink" href="#id7" title="链接到此标题。">¶</a></h2>
+<h2 id="id7"><span id="10-排错速查"></span>10. 排错速查<a class="headerlink" href="#id7" title="链接到此标题。">¶</a></h2>
 <table class="docutils data align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>现象</p></th>
@@ -2725,7 +2796,7 @@
 </tr>
 </tbody>
 </table>
-<h2 id="id8"><span id="待补充需实测--截图"></span>待补充（需实测 / 截图）<a class="headerlink" href="#id8" title="链接到此标题。">¶</a></h2>
+<h2 id="id8"><span id="11-待补充需实测--截图"></span>11. 待补充（需实测 / 截图）<a class="headerlink" href="#id8" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p>七类控件在同一面板里的实拍截图（当前只有总览图 <code class="docutils literal notranslate"><span class="pre">07-status-panel.png</span></code>）。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">valuePosition:</span> <span class="pre">&quot;inside&quot;</span></code> 在 <code class="docutils literal notranslate"><span class="pre">compact</span></code> / <code class="docutils literal notranslate"><span class="pre">normal</span></code> 档下的可读性实测。</p></li>

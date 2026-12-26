@@ -1,16 +1,16 @@
 # 插件
 
 > 应用级扩展：放在 `plugins/` 目录下的 `.py` 文件，通过 `PLUGIN_*` 钩子参与应用与会话生命周期。
-> 适用版本：api_version 0.33.0 · 包 0.27.dev 系列
+> 适用版本：api_version 0.37.1 · 包 0.27.dev 系列
 
-## 本页覆盖
+## 1. 本页覆盖
 - 插件目录与加载时机
 - `PLUGIN_NAME` / `PLUGIN_DESC` 与四个生命周期钩子
 - `#plugins` / `#reload` / `#load` / `#unload` 对插件的语义
 - 插件中可用的 `app` / `session` 接口与清理约定
 - 最小插件示例
 
-## 1. 插件目录与加载
+## 2. 插件目录与加载
 
 - 系统包内可有一个 `plugins/` 目录（包内自带，可能不存在；当前系统**不附带默认插件**）。
 - 用户插件放在**启动目录下的 `plugins/`** 目录中，直接放 `.py` 文件即可。
@@ -21,7 +21,7 @@
 插件是应用级对象，随 `PyMudApp` 创建一次；会话级脚本仍应放在启动目录或 `script/` 包中，用 `#load` / 配置自动加载。两者不要混放。
 ```
 
-## 2. 描述常量与生命周期钩子
+## 3. 描述常量与生命周期钩子
 
 插件文件必须声明：
 
@@ -64,7 +64,7 @@ def PLUGIN_SESSION_DESTROY(session):
     session.delTrigger("plug_hello_tri")
 ```
 
-## 3. 管理命令与重载语义
+## 4. 管理命令与重载语义
 
 | 命令 | 行为 |
 |---|---|
@@ -79,7 +79,7 @@ def PLUGIN_SESSION_DESTROY(session):
 - 插件钩子名称来自 `PLUGIN_NAME` 常量而不是文件名；**如果插件没有声明 `PLUGIN_NAME`，加载会失败并记录日志**。
 - 重载插件会重新执行插件文件顶层代码，模块级变量随之重建；应用全局变量里残留的旧对象不会被自动清理，需要插件自己在钩子里管理。
 
-## 4. 插件里可用的接口与清理约定
+## 5. 插件里可用的接口与清理约定
 
 - 钩子参数 `app` 是应用对象 `PyMudApp`：
   - `app.set_globals(name, value)` / `app.get_globals(name, default=None)` / `app.del_globals(name)`，或点访问 `app.globals`；
@@ -97,6 +97,6 @@ def PLUGIN_SESSION_DESTROY(session):
 插件适合“跨会话共享的管理器 / 全局服务 / 应用级定时任务”。只影响单个会话的玩法逻辑，优先写成普通会话脚本，通过 `IConfig` 管理生命周期更简单。
 ```
 
-## 待补充（需实测 / 截图）
+## 6. 待补充（需实测 / 截图）
 - 放入 `plugins/` 后首次启动的日志与 `#plugins` 输出实拍。
 - `#reload <插件名>` 对已打开会话对象重建效果与旧对象清理实测。

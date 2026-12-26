@@ -166,18 +166,18 @@ onMounted(refresh)
 </script>
 
 <template>
-  <div class="flex h-full min-h-0 flex-col bg-[var(--pymud-window-bg)] text-[13px] text-[var(--pymud-ui-fg)]">
+  <div class="flex h-full min-h-0 flex-col bg-[var(--pymud-window-bg)] pymud-ui-text text-[var(--pymud-ui-fg)]">
     <!-- 筛选行（返回出口在最后一行：「返回会话」按钮；日志视图下按 ESC 也能回） -->
     <div
       class="flex flex-wrap items-end gap-3 border-b border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-3 py-2"
       data-testid="filter-bar"
     >
-      <label class="flex flex-col gap-1 text-[12px] text-[var(--pymud-ui-dim)]">
+      <label class="flex flex-col gap-1 pymud-ui-text-sm text-[var(--pymud-ui-dim)]">
         级别
         <select
           v-model="filters.level"
           data-testid="filter-level"
-          class="border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-2 py-1 text-[13px] text-[var(--pymud-ui-fg)]"
+          class="border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-2 py-1 pymud-ui-text text-[var(--pymud-ui-fg)]"
         >
           <option v-for="lv in LEVEL_OPTIONS" :key="lv || '__all__'" :value="lv">
             {{ lv || '全部' }}
@@ -185,69 +185,69 @@ onMounted(refresh)
         </select>
       </label>
 
-      <label class="flex flex-col gap-1 text-[12px] text-[var(--pymud-ui-dim)]">
+      <label class="flex flex-col gap-1 pymud-ui-text-sm text-[var(--pymud-ui-dim)]">
         logger（精确）
         <input
           v-model="filters.logger"
           data-testid="filter-logger"
           type="text"
           placeholder="如 uvicorn.error"
-          class="w-44 border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-2 py-1 text-[13px] text-[var(--pymud-ui-fg)]"
+          class="w-44 border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-2 py-1 pymud-ui-text text-[var(--pymud-ui-fg)]"
         />
       </label>
 
-      <label class="flex flex-col gap-1 text-[12px] text-[var(--pymud-ui-dim)]">
+      <label class="flex flex-col gap-1 pymud-ui-text-sm text-[var(--pymud-ui-dim)]">
         正文
         <input
           v-model="filters.keyword"
           data-testid="filter-keyword"
           type="text"
           placeholder="模糊匹配"
-          class="w-44 border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-2 py-1 text-[13px] text-[var(--pymud-ui-fg)]"
+          class="w-44 border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-2 py-1 pymud-ui-text text-[var(--pymud-ui-fg)]"
         />
       </label>
 
-      <label class="flex flex-col gap-1 text-[12px] text-[var(--pymud-ui-dim)]">
+      <label class="flex flex-col gap-1 pymud-ui-text-sm text-[var(--pymud-ui-dim)]">
         request_id（精确）
         <input
           v-model="filters.request_id"
           data-testid="filter-request-id"
           type="text"
-          class="w-52 border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-2 py-1 text-[13px] text-[var(--pymud-ui-fg)]"
+          class="w-52 border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-2 py-1 pymud-ui-text text-[var(--pymud-ui-fg)]"
         />
       </label>
 
-      <label class="flex flex-col gap-1 text-[12px] text-[var(--pymud-ui-dim)]">
+      <label class="flex flex-col gap-1 pymud-ui-text-sm text-[var(--pymud-ui-dim)]">
         起始时间
         <input
           v-model="filters.since"
           data-testid="filter-since"
           type="datetime-local"
-          class="border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-2 py-1 text-[13px] text-[var(--pymud-ui-fg)]"
+          class="border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-2 py-1 pymud-ui-text text-[var(--pymud-ui-fg)]"
         />
       </label>
 
-      <label class="flex flex-col gap-1 text-[12px] text-[var(--pymud-ui-dim)]">
+      <label class="flex flex-col gap-1 pymud-ui-text-sm text-[var(--pymud-ui-dim)]">
         结束时间
         <input
           v-model="filters.until"
           data-testid="filter-until"
           type="datetime-local"
-          class="border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-2 py-1 text-[13px] text-[var(--pymud-ui-fg)]"
+          class="border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-2 py-1 pymud-ui-text text-[var(--pymud-ui-fg)]"
         />
       </label>
 
       <div class="flex gap-2">
         <button
           data-testid="filter-query"
-          class="bg-[var(--pymud-ui-accent-2)] px-3 py-1 text-[13px] text-white hover:bg-[var(--pymud-ui-accent)]"
+          class="bg-[var(--pymud-ui-accent-2)] px-3 py-1 pymud-ui-text text-white hover:bg-[var(--pymud-ui-accent)]"
           @click="query"
         >
           查询
         </button>
         <button
           data-testid="filter-reset"
-          class="border border-[var(--pymud-ui-border)] px-3 py-1 text-[13px] text-[var(--pymud-ui-fg)] hover:bg-[var(--pymud-window-hover)]"
+          class="border border-[var(--pymud-ui-border)] px-3 py-1 pymud-ui-text text-[var(--pymud-ui-fg)] hover:bg-[var(--pymud-window-hover)]"
           @click="reset"
         >
           重置
@@ -255,40 +255,40 @@ onMounted(refresh)
         <button
           data-testid="logs-refresh"
           :disabled="loading"
-          class="border border-[var(--pymud-ui-border)] px-3 py-1 text-[13px] text-[var(--pymud-ui-fg)] hover:bg-[var(--pymud-window-hover)] disabled:opacity-50"
+          class="border border-[var(--pymud-ui-border)] px-3 py-1 pymud-ui-text text-[var(--pymud-ui-fg)] hover:bg-[var(--pymud-window-hover)] disabled:opacity-50"
           @click="refresh"
         >
           刷新
         </button>
         <button
           data-testid="logs-back"
-          class="border border-[var(--pymud-ui-border)] px-3 py-1 text-[13px] text-[var(--pymud-ui-fg)] hover:bg-[var(--pymud-window-hover)]"
+          class="border border-[var(--pymud-ui-border)] px-3 py-1 pymud-ui-text text-[var(--pymud-ui-fg)] hover:bg-[var(--pymud-window-hover)]"
           @click="emit('back')"
         >
           返回会话
         </button>
         <button
           data-testid="logs-delete-filtered"
-          class="border border-[var(--pymud-ui-border)] px-3 py-1 text-[13px] text-[var(--pymud-ui-fg)] hover:bg-[var(--pymud-window-hover)]"
+          class="border border-[var(--pymud-ui-border)] px-3 py-1 pymud-ui-text text-[var(--pymud-ui-fg)] hover:bg-[var(--pymud-window-hover)]"
           @click="deleteFiltered"
         >
           删除筛选结果
         </button>
         <button
           data-testid="logs-clear-all"
-          class="border border-[var(--pymud-ui-border)] px-3 py-1 text-[13px] text-[var(--pymud-ui-danger)] hover:bg-[var(--pymud-window-hover)]"
+          class="border border-[var(--pymud-ui-border)] px-3 py-1 pymud-ui-text text-[var(--pymud-ui-danger)] hover:bg-[var(--pymud-window-hover)]"
           @click="clearAll"
         >
           清空全部
         </button>
         <button
           data-testid="logs-compact"
-          class="border border-[var(--pymud-ui-border)] px-3 py-1 text-[13px] text-[var(--pymud-ui-fg)] hover:bg-[var(--pymud-window-hover)]"
+          class="border border-[var(--pymud-ui-border)] px-3 py-1 pymud-ui-text text-[var(--pymud-ui-fg)] hover:bg-[var(--pymud-window-hover)]"
           @click="compact"
         >
           回收空间
         </button>
-        <label class="flex items-center gap-1 text-[12px] text-[var(--pymud-ui-dim)]">
+        <label class="flex items-center gap-1 pymud-ui-text-sm text-[var(--pymud-ui-dim)]">
           <input
             v-model="autoRefresh"
             data-testid="logs-auto"
@@ -304,14 +304,14 @@ onMounted(refresh)
     <p
       v-if="error"
       data-testid="logs-error"
-      class="border-b border-[var(--pymud-ui-border)] bg-[var(--pymud-ui-danger-bg)] px-3 py-1 text-[12px] text-[var(--pymud-ui-danger)]"
+      class="border-b border-[var(--pymud-ui-border)] bg-[var(--pymud-ui-danger-bg)] px-3 py-1 pymud-ui-text-sm text-[var(--pymud-ui-danger)]"
     >
       {{ error }}
     </p>
 
     <!-- 日志表 -->
     <div class="min-h-0 flex-1 overflow-auto">
-      <table class="w-full border-collapse text-left text-[12px]">
+      <table class="w-full border-collapse text-left pymud-ui-text-sm">
         <thead class="sticky top-0 bg-[var(--pymud-window-bg)] text-[var(--pymud-ui-dim)]">
           <tr>
             <th class="border-b border-[var(--pymud-ui-border)] px-3 py-1 font-normal">时间</th>
@@ -341,7 +341,7 @@ onMounted(refresh)
       <p
         v-if="!items.length && !loading && !error"
         data-testid="logs-empty"
-        class="px-3 py-6 text-center text-[13px] text-[var(--pymud-ui-dim)]"
+        class="px-3 py-6 text-center pymud-ui-text text-[var(--pymud-ui-dim)]"
       >
         暂无日志
       </p>
@@ -349,7 +349,7 @@ onMounted(refresh)
 
     <!-- 分页 -->
     <div
-      class="flex items-center gap-3 border-t border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-3 py-1 text-[12px] text-[var(--pymud-ui-dim)]"
+      class="flex items-center gap-3 border-t border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-3 py-1 pymud-ui-text-sm text-[var(--pymud-ui-dim)]"
     >
       <span data-testid="page-info">{{ pageInfo }}</span>
       <span data-testid="logs-db-size">日志库 {{ dbSizeText }}</span>

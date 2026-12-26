@@ -4,7 +4,7 @@ import json
 import re
 from typing import Any
 
-from fastapi import Depends
+from fastapi import Depends, Header
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.dialects.sqlite import insert
@@ -16,7 +16,7 @@ from app_framework.persistence.models import User
 from app_framework.response import ApiResponse, fail, ok
 from pymud.errorcode import ErrorCode, ErrorMessage
 from pymud.i18n import t
-from pymud.models.userprefs import UserPref
+from pymud.models.userprefs import DevicePref, UserPref
 
 
 class PrefValue(BaseModel):
@@ -37,6 +37,15 @@ def _validate_key(key: str) -> ApiResponse | None:
         return fail(ErrorCode.ERR_USER_PREF_KEY_INVALID, t(ErrorMessage.ERR_USER_PREF_KEY_INVALID))
 
 
+def _validate_device_id(device_id: str | None) -> ApiResponse | None:
+    """校验可选的客户端设备标识头；`None` 表示旧式用户级配置路径。"""
+    if device_id is None:
+        return None
+    if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{7,63}", device_id) is None:
+        return fail(ErrorCode.ERR_USER_DEVICE_ID_INVALID, t(ErrorMessage.ERR_USER_DEVICE_ID_INVALID))
+    return None
+
+
 def _serialize(key: str, value: Any) -> str | ApiResponse:
     """写库前校验名称与 JSON 字符长度，中文按字符计数。"""
     error = _validate_key(key)
@@ -48,7 +57,7 @@ def _serialize(key: str, value: Any) -> str | ApiResponse:
     return serialized
 
 
-def _timestamp(pref: UserPref) -> int:
+def _timestamp(pref: UserPref | DevicePref) -> int:
     """SQLite 读出的时间不带时区，须恢复 UTC 后转毫秒。"""
     dt = pref.updated_at
     if dt.tzinfo is None:
@@ -56,26 +65,43 @@ def _timestamp(pref: UserPref) -> int:
     return int(dt.timestamp() * 1000)
 
 
-def _data(pref: UserPref) -> dict:
+def _data(pref: UserPref | DevicePref) -> dict:
     """还原 JSON 类型并输出前端可直接比较的时间。"""
     return {"key": pref.key, "value": json.loads(pref.value), "updated_at": _timestamp(pref)}
 
 
-async def _get_pref(session: AsyncSession, user_id: int, key: str) -> UserPref | ApiResponse:
-    """仅在当前用户范围查找，避免泄露其他用户的配置。"""
+def _scope_filters(user_id: int, key: str | None, device_id: str | None) -> tuple[type[UserPref | DevicePref], list]:
+    """按设备标识选择存储表与过滤条件；``None`` = 旧式用户级配置。"""
+    if device_id is not None:
+        model = DevicePref
+        conditions = [DevicePref.user_id == user_id, DevicePref.device_id == device_id]
+        if key is not None:
+            conditions.append(DevicePref.key == key)
+        return model, conditions
+    conditions = [UserPref.user_id == user_id]
+    if key is not None:
+        conditions.append(UserPref.key == key)
+    return UserPref, conditions
+
+
+async def _get_pref(
+    session: AsyncSession, user_id: int, key: str, device_id: str | None = None
+) -> UserPref | DevicePref | ApiResponse:
+    """仅在当前用户（及当前设备）范围查找，避免泄露其他用户或其它设备的配置。"""
     error = _validate_key(key)
     if error is not None:
         return error
-    pref = await session.scalar(select(UserPref).where(
-        UserPref.user_id == user_id, UserPref.key == key
-    ))
+    model, conditions = _scope_filters(user_id, key, device_id)
+    pref = await session.scalar(select(model).where(*conditions))
     if pref is None:
         return fail(ErrorCode.ERR_USER_PREF_NOT_FOUND, t(ErrorMessage.ERR_USER_PREF_NOT_FOUND))
     return pref
 
 
-async def _upsert(session: AsyncSession, user_id: int, values: dict[str, Any]) -> list[dict] | ApiResponse:
-    """全部校验完成才执行写入，并以单个事务提交整批配置。"""
+async def _upsert(
+    session: AsyncSession, user_id: int, values: dict[str, Any], device_id: str | None = None
+) -> list[dict] | ApiResponse:
+    """全部校验完成才执行写入，并以单个事务提交整批配置（按设备作用域分流）。"""
     serialized = {}
     for key, value in values.items():
         item = _serialize(key, value)
@@ -84,13 +110,23 @@ async def _upsert(session: AsyncSession, user_id: int, values: dict[str, Any]) -
         serialized[key] = item
     result = []
     for key, value in serialized.items():
-        statement = insert(UserPref).values(
-            user_id=user_id, key=key, value=value, updated_at=datetime.now(timezone.utc)
-        )
-        statement = statement.on_conflict_do_update(
-            index_elements=[UserPref.user_id, UserPref.key],
-            set_={"value": statement.excluded.value, "updated_at": statement.excluded.updated_at},
-        ).returning(UserPref)
+        now = datetime.now(timezone.utc)
+        if device_id is not None:
+            statement = insert(DevicePref).values(
+                user_id=user_id, device_id=device_id, key=key, value=value, updated_at=now
+            )
+            statement = statement.on_conflict_do_update(
+                index_elements=[DevicePref.user_id, DevicePref.device_id, DevicePref.key],
+                set_={"value": statement.excluded.value, "updated_at": statement.excluded.updated_at},
+            ).returning(DevicePref)
+        else:
+            statement = insert(UserPref).values(
+                user_id=user_id, key=key, value=value, updated_at=now
+            )
+            statement = statement.on_conflict_do_update(
+                index_elements=[UserPref.user_id, UserPref.key],
+                set_={"value": statement.excluded.value, "updated_at": statement.excluded.updated_at},
+            ).returning(UserPref)
         pref = (await session.scalars(statement)).one()
         result.append(_data(pref))
     await session.commit()
@@ -109,11 +145,14 @@ class UserPrefsProvider(RouterProvider):
         async def list_prefs(
             user: User = Depends(get_current_user),
             session: AsyncSession = Depends(get_db_session),
+            device_id: str | None = Header(default=None, alias="X-Pymud-Client-Id"),
         ):
-            """只列出本用户的配置元信息，按名称排序。"""
-            prefs = await session.scalars(
-                select(UserPref).where(UserPref.user_id == user.id).order_by(UserPref.key)
-            )
+            """只列出本用户（按设备头时为当前设备）的配置元信息，按名称排序。"""
+            error = _validate_device_id(device_id)
+            if error is not None:
+                return error
+            model, conditions = _scope_filters(user.id, None, device_id)
+            prefs = await session.scalars(select(model).where(*conditions).order_by(model.key))
             return ok(data=[
                 {"key": pref.key, "updated_at": _timestamp(pref), "size": len(pref.value)}
                 for pref in prefs
@@ -123,9 +162,13 @@ class UserPrefsProvider(RouterProvider):
         async def get_pref(
             key: str, user: User = Depends(get_current_user),
             session: AsyncSession = Depends(get_db_session),
+            device_id: str | None = Header(default=None, alias="X-Pymud-Client-Id"),
         ):
-            """读取当前用户的一项配置。"""
-            pref = await _get_pref(session, user.id, key)
+            """读取当前用户（当前设备）的一项配置。"""
+            error = _validate_device_id(device_id)
+            if error is not None:
+                return error
+            pref = await _get_pref(session, user.id, key, device_id)
             if isinstance(pref, ApiResponse):
                 return pref
             return ok(data=_data(pref))
@@ -134,9 +177,13 @@ class UserPrefsProvider(RouterProvider):
         async def put_pref(
             key: str, body: PrefValue, user: User = Depends(get_current_user),
             session: AsyncSession = Depends(get_db_session),
+            device_id: str | None = Header(default=None, alias="X-Pymud-Client-Id"),
         ):
-            """创建或覆盖当前用户的一项配置。"""
-            result = await _upsert(session, user.id, {key: body.value})
+            """创建或覆盖当前用户（当前设备）的一项配置。"""
+            error = _validate_device_id(device_id)
+            if error is not None:
+                return error
+            result = await _upsert(session, user.id, {key: body.value}, device_id)
             if isinstance(result, ApiResponse):
                 return result
             return ok(data=result[0])
@@ -145,9 +192,13 @@ class UserPrefsProvider(RouterProvider):
         async def put_prefs(
             body: PrefValues, user: User = Depends(get_current_user),
             session: AsyncSession = Depends(get_db_session),
+            device_id: str | None = Header(default=None, alias="X-Pymud-Client-Id"),
         ):
-            """原子创建或覆盖当前用户的多项配置。"""
-            result = await _upsert(session, user.id, body.values)
+            """原子创建或覆盖当前用户（当前设备）的多项配置。"""
+            error = _validate_device_id(device_id)
+            if error is not None:
+                return error
+            result = await _upsert(session, user.id, body.values, device_id)
             if isinstance(result, ApiResponse):
                 return result
             return ok(data=result)
@@ -156,9 +207,13 @@ class UserPrefsProvider(RouterProvider):
         async def delete_pref(
             key: str, user: User = Depends(get_current_user),
             session: AsyncSession = Depends(get_db_session),
+            device_id: str | None = Header(default=None, alias="X-Pymud-Client-Id"),
         ):
-            """删除当前用户的一项配置，不存在时返回业务错误。"""
-            pref = await _get_pref(session, user.id, key)
+            """删除当前用户（当前设备）的一项配置，不存在时返回业务错误。"""
+            error = _validate_device_id(device_id)
+            if error is not None:
+                return error
+            pref = await _get_pref(session, user.id, key, device_id)
             if isinstance(pref, ApiResponse):
                 return pref
             await session.delete(pref)

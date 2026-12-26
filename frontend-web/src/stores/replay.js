@@ -7,7 +7,7 @@
 // **不含任何终端语义**（宽度矫正 / 折行推算 / 走位）—— 那些由替换层与
 // 行来源层承担（见 `terminal/source/replaySource.ts`）。
 import { defineStore } from 'pinia'
-import { fetchSessionEvents } from '../api/events.js'
+import { fetchSessionEvents, fetchSessionLoggerLogIndex, fetchSessionLoggerLogs } from '../api/events.js'
 import { fetchSessionParams } from '../api/sessions.js'
 import { renderReplayItems, searchLoadedItems } from '../utils/replayRender.js'
 
@@ -51,6 +51,11 @@ function initialSearch() {
 export const useReplayStore = defineStore('replay', {
   state: () => ({
     session: null,
+    //: 回放数据源：'events'（traces 事件）/ 'logger'（命名 Logger 日志）
+    source: 'events',
+    logger: '',
+    loggerRun: '',
+    loggerIndex: [],
     filters: { since: '', until: '', kinds: [] },
     timestamps: 'ms', // 'ms' | 's' | 'off'
     rawView: false,
@@ -92,6 +97,9 @@ export const useReplayStore = defineStore('replay', {
       this.$reset()
       this.session = name || null
       if (!name) return
+      if (options.source === 'logger') this.source = 'logger'
+      if (typeof options.logger === 'string') this.logger = options.logger
+      if (typeof options.loggerRun === 'string') this.loggerRun = options.loggerRun
       if (options.filters) {
         this.filters = {
           since: options.filters.since || '',
@@ -106,6 +114,62 @@ export const useReplayStore = defineStore('replay', {
       }
       this.search = initialSearch()
       await this.loadTabstop()
+      if (this.source === 'logger') await this.loadLoggerIndex()
+      await this.loadInitial()
+    },
+
+    async loadLoggerIndex() {
+      if (!this.session) {
+        this.loggerIndex = []
+        return
+      }
+      const data = await fetchSessionLoggerLogIndex(this.session)
+      this.loggerIndex = Array.isArray(data) ? data : []
+    },
+
+    /** 当前来源使用的取数函数。 */
+    _fetchPage(params) {
+      return this.source === 'logger'
+        ? fetchSessionLoggerLogs(this.session, params)
+        : fetchSessionEvents(this.session, params)
+    },
+
+    /** 切换日志来源：清窗口并重新加载；进入 logger 时清 kind，离开时清 logger 条件。 */
+    async setSource(source) {
+      const next = source === 'logger' ? 'logger' : 'events'
+      if (next === this.source) return
+      this.source = next
+      this.items = []
+      this.total = 0
+      this.hasMore = false
+      this.hasNewer = false
+      this.newestSeq = null
+      this.loaded = false
+      this.error = ''
+      this.search = initialSearch()
+      if (next === 'logger') {
+        this.filters = { ...this.filters, kinds: [] }
+        this.logger = ''
+        this.loggerRun = ''
+        await this.loadLoggerIndex()
+      } else {
+        this.logger = ''
+        this.loggerRun = ''
+        this.loggerIndex = []
+      }
+      await this.loadInitial()
+    },
+
+    async setLogger(name) {
+      this.logger = name || ''
+      this.loggerRun = ''
+      this.search = initialSearch()
+      await this.loadInitial()
+    },
+
+    async setLoggerRun(run) {
+      this.loggerRun = run || ''
+      this.search = initialSearch()
       await this.loadInitial()
     },
 
@@ -121,7 +185,10 @@ export const useReplayStore = defineStore('replay', {
       const params = {}
       if (this.filters.since) params.since = this.filters.since
       if (this.filters.until) params.until = this.filters.until
-      if (Array.isArray(this.filters.kinds) && this.filters.kinds.length) {
+      if (this.source === 'logger') {
+        if (this.logger) params.logger = this.logger
+        if (this.loggerRun) params.run = this.loggerRun
+      } else if (Array.isArray(this.filters.kinds) && this.filters.kinds.length) {
         params.kind = this.filters.kinds
       }
       return params
@@ -178,7 +245,7 @@ export const useReplayStore = defineStore('replay', {
       this.loading = true
       this.error = ''
       try {
-        const data = await fetchSessionEvents(this.session, {
+        const data = await this._fetchPage({
           ...this._filterParams(),
           order: 'desc',
           limit: REPLAY_PAGE_LIMIT,
@@ -216,7 +283,7 @@ export const useReplayStore = defineStore('replay', {
       const minSeq = this.items[0].seq
       this.loading = true
       try {
-        const data = await fetchSessionEvents(this.session, {
+        const data = await this._fetchPage({
           ...this._filterParams(),
           until_seq: minSeq - 1,
           order: 'desc',
@@ -281,7 +348,7 @@ export const useReplayStore = defineStore('replay', {
       }
       this.loading = true
       try {
-        const data = await fetchSessionEvents(this.session, {
+        const data = await this._fetchPage({
           ...this._filterParams(),
           until_seq: target,
           order: 'desc',
@@ -316,7 +383,7 @@ export const useReplayStore = defineStore('replay', {
       const maxSeq = this.items[this.items.length - 1].seq
       this.loading = true
       try {
-        const data = await fetchSessionEvents(this.session, {
+        const data = await this._fetchPage({
           ...this._filterParams(),
           since_seq: maxSeq,
           order: 'asc',
@@ -415,7 +482,7 @@ export const useReplayStore = defineStore('replay', {
       }
       this.search.searching = true
       try {
-        const data = await fetchSessionEvents(this.session, {
+        const data = await this._fetchPage({
           ...this._filterParams(),
           q: text,
           q_mode: nextMode,
