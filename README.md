@@ -9,12 +9,12 @@ Python 原生 MUD 客户端，**2027 版** —— FastAPI 后端 + Vue 3 前端�
 
 | 维度 | 版本 | 权威源 |
 |---|---|---|
-| 包版本 | `0.27.0` | [`pyproject.toml`](pyproject.toml) 的 `[project].version` |
+| 包版本 | `0.27.1` | [`pyproject.toml`](pyproject.toml) 的 `[project].version` |
 | API 版本 | `0.44.0` | [`config/default.yaml`](src/pymud/_data/config/default.yaml) 的 `fastapi.api_version` |
 | 发布日期 | `2026-12-27` | [`src/pymud/constants.py`](src/pymud/constants.py) 的 `PYMUD_APP_RELEASE_DATE` |
 | 内联框架 | `app-framework 0.9.1` | 已随本包内联发布（`src/app_framework/`） |
 
-> 本文档对应版本 `0.27.0`（稳定版）；安装预发布版本需带 `--pre`（pip）或 `--prerelease=allow`（uv）。
+> 本文档对应版本 `0.27.1`（稳定版）；安装预发布版本需带 `--pre`（pip）或 `--prerelease=allow`（uv）。
 > PyPI 上不带预发布标记的旧稳定版可能仍为旧版终端客户端（0.22.x，对应本仓库 `main` 分支）。
 
 ## 特性
@@ -35,7 +35,7 @@ Python 原生 MUD 客户端，**2027 版** —— FastAPI 后端 + Vue 3 前端�
 
 ## 安装
 
-需要 Python >= 3.10。当前目标版本为 `0.27.0`（稳定版）：
+需要 Python >= 3.10。当前目标版本为 `0.27.1`（稳定版）：
 
 ```bash
 # 预发布版需要 --pre / --prerelease=allow；稳定版可省略该参数
@@ -149,6 +149,14 @@ uv build --wheel
 > 本页只记录**用户可见**的版本变更：新增功能、行为变化、破坏性变更与迁移提示。
 > 适用版本：api_version 0.44.0 · 自 0.27 起
 
+## 0.27.1（2026-12-27，相对 0.27.0）
+
+- 修复分屏上半屏消息拼接问题
+- 修复偶发的终端选区滞留问题
+- 修复watcher跨会话误触发问题
+- 增加overview/panel点击跳转时焦点切换命令行
+- 增加移动端触屏单指滚动与长按选词交互功能
+
 ## 1. 本页覆盖
 
 - 新版（0.27 / Web 架构）用户可见的主要变化
@@ -177,7 +185,7 @@ uv build --wheel
 - **服务端日志页**：查看 / 筛选 / 清理后端日志。
 - **终端主题与 BLINK 样式**：9 套内置配色 + 自定义 16 色映射；BLINK 为真闪烁形态（`terminal.blink_mode` 可配 `inverse` / `hidden` / `background`），粗体 / 斜体显示形态可配。主题的背景与前景同时作用于主窗口界面（概览表、状态栏、右侧面板、菜单、命令行等）；上半屏历史窗与触发器预览也跟随主题，彩色文本用主题的 16 色板渲染，与终端观感一致；除脚本编辑器页（`/editor`）外，日志回放页、配置页与各类下拉 / 对话框都跟随主题的明暗切换。
 - **终端分屏滚动**：连续滚动 / 分屏滚动两种模式；分屏上半屏按终端物理行窗口滚动（可切在单条消息中间，`session_view` 等超大载荷也能逐行查看，`PageUp/PageDown` 按上半屏可见行数 − 1 翻页并保留 1 行重叠）。
-- **方向 Pad、键盘按键绑定**：方向罗盘悬浮窗；F 键与小键盘可绑定命令，小键盘可映射到方向 Pad。
+- **方向 Pad、键盘按键绑定**：方向罗盘悬浮窗；方向数据同时识别标准简称与全称（忽略大小写，统一按简称绘制），点击标准方向发送全称（如 `swu` → `southwestup`）；F 键与小键盘可绑定命令，小键盘可映射到方向 Pad。
 - **条件订阅（Watcher）**：基于变量/条件驱动的新自动化能力（旧版没有）。
 - **状态面板重做**：layout + data 双生成器（旧版 `status_maker` 不再存在）；新增会话概览、右侧面板、命令补全预测器。状态面板另支持 **ANSI 旁路**（文本里直接写颜色码，原样透传服务端带色原文）、**Text 对象**（一段文字分段着色）、进度条**数值写进条中间**（`valuePosition`）与**「字高倍数」条高**（`height`）。
 - **GMCP / MSDP / MSSP 数据显示开关**，MUD 协议新增 MCCP2 / MCCP3 压缩支持。

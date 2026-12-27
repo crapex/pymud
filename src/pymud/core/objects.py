@@ -1369,8 +1369,12 @@ class Watcher(BaseObject):
         self.log.debug(f"{self} 缺省命中回调函数被执行.")
 
     def _onMatched(self, event: ConditionMatchedEvent) -> None:
-        """命中事件到达：只处理属于自己的那一条。"""
-        if event.watcher_id != self.id:
+        """命中事件到达：只处理本会话、属于自己的那一条。
+
+        应用级总线上的命中事件带 ``scope``（会话名）；``watcher_id`` 只在会话内
+        唯一（自动 id 各会话都从 ``wri_1`` 起），因此必须同时校验 scope。
+        """
+        if event.scope != self.session.name or event.watcher_id != self.id:
             return
 
         if not self.enabled:

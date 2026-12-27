@@ -19,7 +19,12 @@
 //
 // 本模块属终端内核（src/terminal/），**不 import Vue**。
 
-import { layoutRows, type LayoutOptions, type LinkSpan, type Row } from './rowsource.ts'
+import {
+  layoutRowsWithSpans,
+  type LayoutOptions,
+  type LinkSpan,
+  type Row,
+} from './rowsource.ts'
 
 /** 物理行区间（闭开）。 */
 export interface RowRange {
@@ -174,39 +179,66 @@ export function createMessageListSource(
   messages: Array<string | MessageEntry>,
   options: LayoutOptions,
 ): MessageListSource {
-  const rows: Row[] = []
-  const units: MessageUnit[] = []
-
   const list = Array.isArray(messages) ? messages : []
-  list.forEach((item, index) => {
+  const raws: string[] = []
+  const cuts: number[] = []
+  const links: LinkSpan[] = []
+  let combined = ''
+
+  // 消息内容按原始字节流连续拼接（与写入引擎的 chunk 完全一致）：
+  // 上一条不带换行符（典型：MUD 的 `>` 提示行）→ 下一条继续拼在同一物理行。
+  list.forEach((item) => {
     const entry: MessageEntry = typeof item === 'string' ? { text: item } : (item ?? { text: '' })
     const text = String(entry.text ?? '')
-    const start = rows.length
-    const layoutOptions =
-      Array.isArray(entry.links) && entry.links.length
-        ? { ...options, links: entry.links }
-        : options
-    const messageRows = layoutRows(stripTrailingBreak(text), layoutOptions)
-    rows.push(...messageRows)
-    // 「是否含宽字符」：行宽（格数）大于可见码点数 → 有宽字符。
-    // 码点数按**码点**数（代理对算 1 个），不是 UTF-16 长度。
-    const hasWide = messageRows.some((row) => row.width > [...row.text].length)
-    units.push({ index, rowRange: { start, end: rows.length }, raw: text, hasWide })
+    const offset = combined.length
+    raws.push(text)
+    combined += text
+    if (Array.isArray(entry.links)) {
+      for (const span of entry.links) {
+        if (!span || typeof span !== 'object') continue
+        const start = Number(span.start)
+        const end = Number(span.end)
+        if (!Number.isFinite(start) || !Number.isFinite(end)) continue
+        links.push({ start: offset + start, end: offset + end, uri: span.uri })
+      }
+    }
+    cuts.push(combined.length)
   })
+
+  // 引擎里末尾换行只把光标移到下一行；上半屏的内容行不包含末尾只有光标的那一行
+  // → 只剥掉**整段流末尾**一个行终止符（不能逐条剥，否则 `>` 与后续消息被拆行）。
+  const layoutText = stripTrailingBreak(combined)
+  const clippedCuts = cuts.map((cut) => Math.min(cut, layoutText.length))
+  const layoutOptions =
+    links.length > 0 ? { ...options, links } : options
+  const result = layoutRowsWithSpans(layoutText, layoutOptions, clippedCuts)
+  const rows = result.rows
+  const units: MessageUnit[] = result.spans.map((span, index) => ({
+    index,
+    rowRange: span.rowRange,
+    raw: raws[index] ?? '',
+    hasWide: span.hasWide,
+  }))
 
   /** 找第 row 条物理行归属的消息序号（二分；-1 = 不归属）。 */
   const messageOfRow = (row: number): number => {
     if (!Number.isFinite(row) || row < 0 || row >= rows.length) return -1
+    // 共享物理行（无换行消息与后续消息拼在同一行）时多个 unit 的 rowRange 重叠
+    // → 取「包含该行的最后一条消息」（与 anchorAtRow 取最后起点的口径一致）。
     let lo = 0
     let hi = units.length - 1
+    let found = -1
     while (lo <= hi) {
       const mid = (lo + hi) >> 1
       const unit = units[mid]
-      if (row < unit.rowRange.start) hi = mid - 1
-      else if (row >= unit.rowRange.end) lo = mid + 1
-      else return unit.index
+      if (unit.rowRange.start <= row) {
+        if (unit.rowRange.end > row) found = mid
+        lo = mid + 1
+      } else {
+        hi = mid - 1
+      }
     }
-    return -1
+    return found >= 0 ? units[found].index : -1
   }
 
   const windowByMessages = (anchorIndex: number, count: number): RowRange => {
@@ -222,17 +254,15 @@ export function createMessageListSource(
     if (!units.length) return { start: 0, end: 0 }
     const anchor = Math.max(0, Math.min(units.length - 1, Math.floor(anchorIndex)))
     const capacity = Math.max(1, Math.floor(capacityRows))
+    const end = units[anchor].rowRange.end
     let index = anchor
-    let used = units[index].rowRange.end - units[index].rowRange.start
-    // 往更早的消息扩：再加一条就超容量 → 停（宁可少显示一条，也不切消息）
+    // 往更早的消息扩：覆盖的行数按区间跨度算（共享物理行不重复计数）。
     while (index > 0) {
-      const candidate = units[index - 1]
-      const candidateRows = candidate.rowRange.end - candidate.rowRange.start
-      if (used + candidateRows > capacity) break
+      const start = units[index - 1].rowRange.start
+      if (end - start > capacity) break
       index -= 1
-      used += candidateRows
     }
-    return { start: units[index].rowRange.start, end: units[anchor].rowRange.end }
+    return { start: units[index].rowRange.start, end }
   }
 
   /**

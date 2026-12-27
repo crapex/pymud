@@ -968,6 +968,14 @@ const LONG_PRESS_SLOP_PX = 8
 let longPressTimer = null
 /** 长按的起点（宿主坐标）—— 用来判抖动。 */
 let longPressOrigin = null
+/**
+ * 当前触摸手势（null = 无）。触摸与鼠标/触控笔分流：
+ *   · 单指竖向拖动 → 滚动（pending → scrolling）；
+ *   · 长按不动 → 选词（pending → longpress）；
+ *   · 轻点 → 抬手时走点击语义（pending）；
+ *   · 横向拖动 → 忽略到抬手（ignored，不滚动也不拖选）。
+ */
+let touchGesture = null
 
 /** 取消待触发的长按。 */
 function cancelLongPress() {
@@ -983,20 +991,33 @@ function cancelLongPress() {
  *
  * @param topCell 分屏上半屏的锚点格（`null` = 下半屏 → 走引擎的 `DEEP_PRESS`）
  */
-function startLongPress(clientX, clientY, topCell = null) {
+function startLongPress(clientX, clientY, topCell = null, gesture = null) {
   cancelLongPress()
   longPressOrigin = { x: clientX, y: clientY }
   longPressTimer = setTimeout(() => {
     longPressTimer = null
     longPressOrigin = null
+    if (gesture) {
+      gesture.longPressed = true
+      gesture.mode = 'longpress'
+    }
     if (topCell) {
+      // 上半屏（消息级行）与引擎选区互斥：选中上半屏前清掉引擎选区。
+      clearTopSelection()
+      terminal?.selection?.clear?.()
+      touchSelection.value = false
       // 分屏上半屏（消息级行）：选词走上半屏选区模型（与双击选词同一套纯函数）
       topSelectionState = wordSelectionAt(lastTopRows, topCell, geometry.value.cols)
       scheduleRender()
       return
     }
     if (!terminal) return
-    // 长按 = 选词（引擎的 DEEP_PRESS：按手势锚点所在的词）
+    // 长按 = 选词（引擎的 DEEP_PRESS：按手势锚点所在的词）。
+    // 触摸按下时不再立即 PRESS（单指拖动要滚动）→ 这里先建立锚点再选词。
+    clearTopSelection()
+    if (gesture?.cell) {
+      terminal.selection.pointerDown(gesture.cell, monotonicNowNs(), { keepSelection: true })
+    }
     terminal.selection.deepPress()
     touchSelection.value = true
     if (terminal.selection.changed()) scheduleRender()
@@ -1243,13 +1264,145 @@ function isPrimaryPointerButton(event) {
   return typeof event.button !== 'number' || event.button === 0
 }
 
-/** 指针按下 → 开始拖选（或记下命中的链接）。 */
+/**
+ * 单指竖向位移（像素）→ 复用滚轮滚动链路。
+ *
+ * 语义与触摸滚动一致：手指下移（dy > 0）= 内容下拉 = 上翻历史
+ * → 合成 `deltaY = -dy`（wheel 口径：负 = 上翻）。
+ */
+function scrollByTouchDelta(dy) {
+  const input = Number(dy) || 0
+  if (!input) return false
+  return applyWheelScroll(
+    {
+      deltaY: -input,
+      deltaMode: 0,
+      shiftKey: false,
+      altKey: false,
+      ctrlKey: false,
+    },
+    false,
+  )
+}
+
+/** 触摸按下：只记录起点，等位移/长按判定（不立刻改选区或滚动）。 */
+function onTouchPointerDown(event) {
+  const canvas = canvasEl.value
+  if (!canvas) return
+  // 已有手势进行中（多指触摸的第二根手指）→ 不接管本次手势
+  if (touchGesture !== null) return
+  cancelLongPress()
+  const topCell = topCellAt(event)
+  const cell = topCell ? null : engineCellAt(event)
+  touchGesture = {
+    pointerId: event.pointerId ?? 0,
+    startX: event.clientX,
+    startY: event.clientY,
+    lastY: event.clientY,
+    mode: 'pending',
+    topCell,
+    cell,
+    longPressed: false,
+  }
+  event.preventDefault()
+  try {
+    canvas.setPointerCapture?.(event.pointerId)
+  } catch {
+    // 捕获失败（老浏览器 / happy-dom）→ 不影响主流程。
+  }
+  if (topCell || cell) startLongPress(event.clientX, event.clientY, topCell, touchGesture)
+}
+
+/** 触摸移动：超过抖动阈值后做方向锁 —— 竖向进入滚动，横向忽略；长按后不再滚动。 */
+function onTouchPointerMove(event) {
+  const gesture = touchGesture
+  if (!gesture || (event.pointerId ?? 0) !== gesture.pointerId) return
+  if (gesture.mode === 'longpress' || gesture.mode === 'ignored') return
+  if (gesture.mode === 'pending') {
+    const dx = event.clientX - gesture.startX
+    const dy = event.clientY - gesture.startY
+    if (Math.hypot(dx, dy) <= LONG_PRESS_SLOP_PX) return
+    cancelLongPress()
+    if (Math.abs(dy) <= Math.abs(dx)) {
+      gesture.mode = 'ignored'
+      return
+    }
+    gesture.mode = 'scrolling'
+    // 从起点开始算（含阈值内的位移）→ 内容跟手，不跳变
+    gesture.lastY = gesture.startY
+  }
+  if (gesture.mode !== 'scrolling') return
+  event.preventDefault()
+  const step = event.clientY - gesture.lastY
+  gesture.lastY = event.clientY
+  if (step) scrollByTouchDelta(step)
+}
+
+/** 触摸抬起：滚动/忽略直接收尾；长按保持选区；轻点走点击语义（双击选词等）。 */
+function onTouchPointerUp(event) {
+  const gesture = touchGesture
+  if (!gesture || (event.pointerId ?? 0) !== gesture.pointerId) return
+  touchGesture = null
+  cancelLongPress()
+  pointerPos.value = null
+  try {
+    canvasEl.value?.releasePointerCapture?.(event.pointerId)
+  } catch {
+    // 捕获已不存在 / 浏览器不支持：忽略。
+  }
+  if (event.type === 'pointercancel') return
+  if (gesture.mode === 'scrolling' || gesture.mode === 'ignored') return
+  if (gesture.mode === 'longpress') {
+    // 结束长按手势，选区保留（触摸把手负责继续调整端点）
+    if (!gesture.topCell && terminal?.selection?.dragging?.()) {
+      const cell = engineCellAt(event) ?? gesture.cell
+      terminal.selection.pointerUp(cell)
+    }
+    scheduleRender()
+    return
+  }
+  // pending：未移动、未满 500ms → 轻点（保持既有点击语义）
+  if (gesture.topCell) {
+    clearTopSelection()
+    terminal?.selection?.clear?.()
+    touchSelection.value = false
+    const count = nextTopClickCount(gesture.topCell, monotonicNowNs())
+    if (count === 2) {
+      topSelectionState = wordSelectionAt(lastTopRows, gesture.topCell, geometry.value.cols)
+    } else if (count >= 3) {
+      topSelectionState = lineSelectionAt(gesture.topCell.row, geometry.value.cols)
+    } else {
+      topSelectionState = null
+    }
+    scheduleRender()
+    return
+  }
+  const cell = engineCellAt(event) ?? gesture.cell
+  if (!cell) {
+    scheduleRender()
+    return
+  }
+  clearTopSelection()
+  touchSelection.value = false
+  terminal?.selection?.pointerDown?.(cell, monotonicNowNs(), { keepSelection: false })
+  terminal?.selection?.pointerUp?.(cell)
+  touchSelection.value = Boolean(terminal?.selection?.current?.())
+  scheduleRender()
+}
+
+/**
+ * 指针按下：触摸走单指滚动/长按分支；鼠标与触控笔走拖选（或记下命中的链接）。
+ */
 function onPointerDown(event) {
   if (!terminal) return
   // 右键（button=2）/ 中键（button=1）不参与拖选：真实浏览器里浏览器会在
   // contextmenu 之前先派发 pointerdown → 若在这里清选区，右键菜单就看不到选区，
   // 只能弹浏览器原生菜单（用户 2026-12-25 反馈的缺陷）。
   if (!isPrimaryPointerButton(event)) return
+  if (event.pointerType === 'touch') {
+    onTouchPointerDown(event)
+    return
+  }
   // 分屏上半屏（D22）：消息级行不走引擎选区 → 走独立的「上半屏选区」模型。
   const topCell = topCellAt(event)
   if (topCell) {
@@ -1259,16 +1412,15 @@ function onPointerDown(event) {
     } catch {
       // 捕获失败（老浏览器 / happy-dom）→ 不影响主流程。
     }
-    const touch = event.pointerType === 'touch'
     pointerDownAt = { x: event.clientX, y: event.clientY }
     pointerDragged = false
-    // 跨屏选区只接桌面鼠标/笔（触摸把手另行处理）；新按下即放弃旧跨屏选区。
+    // 跨屏选区只接桌面鼠标/笔；新按下即放弃旧跨屏选区。
     crossSelectionState = null
     crossDragging = false
-    selectionDragOrigin = touch ? null : { pane: 'top', topCell: { row: topCell.row, col: topCell.col } }
-    // D35：上半屏的链接命中（消息级行自带的链接列区间）—— 与下半屏的
-    // `linkTargetAt` 同口径：触摸不判链接（长按/拖选优先）。
-    pointerDownLink = touch ? null : topLinkTargetAt(topCell)
+    selectionDragOrigin = { pane: 'top', topCell: { row: topCell.row, col: topCell.col } }
+    // D35：上半屏的链接命中（消息级行自带的链接列区间）—— 与下半屏
+    // `linkTargetAt` 同口径。
+    pointerDownLink = topLinkTargetAt(topCell)
     cancelLongPress()
     touchSelection.value = false
     // 同一时刻只有一处选区：开始上半屏选择 → 清掉引擎选区。
@@ -1287,8 +1439,6 @@ function onPointerDown(event) {
       // ⚠️ 点了链接时**不清**（「点击不改变选区」，与下半屏同口径）。
       topSelectionState = null
     }
-    // 触摸：长按选词（与下半屏引擎路径同口径；拖动会取消它）
-    if (touch) startLongPress(event.clientX, event.clientY, topCell)
     scheduleRender()
     return
   }
@@ -1297,13 +1447,10 @@ function onPointerDown(event) {
   // 引擎选区开始 → 清掉上半屏 / 跨屏选区（同一时刻只有一处选区）。
   clearTopSelection()
   crossDragging = false
-  selectionDragOrigin =
-    event.pointerType === 'touch'
-      ? null
-      : {
-          pane: 'bottom',
-          bottomCell: { row: cell.row - bottomRowStart(), col: cell.col },
-        }
+  selectionDragOrigin = {
+    pane: 'bottom',
+    bottomCell: { row: cell.row - bottomRowStart(), col: cell.col },
+  }
   // 阻止浏览器自己的拖选（会把文本选中、还会抢走焦点）。
   event.preventDefault()
   // 指针移出画布也要继续收到 move → 捕获指针。
@@ -1312,25 +1459,67 @@ function onPointerDown(event) {
   } catch {
     // 捕获失败（老浏览器 / happy-dom）→ 不影响主流程。
   }
-  const touch = event.pointerType === 'touch'
   pointerDownAt = { x: event.clientX, y: event.clientY }
   pointerDragged = false
-  pointerDownLink = touch ? null : linkTargetAt(cell)
+  pointerDownLink = linkTargetAt(cell)
   // ⚠️ **点了链接时不清旧选区**（「点击不改变选区」）—— 但**照样建立锚点**
   //   （长按选词 / 拖动选区都要用）。
   terminal.selection.pointerDown(cell, monotonicNowNs(), { keepSelection: pointerDownLink !== null })
-  if (touch) {
-    // 触摸：长按选词（拖动会取消它）
-    touchSelection.value = true
-    startLongPress(event.clientX, event.clientY)
-  } else {
-    touchSelection.value = false
+  touchSelection.value = false
+  scheduleRender()
+}
+
+/** 是否还有未收尾的拖选手势（上/下半屏、跨屏、引擎拖选）。 */
+function hasActivePointerGesture() {
+  return (
+    topDragging ||
+    crossDragging ||
+    selectionDragOrigin !== null ||
+    pointerDownAt !== null ||
+    Boolean(terminal?.selection?.dragging())
+  )
+}
+
+/**
+ * 兜底中止滞留手势（pointerup 丢失 -> 焦点切到命令行 / 捕获丢失等）。
+ *
+ * 只结束手势，不扩选、不触发链接激活；已有选区保持不动。
+ */
+function abortStuckPointerGesture(event = null) {
+  cancelLongPress()
+  pointerPos.value = null
+  const wasDragging = Boolean(terminal?.selection?.dragging())
+  topDragging = false
+  topAnchorCell = null
+  crossDragging = false
+  selectionDragOrigin = null
+  pointerDownLink = null
+  pointerDownAt = null
+  pointerDragged = false
+  if (event) {
+    try {
+      canvasEl.value?.releasePointerCapture?.(event.pointerId)
+    } catch {
+      // 捕获已不存在 / 浏览器不支持：忽略
+    }
   }
+  if (wasDragging) terminal?.selection?.pointerUp?.(null)
   scheduleRender()
 }
 
 /** 指针移动 → 拖选中更新选区；顺带做链接的悬停反馈。 */
 function onPointerMove(event) {
+  if (event.pointerType === 'touch') {
+    onTouchPointerMove(event)
+    return
+  }
+  // ⚠️ 鼠标/笔按下后的移动才有拖选语义；buttons=0 说明按键已松开但 pointerup
+  //   丢失（例如焦点切到命令行后画布收不到 up）→ 中止滞留手势，别让之后的
+  //   悬停移动把选区从旧锚点一路拉过去。
+  if (event.buttons === 0 && hasActivePointerGesture()) {
+    abortStuckPointerGesture(event)
+    return
+  }
   // ⚠️ **抖动判定必须最先做** —— 手指移出网格（滚动）时，后面的「格子在不在
   //   网格里」会提前 return → 长按不会被取消 → 用户明明在滚动，500ms 后却
   //   冒出个选词。
@@ -1370,20 +1559,13 @@ function onPointerMove(event) {
     }
     return
   }
-  if (terminal?.selection.dragging()) {
+  if (terminal?.selection?.dragging()) {
     const cell = engineCellAt(event)
     if (!cell) return
-    terminal.selection.pointerMove(cell)
+    terminal?.selection?.pointerMove?.(cell)
     // 拖动中指针形态回到默认（别留着上一次悬停留下的 pointer）。
     const dragCanvas = canvasEl.value
     if (dragCanvas) dragCanvas.style.cursor = ''
-    if (event.pointerType === 'touch') {
-      const host = hostEl.value
-      if (host) {
-        const rect = host.getBoundingClientRect()
-        pointerPos.value = { x: event.clientX - rect.left, y: event.clientY - rect.top }
-      }
-    }
     // 选区变了才排帧 —— 没变就重画是白烧 CPU（拖动时每次指针移动都会走到这）。
     if (terminal.selection.changed()) scheduleRender()
     return
@@ -1391,7 +1573,7 @@ function onPointerMove(event) {
   // ⚠️ **拖动中不做悬停判定** —— ① 拖选时指针形态该是文本形态，不是 pointer；
   //   ② 悬停判定每次要问引擎一次（两次 WASM 调用）→ 拖动时每次移动都问 = 白烧。
   // 悬停反馈：指针形态（D9 的第二层反馈；下划线是常显的第一层）。
-  if (event.pointerType !== 'touch' && terminal) {
+  if (terminal) {
     // D35：上半屏的链接悬停也要判（上半屏行来自消息缓存 → 不能问引擎）。
     const topCell = topCellAt(event)
     const hoverCell = topCell ? null : engineCellAt(event)
@@ -1409,6 +1591,10 @@ function onPointerMove(event) {
 
 /** 指针松开 → 结束拖选；命中链接且没拖动 → 激活链接。 */
 function onPointerUp(event) {
+  if (event.pointerType === 'touch') {
+    onTouchPointerUp(event)
+    return
+  }
   cancelLongPress()
   pointerPos.value = null
   const origin = selectionDragOrigin
@@ -1480,20 +1666,20 @@ function onPointerUp(event) {
     } catch {
       // 同上：拿不到就算了。
     }
-    terminal?.selection.pointerUp(cell)
+    terminal?.selection?.pointerUp?.(cell)
     activateLink(target)
     scheduleRender()
     return
   }
   pointerDownLink = null
   pointerDownAt = null
-  if (!terminal?.selection.dragging()) return
+  if (!terminal?.selection?.dragging()) return
   try {
     canvasEl.value?.releasePointerCapture?.(event.pointerId)
   } catch {
     // 同上：拿不到就算了。
   }
-  terminal.selection.pointerUp(cell)
+  terminal?.selection?.pointerUp?.(cell)
   scheduleRender()
 }
 
@@ -1963,24 +2149,37 @@ function gotoMessage(messageIndex) {
  */
 function onWheel(event) {
   if (!viewport || !wheelReader) return
+  applyWheelScroll(event, true)
+}
+
+/**
+ * 「滚轮等价事件」的统一滚动入口（桌面滚轮 + 触摸单指拖动共用）。
+ *
+ * @param event 含 deltaY / deltaMode 的事件或合成对象
+ * @param preventDefault 是否对原始事件调 preventDefault（触摸合成对象没有该方法）
+ * @returns 是否已处理（连续模式有滚动 / 分屏模式被分屏交互接管）
+ */
+function applyWheelScroll(event, preventDefault) {
+  if (!viewport || !wheelReader) return false
   // 分屏模式：滚轮**优先**交给分屏交互（进入分屏 / 推进锚点）——
   // 引擎视口**锁底不动**（下半屏永远实时最新，专文 §6.2 / §6.3）。
   //
   // 「接管」了才 preventDefault；**没接管**（未展开时向下滚 —— 此时已在底部，
   // 本来就没动作）→ 落回下面的引擎原生路径。
   if (config.scrollMode === 'split' && splitInteraction?.onWheel(event)) {
-    event.preventDefault()
+    if (preventDefault) event.preventDefault()
     scheduleRender()
-    return
+    return true
   }
   // 连续模式：交给引擎的原生视口（客户端不干预，§6.1）
   const lines = wheelReader.linesFor(event)
-  if (!lines) return
-  event.preventDefault()
+  if (!lines) return false
+  if (preventDefault) event.preventDefault()
   viewport.scrollBy(lines)
   syncJumpBottom()
   // 重绘必须紧跟在滚动**之后**：先画后滚 = 画面停在旧视口。
   scheduleRender()
+  return true
 }
 
 /**
@@ -2285,8 +2484,15 @@ onMounted(async () => {
   // 终端画布里的指针才参与选区。
   canvas.addEventListener('pointerdown', onPointerDown)
   canvas.addEventListener('pointermove', onPointerMove)
+  // pointerup 同时在 canvas 与 window 监听：
+  //   - canvas：保持画布自身直接收尾（含未挂到文档的测试环境 / 捕获事件）；
+  //   - window：指针捕获丢失 / 释放落在画布外 / 焦点切到命令行导致画布收不到
+  //     pointerup 时兜底收尾，否则 dragging 会永久为 true，之后的悬停移动就
+  //     从旧锚点一路扩选。onPointerUp 幂等，冒泡到 window 时第二次调用直接返回。
   canvas.addEventListener('pointerup', onPointerUp)
   canvas.addEventListener('pointercancel', onPointerUp)
+  window.addEventListener('pointerup', onPointerUp)
+  window.addEventListener('pointercancel', onPointerUp)
   // ⚠️ **指针离开画布** → 收起触发器提示框（D16）。
   canvas.addEventListener('pointerleave', scheduleHideTriggerTip)
   // 尺寸变化 → 改列数 / 行数（引擎会重排，历史按 renderEpoch 处理）
@@ -2591,6 +2797,8 @@ watch(
 
 onUnmounted(() => {
   disposed = true
+  cancelLongPress()
+  touchGesture = null
   // 待画帧没跑就撤掉（否则卸载后还在画 → 往已释放的画布上写）
   cancelScheduledRender()
   // 键盘调整的待落盘比例：清掉防抖计时并补写最后一个值（不等卸载后的回调）
@@ -2610,6 +2818,8 @@ onUnmounted(() => {
   canvasEl.value?.removeEventListener('pointermove', onPointerMove)
   canvasEl.value?.removeEventListener('pointerup', onPointerUp)
   canvasEl.value?.removeEventListener('pointercancel', onPointerUp)
+  window.removeEventListener('pointerup', onPointerUp)
+  window.removeEventListener('pointercancel', onPointerUp)
   canvasEl.value?.removeEventListener('pointerleave', scheduleHideTriggerTip)
   window.removeEventListener('keydown', onPageKeydown)
   // 注销复制 API（菜单 / 快捷键按 sid 取用；不注销会拿到已死的终端）。
@@ -2634,7 +2844,7 @@ onUnmounted(() => {
     -->
     <canvas
       ref="canvasEl"
-      class="absolute block"
+      class="absolute block touch-none select-none"
       data-test="terminal-canvas"
       :style="{ left: `${geometry.leftOffset}px`, top: `${geometry.topOffset}px` }"
       @contextmenu="onContextMenu"

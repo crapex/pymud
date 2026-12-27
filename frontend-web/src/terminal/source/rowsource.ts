@@ -313,9 +313,38 @@ function applySgr(params: number[], style: TermStyle): TermStyle {
  * - 控制符（宽度 ≤ 0）**不占列、也不进可见文本**；
  * - 折行点：当前列放不下下一个码位时，先断行再放（宽字符占 2 格时同理）。
  */
-export function layoutRows(text: string, options: LayoutOptions): Row[] {
+export interface LayoutSpanRows {
+  /** 该 span 覆盖的物理行区间（闭开）。 */
+  rowRange: { start: number; end: number }
+  /** 该 span 内是否含宽字符（占 2 格的码位）。 */
+  hasWide: boolean
+}
+
+export interface LayoutRowsWithSpansResult {
+  rows: Row[]
+  /** 与输入 cuts 等长：每个切分区间覆盖的物理行范围 + 宽字符标记。 */
+  spans: LayoutSpanRows[]
+}
+
+interface SpanAccumulator {
+  minRow: number | null
+  maxRow: number | null
+  hasWide: boolean
+}
+
+function layoutCore(
+  text: string,
+  options: LayoutOptions,
+  cuts: number[] | null,
+): LayoutRowsWithSpansResult {
   const src = String(text ?? '')
-  if (!src) return []
+  const spanAcc = cuts ? cuts.map<SpanAccumulator>(() => ({ minRow: null, maxRow: null, hasWide: false })) : []
+  if (!src) {
+    return {
+      rows: [],
+      spans: spanAcc.map(() => ({ rowRange: { start: 0, end: 0 }, hasWide: false })),
+    }
+  }
   const cols = Math.max(1, Math.floor(options.cols))
   const tabstop = Math.max(1, Math.floor(options.tabstop ?? DEFAULT_TABSTOP))
 
@@ -328,6 +357,22 @@ export function layoutRows(text: string, options: LayoutOptions): Row[] {
   /** 当前行已累计的链接列区间（闭开）。 */
   let rowLinks: EngineRowLink[] = []
   const linkSpans = Array.isArray(options.links) ? options.links : []
+
+  // ── 消息切分区间（可选）：记录每个 span 触碰的物理行 / 宽字符 ──
+  let spanCursor = 0
+  const spanOf = (offset: number): number => {
+    if (!cuts || cuts.length === 0) return -1
+    while (spanCursor < cuts.length - 1 && offset >= cuts[spanCursor]) spanCursor += 1
+    return spanCursor
+  }
+  const touch = (offset: number, row: number, wide = false): void => {
+    if (!spanAcc.length) return
+    const span = spanAcc[spanOf(offset)]
+    if (!span) return
+    if (span.minRow === null || row < span.minRow) span.minRow = row
+    if (span.maxRow === null || row > span.maxRow) span.maxRow = row
+    if (wide) span.hasWide = true
+  }
 
   /** 某个**输入字符下标**是否落在链接区间里（命中就返回 URI）。 */
   const uriAt = (position: number): string | null => {
@@ -392,6 +437,7 @@ export function layoutRows(text: string, options: LayoutOptions): Row[] {
         flushRow()
         spaces = Math.min(tabstop, cols)
       }
+      touch(index, rows.length, false)
       const tabUri = uriAt(index)
       if (tabUri) addLink(column, spaces, tabUri)
       const blank = ' '.repeat(spaces)
@@ -405,12 +451,14 @@ export function layoutRows(text: string, options: LayoutOptions): Row[] {
       // CRLF = **一次**换行（不是两次）—— 引擎就是这么处理的，MUD 文本又是
       // CRLF 行尾：不合并的话每条消息都会多出一行空行 → 上半屏的行数与
       // 引擎对不上（上下两块的内容错位，专文 §6.4）。
+      touch(index, rows.length, false)
       if (ch === '\r' && src[index + 1] === '\n') index += 1
       flushRow()
       index += 1
       continue
     }
     // 普通文本：按**码点**走（代理对不能拆开）
+    const charStart = index
     const charUri = uriAt(index)
     const codepoint = src.codePointAt(index)!
     const char = String.fromCodePoint(codepoint)
@@ -418,13 +466,67 @@ export function layoutRows(text: string, options: LayoutOptions): Row[] {
     index += char.length
     if (width <= 0) continue
     if (column + width > cols) flushRow()
+    touch(charStart, rows.length, width >= 2)
     if (charUri) addLink(column, width, charUri)
     segmentText += char
     rowText += char
     column += width
   }
   flushRow()
-  return rows
+
+  if (spanAcc.length && rows.length) {
+    // 末尾保留的换行符会让最后的 flushRow 再推一行空行（例如文本以两个换行
+    // 结尾）—— 这一行没有字符触碰它，归到最后一条触碰过行的消息上。
+    const lastRow = rows.length - 1
+    const touchedLast = spanAcc.some((span) => span.maxRow === lastRow)
+    if (!touchedLast) {
+      let lastTouched = -1
+      for (let i = spanAcc.length - 1; i >= 0; i -= 1) {
+        if (spanAcc[i].maxRow !== null) {
+          lastTouched = i
+          break
+        }
+      }
+      if (lastTouched >= 0) {
+        spanAcc[lastTouched].maxRow = lastRow
+      } else {
+        const last = spanAcc.length - 1
+        spanAcc[last].minRow = lastRow
+        spanAcc[last].maxRow = lastRow
+      }
+    }
+  }
+
+  return {
+    rows,
+    spans: spanAcc.map((span) => {
+      if (span.minRow === null || span.maxRow === null) {
+        return { rowRange: { start: rows.length, end: rows.length }, hasWide: false }
+      }
+      return {
+        rowRange: { start: span.minRow, end: span.maxRow + 1 },
+        hasWide: span.hasWide,
+      }
+    }),
+  }
+}
+
+export function layoutRows(text: string, options: LayoutOptions): Row[] {
+  return layoutCore(text, options, null).rows
+}
+
+/**
+ * 连续文本排版 + 按字符切分区间（消息边界）记录各自覆盖的物理行范围。
+ *
+ * `cuts` 为每个区间的**独占结束字符下标**（升序；最后一项通常 = 文本长度）。
+ * 行号空间与 `layoutRows` 完全一致（同一套解析/折行实现）。
+ */
+export function layoutRowsWithSpans(
+  text: string,
+  options: LayoutOptions,
+  cuts: number[],
+): LayoutRowsWithSpansResult {
+  return layoutCore(text, options, Array.isArray(cuts) ? cuts : null)
 }
 
 /** 造一个行来源。 */

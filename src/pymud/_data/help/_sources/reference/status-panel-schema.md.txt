@@ -313,7 +313,7 @@ class PanelConfig(IConfig):
 
 ## 12. 待补充（需实测 / 核对）
 
-- `session.directions` 的标准方向码全集已核实：28 项缩写（`n/s/e/w`、`ne/nw/se/sw`、`nu/su/eu/wu`、`nwd/swd/ned/sed/neu/seu/nwu/swu`、`ed`、`u/d`、`enter/out`）；非标准码会被前端归入「更多方向」下拉，不画扇区。
+- `session.directions` 的标准方向码全集已核实：28 项简称（`n/s/e/w`、`ne/nw/se/sw`、`nu/su/eu/wu`、`nwd/swd/ned/sed/neu/seu/nwu/swu`、`ed`、`u/d`、`enter/out`）；前端同时接受对应全称并忽略大小写（如 `southwestup` / `SWU` → `swu`、`up` → `u`），归一化后去重并按简称绘制，标准方向点击发送全称（`enter`/`out` 原样）；非标准码保持原样归入「更多方向」下拉，不画扇区。
 - `{"flex": N}` 与固定像素宽度混排时的实际分配比例需在不同窗口宽度下实测。
 - 三值形态在 `current > eff` 或 `eff > max` 时前端的钳制结果需截图确认。
 - 前端占位态与未知 widget 占位标记的具体视觉表现需补截图。

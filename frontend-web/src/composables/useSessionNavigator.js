@@ -5,6 +5,7 @@
 //   2) 不在前端标签，但后端存在 → 在焦点分栏打开标签并设为当前（订阅由 Home 的
 //      activeSessionId watch 统一触发）；
 //   3) 前端与后端都没有 → 刷新一次后端会话列表再判断，仍没有则提示并返回 false。
+import { nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import { usePanesStore } from '../stores/panes.js'
 import { useSessionStore } from '../stores/session.js'
@@ -25,6 +26,19 @@ export function useSessionNavigator({ activeView, refreshServerSessions } = {}) 
   }
 
   /**
+   * 跳转到目标会话后把输入焦点交到底部命令行。
+   *
+   * 等一个 nextTick：从日志页切回终端时 CommandLineInput 是 v-if 重新挂载的，
+   * 必须等它挂上后再递增 commandFocusSeq，watcher 才能聚焦到真实输入框。
+   */
+  function focusCommandLine() {
+    if (typeof panes.requestCommandFocus !== 'function') return
+    void nextTick(() => {
+      panes.requestCommandFocus()
+    })
+  }
+
+  /**
    * 切换到指定会话（已有标签则激活，不存在前端标签则按后端会话打开）。
    *
    * @param rawId 会话 id
@@ -40,6 +54,7 @@ export function useSessionNavigator({ activeView, refreshServerSessions } = {}) 
     if (owner) {
       panes.activateTab(owner.id, id)
       focusTerminalView()
+      focusCommandLine()
       return true
     }
 
@@ -59,6 +74,7 @@ export function useSessionNavigator({ activeView, refreshServerSessions } = {}) 
 
     panes.ensureTab(id)
     focusTerminalView()
+    focusCommandLine()
     return true
   }
 
