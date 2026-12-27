@@ -92,3 +92,13 @@ myst_enable_extensions = [
 
 # 生成标题锚点，支持正文里 [文字](#标题锚点) 形式的页内跳转
 myst_heading_anchors = 3
+
+
+def _normalize_language(app, config):
+    """ReadTheDocs 会以 ``-D language=zh-CN`` 覆盖配置；归一为 Sphinx/主题认识的 ``zh``。"""
+    if config.language in {"zh-CN", "zh_CN"}:
+        config.language = "zh"
+
+
+def setup(app):
+    app.connect("config-inited", _normalize_language)
