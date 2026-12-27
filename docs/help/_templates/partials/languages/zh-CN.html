@@ -1,0 +1,3 @@
+{#- 兼容 ReadTheDocs 传入 language=zh-CN（sphinx-immaterial 仅内置 zh.html）。 -#}
+{% import "partials/languages/zh.html" as zh %}
+{% macro t(key) %}{{ zh.t(key) }}{% endmacro %}
