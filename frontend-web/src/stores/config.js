@@ -22,6 +22,8 @@ const TERMINAL_SCROLL_KEYS = ['buffer_lines', 'scroll_mode', 'split_ratio', 'spl
 const TERMINAL_RENDER_KEYS = ['show_cursor', 'padding']
 // 客户端命令输入相关（仍需进 frameConfig 供 client_input 渲染）。
 const CLIENT_KEYS = ['cmd_prefix']
+// 客户端运行时全局开关（状态栏 verbatim 等；不进 frameConfig，只供状态展示）。
+const CLIENT_RUNTIME_KEYS = ['verbatim']
 // 客户端 UI 配置键（不属于终端渲染管线）。
 const CLIENT_UI_KEYS = ['status_display']
 const TERMINAL_DEFAULTS = {
@@ -46,6 +48,7 @@ const CONFIG_KEYS = [
   ...TERMINAL_SCROLL_KEYS.map((key) => `terminal.${key}`),
   ...TERMINAL_RENDER_KEYS.map((key) => `terminal.${key}`),
   ...CLIENT_KEYS.map((key) => `client.${key}`),
+  ...CLIENT_RUNTIME_KEYS.map((key) => `client.${key}`),
   ...CLIENT_UI_KEYS.map((key) => `client.${key}`),
   'client.frontend',
 ]
@@ -155,6 +158,8 @@ export const useConfigStore = defineStore('config', {
       ])),
     }),
     echoInput: (state) => !!state.values['terminal.echo_input'],
+    // 运行时全局开关 client.verbatim（状态栏可点击切换，后端通过 config.reload 同步）
+    verbatim: (state) => state.values['client.verbatim'] === true,
     // GMCP 信息开关：后端默认开（未加载配置时也按「显示」处理），可关。
     gmcpInfo: (state) => state.values['terminal.gmcp_info'] ?? true,
     // MSDP / MSSP 信息开关：与 GMCP 同机制，各自独立，后端默认开。

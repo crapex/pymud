@@ -9,7 +9,9 @@ from pymud.ws.protocol import (
     EventBatchFrame,
     EventPublishFrame,
     HeartbeatFrame,
+    MessageShowFrame,
     MudFrame,
+    ResourceUsageFrame,
     SessionCloseRequestFrame,
     SessionsChangedFrame,
 )
@@ -73,6 +75,34 @@ class MudFramePublisher:
             changed=list(changed),
             requires_restart=requires_restart,
             generation=generation,
+        )
+
+    @staticmethod
+    def build_resource_usage(
+        *,
+        rss_bytes: int | None,
+        cpu_percent: float | None,
+        cpu_count: int,
+        sampled_at: int,
+    ) -> ResourceUsageFrame:
+        """构造进程资源采样广播帧。"""
+        return ResourceUsageFrame(
+            rss_bytes=rss_bytes,
+            cpu_percent=cpu_percent,
+            cpu_count=cpu_count,
+            sampled_at=sampled_at,
+        )
+
+    @staticmethod
+    def build_message_show(
+        *, dialog_id: str, session: str, title: str, text: str
+    ) -> MessageShowFrame:
+        """构造 ``#message`` 全局模态提示帧。"""
+        return MessageShowFrame(
+            dialog_id=dialog_id,
+            session=session,
+            title=title,
+            text=text,
         )
 
     @staticmethod

@@ -388,7 +388,7 @@ class ClientSettings(BaseModel):
     """客户端行为配置：连接协商 / 命令输入 / 变量 / 持久化 / 历史 / 状态窗口。"""
 
     encoding: str = Field("utf8", description="协议协商的客户端编码能力（CHARSET）")
-    verbatim: bool = Field(False, description="是否逐字回显服务端数据（不过滤控制序列）")
+    verbatim: bool = Field(False, description="命令行输入是否原样透传到服务器（不解析命令 / 变量 / 转义）")
     cmd_prefix: str = Field("", description="命令前缀（为空表示无前缀）")
     noparser: str = Field("/", description="不解析的前缀（用于原样显示服务器文本）")
     seperator: str = Field(";", description="命令分隔符")
@@ -598,6 +598,12 @@ class Settings(BaseModel):
     persistence: PersistenceSettings = Field(default_factory=PersistenceSettings, description="会话数据持久化（SQLite）")
     update: UpdateSettings = Field(default_factory=UpdateSettings, description="版本更新检查（仅探查 PyPI，不自动更新）")
     memory: MemorySettings = Field(default_factory=MemorySettings, description="内存监控（tracemalloc，调试用；改动后需重启）")
+
+    @field_validator("language", mode="before")
+    @classmethod
+    def _lock_language(cls, _value: Any) -> str:
+        """界面语言固定 zh-CN：配置页已隐藏该字段，i18n 支持留待下一正式版本。"""
+        return "zh-CN"
 
     @classmethod
     def _read_file_to_dict(cls, file_path: Union[str, Path]) -> dict[str, Any]:

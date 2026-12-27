@@ -1,11 +1,13 @@
 // pymud WS 客户端：全局单例连接 + 下行帧 reducer。
-// 协议见 src/pymud/ws/protocol.py（15 种帧，mud.* 前缀）。
+// 协议见 src/pymud/ws/protocol.py（19 种帧，mud.* 前缀）。
 // 其中 mud.session.close.request 由前端弹确认框，走 UI 回调，不进下行 reducer。
 import { ElMessage } from 'element-plus'
 import { useSessionStore } from '../stores/session.js'
 import { useAuthStore } from '../stores/auth.js'
 import { useConfigStore } from '../stores/config.js'
 import { usePanelsStore } from '../stores/panels.js'
+import { useResourceStore } from '../stores/resource.js'
+import { useMessageDialogStore } from '../stores/messageDialog.js'
 import { renderSessionView } from '../utils/sessionView.js'
 import { STATUS_PROTOCOL_VERSION } from '../utils/statusPanel.js'
 import { wsBase } from '../api/backend.js'
@@ -469,12 +471,46 @@ function normalizeSessionStates(list) {
     .map((s) => {
       const id = s && (s.id || s.name)
       if (!id) return null
-      return { id, label: s.label || id, connected: !!s.connected }
+      return {
+        id,
+        label: s.label || id,
+        connected: !!s.connected,
+        ignore: !!s.ignore,
+      }
     })
     .filter(Boolean)
 }
 
 // ── 帧路由 ───────────────────────────────
+
+/**
+ * 构造命令发送帧：source 缺省 / 未知一律归一为 ui，只有 command_line 标记
+ * 命令行输入（后端仅对该来源在 client.verbatim 开启时原样透传）。
+ */
+export function buildCommandSendFrame(sessionId, text, source = 'ui') {
+  return {
+    type: 'mud.session.command.send',
+    session_id: sessionId,
+    payload: String(text == null ? '' : text).trim(),
+    source: source === 'command_line' ? 'command_line' : 'ui',
+  }
+}
+
+/**
+ * 全局（不绑定会话）下行帧路由：处理进程资源采样与 #message 模态提示，返回 true；
+ * 其余返回 false。走 onmessage 的独立分支，不进 handleFrame 的会话事件分派（未知帧警告）。
+ */
+export function handleGlobalFrame(frame) {
+  if (frame && frame.type === 'mud.app.resource.usage') {
+    useResourceStore().applyUsage(frame)
+    return true
+  }
+  if (frame && frame.type === 'mud.app.message.show') {
+    useMessageDialogStore().enqueue(frame)
+    return true
+  }
+  return false
+}
 
 /** 下行帧 → store（纯 reducer，无 IO，便于单测）：按 frame.type 分派。 */
 export function handleFrame(frame, store, styles = {}) {
@@ -612,10 +648,9 @@ export function useMudSocket() {
     return send({ type: 'mud.session.close.confirm', request_id: requestId, confirmed: !!confirmed })
   }
 
-  /** 发送裸 MUD 命令。 */
-  function sendCommand(sessionId, text) {
-    const payload = String(text == null ? '' : text).trim()
-    return send({ type: 'mud.session.command.send', session_id: sessionId, payload })
+  /** 发送裸 MUD 命令；source 区分命令行回车（command_line）与其它 UI 动作（ui）。 */
+  function sendCommand(sessionId, text, source = 'ui') {
+    return send(buildCommandSendFrame(sessionId, text, source))
   }
 
   /** 命令型链接点击（D7）：独立帧，当前行为与 sendCommand 一致。 */
@@ -635,6 +670,26 @@ export function useMudSocket() {
     const frame = buildCopyFrame(sessionId, kind, text)
     socket.send(JSON.stringify(frame))
     return true
+  }
+
+  /** 修改 L2 运行时全局客户端开关（如 verbatim）；后端成功后广播 config.reload。 */
+  function sendClientSetting(key, value) {
+    if (!key || typeof value !== 'boolean') return false
+    return send({
+      type: 'mud.app.setting.client.set',
+      key: String(key),
+      value,
+    })
+  }
+
+  /** 设置指定会话的全局忽略触发器开关（状态栏点击；后端广播 sessions.changed）。 */
+  function sendSessionIgnore(sessionId, value) {
+    if (!sessionId || typeof value !== 'boolean') return false
+    return send({
+      type: 'mud.session.ignore.set',
+      session_id: sessionId,
+      value,
+    })
   }
 
   function connect() {
@@ -691,6 +746,9 @@ export function useMudSocket() {
       }
       if (frame && frame.type === 'mud.session.close.request') {
         handleCloseRequest(frame)
+        return
+      }
+      if (handleGlobalFrame(frame)) {
         return
       }
       if (frame && frame.type === 'mud.app.config.reload') {
@@ -755,5 +813,16 @@ export function useMudSocket() {
     }
   }
 
-  return { connect, disconnect, subscribe, unsubscribe, sendCommand, sendCloseConfirm, sendLinkClick, sendCopy }
+  return {
+    connect,
+    disconnect,
+    subscribe,
+    unsubscribe,
+    sendCommand,
+    sendCloseConfirm,
+    sendLinkClick,
+    sendCopy,
+    sendClientSetting,
+    sendSessionIgnore,
+  }
 }

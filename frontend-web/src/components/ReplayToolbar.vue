@@ -335,6 +335,15 @@ function submitExport(scope) {
           @change="store.setDisplay('client_input', $event.target.checked)"
         />输入
       </label>
+      <label class="flex items-center gap-1" title="显示触发标记（回放页独立开关，默认开，仅本次打开生效）">
+        <input
+          type="checkbox"
+          data-testid="replay-display-trigger-marks"
+          class="accent-[var(--pymud-ui-accent-2)]"
+          :checked="store.showTriggerMarks"
+          @change="store.setShowTriggerMarks($event.target.checked)"
+        />触发标记
+      </label>
       <label class="flex items-center gap-1" title="显示 watcher 命中调试行">
         <input
           type="checkbox"

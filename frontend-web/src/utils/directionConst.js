@@ -43,6 +43,32 @@ export const FULL_NAMES = {
   wu: 'westup',
 }
 
+// 全称（忽略大小写）→ 简称反查表；enter/out 全称与简称相同。
+export const ABBR_BY_FULL_NAME = Object.fromEntries(
+  Object.entries(FULL_NAMES).map(([abbr, full]) => [full.toLowerCase(), abbr]),
+)
+
+/**
+ * 方向 token 规范化（忽略大小写）：
+ * - 标准简称（含大写/首尾空格）→ 小写简称；
+ * - 标准全称（如 southwestup / SOUTHWESTUP）→ 简称 swu；
+ * - 未知方向码保持 trim 后的原值（不转小写），继续走「更多方向」下拉；
+ * - 非字符串 / 空串 → null。
+ *
+ * @param {unknown} raw
+ * @returns {string | null}
+ */
+export function normalizeDirectionToken(raw) {
+  if (typeof raw !== 'string') return null
+  const token = raw.trim()
+  if (!token) return null
+  const lower = token.toLowerCase()
+  if (STANDARD_CODE_SET.has(lower)) return lower
+  const abbr = ABBR_BY_FULL_NAME[lower]
+  if (abbr) return abbr
+  return token
+}
+
 // 8 个水平方位（真方位角，0° = 正北，顺时针）。
 export const BEARINGS = {
   N: 0,
@@ -80,6 +106,62 @@ export const PAD_LIMITS = {
   max_size: { min: 80, max: 400, default: 160 },
   right_gap: { min: 0, max: 64, default: 12 },
   bottom_gap: { min: 0, max: 64, default: 8 },
+}
+
+// 响应式字号与底栏三列布局基准（默认值对应盘径 160 / 字号 14 的既有视觉）。
+export const PAD_DEFAULT_DIAMETER = PAD_LIMITS.max_size.default
+export const PAD_LABEL_FONT_MIN = 10
+export const PAD_LABEL_FONT_MAX = 16
+// 盘径大于默认值时的原有放大斜率（D × 0.075）。
+export const PAD_LABEL_FONT_GROW_RATIO = 0.075
+// 以下比例均以字号 em 计：14px 时 gap=4px、▾ 最小宽=24px，与旧视觉对齐。
+export const PAD_BAR_GAP_EM = 4 / 14
+export const PAD_BAR_MORE_MIN_EM = 24 / 14
+export const PAD_BAR_COLUMN_COUNT = 3
+
+/**
+ * 方向 Pad 标签字号（环标签与底栏共用）。
+ *
+ * - D < 默认盘径：按 D / 160 比例缩小基准终端字号（下限 PAD_LABEL_FONT_MIN）；
+ * - D >= 默认盘径：沿用原 D × 0.075 放大逻辑（上限 PAD_LABEL_FONT_MAX）；
+ * - 默认盘径处与原公式完全一致。
+ *
+ * @param {number} diameter 盘直径 D（px）
+ * @param {number} termFontSize 终端字号（px）
+ * @returns {number} 字号（px）
+ */
+export function padLabelFontSize(diameter, termFontSize = 13) {
+  const d = Number.isFinite(diameter) && diameter > 0 ? diameter : 0
+  const term = Number.isFinite(termFontSize) && termFontSize > 0 ? termFontSize : 13
+  const scale = Math.min(1, d / PAD_DEFAULT_DIAMETER)
+  return Math.min(
+    PAD_LABEL_FONT_MAX,
+    Math.max(
+      PAD_LABEL_FONT_MIN,
+      Math.max(term * scale, d * PAD_LABEL_FONT_GROW_RATIO),
+    ),
+  )
+}
+
+/**
+ * 底栏三列布局度量（全部由盘径 D 与字号推导）。
+ *
+ * 基准列宽扣除最多三按钮之间的两处 gap：3 × base + 2 × gap = D。
+ * `moreMin` 是最右「更多方向」▾ 被压缩时的最小可点击宽度。
+ *
+ * @param {number} diameter 盘直径 D（px）
+ * @param {number} labelFontSize 底栏字号（px）
+ * @returns {{gap:number, columnBase:number, moreMin:number}}
+ */
+export function padBarMetrics(diameter, labelFontSize) {
+  const d = Number.isFinite(diameter) && diameter > 0 ? diameter : 0
+  const fs = Number.isFinite(labelFontSize) && labelFontSize > 0
+    ? labelFontSize
+    : PAD_LABEL_FONT_MIN
+  const gap = fs * PAD_BAR_GAP_EM
+  const columnBase = Math.max(0, (d - gap * 2) / PAD_BAR_COLUMN_COUNT)
+  const moreMin = fs * PAD_BAR_MORE_MIN_EM
+  return { gap, columnBase, moreMin }
 }
 
 const NS_NAMES = { n: 'north', s: 'south' }

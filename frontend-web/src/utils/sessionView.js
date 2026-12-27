@@ -4,6 +4,7 @@
 import { renderHelpTopicSegments, renderHelpTopicDetail } from './helpLayout.js'
 import { renderObjList, renderVarList } from './varLayout.js'
 import { renderTriggerTest } from './triggerTestLayout.js'
+import { renderMemoryReport } from './memoryLayout.js'
 
 /**
  * kind → 渲染函数。签名 ``(view, opts) => { text, segments }``：
@@ -39,6 +40,11 @@ export const sessionViewRenderers = {
   // 触发器测试报告：后端推命中明细，前端按本地列数排版（无链接语义 → 纯文本）。
   trigger_test: (view, opts) => ({
     text: renderTriggerTest(view, opts.cols),
+    segments: null,
+  }),
+  // #mem 内存监控报告：后端推语义数据（subcommand + 统计项），前端按本地列数排版。
+  memory_report: (view, opts) => ({
+    text: renderMemoryReport(view, opts.cols),
     segments: null,
   }),
 }

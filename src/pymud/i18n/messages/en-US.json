@@ -130,6 +130,7 @@
   "plugins.list": "PYMUD currently has %(count)s plugins loaded, respectively:",
   "plugins.reloaded": "Plugin %(module)s reloaded successfully.",
   "python.exception": "Python execution error: %(error)s",
+  "ws.setting.client.unsupported": "Unsupported client runtime setting: %(setting)s",
   "repeat.invalid": "Current session is not connected or no command has been entered, repeat invalid",
   "object.shall.be.list.or.tuple": "%(name)s names should be tuple or list, other types not accepted",
   "object.shall.be.string": "%(name)s must be string type",

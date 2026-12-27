@@ -77,3 +77,25 @@ export function sameBackend(a, b) {
   const other = normalizeBackend(b)
   return one.host === other.host && one.port === other.port && one.https === other.https
 }
+
+/** 是否为本地回环 / 同源后端地址（空 host = 同源本地，localhost、127.*、::1、0.0.0.0）。 */
+export function isLocalBackendHost(host) {
+  const raw = String(host ?? '').trim().toLowerCase()
+  if (!raw) return true
+  const normalized =
+    raw.startsWith('[') && raw.endsWith(']') ? raw.slice(1, -1) : raw
+  return (
+    normalized === 'localhost' ||
+    normalized.endsWith('.localhost') ||
+    normalized === '::1' ||
+    normalized === '0.0.0.0' ||
+    /^127(?:\.\d{1,3}){3}$/.test(normalized)
+  )
+}
+
+/** 状态栏展示用后端标识：本地回环统一为「本地」，远程显示完整 scheme://host:port。 */
+export function backendLabel(backend = memoryBackend()) {
+  const { host, port, https } = normalizeBackend(backend)
+  if (isLocalBackendHost(host)) return '本地'
+  return `${https ? 'https' : 'http'}://${host}:${port}`
+}

@@ -17,6 +17,7 @@ from app_framework.websocket.manager import ConnectionManager
 from pymud.event import MudEventLike
 from pymud.models.sessions import SessionStateList
 from pymud.ws.downstream import MudFramePublisher
+from pymud.ws.protocol import MudFrame, ResourceUsageFrame
 
 
 logger = logging.getLogger(__name__)
@@ -27,12 +28,14 @@ APP_MESSAGE_BUFFER_LIMIT = 200
 
 @dataclass(slots=True)
 class _OutboundJob:
-    """一条等待发送的出站事件任务。"""
+    """一条等待发送的出站任务（事件或已构造好的下行帧）。"""
 
     session_id: str
-    event: MudEventLike
-    #: True = 只发给该会话的订阅连接；False = 广播给全部活跃连接（APP_MESSAGE）
-    topic: bool
+    event: MudEventLike | None = None
+    #: True = 只发给该会话的订阅连接；False = 广播给全部活跃连接
+    topic: bool = False
+    #: 直接发送的预构造下行帧（如 ``mud.app.message.show``）；非空时忽略 event/topic
+    frame: MudFrame | None = None
 
 
 class MudWSManager(ConnectionManager):
@@ -54,18 +57,42 @@ class MudWSManager(ConnectionManager):
         #: 出站队列 + 唯一发送任务（懒创建；第一条出站事件到位时才启动）
         self._outbox: asyncio.Queue[_OutboundJob] | None = None
         self._dispatcher_task: asyncio.Task | None = None
+        #: 最近一次进程资源采样帧：新连接建立后立即补发，不等下一轮 5s 采样
+        self._last_resource_usage: ResourceUsageFrame | None = None
 
     def connect(self, ws: Any) -> None:
         """登记连接；若离线缓冲非空，异步逐条补发（与实时消息同一种 shape）。
 
         只有最先上线的那条连接会碰到非空缓冲——补发过程中缓冲被逐条取走，
         之后的新连接看到的都是空缓冲（D7：不做多客户端重复补发）。
+        同时若已缓存最近一帧资源采样，向该连接立即补发一次。
         """
         super().connect(ws)
         if self._app_buffer:
             task = asyncio.create_task(self._flush_app_buffer())
             self._flush_tasks.add(task)
             task.add_done_callback(self._flush_tasks.discard)
+        if self._last_resource_usage is not None:
+            try:
+                asyncio.get_running_loop()
+            except RuntimeError:
+                return
+            task = asyncio.create_task(self._send_cached_resource_usage(ws))
+            self._flush_tasks.add(task)
+            task.add_done_callback(self._flush_tasks.discard)
+
+    async def _send_cached_resource_usage(self, ws: Any) -> None:
+        """向单个新连接补发最近一次资源采样帧；失败则注销该连接。"""
+        frame = self._last_resource_usage
+        if frame is None or ws not in self.active_connections:
+            return
+        try:
+            await ws.send_frame(frame)
+        except Exception:  # noqa: BLE001 - 单连接发送失败只影响该连接
+            logger.warning(
+                "WebSocket 补发资源采样帧失败，注销连接", exc_info=True
+            )
+            self.disconnect(ws)
 
     async def _flush_app_buffer(self) -> None:
         """把离线缓冲逐条广播出去，发一条取一条，发完即空。"""
@@ -98,6 +125,26 @@ class MudWSManager(ConnectionManager):
             return
         self._enqueue(_OutboundJob(session_id=session_id, event=event, topic=True))
 
+    def publish_message_show(
+        self,
+        *,
+        dialog_id: str,
+        session: str,
+        title: str,
+        text: str,
+    ) -> bool:
+        """全局广播 ``#message`` 模态提示；无活跃连接时直接丢弃，不进离线缓冲。"""
+        if not self.active_connections:
+            return False
+        frame = MudFramePublisher.build_message_show(
+            dialog_id=dialog_id,
+            session=session,
+            title=title,
+            text=text,
+        )
+        self._enqueue(_OutboundJob(session_id=session, frame=frame))
+        return True
+
     def _enqueue(self, job: _OutboundJob) -> None:
         """把出站任务放进 FIFO 队列，并确保唯一的发送任务已启动。"""
         try:
@@ -129,6 +176,11 @@ class MudWSManager(ConnectionManager):
 
     async def _deliver(self, job: _OutboundJob) -> None:
         """物化并发送单个出站任务；无订阅者的 topic 事件跳过（不物化）。"""
+        if job.frame is not None:
+            await self.broadcast_frame(job.frame)
+            return
+        if job.event is None:
+            return
         if job.topic:
             if self.subscriber_count(job.session_id) == 0:
                 return
@@ -145,6 +197,26 @@ class MudWSManager(ConnectionManager):
         if task is not None and not task.done():
             task.cancel()
             await asyncio.gather(task, return_exceptions=True)
+
+    async def publish_resource_usage(
+        self,
+        *,
+        rss_bytes: int | None,
+        cpu_percent: float | None,
+        cpu_count: int,
+        sampled_at: int,
+    ) -> None:
+        """广播进程资源采样（全局所有连接；无连接时仅缓存最新帧）。"""
+        frame = MudFramePublisher.build_resource_usage(
+            rss_bytes=rss_bytes,
+            cpu_percent=cpu_percent,
+            cpu_count=cpu_count,
+            sampled_at=sampled_at,
+        )
+        self._last_resource_usage = frame
+        if not self.active_connections:
+            return
+        await self.broadcast_frame(frame)
 
     async def publish_sessions(self, state: SessionStateList) -> None:
         """广播会话状态快照。

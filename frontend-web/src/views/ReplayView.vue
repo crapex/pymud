@@ -171,6 +171,7 @@ async function selectSession(name) {
     filters: { ...store.filters, kinds: [...store.filters.kinds] },
     timestamps: store.timestamps,
     rawView: store.rawView,
+    showTriggerMarks: store.showTriggerMarks,
     display: { ...store.display },
   })
 }

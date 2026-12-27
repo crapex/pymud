@@ -20,6 +20,7 @@ import { useAuthStore } from '../stores/auth.js'
 import { useLayoutStore } from '../stores/layout.js'
 import { useConfigStore } from '../stores/config.js'
 import { usePanelsStore } from '../stores/panels.js'
+import { useMessageDialogStore } from '../stores/messageDialog.js'
 import { useMudSocket, setCloseRequestHandler } from '../composables/useMudSocket.js'
 import { useSessionNavigator } from '../composables/useSessionNavigator.js'
 import { getTerminal } from '../composables/terminalRegistry.js'
@@ -61,6 +62,7 @@ import NewSessionDialog from '../components/NewSessionDialog.vue'
 import TriggerTestDialog from '../components/TriggerTestDialog.vue'
 import SearchBar from '../components/SearchBar.vue'
 import ImagePreviewOverlay from '../components/ImagePreviewOverlay.vue'
+import MessageDialog from '../components/MessageDialog.vue'
 import CommandLineInput from '../components/CommandLineInput.vue'
 import RightSidebar from '../components/RightSidebar.vue'
 import StatusBar from '../components/StatusBar.vue'
@@ -71,6 +73,7 @@ const auth = useAuthStore()
 const layout = useLayoutStore()
 const config = useConfigStore()
 const panels = usePanelsStore()
+const messageDialog = useMessageDialogStore()
 const { connect, disconnect, subscribe, unsubscribe, sendCommand, sendCloseConfirm } = useMudSocket()
 useKeyBindings()
 
@@ -346,6 +349,9 @@ onMounted(async () => {
   void ensureDefaultFontLoaded()
   watch(() => config.rightPanels, (list) => panels.initFromConfig(list), { immediate: true })
   window.addEventListener('keydown', onSplitCollapseShortcut)
+  // 比例快捷键用捕获阶段：Firefox 下焦点在命令行 INPUT 时，事件冒泡到 window 前
+  // defaultPrevented 已被置 true（会被处理函数的 defaultPrevented 早退跳过）。
+  window.addEventListener('keydown', onSplitRatioShortcut, true)
   window.addEventListener('keydown', onCopyShortcut)
   window.addEventListener('keydown', onTriggerTestShortcut)
   window.addEventListener('keydown', onLogsEscapeShortcut)
@@ -397,12 +403,14 @@ async function loadWorldData() {
 // 登出走 watch 路径（access 变 null → disconnect），不会到这里。
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onSplitCollapseShortcut)
+  window.removeEventListener('keydown', onSplitRatioShortcut, true)
   window.removeEventListener('keydown', onCopyShortcut)
   window.removeEventListener('keydown', onTriggerTestShortcut)
   window.removeEventListener('keydown', onLogsEscapeShortcut)
   stopFullscreenWatch?.()
   stopFullscreenWatch = null
   setCloseRequestHandler(null)
+  messageDialog.reset()
   disconnect()
 })
 
@@ -441,6 +449,7 @@ watch(
       // 作废在途的世界菜单加载：它回来时已经登出，写回 store 就是「登出后还留着旧菜单」
       worldLoadSeq++
       disconnect()
+      messageDialog.reset()
       // 注销后不清 sessions，是为了保留终端标签和回滚内容；
       // 但世界菜单的数据来自后端，登出后必须清空。
       store.clearWorldData()
@@ -937,6 +946,46 @@ function onSplitCollapseShortcut(event) {
   event.preventDefault()
 }
 
+/**
+ * Alt+= / Alt+-：调整上半屏占比（分屏展开时由活动终端按实际行数每次 ±1 行）。
+ *
+ * 按 `event.code` 匹配（macOS Option 组合下 `event.key` 可能是 `≠` / `–`）；
+ * 忽略编辑器 / 弹窗 / 普通输入框；分屏时命令行输入框（焦点常在终端点击后落到这里）
+ * 放行（与 `onSplitCollapseShortcut` 同口径）。
+ *
+ * ⚠️ 以**捕获阶段**注册（onMounted 里第三个参数 true）：Firefox 焦点在命令行 INPUT
+ *   时，事件在冒泡到 window 前 defaultPrevented 已变为 true；若用冒泡监听会直接早退。
+ */
+function onSplitRatioShortcut(event) {
+  if (!event || event.defaultPrevented || event.isComposing) return
+  if (!event.altKey || event.ctrlKey || event.metaKey) return
+  if (event.repeat) return
+  let direction = 0
+  if (event.code === 'Equal' || event.code === 'NumpadAdd') direction = 1
+  else if (event.code === 'Minus' || event.code === 'NumpadSubtract') direction = -1
+  else if (event.key === '=' || event.key === '+') direction = 1
+  else if (event.key === '-') direction = -1
+  if (!direction) return
+  if (isInEditor(event)) return
+  const target = event.target
+  if (target) {
+    if (target.isContentEditable) return
+    if (typeof target.closest === 'function') {
+      if (target.closest('.el-dialog, [role="dialog"]')) return
+      if (
+        target.closest('input, textarea, select') &&
+        !target.closest('[data-command-line]')
+      ) {
+        return
+      }
+    }
+  }
+  const sid = store.activeSessionId
+  const terminal = sid ? getTerminal(sid) : null
+  if (typeof terminal?.adjustSplitRatio !== 'function') return
+  if (terminal.adjustSplitRatio(direction)) event.preventDefault()
+}
+
 function onCopyShortcut(event) {
   const copyAnsiHit = matchesShortcut(event, 'copyAnsi')
   const copyTextHit = matchesShortcut(event, 'copyText')
@@ -1091,6 +1140,8 @@ async function handleRestart() {
       @created="onSessionCreated"
     />
     <TriggerTestDialog ref="triggerTestRef" v-model="triggerTestVisible" :session-name="store.activeSessionId || ''" />
+    <!-- 全局消息弹窗（#message / #mess 经 WS mud.app.message.show 触发） -->
+    <MessageDialog />
     <!--
       搜索面板（M5 S5.6-b）：AppShell 的**兄弟**节点 —— 浮在终端之上，
       不能被 AppShell 的 overflow-hidden 裁掉（与触发器测试浮窗同款）。

@@ -55,6 +55,25 @@ class WatcherCancelled(ObjectCancelled):
     """
 
 
+def _resolve_var_eval(var_eval: str | None) -> str:
+    """解析变量前缀：显式传入优先，缺省回落到 ClientSettings 模型默认值。"""
+    if var_eval is not None:
+        return var_eval
+    from pymud.models.settings import ClientSettings
+
+    default = ClientSettings.model_fields["var_eval"].default
+    return default if isinstance(default, str) else ""
+
+
+def _is_var_token(token: str, var_eval: str) -> bool:
+    """判断单个 token 是否为变量引用（系统 ``%`` 或用户自定义前缀）。"""
+    if not token:
+        return False
+    if token.startswith("%"):
+        return True
+    return bool(var_eval) and token.startswith(var_eval)
+
+
 class CodeLine:
     """
     PyMUD中可执行的代码块（单行），不应由脚本直接调用。
@@ -62,7 +81,7 @@ class CodeLine:
     """
 
     @classmethod
-    def create_line(cls, line: str):
+    def create_line(cls, line: str, *, var_eval: str | None = None):
         hasvar = False
         code_params = []
         arg = ""
@@ -114,9 +133,13 @@ class CodeLine:
 
             if arg:
                 code_params.append(arg)
-                # TODO: 这里有点问题，配置中自定义的变量前导暂时没有传递过来，先写成空字符串再说
-                if arg[0] in ("%", ""):
-                    hasvar = True
+
+            prefix = _resolve_var_eval(var_eval)
+            hasvar = any(
+                _is_var_token(token, prefix)
+                for token in code_params
+                if token != "#"
+            )
 
             syncmode = "dontcare"
             if len(code_params) >= 2:
@@ -134,9 +157,11 @@ class CodeLine:
         else:
             return "dontcare", hasvar, tuple()
 
-    def __init__(self, _code: str) -> None:
+    def __init__(self, _code: str, *, var_eval: str | None = None) -> None:
         self.__code = _code
-        self.__syncmode, self.__hasvar, self.code = CodeLine.create_line(_code)
+        self.__syncmode, self.__hasvar, self.code = CodeLine.create_line(
+            _code, var_eval=var_eval
+        )
 
     @property
     def length(self):
@@ -145,6 +170,15 @@ class CodeLine:
     @property
     def hasvar(self):
         return self.__hasvar
+
+    def has_var(self, var_eval: str | None = None) -> bool:
+        """按给定前缀判断整行是否包含变量引用（权威判断）。"""
+        prefix = _resolve_var_eval(var_eval)
+        return any(
+            _is_var_token(token, prefix)
+            for token in self.code
+            if token != "#"
+        )
 
     @property
     def commandText(self):
@@ -160,6 +194,9 @@ class CodeLine:
     def expand(self, session: Session, *args, **kwargs):
         new_code_str = self.__code
         new_code = []
+        var_eval = session.context.client.var_eval
+        # expand 是变量前缀的权威解析点：顺便刷新构造期缓存
+        self.__hasvar = self.has_var(var_eval)
 
         line = kwargs.get("line", None) or session.getVariable("%line", "None")
         raw = kwargs.get("raw", None) or session.getVariable("%raw", "None")
@@ -192,9 +229,9 @@ class CodeLine:
                 new_code.append(item_val)
                 new_code_str = new_code_str.replace(item, f"{item_val}", 1)
 
-            # 非系统变量，默认为@开头，在变量明前加@引用
-            elif item[0] == session.context.client.var_eval:
-                item_val = session.getVariable(item[1:], "")
+            # 非系统变量，按会话配置的 var_eval 前缀（默认 @）引用
+            elif var_eval and item.startswith(var_eval):
+                item_val = session.getVariable(item[len(var_eval):], "")
                 new_code.append(item_val)
                 new_code_str = new_code_str.replace(item, f"{item_val}", 1)
 
@@ -217,7 +254,7 @@ class CodeBlock:
     """
 
     @classmethod
-    def create_block(cls, code: str) -> tuple:
+    def create_block(cls, code: str, *, var_eval: str | None = None) -> tuple:
         "创建代码块，并返回对象自身"
         # 若block由{}包裹，则去掉大括号直接分解
 
@@ -250,17 +287,17 @@ class CodeBlock:
             code_lines.append(line)
 
         if len(code_lines) == 1:
-            return (CodeLine(code),)
+            return (CodeLine(code, var_eval=var_eval),)
         else:
             codes = []
             for line in code_lines:
-                codes.extend(CodeBlock.create_block(line))
+                codes.extend(CodeBlock.create_block(line, var_eval=var_eval))
 
             return tuple(codes)
 
-    def __init__(self, code) -> None:
+    def __init__(self, code, *, var_eval: str | None = None) -> None:
         self.__code = code
-        self.codes = CodeBlock.create_block(code)
+        self.codes = CodeBlock.create_block(code, var_eval=var_eval)
 
         self.__syncmode = "dontcare"
 
@@ -833,7 +870,7 @@ class SimpleAlias(Alias):
 
     def __init__(self, session, patterns, code, *args, **kwargs):
         self._code = code
-        self._codeblock = CodeBlock(code)
+        self._codeblock = CodeBlock(code, var_eval=session.context.client.var_eval)
         super().__init__(session, patterns, *args, **kwargs)
 
     def onSuccess(self, id, line, wildcards):
@@ -905,7 +942,7 @@ class SimpleTrigger(Trigger):
 
     def __init__(self, session, patterns, code, *args, **kwargs):
         self._code = code
-        self._codeblock = CodeBlock(code)
+        self._codeblock = CodeBlock(code, var_eval=session.context.client.var_eval)
         super().__init__(session, patterns, *args, **kwargs)
 
     def onSuccess(self, id, line, wildcards):
@@ -1220,7 +1257,7 @@ class SimpleTimer(Timer):
 
     def __init__(self, session, code, *args, **kwargs):
         self._code = code
-        self._codeblock = CodeBlock(code)
+        self._codeblock = CodeBlock(code, var_eval=session.context.client.var_eval)
         super().__init__(session, *args, **kwargs)
 
     def onSuccess(self, id):
@@ -1586,7 +1623,7 @@ class SimpleWatcher(Watcher):
         **kwargs,
     ):
         self._code = code
-        self._codeblock = CodeBlock(code)
+        self._codeblock = CodeBlock(code, var_eval=session.context.client.var_eval)
         super().__init__(session, condition, *args, **kwargs)
 
     def onSuccess(self, id, event):

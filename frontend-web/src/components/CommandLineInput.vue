@@ -143,7 +143,7 @@ function submit() {
   const sessionId = store.activeSessionId ?? ''
 
   // 发送后保留原始输入：历史消息、自动补全和重新提交都需要继续使用它。
-  sendCommand(sessionId, text.value)
+  sendCommand(sessionId, text.value, 'command_line')
   refreshHistory(store.activeSessionId)
   resetHistoryNav()
   closePanels()

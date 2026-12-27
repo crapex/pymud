@@ -8,6 +8,7 @@ import {
   LEVEL_ORDER,
   STANDARD_CODE_SET,
   decomposeCode,
+  normalizeDirectionToken,
 } from './directionConst.js'
 
 // 盘面半径（SVG 用户坐标）。调用方用 viewBox="-100 -100 200 200"。
@@ -20,8 +21,8 @@ function collectSpatialDirs(codes) {
   if (!Array.isArray(codes)) return { dirs, hubs }
   const seen = new Set()
   for (const raw of codes) {
-    if (typeof raw !== 'string') continue
-    const code = raw.trim()
+    // 同时接受简称与全称（忽略大小写），统一按简称生成几何区域。
+    const code = normalizeDirectionToken(raw)
     if (!code || seen.has(code) || !STANDARD_CODE_SET.has(code)) continue
     seen.add(code)
     const dir = decomposeCode(code)

@@ -7,13 +7,15 @@ import { useConfigStore } from '../stores/config.js'
 import { useMudSocket } from '../composables/useMudSocket.js'
 import { splitDirectionTokens } from '../utils/directionTokens.js'
 import { directionLayout } from '../utils/directionLayout.js'
-import { PAD_BAR_HEIGHT_RATIO, fullNameOf } from '../utils/directionConst.js'
+import {
+  FULL_NAMES,
+  PAD_BAR_HEIGHT_RATIO,
+  fullNameOf,
+  padLabelFontSize,
+  padBarMetrics,
+} from '../utils/directionConst.js'
 import { termFontSize } from '../termFont.js'
 import DirectionPadMore from './DirectionPadMore.vue'
-
-// 标签用真实 px 字号（HTML，不参与 viewBox 缩放），下限/上限见任务 fix-pad-4。
-const LABEL_MIN_FS = 10
-const LABEL_MAX_FS = 16
 
 const props = defineProps({
   sessionId: { type: String, default: '' },
@@ -60,23 +62,31 @@ const geom = computed(() => {
 const visible = computed(() => !!geom.value?.visible)
 const diameter = computed(() => Number(geom.value?.diameter) || 0)
 
-// 视觉字号 = 真实 px，至少跟住 xterm 字号；盘变大时才允许超过，且封顶 16。
-// 环标签与底栏文字（enter/out 等）共用同一个字号，保证视觉一致。
-const labelFontSize = computed(() => {
-  const term = Number(termFontSize.value) || 13
-  return Math.min(LABEL_MAX_FS, Math.max(LABEL_MIN_FS, Math.max(term, diameter.value * 0.075)))
-})
+// 视觉字号 = 真实 px：D < 默认盘径时按 D/160 比例缩小（下限 10px），
+// D > 默认盘径时沿用原 D×0.075 放大（上限 16px）；环标签与底栏共用同一字号。
+const labelFontSize = computed(() => padLabelFontSize(diameter.value, termFontSize.value))
 
 // enter/out 底栏高度 = 四环全满时单环径向厚度 = R / 4 = D / 8。
 const barHeight = computed(() => (hasBar.value ? diameter.value * PAD_BAR_HEIGHT_RATIO : 0))
+
+// 底栏最多三个按钮（enter / out / ▾）：基准列宽扣除两处 gap；▾ 可压缩至 moreMin。
+const barMetrics = computed(() => padBarMetrics(diameter.value, labelFontSize.value))
+
+// CSS 变量统一按 3 位小数输出，避免无意义的浮点尾数进 DOM。
+function cssPx(value) {
+  return `${Number(Number(value).toFixed(3))}px`
+}
 
 const rootStyle = computed(() => ({
   position: 'absolute',
   right: `${Number(geom.value?.right) || 0}px`,
   bottom: `${Number(geom.value?.bottom) || 0}px`,
   width: `${diameter.value}px`,
-  '--pymud-pad-bar-height': `${barHeight.value}px`,
-  '--pymud-pad-label-font-size': `${labelFontSize.value}px`,
+  '--pymud-pad-bar-height': cssPx(barHeight.value),
+  '--pymud-pad-label-font-size': cssPx(labelFontSize.value),
+  '--pymud-pad-bar-gap': cssPx(barMetrics.value.gap),
+  '--pymud-pad-col-base': cssPx(barMetrics.value.columnBase),
+  '--pymud-pad-more-min': cssPx(barMetrics.value.moreMin),
 }))
 
 // 标签绝对定位在盘上；角宽不足时沿半径旋转，避免相邻文字压叠（docs §5.3）。
@@ -100,7 +110,8 @@ function labelStyle(r) {
 
 function onDirectionClick(code) {
   if (!targetSessionId.value || !code) return
-  sendCommand(targetSessionId.value, code)
+  // 绘制/标签用简称，点击统一发送全称（enter/out 无独立全称，原样发送）。
+  sendCommand(targetSessionId.value, FULL_NAMES[code] || code)
 }
 </script>
 
@@ -125,6 +136,7 @@ function onDirectionClick(code) {
           class="pad-sector pointer-events-auto"
           :d="r.path"
           :data-dir="r.code"
+          :data-testid="`pad-sector-${r.code}`"
           :title="fullNameOf(r.code)"
           @click="onDirectionClick(r.code)"
         />
@@ -164,7 +176,6 @@ function onDirectionClick(code) {
       >
         out
       </button>
-      <div class="pad-bar-spacer" />
       <DirectionPadMore :session-id="targetSessionId" :items="extraCodes" />
     </div>
   </div>
@@ -210,16 +221,22 @@ function onDirectionClick(code) {
 .direction-pad-bar {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--pymud-pad-bar-gap, 4px);
   width: 100%;
+  flex-wrap: nowrap;
+  /* 极端小盘径下最小内容宽仍超出 D 时：不换行/不滚动，保持单行向右溢出绘制。 */
+  overflow: visible;
 }
 .pad-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 40px;
+  /* 默认占三列基准宽；内容更宽时按内容扩张（不压缩）。 */
+  flex: 0 0 auto;
+  width: auto;
+  min-width: var(--pymud-pad-col-base, 40px);
   height: var(--pymud-pad-bar-height, 22px);
-  padding: 0 6px;
+  padding: 0 0.428571em;
   font-size: var(--pymud-pad-label-font-size, var(--pymud-ui-font-size, 14px));
   line-height: 1;
   font-family: var(--pymud-ui-font-family, system-ui, sans-serif);
@@ -232,8 +249,5 @@ function onDirectionClick(code) {
 .pad-action:hover {
   background: var(--pymud-ui-surface-2);
   border-color: var(--pymud-ui-accent);
-}
-.pad-bar-spacer {
-  flex: 1;
 }
 </style>

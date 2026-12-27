@@ -1,7 +1,7 @@
 # 常见问题（FAQ）
 
 > 按现象查原因与解决步骤：启动、账号、会话、配置、存档、脚本、回放与日志。
-> 适用版本：api_version 0.38.0 · 自 0.27 起
+> 适用版本：api_version 0.44.0 · 自 0.27 起
 
 ## 1. 本页覆盖
 
@@ -87,7 +87,7 @@
 | 脚本报错去哪看？ | 终端错误行与「服务端日志」页；在方法上加 `@exception` 可捕获并打印异常而不中断后续触发 |
 | `SimpleCommand` 的回调怎么写？ | 它是**关键字参数**：`onSuccess(name=..., cmd=..., line="", wildcards=[])`、`onFailure(...)`、`onTimeout(name=..., cmd=..., timeout=...)` |
 | 自己写的命令（Command）怎么被触发、怎么调？ | 输入文本匹配它的 `patterns` 即可；脚本里调用用 `await session.cmds.<id>.execute("...")`。详见 [命令对象（Command）](scripting/command.md) |
-| `#message` 为什么没反应？ | 该命令当前为空实现（原弹窗在 Web 化后尚未补上）；需要提示用户可用 `session.broadcast(...)` 推送到右侧面板，或写入终端 |
+| `#message` 为什么没反应？ | `#message` / `#mess` 会向所有在线前端弹出模态提示（非阻塞，不写终端 / 历史；无在线前端时不缓存、不补发）。若需要可回看的消息，请用 `session.broadcast(...)` 推送右侧面板或写入终端 |
 | `#echo` / `#clear` 怎么用？ | `#echo` 等价 `#test`（模拟收到文本以触发触发器）；`#clear` / `#cls` 清空当前会话终端显示 |
 
 ## 8. 回放与日志

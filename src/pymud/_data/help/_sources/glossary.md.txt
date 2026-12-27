@@ -1,7 +1,7 @@
 # 术语表
 
 > 文档与会话中出现的关键概念、缩写与默认值速查。
-> 适用版本：api_version 0.38.0 · 自 0.27 起
+> 适用版本：api_version 0.44.0 · 自 0.27 起
 
 ## 1. 本页覆盖
 
@@ -101,7 +101,7 @@
 | 命令补全 | Completion | 输入预测函数 `setCompletionPredictor`；`CompletionResult` 可覆盖 `auto_show` / `digit_select` |
 | 按键绑定 | Key bindings | `client.frontend.keys.bindings` 静态绑定 + `pad_numpad` 小键盘→方向 Pad 映射 |
 | 右侧面板 | Right panel | 由 `session.broadcast` 推送消息 / 图片的侧栏区域（`client.frontend.right_panels`） |
-| 触发标记 | Trigger mark | 终端与回放页**行尾**最后一列的 ⚡（渲染层装饰，不占正文列），悬停看触发器详情 |
+| 触发标记 | Trigger mark | 终端与回放页**行尾**最后一列的 ⚡（渲染层装饰，不占正文列），悬停看触发器详情；回放页有独立局部开关（默认开） |
 | 条件命中调试行 | Watcher debug | 前端把 `watcher_fired` 渲染为调试行；受 `terminal.watcher_debug` 控制 |
 
 ## 7. 配置与数据

@@ -59,6 +59,9 @@ export const useReplayStore = defineStore('replay', {
     filters: { since: '', until: '', kinds: [] },
     timestamps: 'ms', // 'ms' | 's' | 'off'
     rawView: false,
+    // 回放页触发标记：独立于全局 Settings 的 terminal.show_trigger_marks，
+    // 默认开、仅本次回放页打开期间生效（不落盘、不同步 URL）。
+    showTriggerMarks: true,
     display: { ...DEFAULT_DISPLAY },
     items: [],
     total: 0,
@@ -109,6 +112,7 @@ export const useReplayStore = defineStore('replay', {
       }
       if (['ms', 's', 'off'].includes(options.timestamps)) this.timestamps = options.timestamps
       if (typeof options.rawView === 'boolean') this.rawView = options.rawView
+      if (typeof options.showTriggerMarks === 'boolean') this.showTriggerMarks = options.showTriggerMarks
       if (options.display && typeof options.display === 'object') {
         this.display = { ...this.display, ...options.display }
       }
@@ -449,6 +453,13 @@ export const useReplayStore = defineStore('replay', {
       if (next === this.rawView) return
       this.rawView = next
       if (this.items.length) this.render('reflow')
+    },
+
+    /** 回放页局部开关：控制渲染层触发标记；只改本次页面状态，不写 Settings。 */
+    setShowTriggerMarks(value) {
+      const next = !!value
+      if (next === this.showTriggerMarks) return
+      this.showTriggerMarks = next
     },
 
     setDisplay(key, value) {

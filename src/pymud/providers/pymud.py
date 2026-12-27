@@ -51,8 +51,9 @@ if TYPE_CHECKING:
     from pymud.app import PymudFastAPIApp
 
 
-# 配置写入禁区：这三段由框架/启动参数托管，不能通过接口改写
-NON_WRITABLE_CONFIG_SECTIONS = ("fastapi", "appinfo", "default")
+# 配置写入禁区：这些段由框架/启动参数托管，或固定不可改（language 固定 zh-CN），
+# 不能通过接口改写
+NON_WRITABLE_CONFIG_SECTIONS = ("fastapi", "appinfo", "default", "language")
 
 
 def save_settings_to_file(settings: Settings) -> None:
@@ -177,7 +178,7 @@ class PyMudProvider(RouterProvider):
             payload: Dict[str, Any] = Body(...),
             user: User = Depends(get_current_user),
         ) -> ApiResponse:
-            """按点号路径写入配置；fastapi/appinfo/default 段不可修改。"""
+            """按点号路径写入配置；fastapi/appinfo/default/language 段不可修改。"""
             try:
                 # 先全部校验，避免多键写入中途失败留下半套配置
                 pending_writes = [_resolve_write_target(self.settings, key, value) for key, value in payload.items()]
@@ -427,7 +428,14 @@ class PyMudProvider(RouterProvider):
             """会话列表：列出 ``PymudApp.sessions`` 的全部会话标识。"""
             # TODO v0.2 议题 #2：列表项字段（session_id / server / character / 连接状态）
             sessions = self.pymud.sessions
-            payload = SessionStateList.model_validate([{"name": name, "connected": session.connected} for name, session in sessions.items()])
+            payload = SessionStateList.model_validate([
+                {
+                    "name": name,
+                    "connected": session.connected,
+                    "ignore": bool(getattr(session, "ignore", False)),
+                }
+                for name, session in sessions.items()
+            ])
             return ok(payload)
 
         @router.get("/sessions/persisted", response_model=ApiResponse[list[PersistedSessionInfo]])

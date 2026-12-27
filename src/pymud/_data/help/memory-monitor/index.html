@@ -21,7 +21,7 @@
     
     
       
-        <title>内存监控调试 - PyMUD 0.27.0a8 文档</title>
+        <title>内存监控调试 - PyMUD 0.27.0 文档</title>
       
     
     
@@ -73,7 +73,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="页眉">
-    <a href="../" title="PyMUD 0.27.0a8 文档" class="md-header__button md-logo" aria-label="PyMUD 0.27.0a8 文档" data-md-component="logo">
+    <a href="../" title="PyMUD 0.27.0 文档" class="md-header__button md-logo" aria-label="PyMUD 0.27.0 文档" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
@@ -86,7 +86,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            PyMUD 0.27.0a8 文档
+            PyMUD 0.27.0 文档
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -186,12 +186,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="导航栏" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../" title="PyMUD 0.27.0a8 文档" class="md-nav__button md-logo" aria-label="PyMUD 0.27.0a8 文档" data-md-component="logo">
+    <a href="../" title="PyMUD 0.27.0 文档" class="md-nav__button md-logo" aria-label="PyMUD 0.27.0 文档" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 21.5c-1.35-.85-3.8-1.5-5.5-1.5-1.65 0-3.35.3-4.75 1.05-.1.05-.15.05-.25.05-.25 0-.5-.25-.5-.5V6c.6-.45 1.25-.75 2-1 1.11-.35 2.33-.5 3.5-.5 1.95 0 4.05.4 5.5 1.5 1.45-1.1 3.55-1.5 5.5-1.5 1.17 0 2.39.15 3.5.5.75.25 1.4.55 2 1v14.6c0 .25-.25.5-.5.5-.1 0-.15 0-.25-.05-1.4-.75-3.1-1.05-4.75-1.05-1.7 0-4.15.65-5.5 1.5M12 8v11.5c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5V7c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5m1 3.5c1.11-.68 2.6-1 4.5-1 .91 0 1.76.09 2.5.28V9.23c-.87-.15-1.71-.23-2.5-.23q-2.655 0-4.5.84zm4.5.17c-1.71 0-3.21.26-4.5.79v1.69c1.11-.65 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24v-1.5c-.87-.16-1.71-.23-2.5-.23m2.5 2.9c-.87-.16-1.71-.24-2.5-.24-1.83 0-3.33.27-4.5.8v1.69c1.11-.66 2.6-.99 4.5-.99 1.04 0 1.88.08 2.5.24z"/></svg>
     </a>
-    PyMUD 0.27.0a8 文档
+    PyMUD 0.27.0 文档
   </label>
   
     <div class="md-nav__source">
@@ -1585,14 +1585,14 @@
 <h1 id="id1"><span id="内存监控调试"></span>内存监控调试<a class="headerlink" href="#id1" title="链接到此标题。">¶</a></h1>
 <blockquote>
 <div><p>面向使用者和脚本作者：用 Python 标准库 <code class="docutils literal notranslate"><span class="pre">tracemalloc</span></code> 查看 pymud 后端进程的 Python 内存占用与变化，定位 pymud 本体或自定义脚本中的内存泄漏。
-适用版本：api_version 0.38.0 · 自 0.27 起</p>
+适用版本：api_version 0.44.0 · 自 0.27 起</p>
 </div></blockquote>
 <h2 id="id2"><span id="1-适用场景与边界"></span>1. 适用场景与边界<a class="headerlink" href="#id2" title="链接到此标题。">¶</a></h2>
 <ul class="simple">
 <li><p><strong>作用范围</strong>：整个 pymud 后端进程（进程级，所有会话共享同一份监控状态，不按会话隔离）。</p></li>
 <li><p><strong>能看什么</strong>：Python 对象分配的位置（按文件名 / 行号 / 调用栈聚合）、相对基线的增减、GC 追踪对象数、进程 RSS。</p></li>
 <li><p><strong>看不到什么</strong>：<code class="docutils literal notranslate"><span class="pre">tracemalloc</span></code> 只追踪 Python 层内存分配，不包含 C 扩展 / 原生库分配（如 SQLite、zlib）；前端浏览器的 WASM / Canvas 内存也不在后端进程内。发现 Python 内存未明显增长但进程总内存上涨时，结合 <code class="docutils literal notranslate"><span class="pre">#mem</span> <span class="pre">rss</span></code> 与 <code class="docutils literal notranslate"><span class="pre">#mem</span> <span class="pre">status</span></code> 判断；GC 对象统计可辅助发现容器 / 任务 / 触发器未释放。</p></li>
-<li><p><strong>开销</strong>：开启监控会增加一定性能开销（分配追踪 + 栈帧记录），<code class="docutils literal notranslate"><span class="pre">nframe</span></code> 越大开销越高；默认关闭，排查完建议 <code class="docutils literal notranslate"><span class="pre">#mem</span> <span class="pre">off</span></code> 关闭。监控输出中的位置路径会压缩到 40 字符并截断超长部分。</p></li>
+<li><p><strong>开销</strong>：开启监控会增加一定性能开销（分配追踪 + 栈帧记录），<code class="docutils literal notranslate"><span class="pre">nframe</span></code> 越大开销越高；默认关闭，排查完建议 <code class="docutils literal notranslate"><span class="pre">#mem</span> <span class="pre">off</span></code> 关闭。输出中的过长路径由前端按终端列宽裁切（保留尾部与行号）。</p></li>
 </ul>
 <h2 id="id3"><span id="2-启动方式"></span>2. 启动方式<a class="headerlink" href="#id3" title="链接到此标题。">¶</a></h2>
 <table class="docutils data align-default">
@@ -1661,6 +1661,12 @@
 </tr>
 </tbody>
 </table>
+<p><code class="docutils literal notranslate"><span class="pre">#mem</span></code> 的交互输出统一通过 <code class="docutils literal notranslate"><span class="pre">session_view</span></code>（payload <code class="docutils literal notranslate"><span class="pre">kind=memory_report</span></code>）推送到前端渲染：</p>
+<ul class="simple">
+<li><p>只在当前终端显示一次，<strong>不进 TraceHistory、不占 seq、不进回放页、不写入会话库</strong>，也不会挤掉真实 MUD 输出；</p></li>
+<li><p>因此刷新页面、断线重连或事后回看回放页都看不到历史 <code class="docutils literal notranslate"><span class="pre">#mem</span></code> 输出，需要时重新执行命令即可；</p></li>
+<li><p>报告按浏览器当前终端列数排版（窄窗口自动裁切路径与列对齐）；<code class="docutils literal notranslate"><span class="pre">#mem</span> <span class="pre">sample</span></code> 的目标命令输出仍走正常命令链路（例如 <code class="docutils literal notranslate"><span class="pre">#info</span></code> / 服务端文本照常进 trace）。</p></li>
+</ul>
 <p>输出中的分配点前缀含义：</p>
 <table class="docutils data align-default">
 <thead>
@@ -1686,9 +1692,9 @@
 </tr>
 </tbody>
 </table>
-<p>统计行格式：</p>
+<p>统计行格式（前端渲染后的可见文本）：</p>
 <ul class="simple">
-<li><p>当前占用：<code class="docutils literal notranslate"><span class="pre">对象数(块数)</span> <span class="pre">大小</span> <span class="pre">MiB</span> <span class="pre">[归属]</span> <span class="pre">文件,</span> <span class="pre">Line</span> <span class="pre">行号</span></code>；</p></li>
+<li><p>当前占用：<code class="docutils literal notranslate"><span class="pre">块数</span> <span class="pre">大小</span> <span class="pre">MiB</span> <span class="pre">[归属]</span> <span class="pre">文件,</span> <span class="pre">Line</span> <span class="pre">行号</span></code>；</p></li>
 <li><p>差异对比：<code class="docutils literal notranslate"><span class="pre">块数(块数变化)</span> <span class="pre">大小(大小变化)</span> <span class="pre">[归属]</span> <span class="pre">文件,</span> <span class="pre">Line</span> <span class="pre">行号</span></code>。</p></li>
 </ul>
 <h2 id="id4"><span id="4-定位内存泄漏的推荐流程"></span>4. 定位内存泄漏的推荐流程<a class="headerlink" href="#id4" title="链接到此标题。">¶</a></h2>
@@ -1703,9 +1709,10 @@
 </ol>
 <p>示例（输出数值仅作格式示意）：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span><code>&gt; #mem diff 5
-与基线对比，内存增长最大的 5 处为：
-    12(   +12)  1.2MiB(  +1.2MiB) [script] my_script.py, Line 42
-     3(    +3)  0.4MiB(  +0.4MiB) [pymud] core/session.py, Line 318
+================ 内存监控 · 基线对比 Top 5 ================
+  12(+12)  1.2 MiB(+1.20 MiB)  [script] my_script.py, Line 42
+   3(+3)   0.4 MiB(+0.40 MiB)  [pymud] core/session.py, Line 318
+==========================================================
 </code></pre></div>
 </div>
 <h2 id="id5"><span id="5-与其它调试命令的分工"></span>5. 与其它调试命令的分工<a class="headerlink" href="#id5" title="链接到此标题。">¶</a></h2>

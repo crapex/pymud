@@ -61,7 +61,13 @@ import { createWheelScrollReader } from '../../terminal/view/scroll.ts'
 import { createMessageSourceCache } from '../../terminal/source/messageSourceCache.ts'
 import { DEFAULT_TABSTOP } from '../../terminal/source/rowsource.ts'
 import { toEngineRows } from '../../terminal/source/messageCells.ts'
-import { clampSplitRatioSetting, splitLayout, ratioFromPointer } from '../../terminal/view/splitLayout.ts'
+import {
+  clampSplitRatioSetting,
+  nextSplitRatio,
+  splitLayout,
+  splitPageRows,
+  ratioFromPointer,
+} from '../../terminal/view/splitLayout.ts'
 import { createSplitInteraction, WHEEL_STEP_PX } from '../../terminal/view/splitInteraction.ts'
 import { FORMATTER_EXTRAS } from '../../terminal/core/formatter.ts'
 import { linkFromUri } from '../../terminal/view/linkHit.ts'
@@ -202,6 +208,12 @@ const splitActive = computed(() => config.scrollMode === 'split' && splitExpande
  * 拖动**立即生效**（本地值），松手才落盘 `terminal.split_ratio`（§6.7）。
  */
 const localRatio = ref(null)
+
+/** 键盘调比例：本地立即生效；连按合并，防抖后只落盘最终比例。 */
+const SPLIT_RATIO_PERSIST_DELAY_MS = 160
+let ratioPersistTimer = null
+let ratioPersistBusy = false
+let ratioPersistQueued = null
 
 /** 上半屏比例（本地值优先，否则用配置）。 */
 const splitRatio = computed(() =>
@@ -1774,7 +1786,7 @@ async function copyANSI() {
 }
 
 /**
- * 分屏模式下的整页翻页：按上半屏可见行容量把锚点向前/向后跳一页。
+ * 分屏模式下的整页翻页：按上半屏可见行数 − 1（保留 1 行重叠）把锚点向前/向后跳一页。
  */
 function scrollSplitPage(direction) {
   const state = store.eachSession[props.sessionId]?.splitState
@@ -1785,7 +1797,7 @@ function scrollSplitPage(direction) {
     index: state.anchorIndex,
     offset: state.anchorOffset ?? 1,
   })
-  const targetRow = source.pageRow(currentRow, capacity, direction)
+  const targetRow = source.pageRow(currentRow, splitPageRows(capacity), direction)
   if (targetRow < 0) return
   let steps = currentRow - targetRow
   // 向下翻页时若已在底部（步长 0）也按一步下翻处理：
@@ -1804,7 +1816,7 @@ function scrollSplitPage(direction) {
  *
  * · 连续模式 / 未分屏向下：引擎视口整页滚动；
  * · 分屏未展开向上：与滚轮同路径进入分屏；
- * · 分屏已展开：按上半屏一页容量推进锚点（与滚轮同一状态机/夹取规则）。
+ * · 分屏已展开：按上半屏可见行数 − 1 一页推进锚点（与滚轮同一状态机/夹取规则，保留 1 行重叠）。
  *
  * @param direction -1 = 向上翻页（PageUp），+1 = 向下翻页（PageDown）
  */
@@ -1868,6 +1880,7 @@ const copyApi = {
   hasSelection,
   scrollPage,
   returnToLatest,
+  adjustSplitRatio,
 }
 
 // ── 复制的右键菜单（D17）──────────────────────────────────────────
@@ -2097,6 +2110,65 @@ function onDividerEnd() {
   void Promise.resolve(config.setSplitRatio(ratio)).finally(() => {
     localRatio.value = null
   })
+}
+
+/** 还有未落盘的键盘比例调整（外部配置 watcher 不能清掉本地覆盖）。 */
+function ratioPersistPending() {
+  return ratioPersistTimer !== null || ratioPersistBusy || ratioPersistQueued !== null
+}
+
+/** 写盘当前排队的比例（单飞：忙完后若又有连按值就接着写最后一个）。 */
+async function flushSplitRatioPersist() {
+  if (ratioPersistBusy) return
+  if (ratioPersistQueued === null) return
+  const ratio = ratioPersistQueued
+  ratioPersistQueued = null
+  ratioPersistBusy = true
+  try {
+    await config.setSplitRatio(ratio)
+  } catch {
+    // 写盘失败：finally 撤掉本地覆盖 → 回到配置值
+  } finally {
+    ratioPersistBusy = false
+    if (ratioPersistQueued !== null) {
+      if (ratioPersistTimer !== null) {
+        clearTimeout(ratioPersistTimer)
+        ratioPersistTimer = null
+      }
+      void flushSplitRatioPersist()
+    } else if (!draggingDivider.value && localRatio.value !== null) {
+      localRatio.value = null
+    }
+  }
+}
+
+function scheduleSplitRatioPersist(ratio) {
+  ratioPersistQueued = ratio
+  if (ratioPersistTimer !== null) clearTimeout(ratioPersistTimer)
+  ratioPersistTimer = setTimeout(() => {
+    ratioPersistTimer = null
+    void flushSplitRatioPersist()
+  }, SPLIT_RATIO_PERSIST_DELAY_MS)
+}
+
+/**
+ * 键盘调整上半屏占比（Alt+= 增大 / Alt+- 减小）。
+ *
+ * - 按当前终端实际行数每次 ±1 行（不要求 0.05 步长）；
+ * - 只在分屏模式且当前会话分屏展开、非拖动中时生效；
+ * - 先改本地比例立即重排，连按合并防抖落盘。
+ */
+function adjustSplitRatio(direction) {
+  if (!terminal || disposed) return false
+  if (draggingDivider.value) return false
+  if (!splitActive.value) return false
+  const dir = Number(direction) > 0 ? 1 : Number(direction) < 0 ? -1 : 0
+  if (!dir) return false
+  const next = nextSplitRatio(geometry.value?.rows ?? 0, splitRatio.value, dir)
+  if (next === null) return false
+  localRatio.value = next
+  scheduleSplitRatioPersist(next)
+  return true
 }
 
 /**
@@ -2499,7 +2571,21 @@ watch(
 watch(
   () => config.splitRatio,
   () => {
-    if (!draggingDivider.value) localRatio.value = null
+    if (draggingDivider.value || ratioPersistPending()) return
+    localRatio.value = null
+  },
+)
+
+// 上半屏有效比例变化（Alt 快捷键调比例 / 外部配置更新 / 本地覆盖回退）→
+// 视口矩形与分隔线位置都变了：旧像素位置全错 → 必须整屏重画（D-R10 ⑥）。
+// 否则分隔线 DOM 先动、画布内容还是旧布局，会出现分隔线压在文字上的错位，
+// 直到下一条新数据到来才顺带刷新。
+watch(
+  splitRatio,
+  (next, previous) => {
+    if (next === previous || !terminal) return
+    terminal.invalidateAll()
+    scheduleRender()
   },
 )
 
@@ -2507,6 +2593,16 @@ onUnmounted(() => {
   disposed = true
   // 待画帧没跑就撤掉（否则卸载后还在画 → 往已释放的画布上写）
   cancelScheduledRender()
+  // 键盘调整的待落盘比例：清掉防抖计时并补写最后一个值（不等卸载后的回调）
+  if (ratioPersistTimer !== null) {
+    clearTimeout(ratioPersistTimer)
+    ratioPersistTimer = null
+  }
+  if (ratioPersistQueued !== null) {
+    const ratio = ratioPersistQueued
+    ratioPersistQueued = null
+    void Promise.resolve(config.setSplitRatio(ratio)).catch(() => {})
+  }
   resizeObserver?.disconnect()
   resizeObserver = null
   hostEl.value?.removeEventListener('wheel', onWheel)

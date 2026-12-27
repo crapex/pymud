@@ -108,5 +108,6 @@ SessionCreatePayload.model_rebuild()
 class SessionState(BaseModel):
     name: str = Field(..., description="会话的名称")
     connected: bool = Field(..., description="会话是否已连接")
+    ignore: bool = Field(False, description="会话是否处于全局忽略触发器状态")
 
 SessionStateList = RootModel[List[SessionState]]

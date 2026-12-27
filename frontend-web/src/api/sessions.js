@@ -4,7 +4,7 @@
 import { fetchJSON } from './client.js'
 
 /**
- * 拉取服务端当前拥有的会话列表，归一为 store.sessions 用的 {id, label, connected}。
+ * 拉取服务端当前拥有的会话列表，归一为 store 用的 {id, label, connected, ignore}。
  *
  * 不传 auth:false：该端点有 get_current_user 依赖，走 client.js 默认的 token 注入与 401 刷新。
  *
@@ -19,7 +19,12 @@ export async function fetchSessions() {
       .map((s) => {
         const id = s && (s.id || s.name)
         if (!id) return null
-        return { id, label: s.label || id, connected: !!s.connected }
+        return {
+          id,
+          label: s.label || id,
+          connected: !!s.connected,
+          ignore: !!s.ignore,
+        }
       })
       .filter(Boolean)
   } catch (e) {

@@ -32,6 +32,10 @@ class SessionHandle(Protocol):
         """设置会话变量（系统变量 ``%copy`` 等由处理器写入）。"""
         ...
 
+    def set_ignore(self, enabled: bool) -> None:
+        """设置本会话的全局忽略触发器开关。"""
+        ...
+
     def backfill_events(self, since_seq: int) -> tuple[list[MudEvent], int, int]:
         """按 since_seq 计算补发范围。"""
         ...
@@ -53,12 +57,22 @@ class MudCore(Protocol):
         """已注册会话表。"""
         ...
 
-    def execute_command(self, text: str, session: str | None = None) -> Any:
-        """把命令交给指定会话执行；未知会话静默忽略。"""
+    def execute_command(
+        self,
+        text: str,
+        session: str | None = None,
+        *,
+        source: str | None = None,
+    ) -> Any:
+        """把命令交给指定会话执行；``source=command_line`` 才会受 verbatim 影响。"""
         ...
 
     def resolve_close_confirmation(self, request_id: str, confirmed: bool) -> bool:
         """登记关闭确认答复；返回该答复是否被接受。"""
+        ...
+
+    def set_client_runtime_setting(self, key: str, value: Any) -> bool:
+        """修改 L2 运行时全局客户端开关；成功返回 True。"""
         ...
 
 

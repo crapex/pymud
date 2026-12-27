@@ -132,6 +132,8 @@ export const useSessionStore = defineStore('session', {
         //   视图刷新改由显式 `bufferRevision` 驱动（追加/裁剪/重建/清空都递增）。
         this.eachSession[id] = {
           status: 'unknown',
+          connected: false,
+          ignore: false,
           lastSeq: 0,
           bufferLines: markRaw([]),
           lineSources: markRaw([]),
@@ -306,6 +308,7 @@ export const useSessionStore = defineStore('session', {
         this.ensureSession(s.id, s.label || s.id)
         const connected = !!s.connected
         this.eachSession[s.id].connected = connected
+        this.eachSession[s.id].ignore = !!s.ignore
         const entry = this.sessions.find((x) => x.id === s.id)
         if (entry) entry.connected = connected
       }

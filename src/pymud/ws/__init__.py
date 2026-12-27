@@ -1,9 +1,9 @@
 """pymud WS 协议层公开 API（§2.5）。
 
-- ``protocol``：16 种帧类型常量 + pydantic 模型 + ``parse_frame``
+- ``protocol``：19 种帧类型常量 + pydantic 模型 + ``parse_frame``
 - ``dispatcher``：``MudFrameDispatcher``（按 type 路由）
 - ``handler``：``MudWSHandler``（继承框架 ``WebSocketHandler``）
-- ``upstream`` / ``downstream``：9 上行 handler + 7 下行 emit
+- ``upstream`` / ``downstream``：10 上行 handler + 9 下行 emit
 """
 from __future__ import annotations
 
@@ -24,6 +24,10 @@ from pymud.ws.protocol import (
     EVENT_UNSUBSCRIBE,
     FRAME_MODELS,
     HEARTBEAT,
+    IGNORE_SET,
+    MESSAGE_SHOW,
+    MESSAGE_TEXT_MAX_BYTES,
+    RESOURCE_USAGE,
     SETTING_CLIENT_SET,
     SESSIONS_CHANGED,
     SESSION_CLOSE_CONFIRM,
@@ -39,7 +43,10 @@ from pymud.ws.protocol import (
     EventSubscribeFrame,
     EventUnsubscribeFrame,
     HeartbeatFrame,
+    IgnoreSetFrame,
+    MessageShowFrame,
     MudFrame,
+    ResourceUsageFrame,
     SessionsChangedFrame,
     SessionCloseConfirmFrame,
     SessionCloseRequestFrame,
@@ -59,6 +66,10 @@ __all__ = [
     "EVENT_UNSUBSCRIBE",
     "FRAME_MODELS",
     "HEARTBEAT",
+    "IGNORE_SET",
+    "MESSAGE_SHOW",
+    "MESSAGE_TEXT_MAX_BYTES",
+    "RESOURCE_USAGE",
     "SETTING_CLIENT_SET",
     "SESSIONS_CHANGED",
     "SESSION_CLOSE_CONFIRM",
@@ -76,7 +87,10 @@ __all__ = [
     "EventSubscribeFrame",
     "EventUnsubscribeFrame",
     "HeartbeatFrame",
+    "IgnoreSetFrame",
+    "MessageShowFrame",
     "MudFrame",
+    "ResourceUsageFrame",
     "MudFrameDispatcher",
     "MudFramePublisher",
     "MudFrameSender",

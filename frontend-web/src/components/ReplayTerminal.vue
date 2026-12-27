@@ -174,9 +174,9 @@ function triggerMarkProvider() {
     lastMarks = []
     return []
   }
-  // ⚠️ **开关与实时终端同一条**（`terminal.show_trigger_marks`）：
-  //   关闭 → 不产出标记（悬停提示一起消失）。
-  if (!config.showTriggerMarks) {
+  // 回放页独立开关（默认开；不进 Settings，仅本次回放页打开期间生效）：
+  // 关闭 → 不产出标记（悬停提示一起消失）。
+  if (!store.showTriggerMarks) {
     lastMarks = []
     return []
   }
@@ -553,6 +553,16 @@ watch(() => store.session, () => {
   cancelTriggerTipHide()
   triggerTip.value = { ...triggerTip.value, visible: false, rows: [] }
 })
+
+// 回放页触发标记开关变了 → 重排一帧（标记是渲染层装饰，不用重写文本）。
+watch(
+  () => store.showTriggerMarks,
+  () => {
+    cancelTriggerTipHide()
+    triggerTip.value = { ...triggerTip.value, visible: false, rows: [] }
+    scheduleRender()
+  },
+)
 
 watch([termFont, termFontSize], async ([font]) => {
   const usable = font ? await ensureTermFontLoaded(font) : true

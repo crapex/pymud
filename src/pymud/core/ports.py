@@ -54,6 +54,17 @@ class SessionEventPublisher(Protocol):
         """把应用级消息入队广播给所有连接；返回是否实时发出（False = 进离线缓冲）。"""
         ...
 
+    def publish_message_show(
+        self,
+        *,
+        dialog_id: str,
+        session: str,
+        title: str,
+        text: str,
+    ) -> bool:
+        """全局广播 ``#message`` 模态提示帧；无在线连接时丢弃（不缓冲），返回是否已入队。"""
+        ...
+
 
 @runtime_checkable
 class AppEventPublisher(SessionEventPublisher, Protocol):
@@ -67,6 +78,17 @@ class AppEventPublisher(SessionEventPublisher, Protocol):
         self, request_id: str, action: str, sessions: list[str]
     ) -> None:
         """广播关闭确认请求。"""
+        ...
+
+    async def publish_resource_usage(
+        self,
+        *,
+        rss_bytes: int | None,
+        cpu_percent: float | None,
+        cpu_count: int,
+        sampled_at: int,
+    ) -> None:
+        """广播进程资源采样（全局所有连接；无连接时不积压离线数据）。"""
         ...
 
 

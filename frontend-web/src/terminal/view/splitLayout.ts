@@ -45,6 +45,9 @@ export const DEFAULT_SPLIT_RATIO = 0.5
 export const SPLIT_RATIO_MIN = 0.2
 export const SPLIT_RATIO_MAX = 0.8
 
+/** 无法按终端行数调整时的回退步进（与配置页提示一致）。 */
+export const SPLIT_RATIO_STEP = 0.05
+
 /**
  * 配置项 / 拖动用的比例归一化：非法值回落 0.5，越界夹到 [0.2, 0.8]。
  *
@@ -70,6 +73,83 @@ export function clampSplitRatio(value: number): number {
   if (n < 0) return 0
   if (n > 1) return 1
   return n
+}
+
+/**
+ * 分屏比例的**键盘单步调整**（行优先；无法按行时退回 0.05 值步进）。
+ *
+ * @param rows      当前终端网格总行数（含分隔线占的那一行）
+ * @param ratio     当前上半屏比例
+ * @param direction `> 0` 增大上半屏占比（多一行）；`< 0` 减小（少一行）
+ * @returns 新比例（[0.2, 0.8] 内）；已到边界 / 无可见变化时返回 `null`
+ */
+export function nextSplitRatio(rows: number, ratio: number, direction: number): number | null {
+  const dir = Number(direction) > 0 ? 1 : Number(direction) < 0 ? -1 : 0
+  if (!dir) return null
+  const current = clampSplitRatioSetting(ratio)
+  const total = Number(rows)
+  // 行数不足（上下各至少 1 行 + 分隔线 1 行）或几何未知 → 退回值步进
+  if (!Number.isFinite(total) || total <= 3) {
+    const stepped = clampSplitRatioSetting(
+      Math.round((current + dir * SPLIT_RATIO_STEP) * 100) / 100,
+    )
+    return stepped === current ? null : stepped
+  }
+  const rowCount = Math.floor(total)
+  const currentCapacity = splitRows(rowCount, current).capacity
+  const target = currentCapacity + dir
+  const minCapacity = splitRows(rowCount, SPLIT_RATIO_MIN).capacity
+  const maxCapacity = splitRows(rowCount, SPLIT_RATIO_MAX).capacity
+  if (target < minCapacity || target > maxCapacity) return null
+
+  const clampRatio = (value: number) =>
+    Math.min(SPLIT_RATIO_MAX, Math.max(SPLIT_RATIO_MIN, value))
+  const cleanRatio = (value: number) => Math.round(value * 1e6) / 1e6
+  const fits = (candidate: number) => splitRows(rowCount, candidate).capacity === target
+
+  // splitRows：capacity = round(ratio × rows − 0.5) → 目标容量对应区间
+  // [target / rows, (target + 1) / rows)。取区间中点通常一次命中；
+  // 边界夹紧时再试区间端点（0.2 / 0.8）。
+  const candidates = [
+    (target + 0.5) / rowCount,
+    target / rowCount,
+    (target + 1) / rowCount - 1e-6,
+  ]
+  for (const raw of candidates) {
+    const candidate = cleanRatio(clampRatio(raw))
+    if (fits(candidate)) return candidate
+  }
+
+  // 兜底：容量对比例单调不减 → 二分找达到目标容量的最小比例
+  let lo = SPLIT_RATIO_MIN
+  let hi = SPLIT_RATIO_MAX
+  if (splitRows(rowCount, lo).capacity > target || splitRows(rowCount, hi).capacity < target) {
+    return null
+  }
+  for (let i = 0; i < 50; i += 1) {
+    const mid = (lo + hi) / 2
+    if (splitRows(rowCount, mid).capacity >= target) hi = mid
+    else lo = mid
+  }
+  const found = cleanRatio(hi)
+  if (fits(found)) return found
+  const nudged = cleanRatio(Math.min(SPLIT_RATIO_MAX, hi + 1e-6))
+  return fits(nudged) ? nudged : null
+}
+
+/**
+ * 分屏上半屏的 **PageUp / PageDown 翻页步长**：可见行数 − 1。
+ *
+ * 少走 1 行是一行**重叠**：新窗口会保留原屏的最后/最前一行，便于连续阅读
+ * （容量极小 / 非法时至少 1 行）。
+ *
+ * @param capacity 上半屏可见行数（`splitLayout().capacity`）
+ * @returns 翻页行数（≥ 1）
+ */
+export function splitPageRows(capacity: number): number {
+  const raw = Number(capacity)
+  const rows = Number.isFinite(raw) ? Math.floor(raw) : 0
+  return Math.max(1, rows - 1)
 }
 
 /** 分屏的**按行**切分结果（D-R12 / D-R13）。 */

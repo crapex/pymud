@@ -26,8 +26,6 @@ from typing import Any, Callable, Dict, List, Literal, Optional, Tuple, Union, g
 from pydantic import BaseModel, TypeAdapter, ValidationError
 from pydantic.fields import FieldInfo, PydanticUndefined
 
-from app_framework.i18n import get_supported_locales
-
 from pymud.core.config_merge import deep_merge, dig
 from pymud.core.config_writer import delete_values as _persist_delete_many
 from pymud.core.config_writer import write_values as _persist_write_many
@@ -54,8 +52,10 @@ ERR_CONFIG_FILE = ErrorCode.ERR_CONFIG_FILE_INVALID
 #:
 #: - ``appinfo`` —— 字段是 frozen，物理上不可写；
 #: - ``default`` —— 「MUD 服务器默认参数」是**代码内置**的新建会话初始值，
-#:   页面既不显示也不改；它的值改由「新增一项」预填（见 :data:`ITEM_DEFAULTS_PROVIDER`）。
-READ_ONLY_SECTIONS = frozenset({"appinfo", "default"})
+#:   页面既不显示也不改；它的值改由「新增一项」预填（见 :data:`ITEM_DEFAULTS_PROVIDER`）；
+#: - ``language`` —— 界面语言固定 ``zh-CN``（i18n 支持留待下一正式版本），
+#:   配置页隐藏且配置接口不可改写。
+READ_ONLY_SECTIONS = frozenset({"appinfo", "default", "language"})
 
 #: **不在页面上显示**的顶层段（与「只读」是两回事：只读是能看不能改，
 #: 这里是不给看——它的值只作为「新增一项」的初始值来源）。
@@ -64,7 +64,9 @@ READ_ONLY_SECTIONS = frozenset({"appinfo", "default"})
 #:   页面既不显示也不改；它的值改由「新增一项」预填（见 :data:`ITEM_DEFAULTS_PROVIDER`）。
 #: - ``appinfo`` —— 「应用信息」是只读的常量信息，改由「关于」面板展示
 #:   （见 ``providers/pymud.py`` 的 ``GET /about``），配置页不再重复显示。
-HIDDEN_SECTIONS = frozenset({"default", "appinfo"})
+#: - ``language`` —— 界面语言固定 ``zh-CN``，配置页不再提供语言选项；
+#:   原先只有它属于「基础」分类，隐藏后「基础」分类整个消失。
+HIDDEN_SECTIONS = frozenset({"default", "appinfo", "language"})
 
 #: 只读的叶子路径：启动时 ``create_app`` 会按启动目录**覆写**这两个值，
 #: 用户改它们没有意义（下次启动就被改回去）。
@@ -101,16 +103,14 @@ def _theme_options() -> List[str]:
 #: **动态枚举**路径表：点号路径 → 选项提供函数。
 #:
 #: 适用于「取值集合在运行时才确定」的字段——它们没法用 ``Literal[...]`` 声明
-#: （那会把可选值钉死在类型里）。典型例子是 ``language``（界面语言）：
-#: 它的合法取值来自 **已注册的 i18n 语言清单**，新增一个语言文件就自动多一项。
+#: （那会把可选值钉死在类型里）。典型例子是 ``terminal.theme``（主题预设名）：
+#: 合法取值来自内置主题目录（``terminal_themes.THEME_PRESETS``）。
 #:
 #: 命中路径的节点会被补上 ``options``，展示 ``type`` 改为 ``enum``——
 #: 前端复用既有的 ``el-select`` 分支即可，**不需要改前端**。
 #:
-#: 注意：这只约束 **UI**。写入校验仍按 pydantic 注解（``language`` 是 ``str``），
-#: 下拉框不收紧 API 契约。
+#: 注意：这只约束 **UI**。写入校验仍按 pydantic 注解，下拉框不收紧 API 契约。
 DYNAMIC_ENUM_PATHS: Dict[str, Callable[[], List[str]]] = {
-    "language": lambda: list(get_supported_locales()),
     "terminal.theme": _theme_options,
 }
 
@@ -150,9 +150,9 @@ NUMERIC_UI_HINTS: Dict[str, Dict[str, float]] = {
 }
 
 #: 顶层段 → 页面分类（前端按段渲染左栏）。
+#: 界面语言固定 zh-CN、appinfo 改去「关于」面板，二者均已隐藏；
+#: 没有可显示段落在「基础」分类，因此左栏不再出现该分页。
 SECTION_CATEGORY = {
-    "language": "基础",
-    "appinfo": "基础",
     "fastapi": "服务器",
     "terminal": "终端",
     "client": "客户端",

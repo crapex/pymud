@@ -10,6 +10,9 @@ PLAIN_TEXT_REGX = re.compile(
         "\x1b\\[[0-9;]*[a-zA-Z]", flags=re.IGNORECASE | re.ASCII
     )
 
+#: ``#message`` 全局弹窗正文的 UTF-8 字节上限（64 KiB）；core 与 ws 协议共用。
+MESSAGE_TEXT_MAX_BYTES = 64 * 1024
+
 PYMUD_APPNAME_TYPE = Literal["PYMUD", "pymud"]
 PYMUD_AUTHOR_TYPE = Literal["本牛(newstart@pymud)", "newstart", "newstart@pkuxkx"]
 PYMUD_EMAIL_TYPE = Literal["contact@pymud.cn", "crapex@hotmail.com"]
@@ -23,7 +26,7 @@ PYMUD_WEBSITE_URL : PYMUD_WEBSITE_TYPE = "https://www.pymud.cn/"
 PYMUD_DOCUMENTATION_URL : PYMUD_WEBSITE_TYPE = "https://www.pymud.cn/doc/"
 PYMUD_APP_VERSION: str = importlib.metadata.version("pymud")
 PYMUD_APP_DESCTIPION: str = "a MUD client written in Python"
-PYMUD_APP_RELEASE_DATE: str = "2026-12-26"
+PYMUD_APP_RELEASE_DATE: str = "2026-12-27"
 
 class PYMUD_APP_INFO(BaseModel):
     appname: PYMUD_APPNAME_TYPE = Field(default = PYMUD_APP_NAME, frozen = True)

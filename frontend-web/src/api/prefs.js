@@ -2,8 +2,8 @@ import { ApiError, fetchJSON } from './client.js'
 import { getClientId } from '../utils/clientId.js'
 
 // 后端按框架统一约定返回业务错误：HTTP 200 + 统一信封（错误由 code 表达），
-// 「配置不存在」是业务码 20031，不是 HTTP 404。
-const PREF_NOT_FOUND_CODE = 20031
+// 「配置不存在」是业务码 23203（见 docs/error-code-spec.md），不是 HTTP 404。
+const PREF_NOT_FOUND_CODE = 23203
 
 // 后端以 X-Pymud-Client-Id 区分设备级配置（用户级旧客户端不带该头）。
 function deviceHeaders() {

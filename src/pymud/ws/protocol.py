@@ -1,7 +1,7 @@
-"""pymud WS 帧协议：16 种帧类型常量 + pydantic 模型（§2.5 硬约束）。
+"""pymud WS 帧协议：19 种帧类型常量 + pydantic 模型（§2.5 硬约束）。
 
 帧 `type` 字段统一用 ``xxx.xxx.xxx`` 点号分段、``mud.`` 前缀（§2.5 v0.1 硬约束）；
-9 种上行（客户端 → 服务端）+ 7 种下行（服务端 → 客户端）。
+10 种上行（客户端 → 服务端）+ 9 种下行（服务端 → 客户端）。
 
 阶段 4 迁移：模型继承框架 ``WebsocketFrame`` / ``ErrorReportFrame`` /
 ``HeartbeatFrame`` 模板并注册进框架 ``FrameRegistry``——框架层不声明任何
@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any, Awaitable, Callable, Literal, cast
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 
 from app_framework.websocket.protocol import (
     ErrorReportFrame as FrameworkErrorReportFrame,
@@ -20,6 +20,7 @@ from app_framework.websocket.protocol import (
     WebsocketFrame,
 )
 
+from pymud.constants import MESSAGE_TEXT_MAX_BYTES
 from pymud.event import MudEvent
 from pymud.models.sessions import SessionStateList
 
@@ -27,6 +28,7 @@ from pymud.models.sessions import SessionStateList
 CMD_SEND = "mud.session.command.send"
 LINK_CLICK = "mud.session.link.click"
 CMD_INTERRUPT = "mud.session.command.interrupt"
+IGNORE_SET = "mud.session.ignore.set"
 SETTING_CLIENT_SET = "mud.app.setting.client.set"
 BUFFER_CLEAR = "mud.session.buffer.clear"
 EVENT_SUBSCRIBE = "mud.session.event.subscribe"
@@ -45,10 +47,12 @@ HEARTBEAT = "mud.transport.heartbeat"
 ERROR_REPORT = "mud.error.report"
 SESSION_CLOSE_REQUEST = "mud.session.close.request"
 CONFIG_RELOAD = "mud.app.config.reload"
+RESOURCE_USAGE = "mud.app.resource.usage"
+MESSAGE_SHOW = "mud.app.message.show"
 
 
 class MudFrame(WebsocketFrame):
-    """WS 帧基类：16 种帧的共同父类。
+    """WS 帧基类：19 种帧的共同父类。
 
     继承框架 ``WebsocketFrame``（``extra="forbid"``——帧来自浏览器，信任边界，
     未知字段一律拒绝而非静默丢弃）。
@@ -61,12 +65,17 @@ class MudFrame(WebsocketFrame):
 
 
 class CommandSendFrame(MudFrame):
-    """``mud.session.command.send``：发送 MUD 命令到指定会话。"""
+    """``mud.session.command.send``：发送 MUD 命令到指定会话。
+
+    ``source`` 标记输入来源：``command_line`` 为命令行输入框回车（仅此来源受
+    ``client.verbatim`` 原样透传影响）；``ui`` 为菜单 / 方向 Pad / 按键绑定等 UI 动作。
+    """
 
     # TODO v0.2 议题 #1：payload 是裸文本还是结构化 {cmd, mode} 待定
     type: Literal[CMD_SEND] = CMD_SEND # pyright: ignore[reportInvalidTypeForm]
     session_id: str
     payload: str
+    source: Literal["ui", "command_line"] = "ui"
 
 
 class CommandInterruptFrame(MudFrame):
@@ -76,8 +85,16 @@ class CommandInterruptFrame(MudFrame):
     session_id: str
 
 
+class IgnoreSetFrame(MudFrame):
+    """``mud.session.ignore.set``：设置指定会话的全局忽略触发器开关（状态栏点击）。"""
+
+    type: Literal[IGNORE_SET] = IGNORE_SET # pyright: ignore[reportInvalidTypeForm]
+    session_id: str
+    value: bool
+
+
 class ClientSettingSetFrame(MudFrame):
-    """``mud.app.setting.client.set``：修改 L2 运行时全局开关（§2.5 唯一远程写路径）。"""
+    """``mud.app.setting.client.set``：修改 L2 运行时全局开关（仅支持白名单键，如 verbatim）。"""
 
     # TODO v0.2 议题 #12：key 白名单与 value 类型校验（当前依赖 pydantic + 白名单待定）
     type: Literal[SETTING_CLIENT_SET] = SETTING_CLIENT_SET # pyright: ignore[reportInvalidTypeForm]
@@ -231,11 +248,47 @@ class ConfigReloadFrame(MudFrame):
     generation: int = 0
 
 
-#: 帧类型 → 帧模型：dispatcher 据此解析与路由（§2.5 的 16 种帧，无遗漏）
+class ResourceUsageFrame(MudFrame):
+    """``mud.app.resource.usage``：进程级 CPU / 内存 RSS 周期广播。
+
+    全局广播（无 session_id、不依赖会话订阅）。``cpu_percent`` 为进程口径
+    （100.0 = 1 个逻辑核），``cpu_count`` 为机器逻辑核数，前端据此折算展示。
+    """
+
+    type: Literal[RESOURCE_USAGE] = RESOURCE_USAGE # pyright: ignore[reportInvalidTypeForm]
+    rss_bytes: int | None = Field(default=None, ge=0)
+    cpu_percent: float | None = Field(default=None, ge=0)
+    cpu_count: int = Field(..., ge=1)
+    sampled_at: int = Field(..., ge=0)
+
+
+class MessageShowFrame(MudFrame):
+    """``mud.app.message.show``：``#message`` / ``#mess`` 触发的全局模态提示。
+
+    全局广播（不依赖会话订阅）；``dialog_id`` 供前端队列去重，``text`` 保留换行。
+    """
+
+    type: Literal[MESSAGE_SHOW] = MESSAGE_SHOW # pyright: ignore[reportInvalidTypeForm]
+    dialog_id: str = Field(..., min_length=1)
+    session: str
+    title: str
+    text: str
+
+    @field_validator("text")
+    @classmethod
+    def _check_text_size(cls, value: str) -> str:
+        """按 UTF-8 字节数限制弹窗正文，超限直接拒绝。"""
+        if len(value.encode("utf-8")) > MESSAGE_TEXT_MAX_BYTES:
+            raise ValueError(f"弹窗消息超过传输上限（{MESSAGE_TEXT_MAX_BYTES} 字节）")
+        return value
+
+
+#: 帧类型 → 帧模型：dispatcher 据此解析与路由（§2.5 的 19 种帧，无遗漏）
 FRAME_MODELS: dict[str, type[MudFrame]] = {
     CMD_SEND: CommandSendFrame,
     LINK_CLICK: LinkClickFrame,
     CMD_INTERRUPT: CommandInterruptFrame,
+    IGNORE_SET: IgnoreSetFrame,
     SETTING_CLIENT_SET: ClientSettingSetFrame,
     BUFFER_CLEAR: BufferClearFrame,
     EVENT_SUBSCRIBE: EventSubscribeFrame,
@@ -249,6 +302,8 @@ FRAME_MODELS: dict[str, type[MudFrame]] = {
     HEARTBEAT: HeartbeatFrame,
     ERROR_REPORT: ErrorReportFrame,
     CONFIG_RELOAD: ConfigReloadFrame,
+    RESOURCE_USAGE: ResourceUsageFrame,
+    MESSAGE_SHOW: MessageShowFrame,
 }
 
 #: 阶段 4：框架 FrameRegistry 单一事实源，MudFrameDispatcher 据此解析

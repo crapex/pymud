@@ -23,7 +23,9 @@ from aiohttp_socks import ProxyConnector
 from urllib.parse import urlparse, unquote
 from contextlib import AsyncExitStack
 import base64
+from uuid import uuid4
 
+from pymud.constants import MESSAGE_TEXT_MAX_BYTES
 from pymud.models.trace import Trace, TraceHistory, TriggeredInfo
 
 from pymud.core.decorators import exception
@@ -34,7 +36,6 @@ from pymud.core.logger import Logger
 from pymud.core.registry import WatcherRegistry
 from pymud.core.ports import SessionEventPublisher, SessionPersistencePort
 from pymud.core.helper import AddressSelectorError, Helper, address_error_message
-from pymud.core.memory import format_mib, format_signed_mib
 from pymud.i18n import t
 
 if TYPE_CHECKING:
@@ -906,6 +907,21 @@ class Session:
         return con
 
     @property
+    def ignore(self) -> bool:
+        """当前会话是否处于全局忽略触发器状态（#ignore / 状态栏开关）。"""
+        return self._ignore
+
+    def set_ignore(self, enabled: bool) -> None:
+        """设置全局忽略触发器状态；变化时广播会话状态快照（不写命令历史）。"""
+        value = bool(enabled)
+        if value == self._ignore:
+            return
+        self._ignore = value
+        publish = getattr(self.application, "publish_sessions_state", None)
+        if callable(publish):
+            publish()
+
+    @property
     def duration(self) -> float:
         "只读属性，返回服务器端连接的时间，以秒为单位"
         dura = 0
@@ -1578,10 +1594,7 @@ class Session:
         改版后的服务器数据处理函数，替代 session.go_ahead
         触发器的响应在该函数中进行处理。
         """
-
-        # TODO: 增加 Payload 处理
-        # self._traces.appendServerText(data)
-        
+    
         raw_line = data
         tri_line = self.getPlainText(data, trim_newline=True)
 
@@ -1965,7 +1978,10 @@ class Session:
                         session.writeline("")
                     else:
                         try:
-                            cb = CodeBlock(sess_cmd)
+                            cb = CodeBlock(
+                                sess_cmd,
+                                var_eval=session.context.client.var_eval,
+                            )
                             cb.execute(session, *args, **kwargs)
                         except Exception:
                             session.exec_command(sess_cmd)
@@ -2032,7 +2048,10 @@ class Session:
                     session.writeline("")
                 else:
                     try:
-                        cb = CodeBlock(sess_cmd)
+                        cb = CodeBlock(
+                            sess_cmd,
+                            var_eval=session.context.client.var_eval,
+                        )
                         return await cb.async_execute(session, *args, **kwargs)
                     except Exception:
                         return await session.exec_command_async(sess_cmd)
@@ -2185,13 +2204,15 @@ class Session:
         """
 
         ## 以下为函数执行本体
-        if ("#" not in line) and ("@" not in line) and ("%" not in line):
+        var_eval = self.context.client.var_eval
+        has_var = bool(var_eval) and var_eval in line
+        if ("#" not in line) and ("%" not in line) and not has_var:
             cmds = line.split(self.seperator)
             for cmd in cmds:
                 self.exec_text(cmd)
 
         else:
-            cb = CodeBlock(line)
+            cb = CodeBlock(line, var_eval=var_eval)
             cb.execute(self)
 
     def exec_command_after(self, wait: float, line: str):
@@ -2220,14 +2241,16 @@ class Session:
 
         ## 以下为函数执行本体
         result = None
-        if ("#" not in line) and ("@" not in line) and ("%" not in line):
+        var_eval = self.context.client.var_eval
+        has_var = bool(var_eval) and var_eval in line
+        if ("#" not in line) and ("%" not in line) and not has_var:
             cmds = line.split(self.seperator)
             for cmd in cmds:
                 result = await self.exec_text_async(cmd)
                 if self.context.client.interval > 0:
                     await asyncio.sleep(self.context.client.interval / 1000.0)
         else:
-            cb = CodeBlock(line)
+            cb = CodeBlock(line, var_eval=var_eval)
             result = await cb.async_execute(self)
 
         return result
@@ -3390,7 +3413,6 @@ class Session:
 
         self.disconnect()
 
-    # TODO: 显示有关的处理从本会话中取消
     def buildVarPayload(self, vars: DotDict, title: str) -> dict:
         """把变量集翻译成 ``kind=var_list`` 的结构化载荷（后端不排版）。
 
@@ -4006,8 +4028,9 @@ class Session:
         if len(code.code) >= 2:
             cmd = code.code[1].lower()
             if cmd in ("ig", "ignore"):
-                self._ignore = not self._ignore
-                if self._ignore:
+                new_value = not self._ignore
+                self.set_ignore(new_value)
+                if new_value:
                     self.info(t("ignore.on"))
                 else:
                     self.info(t("ignore.off"))
@@ -4105,7 +4128,10 @@ class Session:
             - #session
         """
 
-        cmd = CodeBlock(" ".join(code.code[2:]))
+        cmd = CodeBlock(
+            " ".join(code.code[2:]),
+            var_eval=self.context.client.var_eval,
+        )
 
         if self.connected:
             for i in range(0, times):
@@ -4165,10 +4191,22 @@ class Session:
 
         title = t("window.title", session=self.name)
 
-        new_cmd_text, new_code = code.expand(self, *args, **kwargs)
+        new_cmd_text, _ = code.expand(self, *args, **kwargs)
         index = new_cmd_text.find(" ")
-        #self.application.show_message(title, new_cmd_text[index:], False)
-        # TODO: 此处原来是在终端中生成一个弹出窗口，目前改为前后端分离后，暂未实现
+        text = new_cmd_text[index + 1 :] if index >= 0 else ""
+        if not text.strip():
+            return
+        if len(text.encode("utf-8")) > MESSAGE_TEXT_MAX_BYTES:
+            logger.warning(
+                "弹窗消息超过长度上限，已忽略（会话 %s）", self.name
+            )
+            return
+        self._publisher.publish_message_show(
+            dialog_id=uuid4().hex,
+            session=self.name,
+            title=title,
+            text=text,
+        )
 
     def handle_all(self, code: CodeLine, *args, **kwargs):
         """
@@ -5055,75 +5093,106 @@ class Session:
     def _format_trace_location(self, frame):
         return self.application.memory.format_location(frame)
 
+    def _memory_publish(self, payload: dict) -> None:
+        """#mem 的交互输出统一走 session_view（不进 TraceHistory / seq / 持久化）。"""
+        self.publishSessionView({"kind": "memory_report", **payload})
+
+    def _memory_notice(self, level: str, message: str) -> None:
+        self._memory_publish(
+            {"subcommand": "notice", "level": level, "message": message}
+        )
+
+    def _memory_stat_payloads(
+        self, monitor, stats, *, with_diff: bool = False
+    ) -> list[dict]:
+        return [
+            monitor.stat_payload(stat, with_diff=with_diff) for stat in stats
+        ]
+
     def _memory_parse_positive(self, value: str) -> int | None:
         try:
             parsed = int(value)
         except (TypeError, ValueError):
             parsed = 0
         if parsed <= 0:
-            self.warning(t("memory.invalid_number", value=value))
+            self._memory_notice(
+                "warning", t("memory.invalid_number", value=value)
+            )
             return None
         return parsed
 
     def _memory_show_top(self, monitor, limit: int) -> None:
         if not monitor.is_tracing:
-            self.info(t("memory.not_started"), "MEMORY")
+            self._memory_notice("info", t("memory.not_started"))
             return
-        self.info(t("memory.top", limit=limit), "MEMORY")
-        for stat in monitor.top_stats(limit):
-            self.info(monitor.format_stat(stat), "MEMORY")
+        self._memory_publish(
+            {
+                "subcommand": "top",
+                "limit": limit,
+                "mode": monitor.mode,
+                "items": self._memory_stat_payloads(
+                    monitor, monitor.top_stats(limit)
+                ),
+            }
+        )
 
     def _memory_show_diff(self, monitor, limit: int) -> None:
         if not monitor.is_tracing:
-            self.info(t("memory.not_started"), "MEMORY")
+            self._memory_notice("info", t("memory.not_started"))
             return
         if not monitor.has_baseline:
-            self.warning(t("memory.baseline_missing"))
+            self._memory_notice("warning", t("memory.baseline_missing"))
             return
-        self.info(t("memory.diff", limit=limit), "MEMORY")
-        for stat in monitor.diff_stats(limit):
-            self.info(monitor.format_stat(stat, with_diff=True), "MEMORY")
+        self._memory_publish(
+            {
+                "subcommand": "diff",
+                "limit": limit,
+                "mode": monitor.mode,
+                "items": self._memory_stat_payloads(
+                    monitor, monitor.diff_stats(limit), with_diff=True
+                ),
+            }
+        )
 
     def _memory_sample(self, code: CodeLine, monitor) -> None:
         parts = code.commandText.split(None, 2)
         if len(parts) < 3 or not parts[2].strip():
-            self.warning(t("memory.sample.usage"))
+            self._memory_notice("warning", t("memory.sample.usage"))
             return
         command = parts[2]
         if not monitor.is_tracing:
-            self.info(t("memory.not_started"), "MEMORY")
+            self._memory_notice("info", t("memory.not_started"))
             return
         if re.search(r"#mem(?:ory)?\b", command, re.IGNORECASE):
-            self.warning(t("memory.sample.forbidden"))
+            self._memory_notice("warning", t("memory.sample.forbidden"))
             return
 
         before_snapshot = monitor.snapshot()
         before_bytes = monitor.traced_memory()[0]
+        error: str | None = None
         try:
             # 强制同步执行，确保采样区间覆盖目标命令本身的处理过程
-            CodeBlock(command).execute(self, sync=True)
+            CodeBlock(
+                command, var_eval=self.context.client.var_eval
+            ).execute(self, sync=True)
         except Exception as exc:  # noqa: BLE001 - 采样目标异常时仍输出已观测的差异
-            self.warning(t("memory.sample.error", error=exc))
+            error = str(exc)
 
         after_snapshot = monitor.snapshot()
         if after_snapshot is None:
-            self.warning(t("memory.sample.interrupted"))
+            self._memory_notice("warning", t("memory.sample.interrupted"))
             return
         after_bytes = monitor.traced_memory()[0]
         stats = monitor.diff_between(before_snapshot, after_snapshot, limit=5)
-        self.info(
-            t(
-                "memory.sample",
-                command=command,
-                delta=format_signed_mib(after_bytes - before_bytes),
-            ),
-            "MEMORY",
-        )
-        if not stats:
-            self.info(t("memory.sample.no_growth"), "MEMORY")
-            return
-        for stat in stats:
-            self.info(monitor.format_stat(stat, with_diff=True), "MEMORY")
+        payload = {
+            "subcommand": "sample",
+            "command": command,
+            "delta_bytes": int(after_bytes - before_bytes),
+            "items": self._memory_stat_payloads(monitor, stats, with_diff=True),
+        }
+        if error is not None:
+            payload["error"] = error
+        self._memory_publish(payload)
 
     def handle_memory(self, code: CodeLine, *args, **kwargs):
         """
@@ -5161,7 +5230,7 @@ class Session:
         sub = args[0]
         if sub in ("filename", "lineno", "traceback"):
             monitor.set_mode(sub)
-            self.info(t("memory.mode", mode=sub), "MEMORY")
+            self._memory_notice("info", t("memory.mode", mode=sub))
 
         elif sub in ("on", "start"):
             nframe = None
@@ -5171,52 +5240,41 @@ class Session:
                     return
             started = monitor.start(nframe)
             if started:
-                self.info(t("memory.start", frames=monitor.nframe), "MEMORY")
+                self._memory_notice(
+                    "info", t("memory.start", frames=monitor.nframe)
+                )
             else:
-                self.info(t("memory.already_running", frames=monitor.nframe), "MEMORY")
+                self._memory_notice(
+                    "info", t("memory.already_running", frames=monitor.nframe)
+                )
 
         elif sub in ("off", "stop"):
             if monitor.stop():
-                self.info(t("memory.stop"), "MEMORY")
+                self._memory_notice("info", t("memory.stop"))
             else:
-                self.info(t("memory.not_started"), "MEMORY")
+                self._memory_notice("info", t("memory.not_started"))
 
         elif sub == "status":
             status = monitor.status()
-            if status.tracing:
-                baseline = (
-                    time.strftime(
-                        "%Y-%m-%d %H:%M:%S", time.localtime(status.baseline_at)
-                    )
-                    if status.baseline_at
-                    else "-"
-                )
-                self.info(
-                    t(
-                        "memory.status.running",
-                        mode=status.mode,
-                        nframe=status.nframe,
-                        current=format_mib(status.current_bytes),
-                        peak=format_mib(status.peak_bytes),
-                        baseline=baseline,
+            self._memory_publish(
+                {
+                    "subcommand": "status",
+                    "tracing": status.tracing,
+                    "mode": status.mode,
+                    "nframe": status.nframe,
+                    "current_bytes": status.current_bytes,
+                    "peak_bytes": status.peak_bytes,
+                    "baseline_at": (
+                        status.baseline_at if status.baseline_set else None
                     ),
-                    "MEMORY",
-                )
-            else:
-                self.info(
-                    t(
-                        "memory.status.stopped",
-                        mode=status.mode,
-                        nframe=status.nframe,
-                    ),
-                    "MEMORY",
-                )
+                }
+            )
 
         elif sub == "reset":
             if monitor.reset_baseline():
-                self.info(t("memory.reset"), "MEMORY")
+                self._memory_notice("info", t("memory.reset"))
             else:
-                self.info(t("memory.not_started"), "MEMORY")
+                self._memory_notice("info", t("memory.not_started"))
 
         elif sub == "top":
             limit = 5
@@ -5237,8 +5295,12 @@ class Session:
         elif sub == "gc":
             collected = monitor.collect_garbage()
             objects = monitor.object_count()
-            self.info(
-                t("memory.gc", collected=collected, objects=objects), "MEMORY"
+            self._memory_publish(
+                {
+                    "subcommand": "gc",
+                    "collected": collected,
+                    "objects": objects,
+                }
             )
 
         elif sub == "objects":
@@ -5248,26 +5310,34 @@ class Session:
                 if limit is None:
                     return
             stats = monitor.object_stats(limit)
-            self.info(
-                t("memory.objects", count=len(stats), limit=limit), "MEMORY"
+            self._memory_publish(
+                {
+                    "subcommand": "objects",
+                    "limit": limit,
+                    "items": [
+                        {"name": name, "count": count} for name, count in stats
+                    ],
+                }
             )
-            for name, count in stats:
-                self.info(f"{count:>8d}  {name}", "MEMORY")
 
         elif sub == "rss":
             rss, approximate = monitor.rss_bytes()
-            if rss is None:
-                self.info(t("memory.rss.unavailable"), "MEMORY")
-            elif approximate:
-                self.info(t("memory.rss.approx", rss=format_mib(rss)), "MEMORY")
-            else:
-                self.info(t("memory.rss", rss=format_mib(rss)), "MEMORY")
+            self._memory_publish(
+                {
+                    "subcommand": "rss",
+                    "available": rss is not None,
+                    "rss_bytes": rss,
+                    "approximate": bool(approximate) if rss is not None else False,
+                }
+            )
 
         elif sub == "sample":
             self._memory_sample(code, monitor)
 
         else:
-            self.warning(t("memory.unknown", arg=sub))
+            self._memory_notice(
+                "warning", t("memory.unknown", arg=sub)
+            )
 
     def handle_info(self, code: CodeLine, *args, **kwargs):
         """

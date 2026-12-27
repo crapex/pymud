@@ -8,14 +8,15 @@ from __future__ import annotations
 
 import gc
 import os
-import sys
 import sysconfig
 import time
 import tracemalloc
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, Literal
+from typing import Any, Iterable, Literal
+
+from pymud.core.resources import read_process_rss
 
 #: 默认追踪的栈帧深度（越大越能看清调用链，性能开销也越高）
 DEFAULT_FRAMES = 10
@@ -49,48 +50,6 @@ def format_mib(num_bytes: float | int) -> str:
 def format_signed_mib(num_bytes: float | int) -> str:
     """把字节增量格式化为带正负号的 MiB 文案。"""
     return f"{num_bytes / 1048576:+.2f} MiB"
-
-
-def _read_proc_self_rss() -> int | None:
-    """Linux：从 /proc/self/statm 读取当前进程 RSS（字节）。"""
-    try:
-        with open("/proc/self/statm", encoding="ascii") as f:
-            parts = f.read().split()
-        if len(parts) < 2:
-            return None
-        page_size = os.sysconf("SC_PAGE_SIZE")
-        return int(parts[1]) * page_size
-    except (OSError, ValueError, AttributeError):
-        return None
-
-
-def _read_psutil_rss() -> int | None:
-    """跨平台兜底：用 psutil 读取当前进程 RSS（字节）。"""
-    try:
-        import psutil
-
-        return int(psutil.Process().memory_info().rss)
-    except Exception:  # noqa: BLE001 - psutil 不可用或平台限制时继续降级
-        return None
-
-
-def _read_rusage_rss() -> tuple[int | None, bool]:
-    """非 Linux / 无 psutil 兜底：读取 ``ru_maxrss``（平台峰值，非当前值）。
-
-    返回 ``(字节数, 是否峰值近似)``；不可用时返回 ``(None, False)``。
-    """
-    try:
-        import resource
-
-        maxrss = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
-    except (ImportError, ValueError, OSError):
-        return None, False
-    if maxrss <= 0:
-        return None, False
-    if sys.platform == "darwin":
-        return maxrss, True
-    # Linux / BSD 的 ru_maxrss 单位是 KiB
-    return maxrss * 1024, True
 
 
 def _is_within(path: Path, root: Path) -> bool:
@@ -303,21 +262,14 @@ class MemoryMonitor:
 
     def rss_bytes(self) -> tuple[int | None, bool]:
         """读取进程 RSS，返回 ``(字节数, 是否峰值近似)``。"""
-        rss = _read_proc_self_rss()
-        if rss is not None:
-            return rss, False
-        rss = _read_psutil_rss()
-        if rss is not None:
-            return rss, False
-        return _read_rusage_rss()
+        return read_process_rss()
 
     # ── 输出格式化 ────────────────────────────────────────────────────
 
-    def format_location(self, frame) -> str:
-        """把分配点的文件/帧位置格式化为带归属标签的短路径。"""
-        raw = str(getattr(frame, "filename", ""))
+    def _classify_location(self, raw: str) -> tuple[str, str]:
+        """把文件名归类为 (归属标签, 简短路径)。"""
         if raw.startswith("<") and raw.endswith(">"):
-            return f"[other] {raw}"
+            return "other", raw
 
         path = Path(raw)
         try:
@@ -326,31 +278,57 @@ class MemoryMonitor:
             resolved = path
 
         if _is_within(resolved, self._pymud_dir):
-            prefix = "pymud"
-            short = str(resolved.relative_to(self._pymud_dir))
-        else:
-            matched_script = next(
-                (root for root in self._script_dirs if _is_within(resolved, root)),
-                None,
-            )
-            if matched_script is not None:
-                prefix = "script"
-                short = str(resolved.relative_to(matched_script))
-            elif self._stdlib_dir is not None and _is_within(
-                resolved, self._stdlib_dir
-            ):
-                prefix = "stdlib"
-                short = self._short_lib_path(resolved)
-            elif any(_is_within(resolved, root) for root in self._site_dirs):
-                prefix = "site"
-                short = self._short_lib_path(resolved)
-            else:
-                prefix = "other"
-                short = path.name
+            return "pymud", str(resolved.relative_to(self._pymud_dir))
+        matched_script = next(
+            (root for root in self._script_dirs if _is_within(resolved, root)),
+            None,
+        )
+        if matched_script is not None:
+            return "script", str(resolved.relative_to(matched_script))
+        if self._stdlib_dir is not None and _is_within(resolved, self._stdlib_dir):
+            return "stdlib", self._short_lib_path(resolved)
+        if any(_is_within(resolved, root) for root in self._site_dirs):
+            return "site", self._short_lib_path(resolved)
+        return "other", path.name
 
+    def describe_location(self, frame) -> dict[str, Any]:
+        """返回分配点的语义位置：category / path / line（供 session_view 前端排版）。"""
+        raw = str(getattr(frame, "filename", ""))
+        category, path = self._classify_location(raw)
+        line = int(getattr(frame, "lineno", 0) or 0)
+        return {
+            "category": category,
+            "path": path,
+            "line": line if line > 0 else 0,
+        }
+
+    def describe_stat(self, stat) -> dict[str, Any]:
+        """返回一条统计记录的位置字段；无调用栈时返回空位置。"""
+        traceback = stat.traceback
+        if not traceback:
+            return {"category": "", "path": "", "line": 0}
+        return self.describe_location(traceback[0])
+
+    def stat_payload(self, stat, *, with_diff: bool = False) -> dict[str, Any]:
+        """把 tracemalloc 统计记录转为 session_view 的语义 payload。"""
+        payload: dict[str, Any] = {
+            "count": int(stat.count),
+            "size": int(stat.size),
+        }
+        if with_diff:
+            payload["count_diff"] = int(stat.count_diff)
+            payload["size_diff"] = int(stat.size_diff)
+        payload.update(self.describe_stat(stat))
+        return payload
+
+    def format_location(self, frame) -> str:
+        """把分配点的文件/帧位置格式化为带归属标签的短路径。"""
+        raw = str(getattr(frame, "filename", ""))
+        category, path = self._classify_location(raw)
+        short = path
         if len(short) > _MAX_LOCATION_LEN:
             short = "…" + short[-(_MAX_LOCATION_LEN - 1) :]
-        return f"[{prefix}] {short}"
+        return f"[{category}] {short}"
 
     def format_traceback(self, traceback) -> str:
         """把 tracemalloc 的 Traceback 格式化为位置字符串。"""

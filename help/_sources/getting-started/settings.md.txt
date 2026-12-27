@@ -36,7 +36,7 @@ PyMUD 的用户配置保存在**启动目录**下的配置文件中。推荐在 
 顶层结构（对应 `Settings`）：
 
 ```yaml
-language: zh-CN          # 界面语言
+language: zh-CN          # 界面语言（固定 zh-CN）
 fastapi: { ... }         # 服务/框架配置（多项需重启）
 appinfo: { ... }         # 应用信息（只读）
 terminal: { ... }        # 终端本身配置（主题 / 渲染 / 样式 / 网格 / 滚动 / 显示开关）
@@ -79,7 +79,7 @@ client:
 
 | 字段 | 类型 | 默认值 | 说明 |
 |---|---|---:|---|
-| `language` | string | `zh-CN` | 界面语言。配置页中为动态下拉（可选值来自程序内置语言清单）。 |
+| `language` | string | `zh-CN` | 界面语言，固定为 `zh-CN`（配置页已隐藏该字段，「基础」分类取消；写入 / 删除返回只读错误；i18n 支持留待下一正式版本）。 |
 
 ## 5. `fastapi`（服务/框架配置）
 
@@ -88,7 +88,7 @@ client:
 | 字段 | 默认值 | 说明 |
 |---|---:|---|
 | `app_name` | `pymud` | 服务名（OpenAPI 标题与日志前缀）。 |
-| `api_version` | `0.38.0` | 对外 API 版本（OpenAPI 元数据）；由 `config/default.yaml` 显式声明。 |
+| `api_version` | `0.44.0` | 对外 API 版本（OpenAPI 元数据）；由 `config/default.yaml` 显式声明。 |
 | `api_description` | `PyMUD FastAPI ASGI` | API 描述。 |
 | `default_locale` | `zh-CN` | 默认语言（i18n 回退语言）。 |
 | `host` | `0.0.0.0` | 监听地址；**改后需重启**。 |
@@ -163,7 +163,7 @@ client:
 | `gmcp_info` | `true` | 是否显示后端推送的 GMCP 数据。 |
 | `msdp_info` | `true` | 是否显示后端推送的 MSDP 数据。 |
 | `mssp_info` | `true` | 是否显示后端推送的 MSSP 数据。 |
-| `show_trigger_marks` | `false` | 是否显示终端行的触发标记（实时终端与回放页共用）。 |
+| `show_trigger_marks` | `false` | 是否在实时终端显示触发标记（回放页使用独立的局部开关，默认开，不受本项影响）。 |
 | `watcher_debug` | `true` | 条件命中（`watcher_fired`）是否渲染为调试行。 |
 
 `theme_custom`：
@@ -259,7 +259,7 @@ preset_servers:
 | 字段 | 默认值 | 说明 |
 |---|---:|---|
 | `encoding` | `utf8` | 协议协商的客户端编码能力（CHARSET）。 |
-| `verbatim` | `false` | 是否逐字回显服务端数据（不过滤控制序列）。 |
+| `verbatim` | `false` | 命令行输入是否原样透传到服务器（不解析命令 / 变量 / 转义，所有 `#`、`%`、`@` 原样发送；仅命令行回车生效，脚本与其它 UI 动作不受影响）；可用底部状态栏的 `verbatim` 按钮即时切换（运行时生效，不落盘）。 |
 | `cmd_prefix` | `""` | 终端回显 `client_input` 时加在行首的前缀（为空则不加）；不参与发送解析。 |
 | `noparser` | `/` | 输入以此前缀开头时去掉首字符再发送（如 `/look` 发送 `look`）；不进入命令 / 别名解析。 |
 | `seperator` | `;` | 命令分隔符。 |

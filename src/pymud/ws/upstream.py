@@ -5,7 +5,9 @@ import json
 import logging
 from typing import Any, Protocol
 
+from pymud.errorcode import ErrorCode
 from pymud.event import EventType, MudEvent
+from pymud.i18n import t
 from pymud.ws.downstream import MudFramePublisher
 from pymud.ws.ports import FrameConnection, WsApp
 from pymud.ws.protocol import (
@@ -16,6 +18,7 @@ from pymud.ws.protocol import (
     CommandSendFrame,
     EventSubscribeFrame,
     EventUnsubscribeFrame,
+    IgnoreSetFrame,
     LinkClickFrame,
     SessionCloseConfirmFrame,
 )
@@ -68,7 +71,9 @@ class CommandSendHandler(UpstreamHandler):
         session = app.pymud.sessions.get(frame.session_id)
         if session is not None:
             session.record_command(frame.payload)
-        app.pymud.execute_command(frame.payload, frame.session_id)
+        app.pymud.execute_command(
+            frame.payload, frame.session_id, source=frame.source
+        )
 
 
 class LinkClickHandler(UpstreamHandler):
@@ -119,8 +124,23 @@ class CommandInterruptHandler(UpstreamHandler):
         del app, frame, connection
 
 
+class IgnoreSetHandler(UpstreamHandler):
+    """处理会话全局忽略开关设置帧（状态栏点击；不写命令历史、无终端回显）。"""
+
+    async def handle(
+        self,
+        app: WsApp,
+        frame: IgnoreSetFrame,
+        connection: FrameConnection,
+    ) -> None:
+        del connection
+        session = app.pymud.sessions.get(frame.session_id)
+        if session is not None:
+            session.set_ignore(frame.value)
+
+
 class ClientSettingSetHandler(UpstreamHandler):
-    """处理客户端设置帧。"""
+    """处理客户端运行时设置帧：仅支持白名单键（如 verbatim），成功后广播配置重载。"""
 
     async def handle(
         self,
@@ -128,8 +148,21 @@ class ClientSettingSetHandler(UpstreamHandler):
         frame: ClientSettingSetFrame,
         connection: FrameConnection,
     ) -> None:
-        """等待客户端设置校验与持久化协议落地。"""
-        del app, frame, connection
+        if not app.pymud.set_client_runtime_setting(frame.key, frame.value):
+            await connection.send_frame(
+                MudFramePublisher.build_error(
+                    ErrorCode.ERR_WS_BUSINESS_ERROR,
+                    t("ws.setting.client.unsupported", setting=frame.key),
+                )
+            )
+            return
+        await app.ws.broadcast_frame(
+            MudFramePublisher.build_config_reload(
+                changed=[f"client.{frame.key}"],
+                requires_restart=False,
+                generation=0,
+            )
+        )
 
 
 class BufferClearHandler(UpstreamHandler):

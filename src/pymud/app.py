@@ -61,8 +61,13 @@ class PymudFastAPIApp(FrameworkApp):
             settings.fastapi,
             ws_heartbeat_manager=self.ws,
             ws_heartbeat_frame_factory=MudFramePublisher.build_heartbeat,
-            on_startup=[self._start_refresh_loop],
-            on_shutdown=[self._stop_refresh_loop, self._stop_ws, self._stop_memory],
+            on_startup=[self._start_refresh_loop, self._start_resource_sampler],
+            on_shutdown=[
+                self._stop_refresh_loop,
+                self._stop_resource_sampler,
+                self._stop_ws,
+                self._stop_memory,
+            ],
             **fastapi_kwargs,
         )
 
@@ -107,6 +112,14 @@ class PymudFastAPIApp(FrameworkApp):
         """停止状态刷新循环（lifespan 关闭钩子）：先统一收尾全部会话，再停循环。"""
         await self.pymud.finalize_all_sessions()
         await self.pymud.stop_refresh_loop()
+
+    async def _start_resource_sampler(self, _app: "FrameworkApp") -> None:
+        """启动常驻进程资源采样（lifespan 启动钩子）。"""
+        self.pymud.start_resource_sampler()
+
+    async def _stop_resource_sampler(self, _app: "FrameworkApp") -> None:
+        """停止常驻进程资源采样（lifespan 关闭钩子）。"""
+        await self.pymud.stop_resource_sampler()
 
     async def _stop_ws(self, _app: "FrameworkApp") -> None:
         """关闭 WebSocket 出站发送任务（lifespan 关闭钩子）。"""

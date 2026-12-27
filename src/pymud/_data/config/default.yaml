@@ -246,7 +246,31 @@ fastapi:
   #           memory（enabled / frames），GET /config/schema 与 GET /config 多出该段
   #           （向下兼容）；`pymud -m` 启动时强制开启监控；#mem 新增 status/reset/
   #           gc/objects/rss/sample 子命令。向下兼容的新功能 = MINOR。
-  api_version: "0.38.0"
+  # v0.39.0 —— #mem 交互输出改走 session_view（payload kind=memory_report）：
+  #           进终端但不进 TraceHistory/seq/持久化，不影响回放；新增前端
+  #           memoryLayout 渲染器（按本地列数排版）。协议向下兼容新增 kind = MINOR。
+  # v0.40.0 —— 常驻轻量资源采样（每 5 秒进程 CPU/RSS，不启用 tracemalloc）：
+  #           新增全局下行 WS 帧 mud.app.resource.usage（17 帧：上行 9 + 下行 8），
+  #           新连接立即补发最近一帧；前端底部状态栏以图标 + 数值展示，
+  #           CPU 按逻辑核数折算并标明核数。向下兼容的新功能 = MINOR。
+  # v0.41.0 —— 状态栏 verbatim / session.ignore 开关：新增 WS 上行帧
+  #           mud.session.ignore.set（18 帧：上行 10 + 下行 8），实现
+  #           mud.app.setting.client.set 的 verbatim 白名单运行时开关并广播
+  #           config.reload；SessionState 新增 ignore（sessions.changed /
+  #           GET /pymud/session 同步）。向下兼容的新功能 = MINOR。
+  # v0.42.0 —— 恢复 #message / #mess 全局模态提示：新增 WS 下行帧
+  #           mud.app.message.show（19 帧：上行 10 + 下行 9）；全局广播到
+  #           所有在线连接，无连接直接丢弃不缓冲；非阻塞、不写终端 /
+  #           TraceHistory / 持久化；前端按 dialog_id 去重并 FIFO 串行展示。
+  #           向下兼容的新功能 = MINOR。
+  # v0.43.0 —— verbatim 仅作用于命令行输入：mud.session.command.send 新增可选
+  #           source（ui 默认 / command_line）；仅 command_line + client.verbatim
+  #           时在系统命令判断前原样 writeline 整行（含所有 #/%/@）；链接点击、
+  #           其它 UI 动作与脚本调用保持正常解析。新增可选字段 + 行为修正 = MINOR。
+  # v0.44.0 —— 状态栏文案与登录后端标识：按钮文案改为「原样发送」「全局触发禁用」；
+  #           登录态显示当前后端地址（本地回环统一显示「本地」，远程显示
+  #           http(s)://host:port）。前端 UI 改进 = MINOR。
+  api_version: "0.44.0"
 
   # 认证 / JWT
   # 一人使用项目；dev 兜底占位值，仍建议按需覆盖。

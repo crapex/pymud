@@ -19,6 +19,7 @@ from pymud.ws.protocol import (
     CMD_SEND,
     EVENT_SUBSCRIBE,
     EVENT_UNSUBSCRIBE,
+    IGNORE_SET,
     LINK_CLICK,
     MUD_FRAME_REGISTRY,
     SETTING_CLIENT_SET,
@@ -32,15 +33,17 @@ from pymud.ws.upstream import (
     CommandSendHandler,
     EventSubscribeHandler,
     EventUnsubscribeHandler,
+    IgnoreSetHandler,
     LinkClickHandler,
     SessionCloseConfirmHandler,
 )
 
-#: 上行帧类型 → 处理器类（§2.5 的 9 种上行，无遗漏）
+#: 上行帧类型 → 处理器类（§2.5 的 10 种上行，无遗漏）
 _UPSTREAM_HANDLERS = {
     CMD_SEND: CommandSendHandler,
     LINK_CLICK: LinkClickHandler,
     CMD_INTERRUPT: CommandInterruptHandler,
+    IGNORE_SET: IgnoreSetHandler,
     SETTING_CLIENT_SET: ClientSettingSetHandler,
     BUFFER_CLEAR: BufferClearHandler,
     EVENT_SUBSCRIBE: EventSubscribeHandler,

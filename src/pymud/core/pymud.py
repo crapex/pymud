@@ -6,7 +6,7 @@ import logging
 import os
 import asyncio
 from pathlib import Path
-from typing import Callable, Optional, TYPE_CHECKING, Dict
+from typing import Any, Callable, Optional, TYPE_CHECKING, Dict
 from datetime import datetime
 from uuid import uuid4
 
@@ -32,6 +32,7 @@ from pymud.core.helper import (
 from pymud.core.session import Session
 from pymud.core.objects import CodeBlock
 from pymud.core.memory import MemoryMonitor
+from pymud.core.resources import ResourceSample, ResourceSampler
 
 if TYPE_CHECKING:
     from pymud.app import PymudFastAPIApp
@@ -103,6 +104,9 @@ class PyMudApp:
         )
         if settings.memory.enabled:
             self.memory.start()
+
+        # 常驻轻量资源采样（CPU% / RSS），由应用 lifespan 启停，不依赖刷新周期
+        self.resources = ResourceSampler(publish=self._publish_resource_sample)
 
         self.load_plugins()
 
@@ -261,6 +265,23 @@ class PyMudApp:
         """兼容旧入口：应用关停时统一收尾全部会话（含持久化冲刷）。"""
         await self.finalize_all_sessions()
 
+    async def _publish_resource_sample(self, sample: ResourceSample) -> None:
+        """把一次进程资源采样通过下行端口广播给全部前端。"""
+        await self._publisher.publish_resource_usage(
+            rss_bytes=sample.rss_bytes,
+            cpu_percent=sample.cpu_percent,
+            cpu_count=sample.cpu_count,
+            sampled_at=sample.sampled_at,
+        )
+
+    def start_resource_sampler(self) -> None:
+        """启动常驻进程资源采样（幂等；必须在事件循环内调用）。"""
+        self.resources.start()
+
+    async def stop_resource_sampler(self) -> None:
+        """停止常驻进程资源采样（幂等）。"""
+        await self.resources.stop()
+
     async def stop_refresh_loop(self) -> None:
         """停止刷新循环（幂等）。"""
         # 停止插件
@@ -352,10 +373,39 @@ class PyMudApp:
         """
         return SessionStateList.model_validate(
             [
-                SessionState(name=session.name, connected=session.connected)
+                SessionState(
+                    name=session.name,
+                    connected=session.connected,
+                    ignore=bool(getattr(session, "ignore", False)),
+                )
                 for session in self.sessions.values()
             ]
         )
+
+    def publish_sessions_state(self) -> None:
+        """异步广播当前会话状态快照（connected / ignore 变化后调用）。"""
+        try:
+            self.create_task(self._publisher.publish_sessions(self._session_state()))
+        except RuntimeError:
+            # 无运行中事件循环（纯单元构造）时忽略
+            return
+
+    _CLIENT_RUNTIME_SETTING_KEYS = frozenset({"verbatim"})
+
+    def set_client_runtime_setting(self, key: str, value: Any) -> bool:
+        """修改 L2 运行时全局客户端开关（白名单键 + 严格布尔值）。
+
+        成功返回 True；未知键或类型非法返回 False 且不改动当前值。
+        """
+        if key not in self._CLIENT_RUNTIME_SETTING_KEYS:
+            return False
+        if not isinstance(value, bool):
+            return False
+        try:
+            setattr(self.settings.client, key, value)
+        except Exception:  # noqa: BLE001 - pydantic 校验失败保持原值
+            return False
+        return True
 
     def create_session(self, context: SessionContext) -> "Session":
         if context.name not in self.sessions.keys():
@@ -827,10 +877,18 @@ class PyMudApp:
                 logging.getLogger(__name__).exception("报告命令错误失败")
         logging.warning(message)
 
-    def execute_command(self, text: str, session: Optional[str] = None):
+    def execute_command(
+        self,
+        text: str,
+        session: Optional[str] = None,
+        *,
+        source: Optional[str] = None,
+    ):
         """ 
         把命令交给指定会话；未知会话不产生异常。
-        原来是命令行的回车按键处理。session 为目标会话名，缺省用当前会话。
+        session 为目标会话名，缺省用当前会话。
+        source 区分输入来源：仅 ``command_line``（命令行输入框回车）在
+        ``client.verbatim`` 开启时原样透传；其它来源 / 脚本调用走正常解析。
         """
         cmd_line = text
         target = self.sessions.get(session)
@@ -838,9 +896,15 @@ class PyMudApp:
         # Settings 的分段字段（client 等）是 pydantic 实例字段，必须走实例取，
         # 类上取会 AttributeError；文案统一用框架的 t()（Settings.gettext 已不存在）
         client = self.settings.client
+        verbatim_input = source == "command_line" and client.verbatim
+
+        # 命令行 verbatim：先于全部系统命令判断，所有 # 命令与特殊符号原样发往服务器
+        if verbatim_input and target is not None and cmd_line:
+            target.last_command = cmd_line
+            target.writeline(cmd_line)
 
         # #session、#exit命令不在意是否有会话
-        if cmd_line.startswith("#session"):
+        elif cmd_line.startswith("#session"):
             cmd_tuple = cmd_line[1:].split()
             # reporter = 命令来自哪个会话：出错的提示要回到那个会话的终端
             self.handle_session(*cmd_tuple[1:], reporter=target)
@@ -858,11 +922,6 @@ class PyMudApp:
             if len(cmd_line) == 0:
                 target.writeline("")
             
-            # verbatim 模式下，直接发送命令
-            elif client.verbatim:
-                target.last_command = cmd_line
-                target.writeline(cmd_line)
-
             # 以noparser开头时，直接发送命令
             elif cmd_line.startswith(client.noparser):
                 target.last_command = cmd_line[1:]

@@ -121,14 +121,19 @@ onBeforeUnmount(() => {
 .pad-more {
   position: relative;
   display: inline-flex;
+  /* 默认占三列基准宽，enter/out 内容扩张时压缩到 moreMin 为止。 */
+  flex: 0 1 var(--pymud-pad-col-base, 24px);
+  min-width: var(--pymud-pad-more-min, 24px);
+  margin-left: auto;
 }
 .pad-more-trigger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 24px;
+  width: 100%;
+  min-width: 0;
   height: var(--pymud-pad-bar-height, 22px);
-  padding: 0 6px;
+  padding: 0 0.428571em;
   font-size: var(--pymud-pad-label-font-size, var(--pymud-ui-font-size-xs, 11px));
   line-height: 1;
   font-family: var(--pymud-ui-font-family, system-ui, sans-serif);
