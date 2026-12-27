@@ -111,12 +111,14 @@ pymud/
 ├── README.md                       # 本文件（发布用）
 ├── LICENSE                         # MIT
 ├── THIRD_PARTY_NOTICES.md          # 第三方组件授权说明
+├── .readthedocs.yaml               # ReadTheDocs 配置（从 docs/help/ 源码自动构建）
+├── docs/
+│   └── help/                       # Sphinx 帮助文档源码（面向使用者与脚本作者）
 ├── src/
 │   ├── pymud/                      # pymud 后端包
-│   │   └── _data/                  # 运行时资源（config / fonts / frontend-web/dist / help）
+│   │   └── _data/                  # 运行时资源（config / fonts / frontend-web/dist / 已构建 help）
 │   └── app_framework/              # 内联随包发布的 app-framework 源码
 ├── frontend-web/                   # 前端源码与编译产物 dist/
-├── help/                           # 已构建的帮助站点（dirhtml，可离线浏览）
 ├── spec/                           # 协议规范 / JSON Schema
 └── userscripts/                    # 用户脚本目录空骨架
 ```
@@ -133,8 +135,9 @@ uv run pymud
 uv build --wheel
 ```
 
-> 本发布仓库已包含构建后的帮助站点与前端产物，无需再运行 Sphinx 或 npm build。
-> 开发用设计文档、帮助源文档与测试不在本仓库内，用户文档请以运行后的 `/help/` 或 `help/` 目录为准。
+> 本发布仓库已包含前端产物与随包运行时所需的帮助站点（`src/pymud/_data/help/`），无需再运行 npm build 或 Sphinx；
+> `docs/help/` 保留 Sphinx 帮助文档源码，供 GitHub / ReadTheDocs 自动构建。
+> 开发用设计文档与测试不在本仓库内；用户文档源码见 `docs/help/`，安装后也可访问 `/help/`。
 > 项目主页与问题反馈：<https://github.com/crapex/pymud>，PyPI 页面：<https://pypi.org/project/pymud/>。
 
 ## 许可
@@ -144,7 +147,7 @@ uv build --wheel
 
 ## 更新历史
 
-> 以下内容来自内置帮助站点的更新记录；完整文档见发布包内 `help/` 或在运行后访问 `/help/`。
+> 以下内容来自帮助文档的更新记录；完整源码见 `docs/help/`（由 GitHub / ReadTheDocs 自动构建），安装后也可访问内置 `/help/`。
 
 > 本页只记录**用户可见**的版本变更：新增功能、行为变化、破坏性变更与迁移提示。
 > 适用版本：api_version 0.44.0 · 自 0.27 起
@@ -169,7 +172,7 @@ uv build --wheel
 
 - **前后端分离**：后端 FastAPI 服务长期运行，前端为浏览器 Web UI；关闭浏览器不影响会话，多设备/多浏览器同步。
 - **会话数据持久化**：每会话独立 SQLite 库（`save/<会话名>.db`，根目录由 `persistence.dir` 决定；旧 `save/<会话名>/session.db` 自动迁移），支持 Trace 落库、变量快照/变更日志、按条件清理与自动加载。
-- **会话级 Logger 日志**：`Logger` 改为会话级并写入本会话库 `logger_logs` 表（不再生成 `log/*.log`）；默认会话日志只作为 `trace_enabled` 开关，命名 Logger 支持 `a/w/n` 与 `-r`；回放页新增「Logger 日志」来源。详见 [日志与回放](help/logging/index.html)。
+- **会话级 Logger 日志**：`Logger` 改为会话级并写入本会话库 `logger_logs` 表（不再生成 `log/*.log`）；默认会话日志只作为 `trace_enabled` 开关，命名 Logger 支持 `a/w/n` 与 `-r`；回放页新增「Logger 日志」来源。详见 [日志与回放](docs/help/logging.md)。
 - **随包字体精简**：发布版运行时只保留后端内置的 `PymudMono SC`（Regular / Bold / Italic 三个 face，OFL-1.1），由后端 `/fonts/default/*` 托管、前端 `@font-face` 引用；移除独立 Noto 字体与帮助站点 Roboto 网页字体。启动目录 `fonts/` 下的自定义字体仍可在「视图 → 字体」中选用（默认项固定写死为第一项）。
 - **版本更新检查**：配置页「关于」面板可检查 PyPI 是否有新版本，并给出对应版本页链接（仅探查，不自动更新）。
 - **内存监控调试**：新增进程级 `tracemalloc` 内存监控（`#mem` / `#memory`），支持占用排行、基线差异、状态、GC/对象统计、RSS 与单命令采样；可通过配置 `memory.enabled` 或启动参数 `pymud -m` 在启动时开启。详见 [内存监控调试](memory-monitor.md)。
@@ -196,8 +199,8 @@ uv build --wheel
 ## 3. 破坏性变更索引
 
 按 `api_version` 汇总的用户可见破坏性变更（配置键变化、旧 API 移除、响应形状变化等）见
-[破坏性变更](help/migration/breaking-changes/index.html)；
-从旧版终端客户端迁移的完整对照见 [从旧版迁移](help/migration/from-0.22/index.html)。
+[破坏性变更](docs/help/migration/breaking-changes.md)；
+从旧版终端客户端迁移的完整对照见 [从旧版迁移](docs/help/migration/from-0.22.md)。
 
 ## 4. 更早的终端版历史
 
