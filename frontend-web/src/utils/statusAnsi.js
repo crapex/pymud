@@ -11,8 +11,10 @@
 //   且换终端主题时面板一起换 —— 仍是「颜色走主题变量」（§12.2）；
 // - 256 色 / 真彩色是内联 rgb，不参与主题，是「载荷内色值」的变种，一律忽略。
 //
-// 其它 SGR（粗体 / 下划线 / 背景 / 闪烁 …）**识别到但忽略**：序列被吃掉，
+// 其它 SGR（下划线 / 闪烁 …）**识别到但忽略**：序列被吃掉，
 // 不在面板里留字面残渣，也不改颜色。
+// 背景色（40–47 / 100–107）与前景同口径支持，49 / 0 复位回基础背景；
+// 256 色 / 真彩色（38/48/58 扩展段）仍整段剥除。
 //
 // 安全边界（面板禁止 HTML、禁止 innerHTML）：
 // - 只输出 { text, color } 数据，组件用 textContent 渲染，天然无 XSS 面；
@@ -46,6 +48,31 @@ export const ANSI_FG_VARS = {
   95: 'var(--pymud-term-bright-magenta)',
   96: 'var(--pymud-term-bright-cyan)',
   97: 'var(--pymud-term-bright-white)',
+}
+
+/**
+ * 16 基本背景色（40–47 / 100–107）→ 同一个终端主题色板变量。
+ *
+ * 终端里前景/背景共用同一套调色板槽位；背景色同样走主题变量，换主题一起换。
+ * 亮背景只由 100–107 选择，**不随 bold 变化**（bold 只影响前景，与终端一致）。
+ */
+export const ANSI_BG_VARS = {
+  40: ANSI_FG_VARS[30],
+  41: ANSI_FG_VARS[31],
+  42: ANSI_FG_VARS[32],
+  43: ANSI_FG_VARS[33],
+  44: ANSI_FG_VARS[34],
+  45: ANSI_FG_VARS[35],
+  46: ANSI_FG_VARS[36],
+  47: ANSI_FG_VARS[37],
+  100: ANSI_FG_VARS[90],
+  101: ANSI_FG_VARS[91],
+  102: ANSI_FG_VARS[92],
+  103: ANSI_FG_VARS[93],
+  104: ANSI_FG_VARS[94],
+  105: ANSI_FG_VARS[95],
+  106: ANSI_FG_VARS[96],
+  107: ANSI_FG_VARS[97],
 }
 
 /** 基本色（30–37）→ 亮色（90–97）：终端里「粗体 + 基本色」画成亮色。 */
@@ -131,8 +158,10 @@ function applySgr(params, state) {
     }
     if (value === 0) {
       state.fg = null
+      state.bg = null
       state.bold = false
       state.color = state.base
+      state.background = state.baseBackground
     } else if (value === 1) {
       state.bold = true
       if (state.fg !== null) state.color = fgColor(state.fg, true)
@@ -142,26 +171,42 @@ function applySgr(params, state) {
     } else if (value === 39) {
       state.fg = null
       state.color = state.base
+    } else if (value === 49) {
+      state.bg = null
+      state.background = state.baseBackground
     } else if (ANSI_FG_VARS[value]) {
       state.fg = value
       state.color = fgColor(value, state.bold)
+    } else if (ANSI_BG_VARS[value]) {
+      state.bg = value
+      state.background = ANSI_BG_VARS[value]
     }
-    // 其余参数（背景色、下划线、闪烁、未知值）一律忽略
+    // 其余参数（下划线、闪烁、未知值）一律忽略
   }
 }
 
 /**
- * 文本 → 分色片段数组 [{ text, color }]。
+ * 文本 → 分色片段数组 [{ text, color, background }]。
  *
  * @param {string} text 原始文本（可能含 ANSI）
  * @param {string} baseColor 基础色：没有 ANSI 颜色时用它（通常是 tone 色 / 宿主缺省色）
- * @returns {Array<{text: string, color: string}>} 颜色相同的相邻片段已合并
+ * @param {string | null} [baseBackground] 基础背景：ANSI 49 / 0 复位时回到它（缺省透明）
+ * @returns {Array<{text: string, color: string, background: string | null}>} 颜色与背景都相同的相邻片段已合并
  */
-export function parseAnsiRuns(text, baseColor) {
+export function parseAnsiRuns(text, baseColor, baseBackground = null) {
   const src = String(text ?? '')
   if (!src) return []
 
-  const state = { color: baseColor, fg: null, bold: false, base: baseColor }
+  const baseBg = baseBackground ?? null
+  const state = {
+    color: baseColor,
+    background: baseBg,
+    fg: null,
+    bg: null,
+    bold: false,
+    base: baseColor,
+    baseBackground: baseBg,
+  }
   const runs = []
   let buffer = ''
   let i = 0
@@ -169,8 +214,9 @@ export function parseAnsiRuns(text, baseColor) {
   const flush = () => {
     if (!buffer) return
     const last = runs[runs.length - 1]
-    if (last && last.color === state.color) last.text += buffer
-    else runs.push({ text: buffer, color: state.color })
+    const bg = state.background ?? null
+    if (last && last.color === state.color && (last.background ?? null) === bg) last.text += buffer
+    else runs.push({ text: buffer, color: state.color, background: bg })
     buffer = ''
   }
 

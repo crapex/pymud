@@ -1,7 +1,7 @@
 # 术语表
 
 > 文档与会话中出现的关键概念、缩写与默认值速查。
-> 适用版本：api_version 0.44.0 · 自 0.27 起
+> 适用版本：api_version 0.47.0 · 自 0.27 起
 
 ## 1. 本页覆盖
 
@@ -83,17 +83,19 @@
 
 | 术语 | 英文 | 含义 |
 |---|---|---|
-| 状态面板 | Status Panel | 终端下方的结构化状态区，协议 v1；布局与数据分离，见 [状态面板 schema](reference/status-panel-schema.md) |
+| 状态面板 | Status Panel | 终端下方的结构化状态区，协议 v2；布局与数据分离，见 [状态面板 schema](reference/status-panel-schema.md) |
 | 布局 | Layout | widget 数组，结构变化时才推送 |
 | 数据 | Data | 扁平表 `{slot_key: value}`，每次刷新按需推送 |
 | Slot | — | Layout 中指向 Data key 的引用 |
 | 绑定 | Bind | `{"$bind": "key"}`；子项作用域先查当前元素再回落顶层 Data |
-| Widget | — | 7 种：`text` / `progress` / `link` / `button` / `break` / `spacer` / `list` |
+| Widget | — | 8 种：`text` / `progress` / `link` / `button` / `break` / `spacer` / `list` / `panel` |
+| 分栏容器 | Panel | 协议 v2 的块级容器：`direction` + `children`（每栏独立 layout），可嵌套 4 层、可设背景 token |
+| 背景 token | BackgroundToken | `transparent` / `window` / `panel` / 16 个 `term-*`；span 与 panel 两级背景，不含自由色值 |
 | 语义色 | `tone` | `default` / `muted` / `success` / `warning` / `danger` / `accent` |
 | 档位 | Band | `progress` 按 `current / max` 划分的区间 |
 | 叠层色 | Underlay | `progress` 未填充区透出的下一档颜色 |
 | 阈值 | `thresholds` | `progress` 在 `ratio ∈ [0,1]` 内的选色分段 |
-| 列锚点 | `col` | widget 的 1-based 起始字符列位（仅顶层可见 widget） |
+| 列锚点 | `col` | widget 的 1-based 起始字符列位（每个 layout 作用域独立起算：顶层或各 panel 子栏） |
 | 占位态 | Placeholder | 绑定缺失 / 非法时该 widget 的降级显示 |
 | 概览 | Overview | 会话列表表格数据源（`setOverview`），默认 `{"ID", "CONNECTED"}` |
 | `CONNECTED` | — | 概览中的连接状态字段，前端渲染为整行底色 |

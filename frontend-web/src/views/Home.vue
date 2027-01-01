@@ -16,7 +16,7 @@ import { linkFor } from '../components/config/aboutFields.js'
 import { restartServer } from '../api/lifecycle.js'
 import { useSessionStore } from '../stores/session.js'
 import { usePanesStore } from '../stores/panes.js'
-import { useAuthStore } from '../stores/auth.js'
+import { markLocalLoginDismissed, useAuthStore } from '../stores/auth.js'
 import { useLayoutStore } from '../stores/layout.js'
 import { useConfigStore } from '../stores/config.js'
 import { usePanelsStore } from '../stores/panels.js'
@@ -25,7 +25,7 @@ import { useMudSocket, setCloseRequestHandler } from '../composables/useMudSocke
 import { useSessionNavigator } from '../composables/useSessionNavigator.js'
 import { getTerminal } from '../composables/terminalRegistry.js'
 import { copyWithFeedback } from '../composables/copyFeedback.js'
-import { matchesShortcut, shortcutLabel, isInEditor } from '../utils/shortcuts.js'
+import { matchesShortcut, shortcutLabel, altShortcutLabel, isInEditor } from '../utils/shortcuts.js'
 import {
   isFullscreen as isBrowserFullscreen,
   toggleFullscreen,
@@ -36,15 +36,15 @@ import { useKeyBindings } from '../composables/useKeyBindings.js'
 import { useThemeVars } from '../composables/useThemeVars.js'
 import { useTypographyVars } from '../composables/useTypographyVars.js'
 import {
-  TERM_FONT_SIZE_OPTIONS,
+  TERM_FONT_SIZE_MAX,
+  TERM_FONT_SIZE_MIN,
   ensureDefaultFontLoaded,
   loadTermFontList,
   selectTermFont,
-  selectTermFontSize,
+  stepTermFontSize,
   termFont,
   termFontSize,
   termFonts,
-  termFontSizeLabel,
 } from '../termFont.js'
 import {
   TERM_LINE_HEIGHT_OPTIONS,
@@ -55,10 +55,10 @@ import AppShell from '../components/AppShell.vue'
 import MenuBar from '../components/MenuBar.vue'
 import GlobalToolbar from '../components/GlobalToolbar.vue'
 import MainWorkspace from '../components/MainWorkspace.vue'
-import LogPanel from '../components/LogPanel.vue'
 import LoginDialog from '../components/LoginDialog.vue'
 import DefaultAccountDialog from '../components/DefaultAccountDialog.vue'
 import NewSessionDialog from '../components/NewSessionDialog.vue'
+import FontSizeDialog from '../components/FontSizeDialog.vue'
 import TriggerTestDialog from '../components/TriggerTestDialog.vue'
 import SearchBar from '../components/SearchBar.vue'
 import ImagePreviewOverlay from '../components/ImagePreviewOverlay.vue'
@@ -105,9 +105,6 @@ setCloseRequestHandler(async (frame) => {
   sendCloseConfirm(frame.request_id, confirmed)
 })
 
-// 主工作区视图：终端（默认）/ 服务端日志。
-// 用 view 切换而非新增路由——顶栏菜单与状态栏常驻，不重构布局。
-const activeView = ref('terminal')
 const loginVisible = ref(false)
 const helpLinks = ref({ site: '', forum: '' })
 // 默认账号重设弹窗：系统菜单「修改用户名/密码」打开。
@@ -129,10 +126,12 @@ let stopFullscreenWatch = null
 // 但 refresh 还在 localStorage，此时点重启应该直接走续期而不是弹登录框。
 const isLoggedIn = computed(() => !!(auth.access || auth.refresh))
 
-// 右侧消息 / 顶部 Overview 点击共用的会话跳转逻辑（含后端会话打开与日志页切回终端）。
-const { activateOrOpenSession } = useSessionNavigator({ activeView, refreshServerSessions })
+// 右侧消息 / 顶部 Overview 点击共用的会话跳转逻辑（含后端会话打开）。
+const { activateOrOpenSession } = useSessionNavigator({ refreshServerSessions })
 // 页内图片预览（原尺寸）：右侧面板点图 → 打开；关闭后恢复原界面。
 const previewImage = ref(null)
+// 字号设置步进弹窗（视图 → 字号设置）
+const fontSizeDialogVisible = ref(false)
 function openImagePreview(payload) {
   const src = typeof payload?.src === 'string' ? payload.src : ''
   if (!src) return
@@ -181,9 +180,7 @@ const staticMenus = computed(() => {
         { key: 'account', label: '修改用户名/密码' },
         { key: 'group_service', label: '服务', group: true },
         { key: 'restart', label: '重启服务器' },
-        activeView.value === 'logs'
-          ? { key: 'terminal', label: '返回会话窗口' }
-          : { key: 'logs', label: '服务端日志' },
+        { key: 'logs', label: '服务端日志', disabled: !isLoggedIn.value },
         { key: 'editor', label: '脚本编辑器' },
         // 配置页：新标签页打开（与脚本编辑器同款）。
         { key: 'config', label: '配置' },
@@ -267,14 +264,29 @@ const staticMenus = computed(() => {
         },
         {
           key: 'term_size',
-          // 同上：字号也同时作用于终端与两处面板。
           label: '字号',
-          children: TERM_FONT_SIZE_OPTIONS.map((size) => ({
-            key: `size:${size}`,
-            // 2026-12-26 用户裁定：只显示原始数字，不带（半像素格）等括号说明
-            label: termFontSizeLabel(size),
-            checked: termFontSize.value === size,
-          })),
+          children: [
+            // 字号快捷项：点击后菜单保持展开，方便连续点按；边界禁用。
+            // 精确输入走「字号设置…」的步进输入框弹窗。
+            {
+              key: 'font_dec',
+              label: '减小字号',
+              shortcut: altShortcutLabel('-'),
+              disabled: termFontSize.value <= TERM_FONT_SIZE_MIN,
+              keepOpen: true,
+            },
+            {
+              key: 'font_inc',
+              label: '增大字号',
+              shortcut: altShortcutLabel('='),
+              disabled: termFontSize.value >= TERM_FONT_SIZE_MAX,
+              keepOpen: true,
+            },
+            {
+              key: 'font_size',
+              label: `字号设置（${termFontSize.value} px）…`,
+            },
+          ],
         },
         {
           // 行高倍数：**只作用于终端网格**（格子高 = 字号 × 倍数）。
@@ -349,31 +361,16 @@ onMounted(async () => {
   void ensureDefaultFontLoaded()
   watch(() => config.rightPanels, (list) => panels.initFromConfig(list), { immediate: true })
   window.addEventListener('keydown', onSplitCollapseShortcut)
-  // 比例快捷键用捕获阶段：Firefox 下焦点在命令行 INPUT 时，事件冒泡到 window 前
-  // defaultPrevented 已被置 true（会被处理函数的 defaultPrevented 早退跳过）。
+  // 比例 / 字号快捷键用捕获阶段：焦点常在命令行 INPUT，需要在输入框处理前接管
+  // （Firefox 下事件冒泡到 window 前 defaultPrevented 可能已被置 true）。
   window.addEventListener('keydown', onSplitRatioShortcut, true)
+  window.addEventListener('keydown', onFontSizeShortcut, true)
   window.addEventListener('keydown', onCopyShortcut)
   window.addEventListener('keydown', onTriggerTestShortcut)
-  window.addEventListener('keydown', onLogsEscapeShortcut)
   void loadWorldData()
   void loadAppInfo()
   connect()
 })
-
-/**
- * 日志视图下按 ESC → 切回会话窗口。
- *
- * 日志页是整页替换（不是标签页），进去之后终端区就没了，用户容易被困住：
- * 除了顶栏菜单里的「返回会话窗口」，这里再给一个键盘出口。
- * 只有在日志视图下才响应（其它视图按 ESC 不该乱切）。
- */
-function onLogsEscapeShortcut(event) {
-  if (activeView.value !== 'logs') return
-  if (event.key !== 'Escape') return
-  // 确认框（清空全部日志）开着时，ESC 归它 —— 别把用户一起带出日志页
-  if (event.target?.closest?.('.el-message-box')) return
-  activeView.value = 'terminal'
-}
 
 /**
  * 加载世界菜单的数据：预设会话组 + 网络列表 + 预设服务器。
@@ -404,9 +401,9 @@ async function loadWorldData() {
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onSplitCollapseShortcut)
   window.removeEventListener('keydown', onSplitRatioShortcut, true)
+  window.removeEventListener('keydown', onFontSizeShortcut, true)
   window.removeEventListener('keydown', onCopyShortcut)
   window.removeEventListener('keydown', onTriggerTestShortcut)
-  window.removeEventListener('keydown', onLogsEscapeShortcut)
   stopFullscreenWatch?.()
   stopFullscreenWatch = null
   setCloseRequestHandler(null)
@@ -448,6 +445,7 @@ watch(
     } else {
       // 作废在途的世界菜单加载：它回来时已经登出，写回 store 就是「登出后还留着旧菜单」
       worldLoadSeq++
+      resetRestartReconnectNotice()
       disconnect()
       messageDialog.reset()
       // 注销后不清 sessions，是为了保留终端标签和回滚内容；
@@ -556,9 +554,6 @@ watch(
  */
 function onSubscribePick(sessionId) {
   if (!sessionId) return
-  // 日志页下订阅会话 = 用户要看这个会话：必须一起把视图切回终端，
-  // 否则 activeSessionId 变了、界面还停在日志页。
-  activeView.value = 'terminal'
   // 已经是当前会话：watch 不会触发（id 没变），这里显式补发一次订阅帧。
   // 后端是 set.add，重复订阅幂等。
   if (store.activeSessionId === sessionId) {
@@ -585,8 +580,6 @@ function openSession(group, name, network) {
     .then((created) => {
       const id = (created && created.name) || name
       store.setActive(id, name)
-      // 新建的会话就是要看它：日志页下也要切回终端
-      activeView.value = 'terminal'
       // 新建的会话立刻要在『订阅会话』菜单里带上正确的连接状态点
       refreshServerSessions()
       return created
@@ -620,7 +613,6 @@ function onSessionCreated(created) {
   const id = (created && created.name) || ''
   if (!id) return
   store.setActive(id, id)
-  activeView.value = 'terminal'
   refreshServerSessions()
 }
 
@@ -629,6 +621,8 @@ function onSessionCreated(created) {
  */
 function doLogout() {
   auth.clear()
+  // 显式退出后本标签页不再自动尝试本机免密登录（新标签页/新会话仍可自动登录）
+  markLocalLoginDismissed()
   ElMessage.success('已退出登录')
 }
 
@@ -837,8 +831,20 @@ function onMenuClick({ menu, item }) {
       .catch((err) => ElMessage.error(err?.message || '全屏操作失败'))
     return
   }
-  // 视图：字体 / 字号。子菜单 emit 的 item 是 font:<下标> / size:<档位>。
+  // 视图：字体 / 字号。子菜单 emit 的 item 是 font:<下标>；字号项是 font_dec / font_inc / font_size。
   if (menu === 'view' && typeof item === 'string') {
+    if (item === 'font_dec') {
+      stepTermFontSize(-1)
+      return
+    }
+    if (item === 'font_inc') {
+      stepTermFontSize(1)
+      return
+    }
+    if (item === 'font_size') {
+      fontSizeDialogVisible.value = true
+      return
+    }
     if (item === 'font:default') {
       void selectTermFont(null)
       return
@@ -851,10 +857,6 @@ function onMenuClick({ menu, item }) {
           if (!loaded) ElMessage.warning('字体加载失败，已保持当前字体')
         })
       }
-      return
-    }
-    if (item.startsWith('size:')) {
-      selectTermFontSize(Number(item.slice(5)))
       return
     }
     // 视图：行高倍数（以字体行框标准值为基准 0.8–1.2 倍）。只影响终端网格（src/termMetrics.js）。
@@ -884,10 +886,8 @@ function onMenuClick({ menu, item }) {
       accountVisible.value = true
       break
     case 'logs':
-      activeView.value = 'logs'
-      break
-    case 'terminal':
-      activeView.value = 'terminal'
+      if (!isLoggedIn.value) break
+      window.open('/replay?src=logs', '_blank')
       break
     case 'restart':
       handleRestart()
@@ -947,16 +947,62 @@ function onSplitCollapseShortcut(event) {
 }
 
 /**
- * Alt+= / Alt+-：调整上半屏占比（分屏展开时由活动终端按实际行数每次 ±1 行）。
+ * 全局面板快捷键的目标守卫：编辑器 / 弹窗 / contentEditable / 普通表单控件不抢键。
  *
- * 按 `event.code` 匹配（macOS Option 组合下 `event.key` 可能是 `≠` / `–`）；
- * 忽略编辑器 / 弹窗 / 普通输入框；分屏时命令行输入框（焦点常在终端点击后落到这里）
- * 放行（与 `onSplitCollapseShortcut` 同口径）。
+ * 命令行输入框（焦点通常常驻这里）可按调用方决定放行：
+ * - 分屏比例（Shift+↑/↓）与字号（Alt+= / Alt+-）都需要在命令行聚焦时生效；
+ * - 其它输入框（搜索 / 表单 / 弹窗）保留原生行为。
+ */
+function isPanelShortcutBlocked(event, { allowCommandLine = false } = {}) {
+  if (isInEditor(event)) return true
+  const target = event.target
+  if (!target) return false
+  if (target.isContentEditable) return true
+  if (typeof target.closest !== 'function') return false
+  if (target.closest('[contenteditable="true"]')) return true
+  if (target.closest('.el-dialog, [role="dialog"]')) return true
+  const field = target.closest('input, textarea, select')
+  if (field && !(allowCommandLine && field.closest('[data-command-line]'))) return true
+  return false
+}
+
+/**
+ * Shift+↑ / Shift+↓：调整上半屏占比（分屏展开时由活动终端按实际行数每次 ±1 行）。
  *
- * ⚠️ 以**捕获阶段**注册（onMounted 里第三个参数 true）：Firefox 焦点在命令行 INPUT
- *   时，事件在冒泡到 window 前 defaultPrevented 已变为 true；若用冒泡监听会直接早退。
+ * 方向：↑ 分屏线上移（上半屏变小，direction=-1）；↓ 分屏线下移（上半屏变大，direction=+1）。
+ * 分屏展开时即使焦点在命令行输入框也优先给分屏（捕获阶段接管并 stopPropagation，
+ * 避免命令行的 ↑/↓ 历史处理器再收到）；非分屏时 API 返回 false → 放行给输入框。
+ *
+ * 按 `event.code` 匹配（物理键位稳定），以捕获阶段注册。
  */
 function onSplitRatioShortcut(event) {
+  if (!event || event.defaultPrevented || event.isComposing) return
+  if (!event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return
+  if (event.repeat) return
+  let direction = 0
+  if (event.code === 'ArrowUp') direction = -1
+  else if (event.code === 'ArrowDown') direction = 1
+  else if (!event.code && event.key === 'ArrowUp') direction = -1
+  else if (!event.code && event.key === 'ArrowDown') direction = 1
+  if (!direction) return
+  if (isPanelShortcutBlocked(event, { allowCommandLine: true })) return
+  const sid = store.activeSessionId
+  const terminal = sid ? getTerminal(sid) : null
+  if (typeof terminal?.adjustSplitRatio !== 'function') return
+  if (terminal.adjustSplitRatio(direction)) {
+    event.preventDefault()
+    event.stopPropagation()
+  }
+}
+
+/**
+ * Alt+= / Alt+-：增大 / 减小字号（每次 1px，6–20 钳制）。
+ *
+ * 按 `event.code` 匹配（macOS Option 组合下 `event.key` 可能是 `≠` / `–`）；
+ * 命令行输入框放行（焦点常驻）；编辑器 / 弹窗 / 其它输入框不抢键。
+ * 以捕获阶段注册：避免 Firefox 下输入框先置 defaultPrevented 导致漏判。
+ */
+function onFontSizeShortcut(event) {
   if (!event || event.defaultPrevented || event.isComposing) return
   if (!event.altKey || event.ctrlKey || event.metaKey) return
   if (event.repeat) return
@@ -966,24 +1012,9 @@ function onSplitRatioShortcut(event) {
   else if (event.key === '=' || event.key === '+') direction = 1
   else if (event.key === '-') direction = -1
   if (!direction) return
-  if (isInEditor(event)) return
-  const target = event.target
-  if (target) {
-    if (target.isContentEditable) return
-    if (typeof target.closest === 'function') {
-      if (target.closest('.el-dialog, [role="dialog"]')) return
-      if (
-        target.closest('input, textarea, select') &&
-        !target.closest('[data-command-line]')
-      ) {
-        return
-      }
-    }
-  }
-  const sid = store.activeSessionId
-  const terminal = sid ? getTerminal(sid) : null
-  if (typeof terminal?.adjustSplitRatio !== 'function') return
-  if (terminal.adjustSplitRatio(direction)) event.preventDefault()
+  if (isPanelShortcutBlocked(event, { allowCommandLine: true })) return
+  event.preventDefault()
+  stepTermFontSize(direction)
 }
 
 function onCopyShortcut(event) {
@@ -1051,6 +1082,35 @@ async function handleReloadConfig() {
   }
 }
 
+// 重启后的重连成功提示：重启请求返回时旧 WS 仍可能是 open，必须观察到一次
+// 非 open（断开 / 重连中）后的下一次 open 才算真正重连成功，避免把旧连接误判成功。
+let restartReconnectPending = false
+let restartSawDisconnect = false
+
+function armRestartReconnectNotice() {
+  restartReconnectPending = true
+  restartSawDisconnect = store.wsStatus !== 'open'
+}
+
+function resetRestartReconnectNotice() {
+  restartReconnectPending = false
+  restartSawDisconnect = false
+}
+
+watch(
+  () => store.wsStatus,
+  (status) => {
+    if (!restartReconnectPending) return
+    if (status !== 'open') {
+      restartSawDisconnect = true
+      return
+    }
+    if (!restartSawDisconnect) return
+    resetRestartReconnectNotice()
+    ElMessage.success('服务端重启完成，重连成功')
+  }
+)
+
 /**
  * 重启服务端。
  * 1) 没登录先弹登录框——restart 端点有 get_current_user 依赖，直接打过去只会 401。
@@ -1074,6 +1134,7 @@ async function handleRestart() {
   try {
     await restartServer()
     ElMessage.success('服务端重启中，正在重连…')
+    armRestartReconnectNotice()
   } catch (err) {
     ElMessage.error(err?.message || '重启失败')
   }
@@ -1112,14 +1173,12 @@ async function handleRestart() {
         <GlobalToolbar @session-picked="activateOrOpenSession" />
       </template>
       <template #workspace>
-        <LogPanel v-if="activeView === 'logs'" @back="activeView = 'terminal'" />
-        <MainWorkspace v-else />
+        <MainWorkspace />
       </template>
-      <!-- 日志视图下隐藏终端专属控件：命令行对日志页没有意义 -->
-      <template v-if="activeView !== 'logs'" #command>
+      <template #command>
         <CommandLineInput />
       </template>
-      <template v-if="activeView !== 'logs'" #sidebar>
+      <template #sidebar>
         <RightSidebar
           @session-picked="activateOrOpenSession"
           @image-open="openImagePreview"
@@ -1139,6 +1198,7 @@ async function handleRestart() {
       :presetServers="store.presetServers"
       @created="onSessionCreated"
     />
+    <FontSizeDialog v-model="fontSizeDialogVisible" />
     <TriggerTestDialog ref="triggerTestRef" v-model="triggerTestVisible" :session-name="store.activeSessionId || ''" />
     <!-- 全局消息弹窗（#message / #mess 经 WS mud.app.message.show 触发） -->
     <MessageDialog />

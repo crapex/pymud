@@ -21,7 +21,7 @@ export function fetchSystemInfo() {
   return fetchJSON('/api/v1/pymud/systeminfo')
 }
 
-/** 后端 Python 依赖清单：{ runtime: [...], dev: [...] }。 */
+/** 后端 Python 依赖清单：{ runtime: [...], dev: [...], optional: [...] }。 */
 export function fetchAboutPackages() {
   return fetchJSON('/api/v1/pymud/about/packages')
 }

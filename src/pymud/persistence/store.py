@@ -348,6 +348,7 @@ def list_persisted_sessions(root: Path | str) -> list[dict[str, Any]]:
         item: dict[str, Any] = {
             "name": db_path.stem,
             "rows": 0,
+            "logger_rows": 0,
             "first_ts": None,
             "last_ts": None,
             "size_bytes": 0,
@@ -375,6 +376,12 @@ def list_persisted_sessions(root: Path | str) -> list[dict[str, Any]]:
                     item["rows"] = int(agg[0] or 0)
                     item["first_ts"] = _iso(int(agg[1])) if agg[1] is not None else None
                     item["last_ts"] = _iso(int(agg[2])) if agg[2] is not None else None
+                if _has_logger_table(conn):
+                    logger_agg = conn.execute(
+                        "SELECT COUNT(*) FROM logger_logs"
+                    ).fetchone()
+                    if logger_agg:
+                        item["logger_rows"] = int(logger_agg[0] or 0)
             finally:
                 conn.close()
         except sqlite3.Error:

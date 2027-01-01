@@ -37,6 +37,11 @@ export const UI_THEME_VARS = {
   dangerBg: '--pymud-ui-danger-bg',
   infoBg: '--pymud-ui-info-bg',
   successBg: '--pymud-ui-success-bg',
+  // WS 状态指示灯专用（绿 / 黄 / 红）：深色底用亮色、浅色底用普通色；
+  // 不复用 ui-success/warning/danger（那组是配置校验 / 错误文案等的中低饱和语义色）。
+  wsOpen: '--pymud-ui-ws-open',
+  wsConnecting: '--pymud-ui-ws-connecting',
+  wsClosed: '--pymud-ui-ws-closed',
 }
 
 // ── 暗色档位（= 改动前的 VS Code 深色常量） ────────────────────
@@ -57,6 +62,9 @@ export const UI_DARK_VALUES = {
   dangerBg: '#3b1d1d',
   infoBg: '#2f5a7a',
   successBg: '#2f6b41',
+  wsOpen: '#3fb950',
+  wsConnecting: '#e3b341',
+  wsClosed: '#f85149',
 }
 
 // ── 亮色档位（VS Code Light 风格的浅色中性色） ──────────────────
@@ -77,6 +85,9 @@ export const UI_LIGHT_VALUES = {
   dangerBg: '#fdecea',
   infoBg: '#e3f0fb',
   successBg: '#e7f6ec',
+  wsOpen: '#1a7f37',
+  wsConnecting: '#9a6700',
+  wsClosed: '#cf222e',
 }
 
 /**
@@ -120,9 +131,12 @@ export function isDarkTheme(theme) {
 /**
  * 档位 → CSS 变量表。
  * @param {boolean} isDark true = 暗色档位
+ * @returns {Record<string, string>} CSS 变量名 → 颜色值
  */
 export function uiThemeStyle(isDark) {
+  /** @type {Record<string, string | undefined>} */
   const table = isDark ? UI_DARK_VALUES : UI_LIGHT_VALUES
+  /** @type {Record<string, string | undefined>} */
   const out = {}
   for (const [key, name] of Object.entries(UI_THEME_VARS)) {
     out[name] = table[key]

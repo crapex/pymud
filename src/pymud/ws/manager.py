@@ -3,27 +3,68 @@
 阶段 4 迁移：继承框架 ``ConnectionManager``——连接登记、订阅（room 即
 topic）、容错广播（单连接失败只隔离、不中断其余接收者）全部复用；
 本类只保留 pymud 特有的事件、会话状态与关闭确认请求发布。
+
+APP_MESSAGE 广播缓存：
+- 无活跃连接时产生 → 进入 pending（不按时间过期，可配条数上限）；
+- 有活跃连接时产生 → 实时广播并进入 recent（首次发送后保留 TTL）；
+- 新连接建立 → 定向补发 pending + recent 中未过期消息（只发给该连接）。
 """
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
+import time
+import uuid
 from collections import deque
 from dataclasses import dataclass
-from typing import Any
+from datetime import datetime, timezone
+from typing import Any, Callable
 
+from app_framework.auth.jwt import InvalidToken, decode_token
 from app_framework.websocket.manager import ConnectionManager
 
-from pymud.event import MudEventLike
+from pymud.client_info import resolve_client_address
+from pymud.event import EventType, MudEvent, MudEventLike
+from pymud.models.broadcast import BroadcastHistoryRecord
+from pymud.models.connections import ConnectionInfo
 from pymud.models.sessions import SessionStateList
 from pymud.ws.downstream import MudFramePublisher
 from pymud.ws.protocol import MudFrame, ResourceUsageFrame
 
-
 logger = logging.getLogger(__name__)
 
-#: 离线缓冲上限：超限丢最旧（内存态，服务重启即空）
+#: 兼容旧常量：默认未发送区上限曾为 200；现在 0 = 不限制（由配置控制）
 APP_MESSAGE_BUFFER_LIMIT = 200
+
+
+@dataclass(slots=True)
+class _BroadcastEntry:
+    """缓存中的一条广播消息。"""
+
+    record: BroadcastHistoryRecord
+    event: MudEvent
+    #: 首次发送时间（monotonic）；None 表示仍在 pending
+    sent_at: float | None = None
+
+    @property
+    def text(self) -> str:
+        return self.record.text
+
+
+@dataclass(slots=True)
+class _ConnectionMeta:
+    """一个 WebSocket 连接的展示元数据（只读端点与审计用）。"""
+
+    id: str
+    ip: str
+    scope: str
+    is_local: bool
+    user: str | None
+    connected_at: datetime
+    connected_monotonic: float
+    user_agent: str
+    origin: str
 
 
 @dataclass(slots=True)
@@ -36,6 +77,9 @@ class _OutboundJob:
     topic: bool = False
     #: 直接发送的预构造下行帧（如 ``mud.app.message.show``）；非空时忽略 event/topic
     frame: MudFrame | None = None
+    #: 定向补发帧列表（仅发给 target_ws）
+    frames: tuple[MudFrame, ...] | None = None
+    target_ws: Any = None
 
 
 class MudWSManager(ConnectionManager):
@@ -46,13 +90,33 @@ class MudWSManager(ConnectionManager):
     ``_drain_outbox`` 后台任务按 FIFO 逐条物化并发送。
     """
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        *,
+        cache_ttl_seconds: int = 900,
+        pending_max_messages: int = 0,
+        recent_max_messages: int = 0,
+        history_recorder: Callable[[BroadcastHistoryRecord], Any] | None = None,
+        clock: Callable[[], float] | None = None,
+        trusted_proxies: list[str] | None = None,
+        jwt_secret: str | None = None,
+    ) -> None:
         super().__init__()
-        #: 无任何连接时积压的 APP_MESSAGE：FIFO（session_id, event），上限 200
-        self._app_buffer: deque[tuple[str, MudEventLike]] = deque(
-            maxlen=APP_MESSAGE_BUFFER_LIMIT
-        )
-        #: 补发任务强引用：不持引用的任务可能在等待发送时被 GC 掉（与 Session._tasks 同理）
+        self._trusted_proxies = list(trusted_proxies or [])
+        self._jwt_secret = jwt_secret
+        self._connection_meta: dict[Any, _ConnectionMeta] = {}
+        self._ttl_seconds = max(0, int(cache_ttl_seconds))
+        self._pending_max = max(0, int(pending_max_messages))
+        self._recent_max = max(0, int(recent_max_messages))
+        self._history_recorder = history_recorder
+        self._clock = clock or time.monotonic
+        #: 未发送区：无活跃连接时产生、尚未发给任何客户端
+        self._pending: deque[_BroadcastEntry] = deque()
+        #: 时间缓存：已首次发送、TTL 内可补发给新连接
+        self._recent: deque[_BroadcastEntry] = deque()
+        self.dropped_pending = 0
+        self.dropped_recent = 0
+        #: 补发/资源帧任务强引用
         self._flush_tasks: set[asyncio.Task] = set()
         #: 出站队列 + 唯一发送任务（懒创建；第一条出站事件到位时才启动）
         self._outbox: asyncio.Queue[_OutboundJob] | None = None
@@ -60,18 +124,99 @@ class MudWSManager(ConnectionManager):
         #: 最近一次进程资源采样帧：新连接建立后立即补发，不等下一轮 5s 采样
         self._last_resource_usage: ResourceUsageFrame | None = None
 
-    def connect(self, ws: Any) -> None:
-        """登记连接；若离线缓冲非空，异步逐条补发（与实时消息同一种 shape）。
+    @property
+    def pending(self) -> list[_BroadcastEntry]:
+        """未发送区只读快照。"""
+        return list(self._pending)
 
-        只有最先上线的那条连接会碰到非空缓冲——补发过程中缓冲被逐条取走，
-        之后的新连接看到的都是空缓冲（D7：不做多客户端重复补发）。
-        同时若已缓存最近一帧资源采样，向该连接立即补发一次。
+    @property
+    def recent(self) -> list[_BroadcastEntry]:
+        """时间缓存只读快照。"""
+        return list(self._recent)
+
+    def _capture_connection_meta(self, ws: Any) -> _ConnectionMeta:
+        """从连接对象提取来源 IP / 用户 / User-Agent 等展示信息。"""
+        websocket = getattr(ws, "websocket", None)
+        peer = ""
+        headers: dict[str, str] = {}
+        query_params: dict[str, Any] = {}
+        if websocket is not None:
+            client = getattr(websocket, "client", None)
+            if client is not None:
+                if isinstance(client, (tuple, list)) and client:
+                    peer = str(client[0])
+                else:
+                    peer = str(getattr(client, "host", "") or "")
+            raw_headers = getattr(websocket, "headers", None)
+            if raw_headers is not None:
+                try:
+                    headers = {
+                        str(key).lower(): str(value)
+                        for key, value in raw_headers.items()
+                    }
+                except Exception:  # noqa: BLE001 - 非映射头对象时退化为空
+                    headers = {}
+            raw_qp = getattr(websocket, "query_params", None)
+            if raw_qp is not None:
+                try:
+                    query_params = dict(raw_qp)
+                except Exception:  # noqa: BLE001
+                    query_params = {}
+        resolved = resolve_client_address(peer, headers, self._trusted_proxies)
+        user: str | None = None
+        token = str(query_params.get("token") or "") if query_params else ""
+        if token and self._jwt_secret:
+            try:
+                payload = decode_token(token, self._jwt_secret)
+                if payload.get("type") == "access" and payload.get("sub"):
+                    user = str(payload["sub"])
+            except InvalidToken:
+                user = None
+        return _ConnectionMeta(
+            id=f"conn_{uuid.uuid4().hex[:8]}",
+            ip=resolved.ip,
+            scope=resolved.scope,
+            is_local=resolved.is_local,
+            user=user,
+            connected_at=datetime.now(timezone.utc),
+            connected_monotonic=time.monotonic(),
+            user_agent=headers.get("user-agent", "")[:512],
+            origin=headers.get("origin", "")[:512],
+        )
+
+    def connect(self, ws: Any) -> None:
+        """登记连接；向该连接定向补发 pending + TTL 内历史消息。
+
+        已有在线客户端不会收到重复补发；补发与实时消息共用出站队列保证顺序。
         """
+        if ws not in self._connection_meta:
+            self._connection_meta[ws] = self._capture_connection_meta(ws)
         super().connect(ws)
-        if self._app_buffer:
-            task = asyncio.create_task(self._flush_app_buffer())
-            self._flush_tasks.add(task)
-            task.add_done_callback(self._flush_tasks.discard)
+        self._prune_recent()
+
+        snapshot = list(self._recent) + list(self._pending)
+        if self._pending:
+            now = self._clock()
+            if self._ttl_seconds > 0:
+                for entry in self._pending:
+                    entry.sent_at = now
+                    self._recent.append(entry)
+            self._pending.clear()
+            self._enforce_recent_limit()
+
+        if snapshot:
+            frames = tuple(
+                MudFramePublisher.build_event(entry.record.session_name, entry.event)
+                for entry in snapshot
+            )
+            self._enqueue(
+                _OutboundJob(
+                    session_id="",
+                    frames=frames,
+                    target_ws=ws,
+                )
+            )
+
         if self._last_resource_usage is not None:
             try:
                 asyncio.get_running_loop()
@@ -80,6 +225,41 @@ class MudWSManager(ConnectionManager):
             task = asyncio.create_task(self._send_cached_resource_usage(ws))
             self._flush_tasks.add(task)
             task.add_done_callback(self._flush_tasks.discard)
+
+    def disconnect(self, ws: Any) -> None:
+        """注销连接并移除其展示元数据（订阅清理由基类负责）。"""
+        self._connection_meta.pop(ws, None)
+        super().disconnect(ws)
+
+    def list_connections(self) -> list[ConnectionInfo]:
+        """当前活跃连接快照（按连接建立顺序；只读端点用）。"""
+        now = time.monotonic()
+        items: list[ConnectionInfo] = []
+        for ws, meta in list(self._connection_meta.items()):
+            if ws not in self.active_connections:
+                continue
+            sessions = sorted(
+                topic
+                for topic, members in self.rooms.items()
+                if ws in members
+            )
+            items.append(
+                ConnectionInfo(
+                    id=meta.id,
+                    ip=meta.ip,
+                    scope=meta.scope,
+                    is_local=meta.is_local,
+                    user=meta.user,
+                    connected_at=meta.connected_at.isoformat().replace(
+                        "+00:00", "Z"
+                    ),
+                    connected_seconds=max(0, int(now - meta.connected_monotonic)),
+                    subscribed_sessions=sessions,
+                    user_agent=meta.user_agent,
+                    origin=meta.origin,
+                )
+            )
+        return items
 
     async def _send_cached_resource_usage(self, ws: Any) -> None:
         """向单个新连接补发最近一次资源采样帧；失败则注销该连接。"""
@@ -94,22 +274,103 @@ class MudWSManager(ConnectionManager):
             )
             self.disconnect(ws)
 
-    async def _flush_app_buffer(self) -> None:
-        """把离线缓冲逐条广播出去，发一条取一条，发完即空。"""
-        while self._app_buffer:
-            session_id, event = self._app_buffer.popleft()
-            await self.broadcast_frame(MudFramePublisher.build_event(session_id, event))
+    def _prune_recent(self) -> None:
+        """移除超过 TTL 的时间缓存。"""
+        if self._ttl_seconds <= 0:
+            self._recent.clear()
+            return
+        cutoff = self._clock() - self._ttl_seconds
+        while (
+            self._recent
+            and self._recent[0].sent_at is not None
+            and self._recent[0].sent_at <= cutoff
+        ):
+            self._recent.popleft()
+
+    def _enforce_pending_limit(self) -> None:
+        if self._pending_max <= 0:
+            return
+        while len(self._pending) > self._pending_max:
+            self._pending.popleft()
+            self.dropped_pending += 1
+
+    def _enforce_recent_limit(self) -> None:
+        if self._recent_max <= 0:
+            return
+        while len(self._recent) > self._recent_max:
+            self._recent.popleft()
+            self.dropped_recent += 1
+
+    def _prepare_app_message(
+        self, session_id: str, event: MudEventLike
+    ) -> _BroadcastEntry:
+        """解析/标准化 APP_MESSAGE 载荷，生成唯一 message_id 与历史记录。"""
+        try:
+            parsed = json.loads(event.raw_data)
+        except Exception:  # noqa: BLE001 - 非 JSON 也尽量标准化
+            parsed = {}
+        payload = dict(parsed) if isinstance(parsed, dict) else {}
+        payload.setdefault("session", session_id)
+        if not isinstance(payload.get("panel"), str):
+            payload["panel"] = "" if payload.get("panel") is None else str(payload.get("panel"))
+        if not isinstance(payload.get("text"), str):
+            payload["text"] = "" if payload.get("text") is None else str(payload.get("text"))
+        payload.setdefault("img", "")
+        timestamp = payload.get("timestamp")
+        if not isinstance(timestamp, str) or not timestamp:
+            timestamp = event.timestamp.isoformat()
+            payload["timestamp"] = timestamp
+        message_id = payload.get("message_id")
+        if not isinstance(message_id, str) or not message_id:
+            message_id = uuid.uuid4().hex
+            payload["message_id"] = message_id
+
+        payload_json = json.dumps(payload, ensure_ascii=False, default=str)
+        normalized = MudEvent(
+            EventType.APP_MESSAGE,
+            payload_json,
+            timestamp=event.timestamp,
+            seq=event.seq,
+        )
+        record = BroadcastHistoryRecord(
+            message_id=message_id,
+            created_at_ns=time.time_ns(),
+            timestamp=timestamp,
+            session_name=session_id,
+            panel=payload["panel"],
+            text=payload["text"],
+            img_json=json.dumps(payload.get("img", ""), ensure_ascii=False, default=str),
+            payload_json=payload_json,
+        )
+        return _BroadcastEntry(record=record, event=normalized)
 
     def publish_app_message(self, session_id: str, event: MudEventLike) -> bool:
-        """广播 APP_MESSAGE：有连接 → 入队发给全部连接；无连接 → 入离线缓冲。
+        """广播 APP_MESSAGE：无连接进 pending，有连接实时广播并进入时间缓存。
 
-        返回是否已实时入队（False = 进了离线缓冲）。同步返回，发送由
-        ``_drain_outbox`` 后台任务完成。
+        - 所有消息都交给历史记录器写入 app.db（若已注入）；
+        - 返回是否实时入队（False = 进了未发送区）。
         """
+        entry = self._prepare_app_message(session_id, event)
+
+        if self._history_recorder is not None:
+            try:
+                self._history_recorder(entry.record)
+            except Exception:  # noqa: BLE001 - 历史写失败不影响广播
+                logger.exception("记录广播历史失败（session=%s）", session_id)
+
         if not self.active_connections:
-            self._app_buffer.append((session_id, event))
+            self._pending.append(entry)
+            self._enforce_pending_limit()
             return False
-        self._enqueue(_OutboundJob(session_id=session_id, event=event, topic=False))
+
+        entry.sent_at = self._clock()
+        if self._ttl_seconds > 0:
+            self._recent.append(entry)
+            self._prune_recent()
+            self._enforce_recent_limit()
+        self._enqueue(
+            _OutboundJob(session_id=session_id, event=entry.event, topic=False)
+        )
         return True
 
     async def publish_close_request(
@@ -161,7 +422,7 @@ class MudWSManager(ConnectionManager):
             )
 
     async def _drain_outbox(self) -> None:
-        """唯一出站发送任务：按 FIFO 逐条物化并广播。"""
+        """唯一出站发送任务：按 FIFO 逐条物化并投递。"""
         assert self._outbox is not None
         while True:
             job = await self._outbox.get()
@@ -176,6 +437,26 @@ class MudWSManager(ConnectionManager):
 
     async def _deliver(self, job: _OutboundJob) -> None:
         """物化并发送单个出站任务；无订阅者的 topic 事件跳过（不物化）。"""
+        if job.frames is not None:
+            if job.target_ws is not None:
+                target = job.target_ws
+                if target not in self.active_connections:
+                    return
+                for frame in job.frames:
+                    if target not in self.active_connections:
+                        return
+                    try:
+                        await target.send_frame(frame)
+                    except Exception:  # noqa: BLE001 - 单连接失败只注销该连接
+                        logger.warning(
+                            "WebSocket 定向补发广播消息失败，注销连接", exc_info=True
+                        )
+                        self.disconnect(target)
+                        return
+                return
+            for frame in job.frames:
+                await self.broadcast_frame(frame)
+            return
         if job.frame is not None:
             await self.broadcast_frame(job.frame)
             return
@@ -206,11 +487,15 @@ class MudWSManager(ConnectionManager):
         cpu_count: int,
         sampled_at: int,
     ) -> None:
-        """广播进程资源采样（全局所有连接；无连接时仅缓存最新帧）。"""
+        """广播进程资源采样（全局所有连接；无连接时仅缓存最新帧）。
+
+        ``ws_client_count`` 取广播时刻的活跃连接数（每 5 秒采样周期更新一次）。
+        """
         frame = MudFramePublisher.build_resource_usage(
             rss_bytes=rss_bytes,
             cpu_percent=cpu_percent,
             cpu_count=cpu_count,
+            ws_client_count=len(self.active_connections),
             sampled_at=sampled_at,
         )
         self._last_resource_usage = frame

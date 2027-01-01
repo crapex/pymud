@@ -152,8 +152,8 @@ class SessionPersistencePort(Protocol):
         """记录一次变量变化（变更日志开关打开时才写）。"""
         ...
 
-    def snapshot_variables(self, variables: Mapping[str, Any]) -> None:
-        """整表替换变量快照。"""
+    def snapshot_variables(self, variables: Mapping[str, Any]) -> bool:
+        """整表替换变量快照（是否实际入队由实现返回）。"""
         ...
 
     def max_seq(self) -> int:

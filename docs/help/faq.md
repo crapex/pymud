@@ -1,7 +1,7 @@
 # 常见问题（FAQ）
 
 > 按现象查原因与解决步骤：启动、账号、会话、配置、存档、脚本、回放与日志。
-> 适用版本：api_version 0.44.0 · 自 0.27 起
+> 适用版本：api_version 0.47.0 · 自 0.27 起
 
 ## 1. 本页覆盖
 
@@ -23,7 +23,7 @@
 | 浏览器打开是黑屏 / 白屏？ | 新版已修复 Windows 下 `.js` 被识别为 `text/plain` 导致页面黑屏的缺陷（按扩展名强制 `Content-Type`）。仍出现时：清浏览器缓存后重试；确认用的是最新版本；若经反向代理，检查是否被代理改写了 `Content-Type` |
 | 启动目录是什么？ | PyMUD 运行时的基准目录（`-s <目录>` 指定，默认当前目录），配置与脚本查找以此为基准；`app.db` 与会话库位于 `fastapi.files_root_dir`——启动目录命中用户配置文件时就是启动目录，否则落到程序侧 `userscripts_dir()`，见 [安装与启动](getting-started/install-and-run.md) |
 | 如何后台常驻 / 注册为系统服务？ | 使用 `pymud service` 子命令（`install` / `list` / `status` / `enable` / `disable` / `start` / `stop` / `restart` / `uninstall`），支持 systemd（Linux）与 launchd（macOS） |
-| 启动日志在哪？ | 系统日志按配置写入 `fastapi.db_url` 指向的 `app.db`（默认随 `fastapi.files_root_dir`），可在「服务端日志」页查看；`-l/--logfile` 当前仅解析参数、不生效 |
+| 启动日志在哪？ | 系统日志按配置写入 `fastapi.db_url` 指向的 `app.db`（默认随 `fastapi.files_root_dir`），可在 `/replay?src=logs` 服务端日志来源查看；`-l/--logfile` 当前仅解析参数、不生效 |
 | 为什么会话库 / 存档目录不同？ | 会话库根目录由 `persistence.dir` 决定（当前默认 `save`），相对 `fastapi.files_root_dir`（启动目录命中用户配置时为启动目录，否则为 `userscripts_dir()`）；所有持久化统一在会话 SQLite 库中，见 [配置（pymud.yaml）](getting-started/settings.md) |
 
 ## 3. 账号与登录
@@ -84,7 +84,7 @@
 | 为什么后面的触发器没执行？ | 触发器按 `priority` 升序匹配；前一个命中且 `keepEval=false` 会停止后续匹配；需要继续匹配设 `keepEval=true` |
 | 别名为什么不生效？ | 别名只匹配**本地输入**（服务器输出走触发器）；处理顺序是命令对象优先、再别名；`#` / `@` / `%` 开头的输入按代码块处理不进入别名匹配；同样受 `priority` 与 `keepEval` 影响 |
 | Watcher 为什么不触发 / 等不到？ | 检查条件是否依赖了未声明的变量（`Predicate` / `Custom` 必须写 `keys`）；状态型默认 `RISING`（由假变真才触发一次）；变化型不能进入 `AllOf` / `AnyOf` / `Not`；历史型条件需要历史样本（按需保留，注册不补基准样本） |
-| 脚本报错去哪看？ | 终端错误行与「服务端日志」页；在方法上加 `@exception` 可捕获并打印异常而不中断后续触发 |
+| 脚本报错去哪看？ | 终端错误行与 `/replay?src=logs` 服务端日志来源；在方法上加 `@exception` 可捕获并打印异常而不中断后续触发 |
 | `SimpleCommand` 的回调怎么写？ | 它是**关键字参数**：`onSuccess(name=..., cmd=..., line="", wildcards=[])`、`onFailure(...)`、`onTimeout(name=..., cmd=..., timeout=...)` |
 | 自己写的命令（Command）怎么被触发、怎么调？ | 输入文本匹配它的 `patterns` 即可；脚本里调用用 `await session.cmds.<id>.execute("...")`。详见 [命令对象（Command）](scripting/command.md) |
 | `#message` 为什么没反应？ | `#message` / `#mess` 会向所有在线前端弹出模态提示（非阻塞，不写终端 / 历史；无在线前端时不缓存、不补发）。若需要可回看的消息，请用 `session.broadcast(...)` 推送右侧面板或写入终端 |
@@ -95,9 +95,9 @@
 | 问题 | 回答 |
 |---|---|
 | 回放页入口在哪？ | 「系统 → 服务 → 日志回放」，新标签页打开 `/replay`；需登录。见 [日志回放](ui/replay.md) |
-| 服务端日志页是空的？ | 需 `fastapi.log_enabled=true` 且 `fastapi.log_db_enabled=true`（部署基线已开启；只开一个会导致端点 404 或表格为空）；见 [服务端日志](ui/server-logs.md) |
+| 服务端日志面板是空的？ | 需 `fastapi.log_enabled=true` 且 `fastapi.log_db_enabled=true`（部署基线已开启；只开一个会导致端点 404 或表格为空）；见 [服务端日志](ui/server-logs.md) |
 | 删除了回放记录 / 清空库还能恢复吗？ | 不能。清空与按条件删除直接修改会话库，删除前先导出；删除后可用「回收空间」缩小库文件 |
-| 日志页「回收空间」有什么用？ | 对日志库执行 SQLite VACUUM，释放已删除行占用的磁盘空间并提示回收字节数 |
+| 页头「回收全部数据库空间」有什么用？ | 对 app.db、独立日志库与全部会话库逐库执行 checkpoint + VACUUM，释放已删除行占用的磁盘空间并展示逐库回收结果 |
 
 ## 9. 其它
 

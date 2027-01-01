@@ -1,7 +1,7 @@
 # 状态面板控件实战
 
-> 七类控件逐个怎么写：每类给出最小示例、渲染效果、实战用法（取自 `newpkuxkx` 脚本）与常见坑。
-> 适用版本：api_version 0.44.0 · 自 0.27 起
+> 八类控件逐个怎么写：每类给出最小示例、渲染效果、实战用法（取自 `newpkuxkx` 脚本）与常见坑。
+> 适用版本：api_version 0.47.0 · 自 0.27 起
 
 ## 1. 本页覆盖
 - 一份完整 layout 的骨架（先看清整体，再看每类控件）
@@ -11,6 +11,7 @@
 - `list`：动态条数、作用域、ANSI 原文
 - `break` / `spacer` / `col`：排版三件套
 - ANSI 旁路与 Text 对象：一段文字多种颜色
+- `panel` 分栏容器与背景色 token
 - 排错速查
 
 ```{tip}
@@ -70,6 +71,7 @@ def _make_status_layout(self):
 | `text` | 字面文本 |
 | `$bind` | 绑定到 data 的 key（与 `text` 二选一，同时给出时 `$bind` 优先） |
 | `tone` | 语义色，可写死也可绑定 |
+| `background` | 背景色 token（`transparent`/`window`/`panel`/`term-*`），可写死也可绑定；非法/缺失按透明 |
 
 **实战（`newpkuxkx` 的"忙 / 战斗"指示）** —— 文字与颜色**各绑一个 key**：
 
@@ -155,7 +157,7 @@ else:
 | `"large"` | **1.2 倍字号** | 16px |
 | `1.5` | 1.5 倍字号 | 20px |
 
-- **条高随字号缩放**：面板字号跟随「视图 → 字号」（12–20px 可调），条不会在放大字号后变成一条细缝。
+- **条高随字号缩放**：面板字号跟随「视图 → 字号」（6–20px 可调），条不会在放大字号后变成一条细缝。
 - **`large` 高于一字高**：这是"数值写进条里"能读的前提 —— 条比字矮时数值会被裁掉。
 - 未知档位 / 非正数 → 降级 `normal`。
 
@@ -319,7 +321,8 @@ layout.append({"type": "text", "col": 38, "spans": [{"text": "【精力】"}]})
 ```
 
 - `col` 是 **1-based 的起始字符列位**（`col: 1` = 行首），单位是标准字符宽（全角字符占 2 列）。
-- 只能给顶层 `text` / `progress` / `link` / `button` / `list` 用；**不支持绑定**。
+- 只能给 `text` / `progress` / `link` / `button` / `list` 用；`break` / `spacer` / `panel` 不使用；**不支持绑定**。
+- **作用域**：顶层与每个 `panel` 子栏各自独立从第 1 列起算；`list` 子项模板内禁止。
 - 目标列位已被前面的内容越过 → **顺延**，不重叠、不回退。
 - **不跨行**：`break` 之后每行独立从第 1 列开始。
 
@@ -345,9 +348,15 @@ data["buffs"] = [{"label": item} for item in shown]
 # shown = ["\x1b[1;36m铜皮铁骨\x1b[2;37;0m", ...]
 ```
 
-**只认 16 基本前景色**（`30`–`37` / `90`–`97`），映射到终端主题色板 —— 与终端里同色文本一致，
-换终端主题时面板一起换。其余一律忽略：背景色、下划线、闪烁、256 色、真彩色。
-`\x1b[0m`（复位）会回到该片段的基础色。
+**前景与背景各认 16 基本色**：
+
+- 前景：`30`–`37`（基本色）与 `90`–`97`（亮色）；
+- 背景：`40`–`47`（基本色）与 `100`–`107`（亮色）；
+- 复位：`0` 同时复位前景与背景，`39` 只复位前景，`49` 只复位背景；复位后回到 span 的基础 `tone` / `background`；
+- `1` 粗体只影响前景（按终端惯例升为亮色），不影响背景。
+
+所有颜色映射到终端主题色板 —— 与终端里同色文本一致，换终端主题时面板一起换。
+其余一律忽略/剥除：下划线、闪烁、256 色（`38;5;n` / `48;5;n`）、真彩色（`38;2;...` / `48;2;...`）。
 
 **实战（`newpkuxkx` 的任务列表与状态列表）** —— 关键在于**别把颜色剥掉**：
 
@@ -409,24 +418,97 @@ def activeJobs(self):
 - 作为内容值时**只认 `spans`**：`id` / `col` / `label` 是 widget 层的概念，放进内容里无意义。
 - 片段没写 `tone` 时用**所在位置的缺省色**：放在 `link` 里是 accent（链接不能看着像普通文本），
   放在 `button` 里是按钮前景色。
-- 片段里也可以写 ANSI，与普通 span 完全一致。
+- 片段可写 `background`（背景 token，支持绑定）与 ANSI 颜色码，与普通 span 完全一致。
 
-## 10. 排错速查
+## 10. `panel` 分栏与背景色
+
+### 10.1 `panel`：把控件放进多栏
+
+`panel` 是**块级容器**（协议 v2）：独占一行，内部按 `direction` 把 `children` 各栏并排或堆叠。
+每栏有自己的独立 layout 与独立 `col` 坐标。
+
+```python
+layout.append({
+    "type": "panel",
+    "id": "statusCols",
+    "direction": "row",       # 缺省 row；也可 "column" 纵向堆叠
+    "wrap": True,             # 缺省 True（row 方向可换行）
+    "divider": True,          # 相邻栏之间画分隔线（缺省 False）
+    "gap": 1,                 # 栏间距，单位标准字符宽（缺省 0）
+    "background": "panel",    # 容器背景 token（静态，可选）
+    "children": [
+        {"id": "left", "width": 16, "layout": [
+            {"type": "text", "spans": [{"text": "角色"}]},
+        ]},
+        {"id": "mid", "width": {"flex": 1}, "minWidth": 20, "layout": [
+            {"type": "progress", "slot": {"$bind": "hp"}, "max": {"$bind": "hpMax"}},
+        ]},
+        {"id": "right", "layout": [
+            {"type": "text", "spans": [{"$bind": "hpText"}]},
+        ]},
+    ],
+})
+```
+
+| 字段 | 说明 |
+|---|---|
+| `direction` | `row`（缺省，横向分栏）或 `column`（纵向堆叠） |
+| `wrap` | `row` 方向是否允许换行，缺省 `true` |
+| `divider` | 相邻栏之间是否画分隔线，缺省 `false` |
+| `gap` | 栏间距（标准字符宽），缺省 `0` |
+| `background` | 容器背景 token（静态） |
+| `children` | 子栏数组，**至少 1 项**；每栏 `layout` 必填，可选 `id` / `width` / `minWidth` |
+| 栏 `width` | 数字 = 固定标准字符列数；`{"flex": N}` = 弹性权重；缺省 `flex: 1` |
+| 栏 `minWidth` | 最小栏宽（标准字符列数） |
+
+**限制**：
+
+- 子栏可嵌套 `panel`，最大嵌套深度 **4**（超过后端整份 layout 校验失败）；
+- `list` 子项模板内**禁止** `panel`；
+- `panel` 自身不使用 `col`，也没有 `label`；
+- 各子栏的 `id` 只需在所属 panel 内唯一；`col` 从各栏自己的第 1 列起算。
+
+### 10.2 背景色 `background`
+
+协议 v2 支持 span 与 panel 两级背景，只接受**主题 token**（不允许 hex / rgb）：
+
+| 类别 | 可用 token |
+|---|---|
+| 语义背景 | `transparent`（透明）、`window`（主窗口背景）、`panel`（面板背景） |
+| 终端基本色 | `term-black` / `term-red` / `term-green` / `term-yellow` / `term-blue` / `term-magenta` / `term-cyan` / `term-white` |
+| 终端亮色 | `term-bright-black` / `term-bright-red` / `term-bright-green` / `term-bright-yellow` / `term-bright-blue` / `term-bright-magenta` / `term-bright-cyan` / `term-bright-white` |
+
+```python
+# span 级：字面量或 $bind，非法/缺失按透明
+{"type": "text", "spans": [
+    {"text": "警报", "tone": "danger", "background": "term-black"},
+    {"$bind": "tagText", "background": {"$bind": "tagBg"}},
+]}
+```
+
+- span 级 `background` 支持 `$bind` 绑定；求值不是合法 token → 按透明。
+- `panel.background` 为静态 token（不支持绑定），整块容器铺底。
+- 背景与 `tone` 正交；ANSI 旁路中的 16 色背景也映射同一套 `term-*` 主题变量。
+
+## 11. 排错速查
 
 | 现象 | 原因 | 处理 |
 |---|---|---|
 | 完全看不到状态栏 | 只注册了 `status_data` | 两个生成器都注册 |
 | 改了数据面板不动 | `data_maker` 抛异常 / 返回非 dict | 看会话错误输出，确保返回 dict |
-| 面板突然不更新 | layout 校验失败 | 查 `thresholds` 递增、`id` 顶层唯一、`items` 是 `{"$bind":...}` |
+| 面板突然不更新 | layout 校验失败 | 查 `thresholds` 递增、作用域内 `id` 唯一、`items` 是 `{"$bind":...}`、`panel` 子栏合法 |
 | 某几项一直显示 `—` | 绑定的 key 在 data 里没有 | 检查 data 键名；缺的是**那一个 widget**，其余正常 |
 | 进度条空着、数值是 `—` | `max` 绑定缺失或 `max <= 0` | 检查 `max` 的键名与取值 |
 | 数值没进条中间 | 没写 `valuePosition: "inside"`，或条太窄放不下 | 补字段；条太窄时会自动退回条右侧 |
 | 文字挤成一团 | 该用 `spacer` 却没加 | 行内没有自动间距，间隔全靠 `spacer`（单位是字符宽） |
 | 列表显示的是一堆单字 | 用 `to_formatted_text` 拆过数组 | 数组元素逐项给 label，别先拼再拆 |
-| 颜色没出来 | 用的是 256 色 / 真彩色 | 只认 16 基本前景色；语义色请用 `tone` |
+| 颜色没出来 | 用的是 256 色 / 真彩色 | 只认 16 基本前景色与背景色；语义色请用 `tone` |
+| 背景色没生效 | 写了 hex/rgb 或拼错 token；或绑定值非法 | 改用 `transparent`/`window`/`panel`/`term-*`；检查绑定 key |
+| 分栏没生效或整份不更新 | `panel` 缺 `children`、子栏缺 `layout`、超 4 层嵌套或写在 `list` 模板里 | 对照 §10.1 限制修正 |
 | 链接点不动 | `command` 绑定缺失，或 `url` 的 scheme 非法 | 命令为空 → 不可点击；URL 非法 → 整条被丢弃 |
 
-## 11. 待补充（需实测 / 截图）
-- 七类控件在同一面板里的实拍截图（当前只有总览图 `07-status-panel.png`）。
+## 12. 待补充（需实测 / 截图）
+- 八类控件在同一面板里的实拍截图（当前只有总览图 `07-status-panel.png`）。
+- `panel` 三栏 / 嵌套 / `wrap` / `divider` 在窄窗口下的渲染实拍。
 - `valuePosition: "inside"` 在 `compact` / `normal` 档下的可读性实测。
-- ANSI 原文透传在亮色主题下的对比度实测。
+- ANSI 原文（含 16 色背景）在亮色主题下的对比度实测。

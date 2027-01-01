@@ -5,6 +5,7 @@ import {
   saveConfigValues,
   removeConfigValue,
   postConfigReload,
+  convertConfigFormat as postConfigConvert,
 } from '../api/config.js'
 import { fetchThemeCatalog } from '../api/styles.js'
 import { PAD_LIMITS } from '../utils/directionConst.js'
@@ -23,6 +24,7 @@ const TERMINAL_RENDER_KEYS = ['show_cursor', 'padding']
 // 客户端命令输入相关（仍需进 frameConfig 供 client_input 渲染）。
 const CLIENT_KEYS = ['cmd_prefix']
 // 客户端运行时全局开关（状态栏 verbatim 等；不进 frameConfig，只供状态展示）。
+// 服务端会落盘（重启保留），且 WS 建连 / 重连时强制重拉，避免状态栏与后端漂移。
 const CLIENT_RUNTIME_KEYS = ['verbatim']
 // 客户端 UI 配置键（不属于终端渲染管线）。
 const CLIENT_UI_KEYS = ['status_display']
@@ -342,6 +344,18 @@ export const useConfigStore = defineStore('config', {
     async reloadConfig() {
       const result = await postConfigReload()
       await this.refreshFromServer()
+      return result
+    },
+
+    /**
+     * 转换配置文件格式（yaml ↔ json）。
+     *
+     * 配置值保持不变、原格式文件由后端移除；刷新 schema 以更新
+     * 落盘目标路径 / 格式（后续保存自动写入新文件）。
+     */
+    async convertFormat(format) {
+      const result = await postConfigConvert(format)
+      await this.loadSchema(true)
       return result
     },
 

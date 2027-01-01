@@ -10,6 +10,10 @@
 // 本模块保持纯函数（无 Vue import），变量由 composables/useTypographyVars.js
 // 注入 Home 根节点与 body（后者供 Element Plus teleport 弹层继承）。
 
+/** 主页面 UI 字号下限 / 上限：终端字号可以降到 6，但菜单等 UI 文字停在可读下限。 */
+export const UI_FONT_SIZE_MIN = 10
+export const UI_FONT_SIZE_MAX = 20
+
 /** 主页面 UI 的系统 UI 字体栈（与 style.css `:root` 默认值同源）。 */
 export const UI_FONT_FAMILY =
   "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', 'Hiragino Sans GB', sans-serif"
@@ -28,14 +32,26 @@ function px(value) {
 }
 
 /**
+ * 所选字号 → 主页面 UI 基础字号（钳制到 10–20；非法值回落 14）。
+ *
+ * @param {number} fontSize 终端所选字号（px）
+ * @returns {number}
+ */
+export function uiFontBaseSize(fontSize) {
+  const n = Number(fontSize)
+  if (!Number.isFinite(n) || n <= 0) return 14
+  return Math.min(UI_FONT_SIZE_MAX, Math.max(UI_FONT_SIZE_MIN, n))
+}
+
+/**
  * 生成主页面 UI 排版 CSS 变量表。
  *
- * @param {number} fontSize 所选字号（px；非法值回落 14）
+ * @param {number} fontSize 所选字号（px；UI 基础字号钳制在 10–20，非法回落 14）
  * @returns {Record<string, string>}
  */
 export function uiTypographyStyle(fontSize) {
-  const n = Number(fontSize)
-  const base = Number.isFinite(n) && n > 0 ? n : 14
+  const base = uiFontBaseSize(fontSize)
+  const statusHeight = Math.max(24, Math.ceil(base * 1.5))
   return {
     '--pymud-ui-font-family': UI_FONT_FAMILY,
     '--pymud-ui-font-size': px(base),
@@ -44,8 +60,9 @@ export function uiTypographyStyle(fontSize) {
     '--pymud-ui-font-size-2xs': px(base * UI_FONT_TIERS['2xs']),
     // 固定行高下限：默认字号 14 时保持现有 32 / 24px，不会一上来就跳高
     '--pymud-ui-menu-height': `${Math.max(32, Math.ceil(base * 2))}px`,
-    '--pymud-ui-tab-height': `${Math.max(32, Math.ceil(base * 2))}px`,
-    '--pymud-ui-status-height': `${Math.max(24, Math.ceil(base * 1.5))}px`,
-    '--pymud-ui-control-height': `${Math.max(24, Math.ceil(base * 1.5))}px`,
+    // 标签条与底部状态栏等高；右侧活动条也复用 --pymud-ui-status-height
+    '--pymud-ui-tab-height': `${statusHeight}px`,
+    '--pymud-ui-status-height': `${statusHeight}px`,
+    '--pymud-ui-control-height': `${statusHeight}px`,
   }
 }

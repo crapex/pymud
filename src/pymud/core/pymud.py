@@ -52,6 +52,7 @@ class PyMudApp:
         *,
         publisher: AppEventPublisher,
         persistence_factory: Optional[Callable[[SessionContext], Optional[SessionPersistencePort]]] = None,
+        client_setting_writer: Optional[Callable[[str, Any], None]] = None,
     ) -> None:
         """构造 MUD 核心对象。
 
@@ -62,11 +63,14 @@ class PyMudApp:
             会话状态、关闭确认等下行消息经它发给客户端。
         :param persistence_factory: 会话持久化端口工厂（app 层注入；
             缺省 = 所有会话不落库）。
+        :param client_setting_writer: 运行时客户端开关的**落盘**端口（app 层注入；
+            缺省 = 只改内存，重启后复位）。core 不关心配置怎么存。
         """
         self.fastapi = fastapi
         self.settings = settings    # 此处覆盖赋值，以确保类型变量可以传递
         self._publisher = publisher
         self._persistence_factory = persistence_factory
+        self._client_setting_writer = client_setting_writer
         self.log = logging.getLogger(f"pymud.{self.__class__.__name__}")
 
         # 实现原PyMudApp中，与UI无关的业务部分
@@ -396,6 +400,10 @@ class PyMudApp:
         """修改 L2 运行时全局客户端开关（白名单键 + 严格布尔值）。
 
         成功返回 True；未知键或类型非法返回 False 且不改动当前值。
+
+        开关先写内存、再尝试落盘：落盘端口由 app 层注入（缺省不落盘）。
+        **落盘失败不回滚内存态**——用户点击后的状态必须立刻可用，
+        配置文件写不进去（如只读文件系统）只记日志。
         """
         if key not in self._CLIENT_RUNTIME_SETTING_KEYS:
             return False
@@ -405,6 +413,13 @@ class PyMudApp:
             setattr(self.settings.client, key, value)
         except Exception:  # noqa: BLE001 - pydantic 校验失败保持原值
             return False
+
+        writer = self._client_setting_writer
+        if writer is not None:
+            try:
+                writer(key, value)
+            except Exception:  # noqa: BLE001 - 落盘失败不影响内存态开关
+                self.log.exception("运行时客户端开关落盘失败：client.%s", key)
         return True
 
     def create_session(self, context: SessionContext) -> "Session":
@@ -935,9 +950,14 @@ class PyMudApp:
                 try:
                     cb = CodeBlock(cmd_line)
                     cb.execute(target)
-                except Exception as e:
-                    target.warning(e)
-                    target.exec_command(cmd_line)
+                except Exception as e:  # noqa: BLE001 - 解析失败转告警 + 回退发送
+                    # 必须传 str：InfoMessage.message 是 str 字段，传异常对象会被
+                    # pydantic 拒绝（ValidationError），反而吞掉下面的回退发送。
+                    target.warning(str(e))
+                    try:
+                        target.exec_command(cmd_line)
+                    except Exception:  # noqa: BLE001 - 回退再失败也不能打断调用方（WS 连接）
+                        self.log.exception("命令回退发送失败：%s", cmd_line)
 
         # 在LOG模式下处理命令，此时特殊支处理的仅 #close 命令，其他命令时，提示无会话
         elif self.showLog:

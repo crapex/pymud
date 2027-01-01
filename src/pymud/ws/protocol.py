@@ -253,12 +253,14 @@ class ResourceUsageFrame(MudFrame):
 
     全局广播（无 session_id、不依赖会话订阅）。``cpu_percent`` 为进程口径
     （100.0 = 1 个逻辑核），``cpu_count`` 为机器逻辑核数，前端据此折算展示。
+    ``ws_client_count`` 为广播时后端当前活跃的 WebSocket 客户端连接数。
     """
 
     type: Literal[RESOURCE_USAGE] = RESOURCE_USAGE # pyright: ignore[reportInvalidTypeForm]
     rss_bytes: int | None = Field(default=None, ge=0)
     cpu_percent: float | None = Field(default=None, ge=0)
     cpu_count: int = Field(..., ge=1)
+    ws_client_count: int = Field(..., ge=0)
     sampled_at: int = Field(..., ge=0)
 
 

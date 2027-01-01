@@ -3,7 +3,7 @@
 // 只做协议语义，不碰 DOM / Vue：
 // - §5.5 绑定解析（{"$bind": "key"}）；
 // - §8 progress 渲染算法（档位 / 填充量 / 阈值 / 三值形态）；
-// - §6 + §12 七类 widget 的视图模型（颜色一律给 CSS 变量，组件不写死色值）。
+// - §6 + §12 八类 widget 的视图模型（颜色一律给 CSS 变量，组件不写死色值）。
 //
 // 组件（LinkedSessionStatus.vue）只负责把这里的模型画出来 ——
 // 算法单独可测，别的平台也能照同一套算法实现。
@@ -11,7 +11,7 @@ import { normalizeCol } from './statusColumns.js'
 import { parseAnsiRuns } from './statusAnsi.js'
 
 /** 协议版本（§5.4）：客户端支持的最低版本。 */
-export const STATUS_PROTOCOL_VERSION = 1
+export const STATUS_PROTOCOL_VERSION = 2
 
 // ── 主题变量（§12.2）────────────────────────────────────────────
 // 规范常量是 #AARRGGBB，CSS 是 #RRGGBBAA；全不透明时两者等价（§12.2 末尾）。
@@ -31,6 +31,62 @@ export const TEXT_MUTED = 'var(--pymud-text-muted)'
  * link 的缺省色是 accent 而不是它 —— 链接不能看着像普通文本（§12.5）。
  */
 export const UI_FG = 'var(--pymud-ui-fg)'
+
+/**
+ * 协议 v2 背景色 token → CSS 变量（不含任意色值）。
+ *
+ * - transparent：不铺背景（显式透明，区别于「未设置」继承父容器）；
+ * - window / panel：主窗体 / 面板主题背景；
+ * - term-*：16 色终端调色板（与 ANSI 旁路同一套变量）。
+ */
+export const BACKGROUND_COLORS = {
+  transparent: null,
+  window: 'var(--pymud-window-bg)',
+  panel: 'var(--pymud-panel-bg)',
+  'term-black': 'var(--pymud-term-black)',
+  'term-red': 'var(--pymud-term-red)',
+  'term-green': 'var(--pymud-term-green)',
+  'term-yellow': 'var(--pymud-term-yellow)',
+  'term-blue': 'var(--pymud-term-blue)',
+  'term-magenta': 'var(--pymud-term-magenta)',
+  'term-cyan': 'var(--pymud-term-cyan)',
+  'term-white': 'var(--pymud-term-white)',
+  'term-bright-black': 'var(--pymud-term-bright-black)',
+  'term-bright-red': 'var(--pymud-term-bright-red)',
+  'term-bright-green': 'var(--pymud-term-bright-green)',
+  'term-bright-yellow': 'var(--pymud-term-bright-yellow)',
+  'term-bright-blue': 'var(--pymud-term-bright-blue)',
+  'term-bright-magenta': 'var(--pymud-term-bright-magenta)',
+  'term-bright-cyan': 'var(--pymud-term-bright-cyan)',
+  'term-bright-white': 'var(--pymud-term-bright-white)',
+}
+export const BACKGROUND_TOKENS = Object.keys(BACKGROUND_COLORS)
+
+/** panel 容器最大嵌套深度（与后端 §6.13 校验口径一致）。 */
+export const MAX_PANEL_DEPTH = 4
+
+/** 背景 token → CSS 变量；非法/缺省 → null（透明）。 */
+export function backgroundTokenColor(token) {
+  if (typeof token !== 'string') return null
+  if (!Object.prototype.hasOwnProperty.call(BACKGROUND_COLORS, token)) return null
+  return BACKGROUND_COLORS[token]
+}
+
+/**
+ * 求值一个背景字段（BackgroundToken | Bind）→ CSS 颜色变量或 null。
+ *
+ * 绑定缺失/求值非法、token 未知 → 透明（null）。
+ */
+export function resolveBackground(field, data, scope) {
+  if (field === undefined || field === null) return null
+  let value = field
+  if (isBindObject(field)) {
+    const resolved = resolveSlot(field, data, scope)
+    if (!resolved.ok) return null
+    value = resolved.value
+  }
+  return backgroundTokenColor(value)
+}
 /** 正向 4 档色环：绿 / 天青 / 蓝 / 紫，循环不回绕到负向灰（§8.5 / §12.2）。 */
 export const POSITIVE_RING = [
   'var(--pymud-progress-ring-positive-0)',
@@ -63,7 +119,7 @@ export const INNER_VALUE_PADDING = 8
 /**
  * 高度档位 → **字高倍数**（§12.3）。
  *
- * 为什么是倍数而不是像素：面板字号是用户可调的（12–20px），
+ * 为什么是倍数而不是像素：面板字号是用户可调的（6–20px），
  * 固定像素的条高在 20px 字号下只有字高的 60% —— 条比字矮，
  * 「数值写进条里」就没法做（§8.9）。倍数表达的是**比例**，
  * 比例跨平台一致（与 spacer 用字符宽、col 用字符列位同一思路），
@@ -213,15 +269,15 @@ function flattenRuns(spans) {
  * @param {*} value 字面文本 / 绑定求值结果
  * @param {string} color 基础色：ANSI 之前、reset 之后都回到它
  */
-function spanOf(value, color, data, scope) {
+function spanOf(value, color, data, scope, baseBackground = null) {
   if (isTextObject(value)) {
-    // 绑定的值本身是 Text 对象 → 就地展开（片段各自的 tone 生效）
-    const runs = flattenRuns(computeText(value, data, scope, color))
-    return { text: plainText(runs), color, missing: false, runs }
+    // 绑定的值本身是 Text 对象 → 就地展开（片段各自的 tone / background 生效）
+    const runs = flattenRuns(computeText(value, data, scope, color, baseBackground))
+    return { text: plainText(runs), color, background: baseBackground, missing: false, runs }
   }
   const raw = value == null ? '' : String(value)
-  const runs = parseAnsiRuns(raw, color)
-  return { text: plainText(runs), color, missing: false, runs }
+  const runs = parseAnsiRuns(raw, color, baseBackground)
+  return { text: plainText(runs), color, background: baseBackground, missing: false, runs }
 }
 
 /**
@@ -423,18 +479,36 @@ export function computeProgress(widget, data, scope) {
  *
  * @param {string} baseColor 没有 tone 时的基础色（宿主决定：正文 / 链接 accent / 按钮前景）
  */
-export function computeText(widget, data, scope, baseColor = TEXT_PRIMARY) {
+export function computeText(widget, data, scope, baseColor = TEXT_PRIMARY, baseBackground = null) {
   const spans = isPlainObject(widget) && Array.isArray(widget.spans) ? widget.spans : []
   return spans.map((span) => {
     // tone 可绑定（§6.3）；未设置 → 宿主缺省色，非法 → muted（§5.4）。
     const tone = resolveTone(isPlainObject(span) ? span.tone : undefined, data, scope)
     const color = tone === null ? baseColor : toneColor(tone)
+    // background 可绑定（§6.3 / §12）；未设置 → 继承基础背景，非法/缺失 → 透明。
+    const background = isPlainObject(span) && Object.prototype.hasOwnProperty.call(span, 'background')
+      ? resolveBackground(span.background, data, scope)
+      : baseBackground
     if (isPlainObject(span) && typeof span.$bind === 'string' && span.$bind.length > 0) {
       const resolved = resolveSlot({ $bind: span.$bind }, data, scope)
-      if (!resolved.ok) return { text: '—', color, missing: true, runs: [{ text: '—', color }] }
-      return spanOf(resolved.value, color, data, scope)
+      if (!resolved.ok) {
+        return {
+          text: '—',
+          color,
+          background,
+          missing: true,
+          runs: [{ text: '—', color, background }],
+        }
+      }
+      return spanOf(resolved.value, color, data, scope, background)
     }
-    return spanOf(isPlainObject(span) && typeof span.text === 'string' ? span.text : '', color, data, scope)
+    return spanOf(
+      isPlainObject(span) && typeof span.text === 'string' ? span.text : '',
+      color,
+      data,
+      scope,
+      background,
+    )
   })
 }
 
@@ -448,10 +522,10 @@ export function computeText(widget, data, scope, baseColor = TEXT_PRIMARY) {
  *
  * @param {string} baseColor 宿主的缺省色（Text 对象里没写 tone 的片段用它）
  */
-export function resolveContent(field, data, scope, baseColor = TEXT_PRIMARY) {
+export function resolveContent(field, data, scope, baseColor = TEXT_PRIMARY, baseBackground = null) {
   const resolved = resolveSlot(field, data, scope)
   if (!resolved.ok) return { ok: false, runs: [] }
-  return { ok: true, runs: spanOf(resolved.value, baseColor, data, scope).runs }
+  return { ok: true, runs: spanOf(resolved.value, baseColor, data, scope, baseBackground).runs }
 }
 
 // ── link / button 的动作（§6.7 / §9）───────────────────────────
@@ -571,6 +645,55 @@ function buildWidget(widget, key, data, scope) {
 }
 
 /**
+ * panel 容器 → 分栏视图模型（§6.13）。
+ *
+ * 每栏保留原始 layout（递归渲染由组件挂载新的子布局实例完成）；
+ * width/minWidth 的单位都是标准字符列（ch），gap 也是标准字符宽。
+ */
+function buildPanel(widget, key, data, depth) {
+  const direction = widget.direction === 'column' ? 'column' : 'row'
+  const wrap = widget.wrap !== false
+  const divider = widget.divider === true
+  const gapRaw = Number(widget.gap)
+  const gap = Number.isFinite(gapRaw) && gapRaw >= 0 ? gapRaw : 0
+  const background = backgroundTokenColor(widget.background)
+  const rawChildren = Array.isArray(widget.children) ? widget.children : []
+  const panes = rawChildren.map((child, index) => {
+    const raw = isPlainObject(child) ? child : {}
+    const childKey = typeof raw.id === 'string' && raw.id ? raw.id : `${key}#p${index}`
+    const width = raw.width
+    let style
+    if (typeof width === 'number' && Number.isFinite(width) && width > 0) {
+      style = { flex: `0 0 ${width}ch`, width: `${width}ch` }
+    } else {
+      const flex = isPlainObject(width) && typeof width.flex === 'number' && Number.isFinite(width.flex) && width.flex > 0
+        ? width.flex
+        : 1
+      style = { flex: `${flex} 1 0%` }
+    }
+    const minWidthRaw = Number(raw.minWidth)
+    if (Number.isFinite(minWidthRaw) && minWidthRaw > 0) {
+      style.minWidth = `${minWidthRaw}ch`
+    }
+    return {
+      key: childKey,
+      layout: Array.isArray(raw.layout) ? raw.layout : [],
+      style,
+    }
+  })
+  return {
+    type: 'panel',
+    key,
+    direction,
+    wrap,
+    divider,
+    gap,
+    background,
+    panes,
+  }
+}
+
+/**
  * list widget → 展开后的视图模型数组（§6.9）。
  *
  * items 绑定的值不是数组 / 绑定缺失 → 占位态（渲染 —，不展开子项，§12.6）。
@@ -608,11 +731,17 @@ function buildList(widget, key, data) {
  *
  * - break 产出零元素标记（§6.8），由 splitStatusRows 切成多行；
  * - list 在此就地展开成逐项的 widget（§6.9）——协议层仍是一维序列；
- * - col 透传到视图模型（§6.11）：只有可见 widget 的顶层布局能声明，非法值当作没有。
+ * - panel 产出分栏容器模型（§6.13），子栏 layout 交给递归渲染；
+ * - col 透传到视图模型（§6.11）：只有可见 widget 的当前布局作用域能声明，非法值当作没有。
  *
  * 未知 type 不静默丢弃：给出 unknown 模型，组件渲染 12px 虚线占位标记（§12.7）。
+ *
+ * @param {any[]} [layout]
+ * @param {any} [data]
+ * @param {number} [depth] 当前 panel 嵌套深度（根为 0）
+ * @returns {any[]}
  */
-export function buildStatusWidgets(layout, data) {
+export function buildStatusWidgets(layout, data, depth = 0) {
   const list = Array.isArray(layout) ? layout : []
   const out = []
   list.forEach((widget, index) => {
@@ -621,6 +750,14 @@ export function buildStatusWidgets(layout, data) {
     const type = widget.type
     if (type === 'break') {
       out.push({ type: 'break', key })
+      return
+    }
+    if (type === 'panel') {
+      if (depth >= MAX_PANEL_DEPTH) {
+        out.push({ type: 'unknown', key, unknownType: 'panel', title: '状态面板分栏嵌套过深' })
+        return
+      }
+      out.push(buildPanel(widget, key, data, depth))
       return
     }
     if (type === 'list') {
@@ -640,17 +777,33 @@ export function buildStatusWidgets(layout, data) {
 }
 
 /**
- * 视图模型数组 → 行数组（§6.8）：break 之后的 widget 另起一行。
+ * 视图模型数组 → 行数组（§6.8 / §6.13）：break 之后的 widget 另起一行；
+ * panel 是块级容器，前后相邻 widget 各起一行。
  *
  * 协议层不引入二维行对象，这里只是客户端的视图切分。
+ *
+ * @param {any[]} [widgets]
+ * @returns {any[][]}
  */
 export function splitStatusRows(widgets) {
   const list = Array.isArray(widgets) ? widgets : []
   const rows = [[]]
+  let afterPanel = false
   for (const widget of list) {
     if (widget && widget.type === 'break') {
       rows.push([])
+      afterPanel = false
       continue
+    }
+    if (widget && widget.type === 'panel') {
+      if (rows[rows.length - 1].length) rows.push([])
+      rows[rows.length - 1].push(widget)
+      afterPanel = true
+      continue
+    }
+    if (afterPanel) {
+      rows.push([])
+      afterPanel = false
     }
     rows[rows.length - 1].push(widget)
   }

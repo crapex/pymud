@@ -100,13 +100,16 @@ def _emit_lazy_event(
 # --------------------------------------------------------------------------- #
 
 #: 状态面板协议版本（§5.2）：只随 layout 出现，描述布局契约版本。
-STATUS_PROTOCOL_VERSION = 1
+STATUS_PROTOCOL_VERSION = 2
 
 #: URL scheme 白名单（D10）：状态面板不得放宽，后端必须滤掉 javascript:/data:/file:。
 _STATUS_ALLOWED_SCHEMES = {"http", "https"}
 
 #: 允许声明 ``col`` 的可见 widget（§6.1 / §6.11）：break 与 spacer 不使用 col。
 _STATUS_COL_TYPES = {"text", "progress", "link", "button", "list"}
+
+#: panel 容器最大嵌套深度（§6.13 / §11.1）：超过则整份 layout 视为非法。
+_STATUS_MAX_PANEL_DEPTH = 4
 
 
 def _status_key(value: Any) -> str:
@@ -159,8 +162,20 @@ def _status_filter_links(layout: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """
     kept: list[dict[str, Any]] = []
     for item in layout:
-        if item.get("type") == "list":
+        typ = item.get("type")
+        if typ == "list":
             kept.append({**item, "item": _status_filter_links(item.get("item") or [])})
+            continue
+        if typ == "panel":
+            children = []
+            for child in item.get("children") or []:
+                if not isinstance(child, dict):
+                    continue
+                children.append({
+                    **child,
+                    "layout": _status_filter_links(child.get("layout") or []),
+                })
+            kept.append({**item, "children": children})
             continue
         link = item.get("link")
         if isinstance(link, dict) and not _status_link_ok(link):
@@ -196,7 +211,7 @@ def _status_list_template_ok(template: Any) -> bool:
     for entry in template:
         if not isinstance(entry, dict):
             return False
-        if entry.get("type") == "list":
+        if entry.get("type") in ("list", "panel"):
             return False
         entry_id = entry.get("id")
         if entry_id is not None:
@@ -244,35 +259,76 @@ def _status_filter_cols(layout: list[dict[str, Any]], in_template: bool = False)
                 new_item = _status_strip_col(item, "col 必须是 1-based 正整数")
         if item.get("type") == "list":
             new_item = {**new_item, "item": _status_filter_cols(item.get("item") or [], in_template=True)}
+        if item.get("type") == "panel":
+            children = []
+            for child in item.get("children") or []:
+                if not isinstance(child, dict):
+                    continue
+                children.append({
+                    **child,
+                    "layout": _status_filter_cols(child.get("layout") or [], in_template=False),
+                })
+            new_item = {**new_item, "children": children}
         kept.append(new_item)
     return kept
+
+
+def _status_validate_items(layout: Any, *, depth: int) -> bool:
+    """递归校验一份 layout（顶层或 panel 子栏，§6 / §11.1）。
+
+    id 唯一性按作用域分别判定（§6.1）：顶层 layout、每个 panel 子栏 layout、
+    list 子项模板各自内部唯一（跨作用域可同名）。
+    """
+    if not isinstance(layout, list):
+        return False
+    ids: set[str] = set()
+    for item in layout:
+        if not isinstance(item, dict):
+            return False
+        item_id = item.get("id")
+        if item_id is not None:
+            if not isinstance(item_id, str) or item_id in ids:
+                return False
+            ids.add(item_id)
+        if not _status_thresholds_ok(item):
+            return False
+        typ = item.get("type")
+        if typ == "list":
+            if not _status_bind_ok(item.get("items")):
+                return False
+            if not _status_list_template_ok(item.get("item")):
+                return False
+        elif typ == "panel":
+            if depth >= _STATUS_MAX_PANEL_DEPTH:
+                return False
+            children = item.get("children")
+            if not isinstance(children, list) or not children:
+                return False
+            child_ids: set[str] = set()
+            for child in children:
+                if not isinstance(child, dict):
+                    return False
+                child_id = child.get("id")
+                if child_id is not None:
+                    if not isinstance(child_id, str) or not child_id or child_id in child_ids:
+                        return False
+                    child_ids.add(child_id)
+                if not _status_validate_items(child.get("layout"), depth=depth + 1):
+                    return False
+    return True
 
 
 def _status_validate_layout(layout: Any) -> Optional[list[dict[str, Any]]]:
     """校验 layout（§6 + §11.1）；不合法返回 None（调用方保留旧值、跳过本次推送）。
 
     id 唯一性按**两套作用域**分别判定（§6.1）：
-    - 顶层 layout 的 id 互不相同；
+    - 顶层 layout 的 id 互不相同（panel 子栏 / list 模板各有独立作用域）；
     - list 子项模板内的 id 只需在模板内唯一（同一模板会渲染多份）。
     """
     if not isinstance(layout, list):
         return None
-    ids: set[str] = set()
-    for item in layout:
-        if not isinstance(item, dict):
-            return None
-        item_id = item.get("id")
-        if item_id is not None:
-            if not isinstance(item_id, str) or item_id in ids:
-                return None
-            ids.add(item_id)
-        if not _status_thresholds_ok(item):
-            return None
-        if item.get("type") == "list":
-            if not _status_bind_ok(item.get("items")):
-                return None
-            if not _status_list_template_ok(item.get("item")):
-                return None
+    if not _status_validate_items(layout, depth=0):
+        return None
     return _status_filter_cols(_status_filter_links(layout))
 
 
@@ -604,21 +660,26 @@ class Session:
         saved.pop("%copy", None)
         return saved
 
-    def autosave_variables(self) -> None:
+    def autosave_variables(self) -> bool:
         """自动保存变量快照（仅 SQLite）：受 ``client.var_autosave`` 控制。
 
         供断线、会话关闭、应用关停等自动路径复用；显式 ``#save`` 不走这里。
         失败只记日志，不阻断收尾流程。
+
+        :return: 是否已成功提交变量快照写入
         """
         if not self.context.client.var_autosave:
-            return
+            return False
         persistence = getattr(self, "_persistence", None)
         if persistence is None:
-            return
+            return False
         try:
-            persistence.snapshot_variables(self._exportable_variables())
+            return bool(
+                persistence.snapshot_variables(self._exportable_variables())
+            )
         except Exception:  # noqa: BLE001 - 关停期尽力而为
             logger.exception("自动保存变量快照失败（会话 %s）", self.name)
+            return False
 
     async def close_persistence(self) -> None:
         """会话销毁 / 应用关停：按需写最后一次变量快照并冲刷关闭持久化端口。
@@ -866,13 +927,14 @@ class Session:
     def onDisconnected(self, protocol):
         "当从服务器连接断开时执行的操作。包括保存变量(若设置)、打印断开时间、执行自定义事件(若设置)等。"
         # 断开时自动保存变量数据（会话收尾流程中由统一收尾保存，避免重复）
+        saved = False
         if (
             self.context.client.var_autosave
             and not getattr(self, "_closing", False)
         ):
             autosave = getattr(self, "autosave_variables", None)
             if callable(autosave):
-                autosave()
+                saved = bool(autosave())
 
         self.clean()
         now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -880,6 +942,8 @@ class Session:
         if traces is not None:
             traces.appendConnectionClosed(reason = None, clean = True)
         self.info(t("session.disconnected", time = now))
+        if saved:
+            self.info(t("variables.autosaved", file = self._persistence_file_name()))
 
         event_disconnected = self._events["disconnected"]
         if callable(event_disconnected):

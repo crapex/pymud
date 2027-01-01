@@ -37,3 +37,8 @@ export function removeConfigValue(path) {
 export function postConfigReload() {
   return fetchJSON('/api/v1/pymud/config/reload', { method: 'POST' })
 }
+
+/** 配置文件格式转换（yaml ↔ json）：目标文件名固定为 pymud.yaml / pymud.cfg。 */
+export function convertConfigFormat(format) {
+  return fetchJSON('/api/v1/pymud/config/convert', { method: 'POST', body: { format } })
+}

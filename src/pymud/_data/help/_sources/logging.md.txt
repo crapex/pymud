@@ -1,7 +1,7 @@
 # 日志与回放
 
 > 面向使用者和脚本作者：说明系统日志、会话 trace、默认会话日志开关、自定义 Logger 日志、`#log` 命令与回放页的完整关系。
-> 适用版本：api_version 0.44.0 · 自 0.27 起
+> 适用版本：api_version 0.47.0 · 自 0.27 起
 
 ## 1. 日志体系概览
 
@@ -9,7 +9,8 @@ PyMUD 里同时存在四类容易混淆的“日志”，它们的目的、存�
 
 | 类型 | 记录什么 | 存储位置 | 查看入口 | 控制方式 |
 |---|---|---|---|---|
-| 系统日志 | FastAPI / 后端框架运行日志（请求、错误、警告等） | `app.db` 的 `app_logs` 表（或 `fastapi.log_db_url` 指定的独立库） | 服务端日志页、`GET /api/v1/logs` | `fastapi.log_db_enabled` / `fastapi.log_enabled` |
+| 系统日志 | FastAPI / 后端框架运行日志（请求、错误、警告等） | `app.db` 的 `app_logs` 表（或 `fastapi.log_db_url` 指定的独立库） | `/replay?src=logs` 服务端日志来源、`GET /api/v1/logs` | `fastapi.log_db_enabled` / `fastapi.log_enabled` |
+| 广播历史 | 全局 `APP_MESSAGE` 广播消息（面板消息 / 图片 / 载荷） | `app.db` 的 `broadcast_messages` 表（内存 pending/recent 缓存不入此表） | `/replay?src=broadcast` 广播历史来源、`GET /api/v1/pymud/broadcast/history` | `broadcast.history_retention_days`（保留天数） |
 | 会话 trace | 终端收发内容、客户端输入、提示、GMCP/MSDP/MSSP、连接事件、watcher 命中等 | 本会话库 `save/{slug}.db` 的 `traces` 表 | 回放页「事件回放」 | `persistence.trace_enabled`（初始值） + 默认会话日志开关 |
 | 默认会话日志 | 不是普通文本日志，仅作为本会话运行时 `trace_enabled` 开关 | 不写独立表；trace 仍进 `traces` 表 | 回放页「事件回放」 | `#log start` / `#log stop`（不带名称） |
 | 自定义 Logger 日志 | 脚本显式 `logger.log(msg)` 写入的内容 | 本会话库 `save/{slug}.db` 的 `logger_logs` 表 | 回放页「Logger 日志」 | `session.getLogger(name)` + `#log start/stop <name>` 或 `logger.enabled` |
@@ -23,7 +24,7 @@ PyMUD 里同时存在四类容易混淆的“日志”，它们的目的、存�
   - `fastapi.log_db_enabled`：是否异步写日志库；关闭时日志页没有新数据；
   - `fastapi.log_enabled`：是否挂载日志管理端点；关闭时日志接口 404；
   - `fastapi.log_retention_days`：保留天数，`0` 表示不清理。
-- 在界面中打开「系统 → 服务 → 服务端日志」进入日志视图，可按级别、logger 名、关键词、request_id 与时间范围筛选，支持自动刷新、按条件删除、清空和回收空间。详见 [服务端日志](ui/server-logs.md)。
+- 在界面中打开「系统 → 服务 → 服务端日志」会在新标签页打开 `/replay?src=logs`（统一日志中心的服务端日志来源），可按级别、logger 名、关键词、request_id 与时间范围筛选，支持自动刷新、按条件删除、清空与导出；空间回收统一走页头「回收全部数据库空间」。详见 [服务端日志](ui/server-logs.md)。
 - 用户脚本的 `Logger` 与系统日志**互不混库、互不影响清理**：清空系统日志不会删除 `logger_logs` 或 trace。
 
 ## 3. 会话 trace 与默认会话日志
@@ -89,7 +90,7 @@ logger.enabled = False
   - `persistence.retention_days` 同时清理 `traces`、`var_changes`、`logger_logs` 超期行；
   - `persistence.max_bytes` 超限时按最旧记录清理并回收空间（含 `logger_logs`）；
   - `persistence.max_rows` 仍只限制 `traces`；
-  - 回放页“回收空间”会对整个会话库执行 checkpoint + VACUUM。
+  - 回放页页头「回收全部数据库空间」会先 flush 写入器，再对 app.db、独立日志库与全部会话库逐库执行 checkpoint + VACUUM（单库失败不影响其他库）。
 
 ### 4.4 `#log` 命令
 
@@ -107,13 +108,15 @@ logger.enabled = False
 
 ## 5. 回放页 (/replay)
 
-入口：「系统 → 服务 → 日志回放」（新标签页打开 `/replay`，需登录），详见 [日志回放](ui/replay.md)。
+入口：「系统 → 服务 → 日志回放」或「系统 → 服务 → 服务端日志」（新标签页打开 `/replay`，需登录）。`/replay` 是统一日志中心，包含四类来源：events 事件回放、logger 会话 Logger、logs 服务端日志、broadcast 广播历史；详见 [日志回放](ui/replay.md)。
 
 ### 5.1 数据来源切换
 
 - **事件回放**（默认）：读取当前会话库的 `traces` 表，按 kind、时间范围、搜索等条件筛选；支持连接/断开事件行、触发标记显示等原有能力。
 - **Logger 日志**：读取当前会话库的 `logger_logs` 表，按 logger 名称、批次（`run`）与时间范围筛选；每行显示 `[logger@run]` 标签（无批次时只显示 `[logger]`）与原始文本，`raw=True` 的内容保留 ANSI 颜色；「原始视图」可把 ESC 等控制字符显形。
 - 切换来源不会影响另一数据源的内容；URL 中会保存来源、logger 与批次选择，刷新或分享链接可复现。
+- **服务端日志**：表格筛选/分页/自动刷新/按条件删除/清空/导出（见 [服务端日志](ui/server-logs.md)）。
+- **广播历史**：会话/面板下拉来自数据库 `SELECT DISTINCT`，另可按正文/时间筛选；游标「加载更早」、按条件删除、清空与导出；正文保留换行并折行长 Base64，附带图片（含 Base64 data URL）内联显示且可点击原尺寸预览；只管理 `app.db` 历史，不影响内存广播缓存与新连接补发。
 
 ### 5.2 查询、搜索、导出与清理
 
@@ -124,7 +127,7 @@ logger.enabled = False
   - 「回收空间」作用于整个会话库（VACUUM），会影响所有表占用的磁盘空间。
 
 ```{warning}
-删除与清空会直接改动会话数据库且不可恢复；清理前建议先导出需要保留的内容。
+删除与清空会直接改动对应的数据库（会话库 / 日志库 / 广播历史表）且不可恢复；清理前建议先导出需要保留的内容。清空广播历史不会清理内存广播缓存；回收空间只做 VACUUM，不删除数据。
 ```
 
 ## 6. 相关配置速查

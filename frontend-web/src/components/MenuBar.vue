@@ -136,10 +136,13 @@ function hoverChar(serverKey, charName) {
 
 function pickStatic(menuKey, item) {
   if (item.disabled) return
-  openTop.value = ''
-  openServer.value = ''
-  openChar.value = ''
-  openSub.value = ''
+  // keepOpen：连续调节类菜单项（如字号增大/减小）不关闭菜单，方便连点
+  if (!item.keepOpen) {
+    openTop.value = ''
+    openServer.value = ''
+    openChar.value = ''
+    openSub.value = ''
+  }
   emit('menu-click', { menu: menuKey, item: item.key, label: item.label })
 }
 
@@ -438,8 +441,10 @@ function refreshSessions() {
             >
               <li v-for="c in i.children" :key="c.key">
                 <button
-                  class="flex w-full items-center justify-between gap-6 px-3 py-1 text-left hover:bg-[var(--pymud-window-hover)]"
+                  class="flex w-full items-center justify-between gap-6 px-3 py-1 text-left"
+                  :class="c.disabled ? 'cursor-not-allowed text-[var(--pymud-ui-dim)]' : 'hover:bg-[var(--pymud-window-hover)]'"
                   :data-testid="`menu-${m.key}-${i.key}-item`"
+                  :disabled="c.disabled"
                   @click="pickStatic(m.key, c)"
                 >
                   <span>{{ c.label }}</span>

@@ -24,6 +24,8 @@ from pymud.providers.userprefs import UserPrefsProvider
 from pymud.providers.fonts import FontsProvider
 from pymud.providers.sqlite import SqliteProvider
 from pymud.providers.styles import StylesProvider
+from pymud.providers.export import ExportProvider
+from pymud.providers.storage import StorageProvider
 
 __all__ = [
     "PyMudProvider",
@@ -32,4 +34,6 @@ __all__ = [
     "FontsProvider",
     "SqliteProvider",
     "StylesProvider",
+    "ExportProvider",
+    "StorageProvider",
 ]

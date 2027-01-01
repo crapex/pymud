@@ -1,7 +1,7 @@
 # 脚本开发
 
 > 用 Python 为 PyMUD 编写自动化：模块、对象、装饰器、变量、命令执行、异步等待、状态面板、插件与工程组织。
-> 适用版本：api_version 0.44.0 · 自 0.27 起
+> 适用版本：api_version 0.47.0 · 自 0.27 起
 
 ## 1. 本页覆盖
 - 推荐学习路径
@@ -34,7 +34,7 @@
 | 读写会话变量、全局变量、变量展开 | `session.vars`、`getVariable/setVariable`、`application.globals` | [变量、展开与持久化](variables.md) |
 | 基于变量条件（而非逐行文本）触发 | `@watcher` / `Watcher` / `SimpleWatcher` / `session.watch` | [条件订阅（Watcher）](watcher.md) |
 | 在终端下方显示状态面板 | `setStatusLayout` + `setStatusData` | [状态面板](status-panel.md) |
-| 逐类控件怎么写（进度条 / 链接 / 列表 / 排版） | 七类 widget + ANSI 旁路 + Text 对象 | [状态面板控件实战](status-panel-widgets.md) |
+| 逐类控件怎么写（进度条 / 链接 / 列表 / 排版） | 八类 widget（含 panel 分栏）+ ANSI 旁路 + Text 对象 + 背景色 token | [状态面板控件实战](status-panel-widgets.md) |
 | 会话概览、右侧面板消息、补全、日志 | `setOverview` / `broadcast` / `setCompletionPredictor` / `getLogger` | [概览、广播、补全与日志](overview-and-broadcast.md) |
 | 应用级扩展（跨会话） | 启动目录 `plugins/` 下的插件文件与 `PLUGIN_*` 钩子 | [插件](plugins.md) |
 | 组织多文件脚本工程 | 根入口脚本 + `script/` 包 + `commands/` / `jobs/` 分层 | [工程组织](project-layout.md) |
@@ -59,7 +59,7 @@
 - [变量、展开与持久化](variables.md)：会话/全局变量、`%`/`@` 展开与保存边界。
 - [条件订阅（Watcher）](watcher.md)：条件、策略、一次性等待与命中记录。
 - [状态面板](status-panel.md)：layout/data 双生成器、widget 与校验降级。
-- [状态面板控件实战](status-panel-widgets.md)：七类控件逐个怎么写、ANSI 旁路、Text 对象、排错速查。
+- [状态面板控件实战](status-panel-widgets.md)：八类控件逐个怎么写、ANSI 旁路、Text 对象、panel 分栏与背景色、排错速查。
 - [概览、广播、补全与日志](overview-and-broadcast.md)：`setOverview`、`broadcast`、`setCompletionPredictor`、`getLogger`。
 - [插件](plugins.md)：目录、描述常量、生命周期钩子与管理命令。
 - [工程组织](project-layout.md)：根入口脚本、包结构、命令/作业分层与依赖。

@@ -1,7 +1,6 @@
 <script setup>
-// 服务端日志面板：菜单「服务 → 服务端日志」切进来（主界面内切换，不换路由）。
-// 6 个筛选参数全开；空值由 src/api/logs.js 统一剔除，这里只管原样传。
-// 分页固定 limit=50，改筛选必须把 offset 归零，否则会停在旧的第 N 页。
+// 服务端日志源面板（嵌入 /replay 的 logs 来源）：
+// 查询/筛选/分页/删除筛选结果/清空/导出；空间回收统一走页头「回收全部数据库空间」。
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
@@ -9,14 +8,15 @@ import {
   LOG_FILTER_KEYS,
   LOG_LEVELS,
   clearLogs,
-  compactLogs,
   deleteLogs,
   fetchLogs,
 } from '../api/logs.js'
+import { downloadExport } from '../api/export.js'
 
-// 返回会话窗口：顶栏「服务 → 返回会话窗口」之外的第二条出口，
-// 免得从菜单进来的用户在日志页里找不到回去的路。
-const emit = defineEmits(['back'])
+const props = defineProps({
+  filters: { type: Object, default: () => ({}) },
+})
+const emit = defineEmits(['update:filters'])
 
 const limit = DEFAULT_LOG_LIMIT
 const LEVEL_OPTIONS = ['', ...LOG_LEVELS]
@@ -30,16 +30,43 @@ const filters = reactive({
   until: '',
 })
 
+function applyPropsFilters(source) {
+  for (const key of Object.keys(filters)) {
+    const value = source && source[key] != null ? String(source[key]) : ''
+    filters[key] = value
+  }
+}
+
+applyPropsFilters(props.filters)
+
+function emitFilters() {
+  emit('update:filters', { ...filters })
+}
+
+// 父组件从 URL 恢复/更新条件时同步到本地输入并重新查询；自身 emit 回来的等值更新不重复请求。
+watch(
+  () => props.filters,
+  (next) => {
+    const changed = Object.keys(filters).some(
+      (key) => String((next && next[key]) ?? '') !== String(filters[key] ?? ''),
+    )
+    if (!changed) return
+    applyPropsFilters(next)
+    offset.value = 0
+    refresh()
+  },
+  { deep: true },
+)
+
 const items = ref([])
 const total = ref(0)
 const offset = ref(0)
 const loading = ref(false)
 const error = ref('')
-// 日志库当前体积（字节）：查询端点的 data.db_size_bytes 带回来的
 const dbSizeBytes = ref(0)
+const exportFormat = ref('json')
+const exporting = ref(false)
 
-// 自动刷新：每 5 秒重拉一次当前条件。
-// 上一次还没回来时跳过这一拍，不叠发 —— 慢后端不该被定时器压垮。
 const AUTO_REFRESH_MS = 5000
 const autoRefresh = ref(false)
 let autoTimer = null
@@ -72,8 +99,15 @@ function formatBytes(bytes) {
   return `${(n / 1024 / 1024).toFixed(2)} MB`
 }
 
-// 有没有填筛选条件：「按条件删除」必须至少给一个条件，
-// 否则后端会拒（10050）——前端先拦一道，省得白跑一趟。
+function activeParams() {
+  const params = {}
+  for (const key of LOG_FILTER_KEYS) {
+    const value = String(filters[key] ?? '').trim()
+    if (value) params[key] = value
+  }
+  return params
+}
+
 function hasFilters() {
   return LOG_FILTER_KEYS.some((key) => String(filters[key] ?? '').trim())
 }
@@ -81,13 +115,12 @@ function hasFilters() {
 async function refresh() {
   loading.value = true
   try {
-    const data = await fetchLogs({ ...filters, limit, offset: offset.value })
+    const data = await fetchLogs({ ...activeParams(), limit, offset: offset.value })
     items.value = (data && data.items) || []
     total.value = (data && data.total) || 0
     dbSizeBytes.value = (data && data.db_size_bytes) || 0
     error.value = ''
   } catch (e) {
-    // 保留已渲染的行：一次网络抖动不该把用户正在看的日志清空
     error.value = (e && e.message) || '加载日志失败'
   } finally {
     loading.value = false
@@ -96,12 +129,15 @@ async function refresh() {
 
 function query() {
   offset.value = 0
+  emitFilters()
   refresh()
 }
 
 function reset() {
   for (const key of Object.keys(filters)) filters[key] = ''
-  query()
+  offset.value = 0
+  emitFilters()
+  refresh()
 }
 
 function prev() {
@@ -114,14 +150,13 @@ function next() {
   refresh()
 }
 
-// 删除命中当前筛选条件的行（删的就是「查得到的那批」）
 async function deleteFiltered() {
   if (!hasFilters()) {
     ElMessage.warning('请先设置至少一个筛选条件，再删除命中的日志')
     return
   }
   try {
-    const data = await deleteLogs({ ...filters })
+    const data = await deleteLogs({ ...activeParams() })
     ElMessage.success(`已删除 ${(data && data.deleted) || 0} 行日志`)
     offset.value = 0
     await refresh()
@@ -130,7 +165,6 @@ async function deleteFiltered() {
   }
 }
 
-// 清空全部：不可恢复，必须二次确认
 async function clearAll() {
   try {
     await ElMessageBox.confirm('将清空全部服务端日志，且无法恢复。确定继续吗？', '清空全部日志', {
@@ -151,23 +185,42 @@ async function clearAll() {
   }
 }
 
-// 回收磁盘空间：删行不会让 SQLite 文件变小，VACUUM 才会
-async function compact() {
+async function exportLogs() {
+  if (exporting.value) return
+  exporting.value = true
   try {
-    const data = await compactLogs()
-    ElMessage.success(`已回收 ${formatBytes((data && data.reclaimed) || 0)} 空间`)
-    await refresh()
+    const { blob, filename } = await downloadExport({
+      source: 'logs',
+      format: exportFormat.value,
+      ...activeParams(),
+    })
+    triggerDownload(blob, filename)
   } catch (e) {
-    error.value = (e && e.message) || '回收空间失败'
+    ElMessage.error?.(e?.message || '导出失败')
+  } finally {
+    exporting.value = false
   }
+}
+
+function triggerDownload(blob, filename) {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  URL.revokeObjectURL(url)
 }
 
 onMounted(refresh)
 </script>
 
 <template>
-  <div class="flex h-full min-h-0 flex-col bg-[var(--pymud-window-bg)] pymud-ui-text text-[var(--pymud-ui-fg)]">
-    <!-- 筛选行（返回出口在最后一行：「返回会话」按钮；日志视图下按 ESC 也能回） -->
+  <div
+    class="flex h-full min-h-0 flex-col bg-[var(--pymud-window-bg)] pymud-ui-text text-[var(--pymud-ui-fg)]"
+    data-testid="logs-source-panel"
+  >
     <div
       class="flex flex-wrap items-end gap-3 border-b border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-3 py-2"
       data-testid="filter-bar"
@@ -237,7 +290,7 @@ onMounted(refresh)
         />
       </label>
 
-      <div class="flex gap-2">
+      <div class="flex flex-wrap gap-2">
         <button
           data-testid="filter-query"
           class="bg-[var(--pymud-ui-accent-2)] px-3 py-1 pymud-ui-text text-white hover:bg-[var(--pymud-ui-accent)]"
@@ -261,13 +314,6 @@ onMounted(refresh)
           刷新
         </button>
         <button
-          data-testid="logs-back"
-          class="border border-[var(--pymud-ui-border)] px-3 py-1 pymud-ui-text text-[var(--pymud-ui-fg)] hover:bg-[var(--pymud-window-hover)]"
-          @click="emit('back')"
-        >
-          返回会话
-        </button>
-        <button
           data-testid="logs-delete-filtered"
           class="border border-[var(--pymud-ui-border)] px-3 py-1 pymud-ui-text text-[var(--pymud-ui-fg)] hover:bg-[var(--pymud-window-hover)]"
           @click="deleteFiltered"
@@ -281,12 +327,24 @@ onMounted(refresh)
         >
           清空全部
         </button>
+        <label class="flex items-center gap-1 pymud-ui-text-sm text-[var(--pymud-ui-dim)]">
+          导出
+          <select
+            v-model="exportFormat"
+            data-testid="logs-export-format"
+            class="border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-2 py-1 pymud-ui-text text-[var(--pymud-ui-fg)]"
+          >
+            <option value="json">.json</option>
+            <option value="txt">.txt</option>
+          </select>
+        </label>
         <button
-          data-testid="logs-compact"
-          class="border border-[var(--pymud-ui-border)] px-3 py-1 pymud-ui-text text-[var(--pymud-ui-fg)] hover:bg-[var(--pymud-window-hover)]"
-          @click="compact"
+          data-testid="logs-export"
+          :disabled="exporting"
+          class="border border-[var(--pymud-ui-border)] px-3 py-1 pymud-ui-text text-[var(--pymud-ui-fg)] hover:bg-[var(--pymud-window-hover)] disabled:opacity-50"
+          @click="exportLogs"
         >
-          回收空间
+          导出
         </button>
         <label class="flex items-center gap-1 pymud-ui-text-sm text-[var(--pymud-ui-dim)]">
           <input
@@ -300,7 +358,6 @@ onMounted(refresh)
       </div>
     </div>
 
-    <!-- 错误条：不清空下面的行 -->
     <p
       v-if="error"
       data-testid="logs-error"
@@ -309,7 +366,6 @@ onMounted(refresh)
       {{ error }}
     </p>
 
-    <!-- 日志表 -->
     <div class="min-h-0 flex-1 overflow-auto">
       <table class="w-full border-collapse text-left pymud-ui-text-sm">
         <thead class="sticky top-0 bg-[var(--pymud-window-bg)] text-[var(--pymud-ui-dim)]">
@@ -347,7 +403,6 @@ onMounted(refresh)
       </p>
     </div>
 
-    <!-- 分页 -->
     <div
       class="flex items-center gap-3 border-t border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-3 py-1 pymud-ui-text-sm text-[var(--pymud-ui-dim)]"
     >

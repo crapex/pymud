@@ -1,13 +1,57 @@
 <script setup>
-import { nextTick, onBeforeUnmount, onMounted, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Splitter from './Splitter.vue'
+import BroadcastHistoryDialog from './BroadcastHistoryDialog.vue'
 import { usePanelsStore } from '../stores/panels.js'
 import { imageList, renderAppMessage } from '../utils/appMessage.js'
 import AppMessageImages from './AppMessageImages.vue'
+import SessionFilterMenu from './SessionFilterMenu.vue'
 import { termFontSize } from '../termFont.js'
 
 const panels = usePanelsStore()
 const emit = defineEmits(['session-picked', 'image-open'])
+const historyOpen = ref(false)
+const historyPanel = ref('')
+
+function openHistory(panelId) {
+  historyPanel.value = panelId
+  historyOpen.value = true
+}
+function sessionOf(message) {
+  return typeof message?.session === 'string' ? message.session.trim() : ''
+}
+
+// 各打开面板的可见消息 / 会话选项：筛选状态存在 panels store，每个面板独立。
+const panelViews = computed(() => {
+  const out = {}
+  for (const panel of panels.openPanels) {
+    const list = panels.messages[panel.id] || []
+    const filter = typeof panels.sessionFilters?.[panel.id] === 'string'
+      ? panels.sessionFilters[panel.id].trim()
+      : ''
+    const sessions = []
+    const seen = new Set()
+    for (const message of list) {
+      const sid = sessionOf(message)
+      if (!sid || seen.has(sid)) continue
+      seen.add(sid)
+      sessions.push(sid)
+    }
+    const visible = filter ? list.filter((message) => sessionOf(message) === filter) : list
+    out[panel.id] = { list, filter, sessions, visible }
+  }
+  return out
+})
+
+function onSessionFilter(panelId, value) {
+  panels.setSessionFilter(panelId, value)
+  stickToTop.set(panelId, true)
+  void nextTick(() => {
+    const element = messageElements.get(panelId)
+    if (element) element.scrollTop = 0
+  })
+}
+
 const panelElements = new Map()
 // 滚动容器与「是否贴顶」状态：贴顶时新消息到达保持顶部，用户下滚则不打断（L7）
 const messageElements = new Map()
@@ -76,8 +120,9 @@ function onMessageClick(event, message) {
 // flush:'post' 让回调跑在 DOM 补丁之后，无需再 await nextTick。
 watch(
   () => panels.openPanels.map((p) => {
-    const list = panels.messages[p.id]
-    return list && list.length ? list[0] : null
+    const view = panelViews.value[p.id]
+    const first = view?.visible?.[0]
+    return first ? `${first.id}:${view.filter}` : `none:${view?.filter || ''}`
   }),
   () => {
     for (const [id, element] of messageElements) {
@@ -156,15 +201,34 @@ function startResize(aboveId, belowId) {
             class="flex shrink-0 items-center gap-2 border-b border-b-[#3c3c3c] border-l-2 px-2 py-1"
             :class="panels.activeId === p.id ? 'border-l-[#007acc] bg-[var(--pymud-window-selected)]' : 'border-l-transparent bg-[var(--pymud-window-bg)]'"
           >
-            <span class="pymud-ui-text-sm text-[var(--pymud-ui-fg)]">{{ p.title }}</span>
-            <span class="pymud-ui-text-2xs text-[var(--pymud-ui-dim)]">{{ p.id }}</span>
-            <button
-              type="button"
-              class="ml-auto shrink-0 px-1 text-[var(--pymud-ui-dim)] hover:text-[var(--pymud-ui-fg)]"
-              title="关闭面板"
-              :aria-label="`关闭面板：${p.title}`"
-              @click="panels.closePanel(p.id)"
-            >✕</button>
+            <span class="flex min-w-0 items-center gap-2">
+              <span class="min-w-0 truncate pymud-ui-text-sm text-[var(--pymud-ui-fg)]" :title="p.title">{{ p.title }}</span>
+              <span class="shrink-0 pymud-ui-text-2xs text-[var(--pymud-ui-dim)]">{{ p.id }}</span>
+            </span>
+            <div class="ml-auto flex shrink-0 items-center gap-1">
+              <SessionFilterMenu
+                :model-value="panelViews[p.id]?.filter || ''"
+                :sessions="panelViews[p.id]?.sessions || []"
+                :test-id="`panel-session-filter-${p.id}`"
+                :title="`按会话筛选：${p.title}`"
+                @update:model-value="onSessionFilter(p.id, $event)"
+              />
+              <button
+                type="button"
+                class="shrink-0 px-1 text-[var(--pymud-ui-dim)] hover:text-[var(--pymud-ui-fg)]"
+                title="查看历史"
+                :aria-label="`查看历史：${p.title}`"
+                :data-testid="`panel-history-${p.id}`"
+                @click="openHistory(p.id)"
+              >历史</button>
+              <button
+                type="button"
+                class="shrink-0 px-1 text-[var(--pymud-ui-dim)] hover:text-[var(--pymud-ui-fg)]"
+                title="关闭面板"
+                :aria-label="`关闭面板：${p.title}`"
+                @click="panels.closePanel(p.id)"
+              >✕</button>
+            </div>
           </header>
           <!--
             消息正文的字号跟随「视图 → 字号」（原来这里写死 text-[12px]）；
@@ -178,7 +242,7 @@ function startResize(aboveId, belowId) {
             @scroll="onMessageScroll(p.id)"
           >
             <div
-              v-for="message in panels.messages[p.id] || []"
+              v-for="message in (panelViews[p.id]?.visible || [])"
               :key="message.id"
               class="mb-1 break-words"
               :class="message?.session ? 'cursor-pointer' : ''"
@@ -189,7 +253,11 @@ function startResize(aboveId, belowId) {
               <div v-html="renderAppMessage(message)" />
               <AppMessageImages :images="imageList(message?.img)" />
             </div>
-            <p v-if="!(panels.messages[p.id] || []).length" class="text-[var(--pymud-ui-dim)]">（暂无消息）</p>
+            <p
+              v-if="!(panelViews[p.id]?.visible || []).length"
+              class="text-[var(--pymud-ui-dim)]"
+              data-testid="panel-empty"
+            >{{ (panelViews[p.id]?.list || []).length ? '该会话暂无消息' : '（暂无消息）' }}</p>
           </div>
         </section>
         <Splitter
@@ -202,7 +270,10 @@ function startResize(aboveId, belowId) {
       </template>
       <p v-if="!panels.openPanels.length" class="p-3 text-[var(--pymud-ui-dim)]">（没有打开的面板）</p>
     </div>
-    <div data-testid="panel-activity" class="flex w-8 shrink-0 flex-col border-l border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)]">
+    <div
+      data-testid="panel-activity"
+      class="pymud-ui-rail-width flex shrink-0 flex-col border-l border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)]"
+    >
       <!--
         活动条文字 = 整串横排文字旋转 90°，而不是「中文一个字一行」的竖写：
         text-orientation: sideways 负责旋转（顺时针），rotate-180 再翻成逆时针，
@@ -215,7 +286,7 @@ function startResize(aboveId, belowId) {
         :key="p.id"
         type="button"
         :data-testid="`panel-button-${p.id}`"
-        class="shrink-0 whitespace-nowrap px-1 py-3 [writing-mode:vertical-rl] [text-orientation:sideways] rotate-180"
+        class="shrink-0 whitespace-nowrap px-1 py-3 leading-none [writing-mode:vertical-rl] [text-orientation:sideways] rotate-180"
         :class="panels.activeId === p.id ? 'bg-[var(--pymud-window-selected)] text-[var(--pymud-ui-fg)]' : 'text-[var(--pymud-ui-dim)] hover:text-[var(--pymud-ui-fg)]'"
         :title="p.title"
         :aria-pressed="panels.activeId === p.id"
@@ -223,11 +294,17 @@ function startResize(aboveId, belowId) {
       >{{ p.short }}</button>
       <button
         type="button"
-        class="mt-auto shrink-0 whitespace-nowrap px-1 py-3 text-[var(--pymud-ui-dim)] hover:text-[var(--pymud-ui-fg)] [writing-mode:vertical-rl] [text-orientation:sideways] rotate-180"
+        class="mt-auto shrink-0 whitespace-nowrap px-1 py-3 leading-none text-[var(--pymud-ui-dim)] hover:text-[var(--pymud-ui-fg)] [writing-mode:vertical-rl] [text-orientation:sideways] rotate-180"
         :title="panels.collapsed ? '展开侧栏' : '收起侧栏'"
         :aria-expanded="!panels.collapsed"
         @click="panels.toggleCollapse()"
       >{{ panels.collapsed ? '展开' : '收起' }}</button>
     </div>
+    <BroadcastHistoryDialog
+      v-model="historyOpen"
+      :panel="historyPanel"
+      @session-picked="emit('session-picked', $event)"
+      @image-open="emit('image-open', $event)"
+    />
   </div>
 </template>

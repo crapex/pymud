@@ -100,7 +100,7 @@ function onDropOnStrip(e) {
       :key="sid"
       :data-testid="`tab-${sid}`"
       draggable="true"
-      class="group flex cursor-pointer items-center gap-1 border-r border-[var(--pymud-ui-border)] px-3 pymud-ui-text-sm"
+      class="group flex cursor-pointer items-center gap-1 border-r border-[var(--pymud-ui-border)] px-3 pymud-ui-text leading-none"
       :class="[
         sid === activeTabId ? 'bg-[var(--pymud-window-selected)] text-[var(--pymud-ui-fg)]' : 'text-[var(--pymud-ui-dim-2)] hover:bg-[var(--pymud-window-hover)]',
         dragOverTabId === sid ? 'border-l-2 border-l-[#007acc]' : '',
@@ -117,6 +117,7 @@ function onDropOnStrip(e) {
       <button
         :data-testid="`tab-close-${sid}`"
         class="ml-1 rounded px-1 leading-none text-[var(--pymud-ui-dim-2)] hover:bg-[var(--pymud-window-hover)] hover:text-[var(--pymud-ui-fg)]"
+        :aria-label="`关闭标签 ${labelOf(sid)}`"
         @click.stop="onClose(sid)"
       >
         ×

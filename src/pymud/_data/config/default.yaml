@@ -270,7 +270,40 @@ fastapi:
   # v0.44.0 —— 状态栏文案与登录后端标识：按钮文案改为「原样发送」「全局触发禁用」；
   #           登录态显示当前后端地址（本地回环统一显示「本地」，远程显示
   #           http(s)://host:port）。前端 UI 改进 = MINOR。
-  api_version: "0.44.0"
+  # v0.45.0 —— 资源指标新增 WebSocket 客户端连接数：全局下行 WS 帧
+  #           mud.app.resource.usage 新增必填字段 ws_client_count（≥0，广播
+  #           时刻活跃连接数，随 5 秒采样更新，连接/断开不额外立即广播）；
+  #           前端状态栏在 CPU 前以同款图标 + 纯数字展示（缺失显示单个短横 `-`）。
+  #           向下兼容新增字段 = MINOR。
+  # v0.46.0 —— 状态面板协议 v2：新增 panel 分栏容器（direction=row|column、
+  #           children 独立 layout、可选 width/minWidth/gap/wrap/divider/
+  #           background，最大嵌套深度 4）；span 与 panel 两级背景色 token
+  #           （transparent/window/panel + 16 色 term-*）；ANSI 旁路新增 16 基本
+  #           背景色（40–47/100–107，49/0 复位，256/真彩仍剥除）。载荷 version
+  #           升为 2，version < 2 时前端整条状态丢弃。协议契约升版 = MINOR
+  #           （开发期协议，无历史正式版客户端兼容包袱）。
+  # v0.48.0 —— 命令解析失败不再升级成 pydantic 报错（execute_command 告警传 str、
+  #           appendInfoMessage 兜底转字符串、回退发送加护栏）；client.verbatim
+  #           开关经注入端口落盘（重启保留）且前端重连强制重拉配置。
+  #           行为修正 + 状态同步 = MINOR。
+  # v0.49.0 —— 新增标准 MCP 接口（Streamable HTTP /mcp，默认关闭）：P0 只读 +
+  #           P1 写类 + P2 管理类共 22 个工具、pymud:// 资源与 3 个提示词；
+  #           JWT / 服务令牌双通道鉴权、只读默认 + 写工具白名单 + 命令黑名单 +
+  #           审计；新增 mcp 配置段（Settings.mcp）。向下兼容新增能力 = MINOR。
+  # v0.50.0 —— 新增只读端点 GET /api/v1/pymud/connections（活跃 WS 连接来源 IP /
+  #            分类 / 用户 / 订阅 / 时长，状态栏连接数 hover 提示）；新增 POST
+  #            /api/v1/auth/local-login（本机 loopback 免密登录，默认关闭，需
+  #            fastapi.local_login_enabled=true；Host/Origin/代理头严格校验）；
+  #            fastapi 段新增 trusted_proxies / local_login_enabled 配置。
+  #            向下兼容新增能力 = MINOR。
+  # v0.51.0 —— 状态栏 WS 状态改为彩色指示灯 ○（三档一致）：open 绿 /
+  #           connecting 黄 / closed 红 / 其它（含 error）空心；状态原文
+  #           保留在 title / aria-label。前端 UI 改进 = MINOR。
+  # v0.52.0 —— 新增配置文件格式转换 POST /api/v1/pymud/config/convert：
+  #           YAML（pymud.yaml）↔ JSON（pymud.cfg）互转；目标文件名固定
+  #           这两个（源兼容 pymud.yml / pymud.json），转换后配置不变、
+  #           原配置文件移除；schema.meta.formats 暴露目标文件名。
+  api_version: "0.52.0"
 
   # 认证 / JWT
   # 一人使用项目；dev 兜底占位值，仍建议按需覆盖。
@@ -296,6 +329,12 @@ fastapi:
 
   # 业务开关
   menu_endpoint_enabled: true
+  # 可信反向代理（IP/CIDR 列表）：仅来自这些地址的 X-Forwarded-For / X-Real-IP 会被采信
+  # 例如 NPM 在 192.168.7.7：trusted_proxies: ["192.168.7.7"]；改后需重启
+  trusted_proxies: []
+  # 本机免密登录：仅直连来源为 loopback（127.0.0.1/::1）且 Host/Origin 为本地时，
+  # 自动为默认账号签发令牌；默认关闭，开启前请确认没有把服务直接暴露给不可信来源
+  local_login_enabled: false
   # WS 心跳（秒）：框架按此间隔向全部活跃连接广播业务心跳帧
   # mud.transport.heartbeat（0 = 关闭）
   ws_heartbeat_interval: 30
@@ -312,6 +351,22 @@ fastapi:
 
   # 日志保留天数；0 = 永不清理，>0 时按该天数定期删除超期日志
   log_retention_days: 7
+
+# 标准 MCP 接口（Streamable HTTP，仅 /mcp；不做 stdio 桥接）。
+# 配置在顶层 `mcp:` 下（Settings.mcp）。
+# ⚠ `mcp` 依赖是可选 extra：启用前需安装 `pip install "pymud[mcp]"` /
+#   `uv sync --extra mcp`；未安装时即使 enabled=true 启动也会报错提示。
+mcp:
+  enabled: false                 # 默认关闭；开启后才挂载 /mcp
+  path: /mcp                     # Streamable HTTP 挂载路径
+  read_only: true                # 只读模式：拦截全部写类 / 管理类工具
+  allow_write_tools: []          # 非只读模式的写工具白名单；["*"] = 全部允许
+  denied_patterns: []            # 命令黑名单正则（send_command / send_and_wait）
+  auth: [jwt, service_token]     # 允许的鉴权通道：jwt（Bearer）/ service_token（X-Service-Token）
+  max_output_chars: 20000        # 单次读取 / 返回输出字符上限
+  audit_log: true                # 是否记录工具调用审计日志
+  wait_timeout_seconds: 10.0     # send_and_wait 默认超时（秒）
+  wait_quiet_ms: 200             # send_and_wait 默认静默判定（毫秒）
 
 
 # ── 会话数据持久化（SQLite）────────────────────────────────────────────
@@ -336,6 +391,18 @@ persistence:
   retention_days: 30            # traces / var_changes 保留天数（0 = 不清理）
   max_bytes: 268435456          # 会话库字节上限（0 = 不限制）
   prune_interval: 60            # 清理检查间隔（秒）
+
+
+# ── APP_MESSAGE 广播缓存与历史 ─────────────────────────────────────────
+# 无活跃 WebSocket 连接时的消息进入 pending（不按时间过期，可设条数上限）；
+# 首次发送后进入时间缓存，TTL 内新连接可补发；所有广播消息还会写入 app.db
+# 的 broadcast_messages 表供历史查看，历史保留独立按天清理。
+# 缓存参数改动需重启后端服务生效。
+broadcast:
+  cache_ttl_seconds: 900        # 首次发送后保留给新连接补发的时间（秒），0 = 关闭时间缓存
+  pending_max_messages: 0       # 未发送区条数上限（0 = 不限制）
+  recent_max_messages: 0        # 时间缓存条数上限（0 = 不限制）
+  history_retention_days: 30    # app.db 广播历史保留天数（0 = 不自动清理）
 
 
 # ── 版本更新检查（只探查 PyPI，不执行自动更新）────────────────────────

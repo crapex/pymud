@@ -14,6 +14,7 @@ import { defineStore } from 'pinia'
 import { fetchJSON } from '../api/client.js'
 
 const REFRESH_STORAGE_KEY = 'pymud.refresh'
+const LOCAL_LOGIN_DISMISS_KEY = 'pymud.localLoginDismissed'
 
 // 跨标签刷新互斥：优先 Web Locks（同源跨标签生效）；非安全上下文（如局域网
 // HTTP）没有 navigator.locks 时退回 localStorage 租约锁。
@@ -70,6 +71,31 @@ function removeStoredRefresh() {
     if (typeof localStorage !== 'undefined') localStorage.removeItem(REFRESH_STORAGE_KEY)
   } catch {
     // 忽略存储不可用
+  }
+}
+
+/** 用户显式退出后当前标签页不再自动尝试本机免密登录（刷新页面仍生效）。 */
+export function markLocalLoginDismissed() {
+  try {
+    if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(LOCAL_LOGIN_DISMISS_KEY, '1')
+  } catch {
+    // 忽略存储不可用
+  }
+}
+
+export function clearLocalLoginDismissed() {
+  try {
+    if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(LOCAL_LOGIN_DISMISS_KEY)
+  } catch {
+    // 忽略存储不可用
+  }
+}
+
+export function isLocalLoginDismissed() {
+  try {
+    return typeof sessionStorage !== 'undefined' && sessionStorage.getItem(LOCAL_LOGIN_DISMISS_KEY) === '1'
+  } catch {
+    return false
   }
 }
 
@@ -224,7 +250,32 @@ export const useAuthStore = defineStore('auth', {
       this.access = data.access_token
       this.refresh = data.refresh_token
       writeStoredRefresh(data.refresh_token)
+      clearLocalLoginDismissed()
       return data
+    },
+    /** 本机 loopback 免密登录（后端未开启或不满足条件时抛错，由调用方静默回落）。 */
+    async localLogin() {
+      const data = await fetchJSON('/api/v1/auth/local-login', {
+        method: 'POST',
+        auth: false,
+      })
+      pendingRefresh = null
+      this.access = data.access_token
+      this.refresh = data.refresh_token
+      writeStoredRefresh(data.refresh_token)
+      clearLocalLoginDismissed()
+      return data
+    },
+    /** 启动期尝试本机免密登录：已显式退出或后端拒绝时返回 false（不抛错）。 */
+    async tryLocalLogin() {
+      if (this.access) return true
+      if (isLocalLoginDismissed()) return false
+      try {
+        await this.localLogin()
+        return true
+      } catch {
+        return false
+      }
     },
     /**
      * 用 refresh 换新双令牌。
@@ -343,6 +394,7 @@ export const useAuthStore = defineStore('auth', {
       this.access = data.access_token
       this.refresh = data.refresh_token
       writeStoredRefresh(data.refresh_token)
+      clearLocalLoginDismissed()
       return data
     },
     clear() {

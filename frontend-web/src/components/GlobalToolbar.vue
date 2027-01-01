@@ -4,6 +4,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useSessionStore } from '../stores/session.js'
 import { usePanesStore } from '../stores/panes.js'
+import { useLayoutStore } from '../stores/layout.js'
 import {
   fitColumnWidths,
   normalizeColumnWidths,
@@ -12,7 +13,12 @@ import {
 
 const store = useSessionStore()
 const panes = usePanesStore()
+const layout = useLayoutStore()
 const emit = defineEmits(['session-picked'])
+
+// 表头最左侧折叠按钮列固定宽度；数据列可用宽度需扣除该列，避免多出横向滚动
+const toggleColWidth = 24
+const dataContainerWidth = () => Math.max(0, containerWidth.value - toggleColWidth)
 
 // 表头 = store.overviewKeys（各会话 overview 键按全局首次出现排的并集，新键在列尾）。
 // CONNECTED 在写入时已过滤：它只用来定行颜色。
@@ -70,7 +76,9 @@ const measureItems = computed(() => {
   return items
 })
 
-const tableWidth = computed(() => tableWidthOf(displayWidths, overviewKeys.value))
+const tableWidth = computed(() =>
+  overviewKeys.value.length ? tableWidthOf(displayWidths, overviewKeys.value) + toggleColWidth : 0,
+)
 
 /** 用新表覆盖 reactive 目标对象（保留响应式引用，删除已不存在的列）。 */
 function replaceWidths(target, next) {
@@ -93,7 +101,7 @@ function relayout() {
       previousContent: contentWidths,
       content: contentWidths,
       keys,
-      containerWidth: containerWidth.value,
+      containerWidth: dataContainerWidth(),
     }),
   )
 }
@@ -133,7 +141,7 @@ function measureColumns() {
     previousContent: contentWidths,
     content: nextContent,
     keys,
-    containerWidth: containerWidth.value,
+    containerWidth: dataContainerWidth(),
   })
   replaceWidths(displayWidths, nextDisplay)
   contentWidths = nextContent
@@ -187,6 +195,7 @@ watch(measureItems, remeasureColumns)
         :style="{ tableLayout: 'fixed', width: `${tableWidth}px`, minWidth: '100%' }"
       >
         <colgroup>
+          <col :style="{ width: `${toggleColWidth}px` }" />
           <col
             v-for="key in overviewKeys"
             :key="`col:${key}`"
@@ -195,6 +204,17 @@ watch(measureItems, remeasureColumns)
         </colgroup>
         <thead>
           <tr class="text-[var(--pymud-ui-fg)]" data-testid="overview-header-row">
+            <th class="border-b border-[var(--pymud-ui-border)] p-0 text-center align-middle">
+              <button
+                type="button"
+                data-testid="overview-toggle"
+                class="flex h-full w-full items-center justify-center pymud-ui-text-2xs leading-none text-[var(--pymud-ui-dim)] hover:text-[var(--pymud-ui-fg)]"
+                :aria-expanded="!layout.overviewCollapsed"
+                :aria-label="layout.overviewCollapsed ? '展开会话概览' : '收起会话概览'"
+                :title="layout.overviewCollapsed ? '展开会话概览' : '收起会话概览'"
+                @click="layout.toggleOverviewCollapsed()"
+              >{{ layout.overviewCollapsed ? '▼' : '▲' }}</button>
+            </th>
             <th
               v-for="key in overviewKeys"
               :key="key"
@@ -202,7 +222,7 @@ watch(measureItems, remeasureColumns)
             >{{ key }}</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody v-if="!layout.overviewCollapsed">
           <tr
             v-for="entry in visibleSessions"
             :key="entry.id"
@@ -212,6 +232,7 @@ watch(measureItems, remeasureColumns)
             :style="rowStyle(entry)"
             @click="pickSession(entry)"
           >
+            <td class="border-b border-[var(--pymud-ui-border)]"></td>
             <td
               v-for="key in overviewKeys"
               :key="key"

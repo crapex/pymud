@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://pymud.local/spec/status-panel.v1.schema.json",
+  "$id": "https://pymud.local/spec/status-panel.v2.schema.json",
   "title": "pymud 状态面板 Layout Schema",
-  "description": "Status Panel Layout / Data Schema, protocol version 1.",
+  "description": "Status Panel Layout / Data Schema, protocol version 2.",
   "$defs": {
     "Tone": {
       "description": "语义色名。各平台映射到本地主题变量，协议不含色值。default 表示不额外着色，使用平台默认样式颜色。",
@@ -27,7 +27,7 @@
       ]
     },
     "ColumnAnchor": {
-      "description": "widget 在行内的起始字符列位（1-based，单位为标准字符宽）。仅顶层 layout 生效。",
+      "description": "widget 在所在 layout 行内的起始字符列位（1-based，单位为标准字符宽）。每个 layout 作用域（顶层或 panel 子栏）独立从第 1 列起算；list 子项模板内禁止。",
       "type": "integer",
       "minimum": 1
     },
@@ -171,6 +171,9 @@
         },
         "tone": {
           "$ref": "#/$defs/ToneRef"
+        },
+        "background": {
+          "$ref": "#/$defs/BackgroundRef"
         }
       },
       "oneOf": [
@@ -510,6 +513,9 @@
         },
         {
           "$ref": "#/$defs/SpacerItem"
+        },
+        {
+          "$ref": "#/$defs/PanelItem"
         }
       ]
     },
@@ -548,7 +554,7 @@
       "properties": {
         "version": {
           "type": "integer",
-          "minimum": 1
+          "minimum": 2
         },
         "layout": {
           "$ref": "#/$defs/Layout"
@@ -558,6 +564,134 @@
         }
       },
       "additionalProperties": false
+    },
+    "BackgroundToken": {
+      "description": "背景色主题 token（不含任意色值）：transparent/window/panel 与 16 个终端调色板名。",
+      "enum": [
+        "transparent",
+        "window",
+        "panel",
+        "term-black",
+        "term-red",
+        "term-green",
+        "term-yellow",
+        "term-blue",
+        "term-magenta",
+        "term-cyan",
+        "term-white",
+        "term-bright-black",
+        "term-bright-red",
+        "term-bright-green",
+        "term-bright-yellow",
+        "term-bright-blue",
+        "term-bright-magenta",
+        "term-bright-cyan",
+        "term-bright-white"
+      ]
+    },
+    "BackgroundRef": {
+      "description": "span 背景：字面量 BackgroundToken 或绑定（求值结果须是合法 token，否则透明）。",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Bind"
+        },
+        {
+          "$ref": "#/$defs/BackgroundToken"
+        }
+      ]
+    },
+    "PaneWidth": {
+      "description": "panel 栏宽：number = 固定标准字符列数；{flex:N} = 同行弹性权重。",
+      "oneOf": [
+        {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "flex"
+          ],
+          "properties": {
+            "flex": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        }
+      ]
+    },
+    "PanelChild": {
+      "description": "panel 的一栏：各自独立的 layout，可指定栏宽/最小宽（单位：标准字符列）。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "layout"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "layout": {
+          "$ref": "#/$defs/Layout"
+        },
+        "width": {
+          "$ref": "#/$defs/PaneWidth"
+        },
+        "minWidth": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "PanelItem": {
+      "description": "分栏容器：direction=row 横向分栏 / column 纵向堆叠；children 每栏一份独立 layout。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "children"
+      ],
+      "properties": {
+        "type": {
+          "const": "panel"
+        },
+        "id": {
+          "type": "string"
+        },
+        "direction": {
+          "enum": [
+            "row",
+            "column"
+          ],
+          "default": "row"
+        },
+        "wrap": {
+          "type": "boolean",
+          "default": true
+        },
+        "divider": {
+          "type": "boolean",
+          "default": false
+        },
+        "gap": {
+          "type": "number",
+          "minimum": 0,
+          "default": 0
+        },
+        "background": {
+          "$ref": "#/$defs/BackgroundToken"
+        },
+        "children": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/PanelChild"
+          }
+        }
+      }
     }
   }
 }

@@ -40,9 +40,17 @@ auth.initFromStorage()
 const BOOTSTRAP_TIMEOUT_MS = 3000
 
 async function bootstrapAuth() {
-  if (auth.access || !auth.refresh) return
+  if (auth.access) return
+  const run = (async () => {
+    if (auth.refresh) {
+      const ok = await auth.bootstrap()
+      if (ok) return
+    }
+    // 无有效令牌时尝试本机免密登录：仅本机 loopback + 后端开启才会成功，失败静默回落登录页
+    await auth.tryLocalLogin()
+  })()
   await Promise.race([
-    auth.bootstrap(),
+    run,
     new Promise((resolve) => setTimeout(resolve, BOOTSTRAP_TIMEOUT_MS)),
   ])
 }

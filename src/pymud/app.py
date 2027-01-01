@@ -4,7 +4,7 @@ from __future__ import annotations
 import logging
 import os
 from pathlib import Path
-from typing import Any, Optional
+from typing import TYPE_CHECKING, Any, Optional
 
 from app_framework.core import FrameworkApp
 from pymud.i18n import register_python_language
@@ -16,15 +16,22 @@ from pymud.providers import (
     FontsProvider,
     SqliteProvider,
     StylesProvider,
+    ExportProvider,
+    StorageProvider,
 )
 
 from pymud.models import Settings, SessionContext
 from pymud.paths import config_dir, fonts_dir, spa_dist_dir, userscripts_dir
 from pymud.persistence import SessionSink, session_db_path, sessions_root
+from pymud.persistence.app_db import upgrade_app_db
+from pymud.persistence.broadcast import BroadcastHistorySink
 from pymud.core.pymud import PyMudApp
 from pymud.core.config_store import ConfigStore
 from pymud.ws.downstream import MudFramePublisher
 from pymud.ws.manager import MudWSManager
+
+if TYPE_CHECKING:
+    from pymud.mcp import McpService
 
 
 logger = logging.getLogger(__name__)
@@ -53,7 +60,22 @@ class PymudFastAPIApp(FrameworkApp):
         # 必须在 super().__init__ 之前创建——框架心跳任务要求 manager 与
         # 帧工厂在 lifespan 启动时就绪（interval 走 Settings.ws_heartbeat_interval，
         # 由 config/{env}.yaml 的 fastapi.ws_heartbeat_interval 驱动）。
-        self.ws = MudWSManager()
+        broadcast_cfg = settings.broadcast
+        self.broadcast_history = BroadcastHistorySink(
+            retention_days=broadcast_cfg.history_retention_days
+        )
+        self.ws = MudWSManager(
+            cache_ttl_seconds=broadcast_cfg.cache_ttl_seconds,
+            pending_max_messages=broadcast_cfg.pending_max_messages,
+            recent_max_messages=broadcast_cfg.recent_max_messages,
+            history_recorder=self.broadcast_history.record,
+            trusted_proxies=list(
+                getattr(settings.fastapi, "trusted_proxies", []) or []
+            ),
+            jwt_secret=settings.fastapi.jwt_secret,
+        )
+
+        self.mcp: Optional["McpService"] = None
 
         # 1+2+3 构造模式：框架基类负责 1（显式核心参数）+ 2（Settings 驱动），
         # 业务侧只需原样透传 3（**fastapi_kwargs 打到 FastAPI(...)）
@@ -61,8 +83,15 @@ class PymudFastAPIApp(FrameworkApp):
             settings.fastapi,
             ws_heartbeat_manager=self.ws,
             ws_heartbeat_frame_factory=MudFramePublisher.build_heartbeat,
-            on_startup=[self._start_refresh_loop, self._start_resource_sampler],
+            on_startup=[
+                self._start_broadcast_history,
+                self._start_refresh_loop,
+                self._start_resource_sampler,
+                self._start_mcp,
+            ],
             on_shutdown=[
+                self._stop_mcp,
+                self._stop_broadcast_history,
                 self._stop_refresh_loop,
                 self._stop_resource_sampler,
                 self._stop_ws,
@@ -86,7 +115,28 @@ class PymudFastAPIApp(FrameworkApp):
             settings,
             publisher=self.ws,
             persistence_factory=self._build_session_persistence,
+            client_setting_writer=self._persist_client_runtime_setting,
         )
+        # 标准 MCP 接口：默认关闭；开启时才延迟导入可选依赖 mcp（extra = mcp），
+        # 未安装时给出明确提示而不是在 import pymud.app 阶段就失败。
+        if settings.mcp.enabled:
+            try:
+                from pymud.mcp import McpService
+            except ImportError as exc:
+                raise RuntimeError(
+                    "已启用 mcp.enabled，但未安装可选依赖 mcp。"
+                    "请执行 `uv sync --extra mcp` 或 "
+                    "`pip install 'pymud[mcp]'` 后重启。"
+                ) from exc
+            self.mcp = McpService(self, settings.mcp, settings)
+
+    def _persist_client_runtime_setting(self, key: str, value: Any) -> None:
+        """把运行时客户端开关（如 ``client.verbatim``）落盘到用户配置。
+
+        走配置读写中枢（校验 → 落盘 → 就地生效），因此重启后仍是用户点击后的
+        状态；失败由调用方（core）兜住，只记日志、不回滚内存态。
+        """
+        self.config_store.write_values({f"client.{key}": value})
 
     def _build_session_persistence(self, context: SessionContext) -> Optional[SessionSink]:
         """为新建会话构造持久化端口（配置实时读取：改配置后下次建会话生效）。"""
@@ -102,6 +152,15 @@ class PymudFastAPIApp(FrameworkApp):
             settings=cfg,
             password=context.password,
         )
+
+    async def _start_broadcast_history(self, _app: "FrameworkApp") -> None:
+        """启动钩子：升级 app.db 并启动广播历史落库/清理任务。"""
+        await upgrade_app_db(self.engine)
+        await self.broadcast_history.start(self.engine)
+
+    async def _stop_broadcast_history(self, _app: "FrameworkApp") -> None:
+        """关闭钩子：冲刷广播历史写入队列并停止清理任务。"""
+        await self.broadcast_history.close()
 
     async def _start_refresh_loop(self, _app: "FrameworkApp") -> None:
         """启动状态刷新循环（lifespan 启动钩子）。"""
@@ -129,6 +188,16 @@ class PymudFastAPIApp(FrameworkApp):
         """停止进程级内存监控（lifespan 关闭钩子）。"""
         self.pymud.memory.stop()
 
+    async def _start_mcp(self, _app: "FrameworkApp") -> None:
+        """启动 MCP session manager（挂载子应用默认不执行自己的 lifespan）。"""
+        if self.mcp is not None:
+            await self.mcp.start()
+
+    async def _stop_mcp(self, _app: "FrameworkApp") -> None:
+        """关闭 MCP session manager（lifespan 关闭钩子）。"""
+        if self.mcp is not None:
+            await self.mcp.close()
+
     def register_default_routes(self) -> None:
         # 业务路由统一通过 RouterProvider 装配（启动期路由装配原语）
         # 必须在 FrameworkApp.__init__ 完成后调用
@@ -148,6 +217,8 @@ class PymudFastAPIApp(FrameworkApp):
             FontsProvider(local_fonts_dir),
             SqliteProvider(self, self.all_settings),
             StylesProvider(),
+            ExportProvider(self, self.all_settings),
+            StorageProvider(self, self.all_settings),
             # 此处暂时仅挂载已开发完成的Provider，其他 Provider 先占坑（501 Not Implemented）
             # LifecycleProvider 不在此挂载——它由 FrameworkApp 依据
             # fastapi.lifecycle_enabled 自动挂载（见 config/default.yaml）
@@ -155,8 +226,23 @@ class PymudFastAPIApp(FrameworkApp):
 
         # 挂载静态资源：字体与帮助站点必须先于 SPA 的 "/" 挂载。
         # Starlette 按注册顺序匹配，先 mount("/") 会把后挂路径全部吃掉。
+        # MCP 端点同理也必须早于 SPA。
+        from starlette.routing import Route
+
         from pymud.help_site import mount_help
         from pymud.static_spa import mount_fonts, mount_spa
+
+        if self.mcp is not None:
+            # 精确路径注册（不是 mount：Starlette Mount 只匹配 /mcp/...，
+            # 不带尾斜杠的 POST /mcp 会落到 SPA StaticFiles 得到 405）。
+            self.app.router.routes.append(
+                Route(
+                    self.all_settings.mcp.path,
+                    endpoint=self.mcp.asgi_app,
+                    methods=None,
+                    include_in_schema=False,
+                )
+            )
 
         mount_fonts(self, default_dir=default_fonts_dir, local_dir=local_fonts_dir)
         mount_help(self)

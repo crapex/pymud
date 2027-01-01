@@ -3,16 +3,18 @@ from __future__ import annotations
 import asyncio
 import logging
 import platform
+from datetime import datetime, timezone
 import re
 from typing import TYPE_CHECKING, Dict, Optional, Any, get_args
 
-from fastapi import Body, Depends, Response, WebSocket
+from fastapi import Body, Depends, Query, Response, WebSocket
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from app_framework.response.errors import BusinessError
 from app_framework.response import ApiResponse, ok, fail, from_error
 from app_framework.auth.dependencies import get_current_user
 from app_framework.core.router_provider import RouterProvider
+from app_framework.persistence.engine import get_db_session
 from app_framework.persistence.models import User
 from app_framework.websocket.auth import make_ws_auth_hook
 
@@ -41,8 +43,17 @@ from pymud.models.sessions import (
     RegexTestResult,
 )
 
+from pymud.models.broadcast import BroadcastHistoryPage
+from pymud.models.connections import ConnectionListResponse
 from pymud.models.persistence import PersistedSessionInfo
 from pymud.models.update import UpdateCheckResponse
+from pymud.persistence.broadcast import (
+    clear_broadcast_history as clear_broadcast_history_db,
+    delete_broadcast_history as delete_broadcast_history_db,
+    has_broadcast_filters,
+    list_broadcast_facets,
+    query_broadcast_history,
+)
 from pymud.persistence.paths import sessions_root
 from pymud.persistence.store import list_persisted_sessions as list_session_dbs
 from pymud.ws.handler import MudWSHandler
@@ -54,6 +65,30 @@ if TYPE_CHECKING:
 # 配置写入禁区：这些段由框架/启动参数托管，或固定不可改（language 固定 zh-CN），
 # 不能通过接口改写
 NON_WRITABLE_CONFIG_SECTIONS = ("fastapi", "appinfo", "default", "language")
+
+
+def _parse_broadcast_ns(text: Optional[str], field: str) -> Optional[int]:
+    """把 ISO8601 时间串解析成纳秒时间戳；空值返回 None，非法抛 ValueError。"""
+    if text is None or not str(text).strip():
+        return None
+    raw = str(text).strip()
+    if raw.endswith("Z"):
+        raw = raw[:-1] + "+00:00"
+    try:
+        dt = datetime.fromisoformat(raw)
+    except ValueError as exc:
+        raise ValueError(f"{field} 必须是 ISO8601 时间串") from exc
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return int(dt.timestamp() * 1_000_000_000)
+
+
+def _clean_optional_text(value: Optional[str]) -> Optional[str]:
+    """空串 / 纯空白视作未传，其余去掉首尾空白。"""
+    if value is None:
+        return None
+    text = str(value).strip()
+    return text or None
 
 
 def save_settings_to_file(settings: Settings) -> None:
@@ -152,6 +187,152 @@ class PyMudProvider(RouterProvider):
     def register_endpoints(self) -> None:
         """把会话生命周期端点注册到 ``self.router``。"""
         router = self.router
+
+        @router.get(
+            "/broadcast/history",
+            response_model=ApiResponse[BroadcastHistoryPage],
+        )
+        async def get_broadcast_history(
+            response: Response,
+            session_name: Optional[str] = Query(None, alias="session"),
+            panel: Optional[str] = None,
+            since: Optional[str] = None,
+            until: Optional[str] = None,
+            q: Optional[str] = None,
+            before_id: Optional[int] = None,
+            limit: int = 100,
+            db=Depends(get_db_session),
+            user: User = Depends(get_current_user),
+        ) -> ApiResponse:
+            """查询 app.db 中的 APP_MESSAGE 广播历史（倒序游标分页，含筛选总数）。"""
+            try:
+                since_ns = _parse_broadcast_ns(since, "since")
+                until_ns = _parse_broadcast_ns(until, "until")
+            except ValueError as exc:
+                response.status_code = 400
+                return fail(10001, str(exc))
+            page = await query_broadcast_history(
+                db,
+                session_name=_clean_optional_text(session_name),
+                panel=_clean_optional_text(panel),
+                since_ns=since_ns,
+                until_ns=until_ns,
+                q=_clean_optional_text(q),
+                before_id=before_id,
+                limit=limit,
+            )
+            return ok(page)
+
+        @router.get(
+            "/broadcast/facets",
+            response_model=ApiResponse[Dict[str, list[str]]],
+        )
+        async def get_broadcast_facets(
+            response: Response,
+            panel: Optional[str] = None,
+            session_name: Optional[str] = Query(None, alias="session"),
+            db=Depends(get_db_session),
+            user: User = Depends(get_current_user),
+        ) -> ApiResponse:
+            """SELECT DISTINCT 广播历史中出现过的会话名与面板名（筛选下拉用）。
+
+            ``panel`` / ``session`` 可选：收窄另一维候选项（历史弹窗按面板取会话）。
+            """
+            try:
+                facets = await list_broadcast_facets(
+                    db,
+                    panel=_clean_optional_text(panel),
+                    session_name=_clean_optional_text(session_name),
+                )
+            except Exception:  # noqa: BLE001
+                logging.getLogger(__name__).exception("读取广播历史筛选项失败")
+                response.status_code = 500
+                return fail(
+                    ErrorCode.ERR_BROADCAST_OPERATION_FAILED,
+                    t(ErrorMessage.ERR_BROADCAST_OPERATION_FAILED),
+                )
+            return ok(facets)
+
+        @router.delete(
+            "/broadcast/history",
+            response_model=ApiResponse[Dict[str, Any]],
+        )
+        async def delete_broadcast_history(
+            response: Response,
+            session_name: Optional[str] = Query(None, alias="session"),
+            panel: Optional[str] = None,
+            since: Optional[str] = None,
+            until: Optional[str] = None,
+            q: Optional[str] = None,
+            db=Depends(get_db_session),
+            user: User = Depends(get_current_user),
+        ) -> ApiResponse:
+            """按筛选条件删除 app.db 中的广播历史（至少一个条件）。
+
+            删除前先 flush 异步写入队列：否则队列里尚未落库的旧记录会在删除后
+            被补写回来。内存广播缓存（pending/recent）不在此端点处理范围内。
+            """
+            clean_session = _clean_optional_text(session_name)
+            clean_panel = _clean_optional_text(panel)
+            clean_q = _clean_optional_text(q)
+            try:
+                since_ns = _parse_broadcast_ns(since, "since")
+                until_ns = _parse_broadcast_ns(until, "until")
+            except ValueError as exc:
+                response.status_code = 400
+                return fail(10001, str(exc))
+            if not has_broadcast_filters(
+                session_name=clean_session,
+                panel=clean_panel,
+                since_ns=since_ns,
+                until_ns=until_ns,
+                q=clean_q,
+            ):
+                response.status_code = 400
+                return fail(
+                    ErrorCode.ERR_BROADCAST_DELETE_NO_FILTER,
+                    t(ErrorMessage.ERR_BROADCAST_DELETE_NO_FILTER),
+                )
+            try:
+                await self.fastapi.broadcast_history.flush()
+                deleted = await delete_broadcast_history_db(
+                    db,
+                    session_name=clean_session,
+                    panel=clean_panel,
+                    since_ns=since_ns,
+                    until_ns=until_ns,
+                    q=clean_q,
+                )
+            except Exception:  # noqa: BLE001 - 统一转业务错误，不泄露内部异常
+                logging.getLogger(__name__).exception("删除广播历史失败")
+                response.status_code = 500
+                return fail(
+                    ErrorCode.ERR_BROADCAST_OPERATION_FAILED,
+                    t(ErrorMessage.ERR_BROADCAST_OPERATION_FAILED),
+                )
+            return ok({"deleted": deleted})
+
+        @router.delete(
+            "/broadcast/history/all",
+            response_model=ApiResponse[Dict[str, Any]],
+        )
+        async def clear_broadcast_history(
+            response: Response,
+            db=Depends(get_db_session),
+            user: User = Depends(get_current_user),
+        ) -> ApiResponse:
+            """清空全部广播历史；同样先 flush 写入队列，且不触碰内存广播缓存。"""
+            try:
+                await self.fastapi.broadcast_history.flush()
+                deleted = await clear_broadcast_history_db(db)
+            except Exception:  # noqa: BLE001
+                logging.getLogger(__name__).exception("清空广播历史失败")
+                response.status_code = 500
+                return fail(
+                    ErrorCode.ERR_BROADCAST_OPERATION_FAILED,
+                    t(ErrorMessage.ERR_BROADCAST_OPERATION_FAILED),
+                )
+            return ok({"deleted": deleted})
 
         @router.get("/preset/sessions", response_model = ApiResponse[Dict[str, MudServerSettingsResponse]])
         async def get_preset_sessions(user: User = Depends(get_current_user)) -> ApiResponse:
@@ -289,6 +470,29 @@ class PyMudProvider(RouterProvider):
             )
             return ok(result)
 
+        @router.post("/config/convert", response_model=ApiResponse[Dict[str, Any]])
+        async def post_config_convert(
+            response: Response,
+            payload: Dict[str, Any] = Body(...),
+            user: User = Depends(get_current_user),
+        ) -> ApiResponse:
+            """配置文件格式转换：YAML（``pymud.yaml``）↔ JSON（``pymud.cfg``）。
+
+            - ``payload.format`` 为目标格式：``yaml`` 或 ``json``；
+            - 转换后所有配置值保持不变，原格式配置文件被移除；
+            - 后续写入落到新格式文件，并向其它页面广播配置重载（空变更）。
+            """
+            store = self.fastapi.config_store
+            try:
+                result = store.convert_format(str(payload.get("format") or ""))
+            except ConfigError as exc:
+                response.status_code = 400
+                return fail(exc.code, exc.message)
+            await self.fastapi.ws.publish_config_reload(
+                changed=[], generation=store.generation
+            )
+            return ok(result)
+
         @router.get("/preset/iplist", response_model=ApiResponse[NetworkListsResponse])
         async def get_preset_iplist(user: User = Depends(get_current_user)) -> ApiResponse:
             """世界菜单的网络列表：本地地址 + 代理服务器。
@@ -370,7 +574,8 @@ class PyMudProvider(RouterProvider):
         async def get_about_packages(user: User = Depends(get_current_user)) -> ApiResponse:
             """本项目**声明过的** Python 依赖：包名 / 版本 / LICENSE。
 
-            分 ``runtime``（运行时依赖）与 ``dev``（``extra == "dev"``）两组。
+            分 ``runtime``（运行时依赖）、``dev``（``extra == "dev"``）与
+            ``optional``（其他可选 extra，如 ``mcp``）三组。
             只列 pyproject 明确声明的依赖，不列全部已安装包——
             详见 ``core/dep_info.py`` 的口径说明。
             """
@@ -422,6 +627,14 @@ class PyMudProvider(RouterProvider):
                     
                     session = self.pymud.create_session_from_param(data.name, data.host, data.port, data.encoding, data.encoding_error, data.address_index, data.local_addr, data.proxy)
                     return ok({"name": session.name}, t("pymud.session.create.success", name = session.name))
+
+        @router.get("/connections", response_model=ApiResponse[ConnectionListResponse])
+        async def list_connections(
+            user: User = Depends(get_current_user),
+        ) -> ApiResponse:
+            """当前活跃 WebSocket 客户端连接信息（只读，供状态栏提示）。"""
+            items = self.fastapi.ws.list_connections()
+            return ok(ConnectionListResponse(total=len(items), connections=items))
 
         @router.get("/session")
         async def list_sessions(user: User = Depends(get_current_user)) -> ApiResponse:

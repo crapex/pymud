@@ -53,6 +53,15 @@ export function shortcutLabel(id) {
 }
 
 /**
+ * Alt 组合键的显示文案：macOS 显示 Option，其它平台显示 Alt。
+ *
+ * @param key 键位文案（如 '=' / '-'）
+ */
+export function altShortcutLabel(key) {
+  return `${isMac() ? 'Option' : 'Alt'}+${key}`
+}
+
+/**
  * 事件是否命中某个快捷键（平台感知）：
  * mac 上必须 metaKey、其它平台必须 ctrlKey；带 Alt 一律不命中，shift 不影响。
  */

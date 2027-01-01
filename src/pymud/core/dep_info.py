@@ -13,7 +13,8 @@
 分组
 ----
 - ``runtime`` —— 无 ``extra`` 标记的条目；
-- ``dev`` —— 带 ``extra == "dev"`` 标记的条目。
+- ``dev`` —— 带 ``extra == "dev"`` 标记的条目；
+- ``optional`` —— 其他可选 ``extra``（如 ``extra == "mcp"``）的条目。
 
 开发依赖
 --------
@@ -63,20 +64,28 @@ _CLASSIFIER_LICENSES: Dict[str, str] = {
 #: requirement 串里的包名部分：字母 / 数字 / 下划线 / 点 / 连字符。
 _NAME_RE = re.compile(r"^[A-Za-z0-9_.\-]+")
 
-#: ``extra == "dev"`` 标记（引号可单可双）。
-_DEV_EXTRA_RE = re.compile(r"""extra\s*==\s*['"]dev['"]""")
+#: ``extra == "name"`` 标记（引号可单可双）。
+_EXTRA_RE = re.compile(r"""extra\s*==\s*['"]([^'"]+)['"]""")
 
 
-def _split_requirement(requirement: str) -> Tuple[str, bool]:
-    """拆 requirement 串 → (包名, 是否开发依赖)。
+def _split_requirement(requirement: str) -> Tuple[str, str]:
+    """拆 requirement 串 → (包名, 分组)。
 
+    分组：``runtime``（无 extra 标记）/ ``dev``（``extra == "dev"``）/
+    ``optional``（其他可选 extra，如 ``extra == "mcp"``）。
     形如 ``pyyaml>=6.0.0`` 或 ``pytest>=9.1.1; extra == 'dev'``。
     """
     body, _, marker = requirement.partition(";")
     name_match = _NAME_RE.match(body.strip())
     name = name_match.group(0) if name_match else body.strip()
-    is_dev = bool(_DEV_EXTRA_RE.search(marker))
-    return name, is_dev
+    extra_match = _EXTRA_RE.search(marker)
+    if extra_match is None:
+        group = "runtime"
+    elif extra_match.group(1) == "dev":
+        group = "dev"
+    else:
+        group = "optional"
+    return name, group
 
 
 def detect_license(distribution_name: str) -> str:
@@ -118,19 +127,23 @@ def _distribution_version(distribution_name: str) -> str:
 def collect_python_dependencies() -> Dict[str, List[Dict[str, Any]]]:
     """采集本项目**声明过的**依赖：包名 / 版本 / LICENSE。
 
-    返回 ``{"runtime": [...], "dev": [...]}``。
+    返回 ``{"runtime": [...], "dev": [...], "optional": [...]}``。
     """
-    groups: Dict[str, List[Dict[str, Any]]] = {"runtime": [], "dev": []}
+    groups: Dict[str, List[Dict[str, Any]]] = {
+        "runtime": [],
+        "dev": [],
+        "optional": [],
+    }
     try:
         requirements = importlib.metadata.requires(_PROJECT_DISTRIBUTION) or []
     except importlib.metadata.PackageNotFoundError:
         return groups
 
     for requirement in requirements:
-        name, is_dev = _split_requirement(requirement)
+        name, group = _split_requirement(requirement)
         if not name:
             continue
-        groups["dev" if is_dev else "runtime"].append({
+        groups[group].append({
             "name": name,
             "version": _distribution_version(name),
             "license": detect_license(name),

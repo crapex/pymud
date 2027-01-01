@@ -19,6 +19,10 @@ export const usePanelsStore = defineStore('panels', {
     configIds: [],
     // { [panelId]: [消息...] }：与面板开关解耦，面板被关闭后消息照常写入（L6）
     messages: {},
+    // { [panelId]: { [message_id]: true } }：重连补发去重
+    seenMessageIds: {},
+    // { [panelId]: sessionName }：右栏面板按会话筛选；未设置/空串 = 全部会话
+    sessionFilters: {},
     activeId: null,
     collapsed: false,
     width: 320,
@@ -85,14 +89,31 @@ export const usePanelsStore = defineStore('panels', {
      */
     appendMessage(id, message) {
       const list = this.messages[id] || (this.messages[id] = [])
+      const messageId = typeof message?.message_id === 'string' ? message.message_id : ''
+      if (messageId) {
+        const seen = this.seenMessageIds[id] || (this.seenMessageIds[id] = {})
+        if (seen[messageId]) return list
+        seen[messageId] = true
+      }
       list.unshift({ ...message, id: nextMessageId++ })
       if (list.length > MAX_PANEL_MESSAGES) {
-        list.splice(MAX_PANEL_MESSAGES)
+        const dropped = list.splice(MAX_PANEL_MESSAGES)
+        const seen = this.seenMessageIds[id]
+        if (seen) {
+          for (const item of dropped) {
+            if (item?.message_id) delete seen[item.message_id]
+          }
+        }
       }
       return list
     },
     setPanelSize(id, px) {
       this.panelSizes[id] = px
+    },
+    setSessionFilter(id, session) {
+      const value = typeof session === 'string' ? session.trim() : ''
+      if (value) this.sessionFilters[id] = value
+      else delete this.sessionFilters[id]
     },
     toggleCollapse() {
       this.collapsed = !this.collapsed

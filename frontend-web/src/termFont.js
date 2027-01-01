@@ -16,8 +16,33 @@ import { clearGlyphMeasureCache } from './terminal/view/canvas2d/measure.ts'
 // 两个像素上（canvas 只有灰度抗锯齿，没有 xterm.js 那样的次像素定位）→
 // **字形发毛**；偶数档（14px → 格宽 7.0px）则笔画落在像素栅格上 → 干净。
 export const TERM_FONT_SIZE_DEFAULT = 14
-// 档位覆盖 12–20（含默认档 14）
-export const TERM_FONT_SIZE_OPTIONS = [12, 13, 14, 15, 16, 17, 18, 19, 20]
+// 字号范围 6–20（默认 14），步长 1px；连续的人工输入与步进都按此范围钳制
+export const TERM_FONT_SIZE_MIN = 6
+export const TERM_FONT_SIZE_MAX = 20
+export const TERM_FONT_SIZE_STEP = 1
+export const TERM_FONT_SIZE_OPTIONS = Object.freeze(
+  Array.from(
+    { length: TERM_FONT_SIZE_MAX - TERM_FONT_SIZE_MIN + 1 },
+    (_, index) => TERM_FONT_SIZE_MIN + index,
+  ),
+)
+
+/**
+ * 归一化字号：取整并钳制到 6–20；空值 / 非数字回退 fallback。
+ *
+ * @param {unknown} value 待归一化值（数字 / 数字字符串）
+ * @param {number} [fallback] 非法值回落字号（缺省默认 14）
+ * @returns {number}
+ */
+export function normalizeTermFontSize(value, fallback = TERM_FONT_SIZE_DEFAULT) {
+  if (typeof value === 'boolean' || value === null || value === undefined) return fallback
+  const raw = typeof value === 'string' ? value.trim() : value
+  if (raw === '') return fallback
+  const number = Number(raw)
+  if (!Number.isFinite(number)) return fallback
+  const rounded = Math.round(number)
+  return Math.min(TERM_FONT_SIZE_MAX, Math.max(TERM_FONT_SIZE_MIN, rounded))
+}
 
 /**
  * 字号档的**菜单文案**：只显示原始数字（2026-12-26 用户裁定）。
@@ -105,7 +130,9 @@ export function readStoredTermFont() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null')
     if (saved && saved.font && typeof saved.font.family === 'string') font = saved.font
-    if (saved && TERM_FONT_SIZE_OPTIONS.includes(saved.size)) size = saved.size
+    if (saved && saved.size !== undefined && saved.size !== null) {
+      size = normalizeTermFontSize(saved.size)
+    }
   } catch {
     // localStorage 被写坏 / 隐私模式读不到：按默认处理
   }
@@ -330,8 +357,23 @@ export async function selectTermFont(font) {
   return true
 }
 
-/** 选字号档：不在档位表的一律回落默认档。 */
+/** 选字号：取整并钳制到 6–20；非法值回退默认 14。 */
 export function selectTermFontSize(size) {
-  termFontSize.value = TERM_FONT_SIZE_OPTIONS.includes(size) ? size : TERM_FONT_SIZE_DEFAULT
+  termFontSize.value = normalizeTermFontSize(size)
   persistTermFont()
+}
+
+/**
+ * 按步长增减字号（缺省 ±1），到达边界后停住；返回应用后的字号。
+ *
+ * 只有字号真正变化时才写 localStorage。
+ */
+export function stepTermFontSize(delta = 1) {
+  const direction = Number(delta) > 0 ? 1 : Number(delta) < 0 ? -1 : 0
+  if (!direction) return termFontSize.value
+  const next = normalizeTermFontSize(termFontSize.value + direction * TERM_FONT_SIZE_STEP, termFontSize.value)
+  if (next !== termFontSize.value) {
+    selectTermFontSize(next)
+  }
+  return termFontSize.value
 }

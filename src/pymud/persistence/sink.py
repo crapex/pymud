@@ -207,9 +207,9 @@ class SessionSink:
             return
         self._enqueue(("var_change", row))
 
-    def snapshot_variables(self, variables: Mapping[str, Any]) -> None:
+    def snapshot_variables(self, variables: Mapping[str, Any]) -> bool:
         if not self.enabled or not self._settings.variables_enabled:
-            return
+            return False
         filtered = filter_variables(variables, self._settings.variables_exclude)
         now_ns = time.time_ns()
         rows: list[tuple[str, bytes, str, int]] = []
@@ -222,7 +222,7 @@ class SessionSink:
                 )
                 continue
             rows.append((name, blob, preview, now_ns))
-        self._enqueue(("snapshot", rows))
+        return self._enqueue(("snapshot", rows))
 
     def max_seq(self) -> int:
         return read_max_seq(self.db_path)
@@ -234,15 +234,16 @@ class SessionSink:
 
     # ------------------------------------------------------------------ 队列与后台任务
 
-    def _enqueue(self, item: tuple[str, Any]) -> None:
+    def _enqueue(self, item: tuple[str, Any]) -> bool:
         if self._closed:
-            return
+            return False
         try:
             self._queue.put_nowait(item)
         except queue.Full:
             self.dropped += 1
-            return
+            return False
         self._ensure_task()
+        return True
 
     def _ensure_task(self) -> None:
         if self._task is not None and not self._task.done():

@@ -28,6 +28,7 @@ from pydantic.fields import FieldInfo, PydanticUndefined
 
 from pymud.core.config_merge import deep_merge, dig
 from pymud.core.config_writer import delete_values as _persist_delete_many
+from pymud.core.config_writer import write_document as _persist_write_document
 from pymud.core.config_writer import write_values as _persist_write_many
 from pymud.errorcode import ErrorCode
 from pymud.models.settings import (
@@ -38,7 +39,18 @@ from pymud.models.settings import (
     SettingsSource,
 )
 
-__all__ = ["ConfigError", "ConfigStore"]
+__all__ = ["CONFIG_TARGET_FILENAMES", "ConfigError", "ConfigStore"]
+
+
+#: 配置文件格式转换的**固定目标文件名**：只允许 ``pymud.yaml`` 与 ``pymud.cfg``。
+#: 源文件名仍兼容旧别名（``pymud.yml`` / ``pymud.json``），但转换产物永远用这里。
+CONFIG_TARGET_FILENAMES: Dict[str, str] = {
+    "yaml": "pymud.yaml",
+    "json": "pymud.cfg",
+}
+
+#: 启动目录下全部候选用户配置文件名（与 ``create_app`` 的 VALID_CONFIGS 一致）。
+CONFIG_FILENAMES = ("pymud.yaml", "pymud.yml", "pymud.cfg", "pymud.json")
 
 
 # ── 错误码（统一从 pymud.errorcode 引用，禁止在本模块重复定义）──────────
@@ -162,6 +174,7 @@ SECTION_CATEGORY = {
     "default": "会话服务器",
     "auto_chars": "会话服务器",
     "persistence": "持久化",
+    "mcp": "服务器",
 }
 
 
@@ -527,6 +540,7 @@ class ConfigStore:
                 "write_format": self.write_format,
                 "baseline_path": str(self.source.baseline_path) if self.source else None,
                 "user_path": str(self.source.user_path) if self.source and self.source.user_path else None,
+                "formats": dict(CONFIG_TARGET_FILENAMES),
             },
         }
 
@@ -1071,6 +1085,76 @@ class ConfigStore:
                 except Exception:
                     default_value = None
             setattr(target.owner, target.key, default_value)
+
+    # ── 格式转换 ──────────────────────────────────────────────────────
+
+    def convert_format(self, target_format: str) -> Dict[str, Any]:
+        """把用户配置文件在 YAML（``pymud.yaml``）与 JSON（``pymud.cfg``）之间转换。
+
+        语义：
+
+        - 读取当前落盘文件（不存在时视为空映射 ``{}``），按目标格式整份写出；
+        - 目标文件名固定为 :data:`CONFIG_TARGET_FILENAMES` 里的名字——
+          ``pymud.yml`` / ``pymud.json`` 只能作为源，不会成为目标；
+        - 成功后移除同目录下其余候选配置文件（原格式文件与旧别名）；
+        - **生效配置保持不变**，只把后续落盘目标切到新文件，并刷新来源快照。
+        """
+        fmt = str(target_format or "").strip().lower()
+        if fmt not in CONFIG_TARGET_FILENAMES:
+            raise ConfigError(
+                ERR_VALUE_INVALID,
+                f"不支持的目标格式: {target_format}（仅支持 yaml / json）",
+            )
+        directory = self.write_path.parent
+        target_path = directory / CONFIG_TARGET_FILENAMES[fmt]
+        if target_path.resolve() == self.write_path.resolve():
+            raise ConfigError(
+                ERR_VALUE_INVALID,
+                f"配置文件已经是目标格式（{CONFIG_TARGET_FILENAMES[fmt]}），无需转换",
+            )
+
+        source_path = self.write_path
+        try:
+            if source_path.exists():
+                data = Settings._read_file_to_dict(source_path)
+            else:
+                data = {}
+        except Exception as exc:
+            raise ConfigError(ERR_CONFIG_FILE, f"读取配置文件失败: {exc}") from exc
+        if not isinstance(data, dict):
+            raise ConfigError(ERR_CONFIG_FILE, "配置文件根节点必须是映射")
+
+        try:
+            _persist_write_document(target_path, fmt, data)
+        except Exception as exc:
+            raise ConfigError(ERR_VALUE_INVALID, f"写入配置文件失败: {exc}") from exc
+
+        removed: List[Path] = []
+        for name in CONFIG_FILENAMES:
+            candidate = directory / name
+            if candidate.resolve() == target_path.resolve() or not candidate.exists():
+                continue
+            try:
+                candidate.unlink()
+            except OSError as exc:
+                raise ConfigError(
+                    ERR_VALUE_INVALID,
+                    f"已写入 {target_path.name}，但移除旧配置 {candidate.name} 失败: {exc}",
+                ) from exc
+            removed.append(candidate)
+
+        self.write_path = target_path
+        self.write_format = fmt
+        if self.source is not None:
+            # 来源快照同步指向新文件：后续重载 / 来源徽标都基于新路径
+            self.source = replace(self.source, user_path=target_path, user=data)
+        self.generation += 1
+        return {
+            "write_path": str(target_path),
+            "write_format": fmt,
+            "removed": [str(item) for item in removed],
+            "generation": self.generation,
+        }
 
     # ── 重载 ──────────────────────────────────────────────────────────
 

@@ -1,7 +1,7 @@
 # 对象与装饰器速查
 
 > 会话对象（Trigger / Alias / Timer / Command / GMCPTrigger / Watcher）的构造参数、属性与装饰器对照。
-> 适用版本：api_version 0.44.0 · 自 0.27 起
+> 适用版本：api_version 0.47.0 · 自 0.27 起
 
 ## 1. 本页覆盖
 

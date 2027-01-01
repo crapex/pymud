@@ -51,7 +51,7 @@ function initialSearch() {
 export const useReplayStore = defineStore('replay', {
   state: () => ({
     session: null,
-    //: 回放数据源：'events'（traces 事件）/ 'logger'（命名 Logger 日志）
+    //: 回放数据源：'events'（traces 事件）/ 'logger'（命名 Logger 日志）/ 'logs'（服务端日志）/ 'broadcast'（广播数据库历史）
     source: 'events',
     logger: '',
     loggerRun: '',
@@ -100,7 +100,9 @@ export const useReplayStore = defineStore('replay', {
       this.$reset()
       this.session = name || null
       if (!name) return
-      if (options.source === 'logger') this.source = 'logger'
+      if (['events', 'logger', 'logs', 'broadcast'].includes(options.source)) {
+        this.source = options.source
+      }
       if (typeof options.logger === 'string') this.logger = options.logger
       if (typeof options.loggerRun === 'string') this.loggerRun = options.loggerRun
       if (options.filters) {
@@ -117,6 +119,11 @@ export const useReplayStore = defineStore('replay', {
         this.display = { ...this.display, ...options.display }
       }
       this.search = initialSearch()
+      if (this.source === 'logs' || this.source === 'broadcast') {
+        // 服务端日志 / 广播历史由各自面板取数，不加载会话库
+        this.loaded = true
+        return
+      }
       await this.loadTabstop()
       if (this.source === 'logger') await this.loadLoggerIndex()
       await this.loadInitial()
@@ -138,9 +145,9 @@ export const useReplayStore = defineStore('replay', {
         : fetchSessionEvents(this.session, params)
     },
 
-    /** 切换日志来源：清窗口并重新加载；进入 logger 时清 kind，离开时清 logger 条件。 */
+    /** 切换数据源：终端类（events/logger）重新加载会话库；logs/broadcast 由各自面板取数。 */
     async setSource(source) {
-      const next = source === 'logger' ? 'logger' : 'events'
+      const next = ['events', 'logger', 'logs', 'broadcast'].includes(source) ? source : 'events'
       if (next === this.source) return
       this.source = next
       this.items = []
@@ -151,6 +158,13 @@ export const useReplayStore = defineStore('replay', {
       this.loaded = false
       this.error = ''
       this.search = initialSearch()
+      if (next === 'logs' || next === 'broadcast') {
+        this.logger = ''
+        this.loggerRun = ''
+        this.loggerIndex = []
+        this.loaded = true
+        return
+      }
       if (next === 'logger') {
         this.filters = { ...this.filters, kinds: [] }
         this.logger = ''

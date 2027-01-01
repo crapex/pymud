@@ -18,7 +18,7 @@ import { linkFor } from './aboutFields.js'
 
 const appInfo = ref({})
 const sysInfo = ref({})
-const backendDeps = ref({ runtime: [], dev: [] })
+const backendDeps = ref({ runtime: [], dev: [], optional: [] })
 const frontendDeps = ref({ packages: [], components: [] })
 // 版本更新检查（仅探查 PyPI，显示对应版本链接；不做自动更新）
 const updateChecking = ref(false)
@@ -64,6 +64,7 @@ const appEntries = computed(() =>
 const sysEntries = computed(() => Object.entries(sysInfo.value).filter(([, v]) => v != null && v !== ''))
 const backendRuntime = computed(() => backendDeps.value.runtime || [])
 const backendDev = computed(() => backendDeps.value.dev || [])
+const backendOptional = computed(() => backendDeps.value.optional || [])
 const frontendRuntime = computed(() => (frontendDeps.value.packages || []).filter((p) => p.group !== 'dev'))
 const frontendDev = computed(() => (frontendDeps.value.packages || []).filter((p) => p.group === 'dev'))
 const frontendComponents = computed(() => frontendDeps.value.components || [])
@@ -238,6 +239,23 @@ onMounted(async () => {
             <tr v-if="!backendDev.length"><td colspan="3">（无）</td></tr>
           </tbody>
         </table>
+
+        <div data-testid="about-backend-optional">
+          <h4 class="about-block__subtitle">可选依赖</h4>
+          <table class="about-table">
+            <thead>
+              <tr><th>包名</th><th>版本</th><th>LICENSE</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="pkg in backendOptional" :key="pkg.name">
+                <td>{{ pkg.name }}</td>
+                <td>{{ pkg.version }}</td>
+                <td>{{ pkg.license }}</td>
+              </tr>
+              <tr v-if="!backendOptional.length"><td colspan="3">（无）</td></tr>
+            </tbody>
+          </table>
+        </div>
       </template>
     </section>
 

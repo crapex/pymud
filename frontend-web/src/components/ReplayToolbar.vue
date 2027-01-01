@@ -8,6 +8,7 @@ const props = defineProps({
   session: { type: String, default: '' },
   loading: { type: Boolean, default: false },
   exporting: { type: Boolean, default: false },
+  storageBusy: { type: Boolean, default: false },
 })
 
 const emit = defineEmits([
@@ -22,10 +23,12 @@ const emit = defineEmits([
   'jump',
   'delete-filtered',
   'clear-all',
-  'compact',
+  'compact-all',
 ])
 
 const store = useReplayStore()
+// 会话库相关的工具条控件只对 events / logger 有意义；logs / broadcast 由各自面板负责筛选
+const isSessionSource = computed(() => store.source === 'events' || store.source === 'logger')
 
 const KIND_OPTIONS = [
   { value: 'server_text', label: '服务端文本' },
@@ -56,6 +59,12 @@ const runOptions = computed(() => {
 
 function changeSource(event) {
   store.setSource(event.target.value)
+}
+
+/** 会话下拉的条数：logger 来源显示 logger_logs 行数，事件回放显示 traces 行数。 */
+function itemCount(item) {
+  if (store.source === 'logger') return item?.logger_rows ?? 0
+  return item?.rows ?? 0
 }
 
 function changeLogger(event) {
@@ -141,6 +150,34 @@ function submitExport(scope) {
     class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-[var(--pymud-ui-border)] bg-[var(--pymud-ui-surface)] px-3 py-1.5 text-[12px] text-[var(--pymud-ui-fg)]"
     data-testid="replay-toolbar"
   >
+    <!-- 日志来源：events = trace 事件回放；logger = 命名 Logger 日志 -->
+    <label class="flex items-center gap-1">
+      <span class="text-[var(--pymud-ui-dim)]">来源</span>
+      <select
+        :value="store.source"
+        data-testid="replay-source"
+        class="border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-1 py-0.5 text-[var(--pymud-ui-fg)]"
+        @change="changeSource"
+      >
+        <option value="events">事件回放</option>
+        <option value="logger">Logger 日志</option>
+        <option value="logs">服务端日志</option>
+        <option value="broadcast">广播历史</option>
+      </select>
+    </label>
+    <!-- 页头统一维护入口：回收全部受管数据库空间（app / 独立日志库 / 会话库） -->
+    <span class="flex items-center gap-1">
+      <button
+        type="button"
+        data-testid="replay-storage-compact"
+        class="border border-[var(--pymud-ui-border)] px-1.5 py-0.5 hover:bg-[var(--pymud-ui-surface-2)] disabled:opacity-50"
+        :disabled="storageBusy"
+        title="对全部受管 SQLite 库执行 checkpoint + VACUUM"
+        @click="emit('compact-all')"
+      >{{ storageBusy ? '回收中…' : '回收全部数据库空间' }}</button>
+    </span>
+
+    <template v-if="isSessionSource">
     <!-- 会话选择 -->
     <label class="flex items-center gap-1">
       <span class="text-[var(--pymud-ui-dim)]">会话</span>
@@ -152,7 +189,7 @@ function submitExport(scope) {
       >
         <option v-if="!session" value="">（选择）</option>
         <option v-for="item in persisted" :key="item.name" :value="item.name">
-          {{ item.name }}（{{ item.rows }}）
+          {{ item.name }}（{{ itemCount(item) }}）
         </option>
       </select>
       <button
@@ -180,19 +217,8 @@ function submitExport(scope) {
       >打开</button>
     </span>
 
-    <!-- 日志来源：events = trace 事件回放；logger = 命名 Logger 日志 -->
-    <label class="flex items-center gap-1">
-      <span class="text-[var(--pymud-ui-dim)]">来源</span>
-      <select
-        :value="store.source"
-        data-testid="replay-source"
-        class="border border-[var(--pymud-ui-border)] bg-[var(--pymud-window-bg)] px-1 py-0.5 text-[var(--pymud-ui-fg)]"
-        @change="changeSource"
-      >
-        <option value="events">事件回放</option>
-        <option value="logger">Logger 日志</option>
-      </select>
-    </label>
+    </template>
+
     <template v-if="store.source === 'logger'">
       <label class="flex items-center gap-1">
         <span class="text-[var(--pymud-ui-dim)]">日志</span>
@@ -220,6 +246,7 @@ function submitExport(scope) {
       </label>
     </template>
 
+    <template v-if="isSessionSource">
     <!-- 时间范围 -->
     <span class="flex items-center gap-1">
       <span class="text-[var(--pymud-ui-dim)]">时间</span>
@@ -445,14 +472,6 @@ function submitExport(scope) {
         :disabled="!session"
         @click="emit('clear-all')"
       >清空当前库</button>
-      <button
-        type="button"
-        data-testid="replay-compact"
-        class="border border-[var(--pymud-ui-border)] px-1.5 py-0.5 hover:bg-[var(--pymud-ui-surface-2)] disabled:opacity-50"
-        :disabled="!session"
-        title="VACUUM 回收 SQLite 磁盘空间"
-        @click="emit('compact')"
-      >回收空间</button>
     </span>
 
     <!-- 跳转 -->
@@ -473,6 +492,8 @@ function submitExport(scope) {
         @click="submitJump"
       >跳转</button>
     </span>
+    </template>
+
     <span v-if="loading" class="text-[var(--pymud-ui-dim)]" data-testid="replay-loading">加载中…</span>
   </div>
 </template>

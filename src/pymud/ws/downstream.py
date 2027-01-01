@@ -83,6 +83,7 @@ class MudFramePublisher:
         rss_bytes: int | None,
         cpu_percent: float | None,
         cpu_count: int,
+        ws_client_count: int,
         sampled_at: int,
     ) -> ResourceUsageFrame:
         """构造进程资源采样广播帧。"""
@@ -90,6 +91,7 @@ class MudFramePublisher:
             rss_bytes=rss_bytes,
             cpu_percent=cpu_percent,
             cpu_count=cpu_count,
+            ws_client_count=ws_client_count,
             sampled_at=sampled_at,
         )
 

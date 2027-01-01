@@ -15,6 +15,16 @@ PyMUD 的用户配置保存在**启动目录**下的配置文件中。推荐在 
 - 保存配置时，若原先没有用户配置文件，默认在启动目录创建 `pymud.yaml`。
 - YAML/JSON 均可；字段名相同。本文示例使用 YAML。
 
+### 1.1 格式转换（YAML ↔ JSON）
+
+在 Web 配置页（`/config`）顶部元信息行可以**一键转换配置文件格式**：
+
+- 目标文件名只允许两个规范名：YAML → `pymud.yaml`，JSON → `pymud.cfg`；
+- 源文件名仍兼容 `pymud.yml` / `pymud.json`（转换后会把旧别名收敛到规范名，不再保留旧文件）；
+- 转换后**所有配置值保持不变**，原格式配置文件（以及同目录其它候选配置文件）被移除，后续保存落到新文件；
+- 转换只重写文件格式，不改变正在运行的配置，也无需重启；YAML 注释无法保留到 JSON / 重写后的 YAML。
+- 接口：`POST /api/v1/pymud/config/convert`，请求体 `{"format": "yaml" | "json"}`。
+
 ## 2. 生效规则
 
 - 配置加载时按“**默认配置 + 用户配置**”深度合并：用户文件只需要写要覆盖的字段。
@@ -88,7 +98,7 @@ client:
 | 字段 | 默认值 | 说明 |
 |---|---:|---|
 | `app_name` | `pymud` | 服务名（OpenAPI 标题与日志前缀）。 |
-| `api_version` | `0.44.0` | 对外 API 版本（OpenAPI 元数据）；由 `config/default.yaml` 显式声明。 |
+| `api_version` | `0.52.0` | 对外 API 版本（OpenAPI 元数据）；由 `config/default.yaml` 显式声明。 |
 | `api_description` | `PyMUD FastAPI ASGI` | API 描述。 |
 | `default_locale` | `zh-CN` | 默认语言（i18n 回退语言）。 |
 | `host` | `0.0.0.0` | 监听地址；**改后需重启**。 |
@@ -99,6 +109,8 @@ client:
 | `files_max_file_size_bytes` | `20971520` (20MB) | 单文件大小上限（字节）。 |
 | `files_quota_bytes` | `524288000` (500MB) | 工作目录总配额（字节）。 |
 | `menu_endpoint_enabled` | `true` | 是否开放菜单端点（当前无消费方，预留开关）。 |
+| `trusted_proxies` | `[]` | 可信反向代理 IP / CIDR 列表（如 `["192.168.7.7"]`）；仅来自这些来源的 `X-Forwarded-For` / `X-Real-IP` 会被采信，**改后需重启**。 |
+| `local_login_enabled` | `false` | 本机免密登录开关：仅当直连来源为 loopback（`127.0.0.1` / `::1`）、Host/Origin 均为本机且无不可信转发头时，为默认账号签发令牌。**默认关闭**。 |
 
 框架继承字段（同样在 `fastapi` 下）：
 

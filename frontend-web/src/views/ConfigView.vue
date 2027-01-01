@@ -11,12 +11,14 @@
 // 保存后后端会广播 mud.app.config.reload，各页面据此刷新——本页收到广播
 // 也重新拉一次 schema，保证「页面上显示的就是生效中的」。
 import { computed, onMounted, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 
 import ConfigAboutPanel from '../components/config/ConfigAboutPanel.vue'
+import ConfigFormatConverter from '../components/config/ConfigFormatConverter.vue'
 import ConfigNode from '../components/config/ConfigNode.vue'
 import ConfigSidebar from '../components/config/ConfigSidebar.vue'
 import { ABOUT_CATEGORY, filterSections, groupByCategory } from '../components/config/configTree.js'
+import { formatTargets } from '../components/config/configFormat.js'
 import { useConfigStore } from '../stores/config.js'
 import { useThemeVars } from '../composables/useThemeVars.js'
 import { restartServer } from '../api/lifecycle.js'
@@ -90,6 +92,26 @@ async function restart() {
   }
 }
 
+async function convertFormat(format) {
+  const target = formatTargets(meta.value).find((item) => item.format === format)
+  const filename = target?.filename || format
+  try {
+    await ElMessageBox.confirm(
+      `将把配置文件转换为 ${filename}。所有配置保持不变，原格式配置文件将被移除，后续保存将写入 ${filename}。`,
+      '转换配置文件格式',
+      { type: 'warning', confirmButtonText: '转换', cancelButtonText: '取消' },
+    )
+  } catch {
+    return
+  }
+  try {
+    await store.convertFormat(format)
+    ElMessage.success(`已转换为 ${filename}`)
+  } catch (err) {
+    ElMessage.error(err?.message || '格式转换失败')
+  }
+}
+
 function selectCategory(category) {
   // 「关于」不是配置分类：再点一次不取消（它没有「全部配置项」那个视图）
   if (category === ABOUT_CATEGORY) {
@@ -134,11 +156,14 @@ onMounted(() => {
       />
 
       <main class="config-view__main">
-        <p v-if="meta && meta.write_path" class="config-view__meta">
-          配置文件：<code>{{ meta.write_path }}</code>
-          <span class="config-view__meta-sep">·</span>
-          格式：{{ meta.write_format }}
-        </p>
+        <div v-if="meta && meta.write_path" class="config-view__meta-row">
+          <p class="config-view__meta">
+            配置文件：<code>{{ meta.write_path }}</code>
+            <span class="config-view__meta-sep">·</span>
+            格式：{{ meta.write_format }}
+          </p>
+          <ConfigFormatConverter :meta="meta" @convert="convertFormat" />
+        </div>
 
         <ConfigAboutPanel v-if="showAbout" />
 
@@ -207,8 +232,15 @@ onMounted(() => {
   overflow-y: auto;
   padding: 12px 24px 40px;
 }
-.config-view__meta {
+.config-view__meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
   margin: 0 0 12px;
+}
+.config-view__meta {
+  margin: 0;
   font-size: 12px;
   color: var(--pymud-ui-dim);
 }

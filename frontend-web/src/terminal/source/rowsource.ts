@@ -329,6 +329,13 @@ export interface LayoutRowsWithSpansResult {
 interface SpanAccumulator {
   minRow: number | null
   maxRow: number | null
+  /**
+   * 该 span 没有任何可见字符时，流经它结束位置时的零长度行号。
+   *
+   * ⚠️ 不能回填到整段文本末尾的 `rows.length`（会让 rowRange.start 失去单调
+   *   递增，破坏二分换算，分屏锚点出现「行空洞」）。
+   */
+  boundaryRow: number | null
   hasWide: boolean
 }
 
@@ -338,7 +345,14 @@ function layoutCore(
   cuts: number[] | null,
 ): LayoutRowsWithSpansResult {
   const src = String(text ?? '')
-  const spanAcc = cuts ? cuts.map<SpanAccumulator>(() => ({ minRow: null, maxRow: null, hasWide: false })) : []
+  const spanAcc = cuts
+    ? cuts.map<SpanAccumulator>(() => ({
+        minRow: null,
+        maxRow: null,
+        boundaryRow: null,
+        hasWide: false,
+      }))
+    : []
   if (!src) {
     return {
       rows: [],
@@ -360,9 +374,26 @@ function layoutCore(
 
   // ── 消息切分区间（可选）：记录每个 span 触碰的物理行 / 宽字符 ──
   let spanCursor = 0
+  /**
+   * 越过 `offset` 所在 span 的切分边界时，给此前**没有任何可见字符**的 span
+   * 记下当前位置的零长度行号（`[row, row)`）。
+   *
+   * 这样空消息 / 纯 ANSI / 零宽字符消息的 rowRange.start 仍按流顺序单调不减，
+   * `anchorAtRow` 的二分与行号换算不会出现空洞。
+   */
+  const settleSpansBefore = (offset: number): void => {
+    if (!cuts || cuts.length === 0) return
+    while (spanCursor < cuts.length - 1 && offset >= cuts[spanCursor]) {
+      const span = spanAcc[spanCursor]
+      if (span && span.minRow === null && span.boundaryRow === null) {
+        span.boundaryRow = rows.length
+      }
+      spanCursor += 1
+    }
+  }
   const spanOf = (offset: number): number => {
     if (!cuts || cuts.length === 0) return -1
-    while (spanCursor < cuts.length - 1 && offset >= cuts[spanCursor]) spanCursor += 1
+    settleSpansBefore(offset)
     return spanCursor
   }
   const touch = (offset: number, row: number, wide = false): void => {
@@ -411,6 +442,9 @@ function layoutCore(
 
   let index = 0
   while (index < src.length) {
+    // 即使当前 token 最终没有任何可见字符（ESC / 零宽字符），也要结算已经越过的
+    // 切分边界（否则空消息会留到整段文本末尾才回填行号）。
+    settleSpansBefore(index)
     const ch = src[index]
     if (ch === ESC) {
       const escape = parseEscape(src, index)
@@ -501,7 +535,9 @@ function layoutCore(
     rows,
     spans: spanAcc.map((span) => {
       if (span.minRow === null || span.maxRow === null) {
-        return { rowRange: { start: rows.length, end: rows.length }, hasWide: false }
+        // 无可见字符消息：零长度区间，落在它流经的边界行（尾部消息用末尾行数）。
+        const row = span.boundaryRow ?? rows.length
+        return { rowRange: { start: row, end: row }, hasWide: false }
       }
       return {
         rowRange: { start: span.minRow, end: span.maxRow + 1 },

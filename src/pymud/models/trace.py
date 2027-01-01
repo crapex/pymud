@@ -227,7 +227,10 @@ class TraceHistory(RingBuffer[Trace]):
             logger.exception("trace 发布失败：seq=%s kind=%s", trace.seq, trace.payload.kind)
 
     def appendInfoMessage(self, caption: str, message: str, level: Literal["info", "warning", "error"] = "info"):
-        payload = InfoMessage(caption = caption, message = message, level = level)
+        # 兜底转字符串：调用方（如命令解析失败的告警）可能直接传异常对象，
+        # 而 InfoMessage.message 是 str 字段——不转就会抛 ValidationError，
+        # 把「一条提示」升级成「整条命令链路崩掉」。
+        payload = InfoMessage(caption = str(caption), message = str(message), level = level)
         trace = self._makeTrace(payload)
         self._publish(trace)
         self._appendTrace(trace)

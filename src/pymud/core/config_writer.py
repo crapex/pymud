@@ -29,7 +29,7 @@ from typing import Any
 
 import yaml
 
-__all__ = ["delete_value", "delete_values", "write_value", "write_values"]
+__all__ = ["delete_value", "delete_values", "write_document", "write_value", "write_values"]
 
 #: 支持的配置格式 → 解析器 / 序列化器
 SUPPORTED_FORMATS = ("yaml", "json")
@@ -366,6 +366,26 @@ def _atomic_write(path: Path, text: str) -> None:
     tmp_file = path.with_name(path.name + ".tmp")
     tmp_file.write_text(text, encoding="utf-8")
     os.replace(tmp_file, path)
+
+
+def write_document(path: Path, fmt: str, data: dict[str, Any]) -> None:
+    """把整份配置文档按目标格式全量写出。
+
+    与 :func:`write_values` 的「只改单个叶子」不同：格式转换需要把整份配置
+    重新序列化到目标格式（无法保留 yaml 注释）。写入同样是原子的——
+    先写同目录临时文件再 ``os.replace``，避免写到一半留下半截配置。
+    """
+    _check_format(fmt)
+    if fmt == "json":
+        _json_write(path, data)
+        return
+    text = yaml.safe_dump(
+        data, allow_unicode=True, default_flow_style=False, sort_keys=False
+    )
+    if not text:
+        text = "{}\n"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    _atomic_write(path, text)
 
 
 def write_values(path: Path, fmt: str, items: list[tuple[str, Any]]) -> None:

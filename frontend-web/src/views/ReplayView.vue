@@ -15,17 +15,18 @@ import { useThemeVars } from '../composables/useThemeVars.js'
 import {
   clearSessionEvents,
   clearSessionLoggerLogs,
-  compactSessionEvents,
   deleteSessionEvents,
   deleteSessionLoggerLogs,
-  downloadEventsExport,
-  downloadLoggerLogsExport,
   fetchPersistedSessions,
 } from '../api/events.js'
+import { downloadExport } from '../api/export.js'
+import { compactAllStorage } from '../api/storage.js'
 import { renderExport } from '../utils/replayRender.js'
 import { setPageTitle } from '../appTitle.js'
 import ReplayToolbar from '../components/ReplayToolbar.vue'
 import ReplayTerminal from '../components/ReplayTerminal.vue'
+import LogsSourcePanel from '../components/LogsSourcePanel.vue'
+import BroadcastHistoryPanel from '../components/BroadcastHistoryPanel.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -40,11 +41,47 @@ const exporting = ref(false)
 const locationSeq = ref(null)
 const urlReady = ref(false)
 const mutating = ref(false)
+const storageBusy = ref(false)
+const storageResult = ref(null)
+
+/** 服务端日志 / 广播历史筛选（各自命名空间，写入 URL 时不与终端筛选冲突）。 */
+function readLogsFilters(query) {
+  return {
+    level: typeof query.log_level === 'string' ? query.log_level : '',
+    logger: typeof query.log_logger === 'string' ? query.log_logger : '',
+    keyword: typeof query.log_keyword === 'string' ? query.log_keyword : '',
+    request_id: typeof query.log_request_id === 'string' ? query.log_request_id : '',
+    since: typeof query.log_since === 'string' ? query.log_since : '',
+    until: typeof query.log_until === 'string' ? query.log_until : '',
+  }
+}
+
+function readBroadcastFilters(query) {
+  return {
+    session: typeof query.bsession === 'string' ? query.bsession : '',
+    panel: typeof query.bpanel === 'string' ? query.bpanel : '',
+    q: typeof query.bq === 'string' ? query.bq : '',
+    since: typeof query.bsince === 'string' ? query.bsince : '',
+    until: typeof query.buntil === 'string' ? query.buntil : '',
+  }
+}
+
+const logsFilters = ref(readLogsFilters(route.query || {}))
+const broadcastFilters = ref(readBroadcastFilters(route.query || {}))
+
+// setup 阶段就把非终端来源同步进 store，避免首帧误挂载终端
+if (route.query?.src === 'logs' || route.query?.src === 'broadcast') {
+  store.source = route.query.src
+}
 
 const sessionOptions = computed(() => {
   const list = [...persisted.value]
   if (store.session && !list.some((item) => item.name === store.session)) {
-    list.unshift({ name: store.session, rows: store.total })
+    list.unshift({
+      name: store.session,
+      rows: store.source === 'events' ? store.total : 0,
+      logger_rows: store.source === 'logger' ? store.total : 0,
+    })
   }
   return list
 })
@@ -87,9 +124,11 @@ function toIsoUtc(localText) {
 function readQueryState(query) {
   return {
     session: typeof query.session === 'string' ? query.session : '',
-    source: query.src === 'logger' ? 'logger' : 'events',
+    source: ['logger', 'logs', 'broadcast'].includes(query.src) ? query.src : 'events',
     logger: typeof query.logger === 'string' ? query.logger : '',
     loggerRun: typeof query.logger_run === 'string' ? query.logger_run : '',
+    logs: readLogsFilters(query),
+    broadcast: readBroadcastFilters(query),
     filters: {
       since: typeof query.since === 'string' ? query.since : '',
       until: typeof query.until === 'string' ? query.until : '',
@@ -118,26 +157,44 @@ function readQueryState(query) {
 /** 当前状态 → URL query（默认值省略，保持链接短）。 */
 function buildQuery() {
   const query = {}
-  if (store.session) query.session = store.session
-  if (store.source === 'logger') query.src = 'logger'
-  if (store.source === 'logger' && store.logger) query.logger = store.logger
-  if (store.source === 'logger' && store.loggerRun) query.logger_run = store.loggerRun
-  if (store.filters.since) query.since = store.filters.since
-  if (store.filters.until) query.until = store.filters.until
-  if (store.source === 'events' && store.filters.kinds.length) query.kind = store.filters.kinds.join(',')
-  if (store.timestamps !== 'ms') query.ts = store.timestamps
-  if (store.rawView) query.raw = '1'
-  if (!store.display.client_input) query.input = '0'
-  if (!store.display.watcher_debug) query.watcher = '0'
-  if (!store.display.gmcp_info) query.gmcp = '0'
-  if (!store.display.msdp_info) query.msdp = '0'
-  if (!store.display.mssp_info) query.mssp = '0'
-  if (store.search.query) {
-    query.q = store.search.query
-    if (store.search.mode !== 'text') query.qm = store.search.mode
-    if (store.search.scope !== 'loaded') query.qs = store.search.scope
+  const isSessionSource = store.source === 'events' || store.source === 'logger'
+  if (store.source !== 'events') query.src = store.source
+  if (isSessionSource) {
+    if (store.session) query.session = store.session
+    if (store.source === 'logger' && store.logger) query.logger = store.logger
+    if (store.source === 'logger' && store.loggerRun) query.logger_run = store.loggerRun
+    if (store.filters.since) query.since = store.filters.since
+    if (store.filters.until) query.until = store.filters.until
+    if (store.source === 'events' && store.filters.kinds.length) query.kind = store.filters.kinds.join(',')
+    if (store.timestamps !== 'ms') query.ts = store.timestamps
+    if (store.rawView) query.raw = '1'
+    if (!store.display.client_input) query.input = '0'
+    if (!store.display.watcher_debug) query.watcher = '0'
+    if (!store.display.gmcp_info) query.gmcp = '0'
+    if (!store.display.msdp_info) query.msdp = '0'
+    if (!store.display.mssp_info) query.mssp = '0'
+    if (store.search.query) {
+      query.q = store.search.query
+      if (store.search.mode !== 'text') query.qm = store.search.mode
+      if (store.search.scope !== 'loaded') query.qs = store.search.scope
+    }
+    if (locationSeq.value != null) query.seq = String(locationSeq.value)
+  } else if (store.source === 'logs') {
+    const f = logsFilters.value || {}
+    if (f.level) query.log_level = f.level
+    if (f.logger) query.log_logger = f.logger
+    if (f.keyword) query.log_keyword = f.keyword
+    if (f.request_id) query.log_request_id = f.request_id
+    if (f.since) query.log_since = f.since
+    if (f.until) query.log_until = f.until
+  } else if (store.source === 'broadcast') {
+    const f = broadcastFilters.value || {}
+    if (f.session) query.bsession = f.session
+    if (f.panel) query.bpanel = f.panel
+    if (f.q) query.bq = f.q
+    if (f.since) query.bsince = f.since
+    if (f.until) query.buntil = f.until
   }
-  if (locationSeq.value != null) query.seq = String(locationSeq.value)
   return query
 }
 
@@ -320,18 +377,23 @@ async function onClearAll() {
   }
 }
 
-/** 回收当前会话库的磁盘空间（VACUUM）。 */
-async function onCompact() {
-  if (!store.session || mutating.value) return
-  mutating.value = true
+/** 回收全部受管数据库空间（app / 独立日志库 / 会话库），展示逐库结果。 */
+async function onCompactAllStorage() {
+  if (storageBusy.value) return
+  storageBusy.value = true
   try {
-    const data = await compactSessionEvents(store.session)
-    ElMessage.success(`已回收 ${formatBytes(data?.reclaimed || 0)} 空间`)
-    await refreshPersisted()
+    const data = await compactAllStorage()
+    storageResult.value = data || null
+    const failed = Number(data?.summary?.failed || 0)
+    if (failed > 0) {
+      ElMessage.warning?.(`已回收 ${formatBytes(data?.summary?.reclaimed || 0)}，其中 ${failed} 个数据库失败`)
+    } else {
+      ElMessage.success?.(`已回收 ${formatBytes(data?.summary?.reclaimed || 0)} 空间`)
+    }
   } catch (e) {
-    ElMessage.error(e?.message || '回收空间失败')
+    ElMessage.error?.(e?.message || '回收数据库空间失败')
   } finally {
-    mutating.value = false
+    storageBusy.value = false
   }
 }
 
@@ -377,6 +439,9 @@ async function onExport({ scope, format }) {
       return
     }
     const params = {
+      source: store.source,
+      format,
+      session: store.session,
       since: store.filters.since || undefined,
       until: store.filters.until || undefined,
     }
@@ -392,9 +457,7 @@ async function onExport({ scope, format }) {
       params.q = store.search.query
       params.q_mode = store.search.mode
     }
-    const { blob, filename } = store.source === 'logger'
-      ? await downloadLoggerLogsExport(store.session, params, format)
-      : await downloadEventsExport(store.session, params, format)
+    const { blob, filename } = await downloadExport(params)
     triggerDownload(blob, filename)
   } catch (e) {
     ElMessage.error?.(e?.message || '导出失败')
@@ -435,6 +498,17 @@ watch(
     store.search.mode,
     store.search.scope,
     locationSeq.value,
+    logsFilters.value.level,
+    logsFilters.value.logger,
+    logsFilters.value.keyword,
+    logsFilters.value.request_id,
+    logsFilters.value.since,
+    logsFilters.value.until,
+    broadcastFilters.value.session,
+    broadcastFilters.value.panel,
+    broadcastFilters.value.q,
+    broadcastFilters.value.since,
+    broadcastFilters.value.until,
   ],
   syncUrl,
 )
@@ -446,27 +520,37 @@ onMounted(async () => {
   await refreshPersisted()
 
   const state = readQueryState(route.query || {})
+  logsFilters.value = { ...state.logs }
+  broadcastFilters.value = { ...state.broadcast }
 
-  const initial = state.session || persisted.value[0]?.name || ''
-  if (initial) {
-    await store.open(initial, {
-      source: state.source,
-      logger: state.logger,
-      loggerRun: state.loggerRun,
-      filters: state.filters,
-      timestamps: state.timestamps,
-      rawView: state.rawView,
-      display: state.display,
-    })
-  }
-  if (state.search.query) {
-    const results = await store.searchFor(state.search.query, state.search.mode, state.search.scope)
-    if (results.length) store.search.index = 0
+  if (state.source === 'logs' || state.source === 'broadcast') {
+    // 服务端日志 / 广播历史由各自面板取数，不加载会话库
+    store.source = state.source
+    store.loaded = true
+  } else {
+    const initial = state.session || persisted.value[0]?.name || ''
+    if (initial) {
+      await store.open(initial, {
+        source: state.source,
+        logger: state.logger,
+        loggerRun: state.loggerRun,
+        filters: state.filters,
+        timestamps: state.timestamps,
+        rawView: state.rawView,
+        display: state.display,
+      })
+    }
+    if (state.search.query) {
+      const results = await store.searchFor(state.search.query, state.search.mode, state.search.scope)
+      if (results.length) store.search.index = 0
+    }
+    urlReady.value = true
+    if (state.seq != null) {
+      await onJump(state.seq)
+    }
+    return
   }
   urlReady.value = true
-  if (state.seq != null) {
-    await onJump(state.seq)
-  }
 })
 </script>
 
@@ -477,6 +561,7 @@ onMounted(async () => {
       :session="store.session || ''"
       :loading="store.loading"
       :exporting="exporting"
+      :storage-busy="storageBusy"
       @select-session="selectSession"
       @manual-session="onManualSession"
       @refresh="refreshPersisted"
@@ -488,9 +573,58 @@ onMounted(async () => {
       @jump="onJump"
       @delete-filtered="onDeleteFiltered"
       @clear-all="onClearAll"
-      @compact="onCompact"
+      @compact-all="onCompactAllStorage"
     />
 
+    <!-- 全库回收结果（逐库 before/after/error + 汇总） -->
+    <div
+      v-if="storageResult"
+      data-testid="storage-result"
+      class="border-b border-[var(--pymud-ui-border)] bg-[var(--pymud-ui-surface)] px-3 py-1.5 text-[12px]"
+    >
+      <div class="mb-1 flex flex-wrap items-center gap-3">
+        <span>
+          全库回收完成：{{ storageResult.summary?.count ?? 0 }} 个库，
+          失败 {{ storageResult.summary?.failed ?? 0 }} 个，
+          共回收 {{ formatBytes(storageResult.summary?.reclaimed || 0) }}
+        </span>
+        <button
+          type="button"
+          data-testid="storage-result-close"
+          class="border border-[var(--pymud-ui-border)] px-1.5 py-0.5 hover:bg-[var(--pymud-ui-surface-2)]"
+          @click="storageResult = null"
+        >关闭</button>
+      </div>
+      <div
+        v-for="item in (storageResult.items || [])"
+        :key="item.path"
+        data-testid="storage-result-item"
+        class="text-[var(--pymud-ui-dim)]"
+      >
+        {{ item.kind }} · {{ item.name }} ·
+        <template v-if="item.error">失败：{{ item.error }}</template>
+        <template v-else>
+          {{ formatBytes(item.size_before) }} → {{ formatBytes(item.size_after) }}
+          （回收 {{ formatBytes(item.reclaimed) }}）
+        </template>
+      </div>
+    </div>
+
+    <div
+      v-if="store.source === 'logs'"
+      class="min-h-0 flex-1"
+    >
+      <LogsSourcePanel v-model:filters="logsFilters" />
+    </div>
+
+    <div
+      v-else-if="store.source === 'broadcast'"
+      class="min-h-0 flex-1"
+    >
+      <BroadcastHistoryPanel v-model:filters="broadcastFilters" />
+    </div>
+
+    <template v-else>
     <p
       v-if="store.error"
       data-testid="replay-error"
@@ -557,5 +691,6 @@ onMounted(async () => {
         中开启 trace_enabled
       </span>
     </div>
+    </template>
   </div>
 </template>

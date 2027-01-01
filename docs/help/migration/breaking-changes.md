@@ -1,7 +1,7 @@
 # 破坏性变更与行为变化
 
-> 按 `api_version` 汇总对外可见的不兼容变更与默认行为变化（v0.3.1 → v0.44.0）。
-> 适用版本：api_version 0.44.0 · 自 0.27 起
+> 按 `api_version` 汇总对外可见的不兼容变更与默认行为变化（v0.3.1 → v0.47.0）。
+> 适用版本：api_version 0.47.0 · 自 0.27 起
 
 ## 1. 本页覆盖
 
@@ -58,6 +58,8 @@
 | v0.34.0 | 新增 WS 上行帧 `mud.session.clipboard.copy`（单帧文本按 UTF-8 限 64 KiB，超限按非法帧拒绝 `10501`）；变量变更日志排除 `%line` / `%raw` / `%copy` | 前端复制成功会上报并写入会话系统变量 `%copy`；三个系统变量不再写 `var_changes` 变更日志 |
 | v0.35.0 | 用户偏好支持设备级隔离：可选请求头 `X-Pymud-Client-Id`（8–64 位）存在时读写 `device_prefs`，缺失时维持用户级 `user_prefs`；非法设备标识返回错误码 `23206` | 布局、编辑器与 SQLite 列宽按浏览器设备隔离；旧全局 `ui.layout` 不再读取、也不自动复制到新设备 |
 | v0.42.0 | 恢复 `#message` / `#mess` 全局模态提示（WS 下行帧 `mud.app.message.show`）：向所有在线前端广播、非阻塞，不写终端 / TraceHistory / 持久化；无在线前端时不缓存、不补发 | 旧脚本可继续使用 `#message` / `#mess`；需要可回看的面板消息仍用 `session.broadcast(...)` |
+| v0.45.0 | 全局下行 WS 帧 `mud.app.resource.usage` 新增必填字段 `ws_client_count`（活跃 WS 客户端连接数）；底部状态栏在 CPU 前新增连接数图标与数字（缺失显示 `-`） | 状态栏多一项连接数指标；仍每 5 秒随采样刷新 |
+| v0.46.0 | 状态面板协议升到 `version = 2`：新增 `panel` 分栏容器、span/panel 两级背景 token、ANSI 16 色背景；`version` 缺失或 `< 2` 的前端载荷整条丢弃 | 使用旧 `version: 1` 载荷的客户端需升级；脚本可选用 `panel` 与 `background` 新能力，原有控件布局无需改动 |
 
 ## 4. 常用迁移动作速查
 

@@ -1,7 +1,7 @@
 # 内存监控调试
 
 > 面向使用者和脚本作者：用 Python 标准库 `tracemalloc` 查看 pymud 后端进程的 Python 内存占用与变化，定位 pymud 本体或自定义脚本中的内存泄漏。
-> 适用版本：api_version 0.44.0 · 自 0.27 起
+> 适用版本：api_version 0.47.0 · 自 0.27 起
 
 ## 1. 适用场景与边界
 

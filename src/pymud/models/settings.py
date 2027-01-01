@@ -1,6 +1,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 import logging
 from dataclasses import dataclass, field
 from typing import Any, Dict, Union, Tuple, Optional, Annotated, List, Literal
@@ -85,6 +86,30 @@ class FastAPISettings(FrameworkSettings):
     # 工作目录总配额（字节），默认 500MB
     files_quota_bytes: int = Field(500 * 1024 * 1024, description="工作目录总配额（字节）")
     menu_endpoint_enabled: bool = Field(True, description="是否开放菜单端点")
+    # 本机免密登录：仅直连 loopback + Host/Origin 校验通过时生效；默认关闭
+    local_login_enabled: bool = Field(
+        False, description="是否允许本机 loopback 直连时免密登录默认账号（默认关闭）"
+    )
+    # 可信反向代理（IP/CIDR 列表）：仅这些直连来源的 X-Forwarded-For / X-Real-IP 会被采信
+    trusted_proxies: List[str] = Field(
+        default_factory=list,
+        description="可信反向代理 IP/CIDR 列表；用于解析真实客户端地址（改后需重启）",
+    )
+
+    @field_validator("trusted_proxies")
+    @classmethod
+    def _validate_trusted_proxies(cls, value: List[str]) -> List[str]:
+        result: List[str] = []
+        for item in value:
+            text = str(item).strip()
+            if not text:
+                continue
+            try:
+                ipaddress.ip_network(text, strict=False)
+            except ValueError as exc:
+                raise ValueError(f"trusted_proxies 非法 CIDR/IP: {text}") from exc
+            result.append(text)
+        return result
 
 #: 框架 ``Settings`` 继承来的字段的中文说明。
 #:
@@ -553,6 +578,31 @@ class PersistenceSettings(BaseModel):
     prune_interval: int = Field(60, description="清理检查间隔（秒）")
 
 
+class BroadcastSettings(BaseModel):
+    """APP_MESSAGE 广播缓存与 app.db 历史配置（缓存参数改动需重启）。"""
+
+    cache_ttl_seconds: int = Field(
+        900,
+        ge=0,
+        description="广播时间缓存 TTL（秒）；首次发送后保留，0 = 关闭时间缓存",
+    )
+    pending_max_messages: int = Field(
+        0,
+        ge=0,
+        description="未发送区最大条数（0 = 不限制）",
+    )
+    recent_max_messages: int = Field(
+        0,
+        ge=0,
+        description="时间缓存最大条数（0 = 不限制）",
+    )
+    history_retention_days: int = Field(
+        30,
+        ge=0,
+        description="app.db 广播历史保留天数（0 = 不自动清理）",
+    )
+
+
 class UpdateSettings(BaseModel):
     """版本更新检查（只探查 PyPI，不执行自动更新）。"""
     enabled: bool = Field(True, description="是否允许从前端检查 PyPI 更新")
@@ -564,6 +614,53 @@ class UpdateSettings(BaseModel):
     include_prerelease: bool = Field(
         False, description="稳定版是否也将预发布版本视为可用更新（预发布/dev 当前版本始终纳入）"
     )
+
+
+class McpSettings(BaseModel):
+    """标准 MCP 接口配置（Streamable HTTP，仅 `/mcp`；改动需重启）。"""
+
+    enabled: bool = Field(False, description="是否挂载 MCP 端点（默认关闭）")
+    path: str = Field("/mcp", description="MCP Streamable HTTP 挂载路径")
+    read_only: bool = Field(True, description="只读模式：拦截全部写类 / 管理类工具")
+    allow_write_tools: list[str] = Field(
+        default_factory=list,
+        description="非只读模式下允许的非只读工具白名单；[\"*\"] = 全部允许",
+    )
+    denied_patterns: list[str] = Field(
+        default_factory=list,
+        description="命令黑名单正则（匹配 send_command / send_and_wait 的文本）",
+    )
+    auth: list[Literal["jwt", "service_token"]] = Field(
+        default_factory=lambda: ["jwt", "service_token"],
+        description="允许的鉴权通道（JWT Bearer / X-Service-Token）",
+    )
+    max_output_chars: int = Field(
+        20000, ge=1, description="单次读取 / 返回输出的字符上限"
+    )
+    audit_log: bool = Field(True, description="是否记录 MCP 工具调用审计日志")
+    wait_timeout_seconds: float = Field(
+        10.0, gt=0, description="send_and_wait 默认超时（秒）"
+    )
+    wait_quiet_ms: int = Field(
+        200, ge=0, description="send_and_wait 默认静默判定（毫秒）"
+    )
+
+    @field_validator("path")
+    @classmethod
+    def _validate_path(cls, value: str) -> str:
+        if not value.startswith("/"):
+            raise ValueError("MCP 挂载路径必须以 / 开头")
+        return value
+
+    @field_validator("denied_patterns")
+    @classmethod
+    def _validate_denied_patterns(cls, value: list[str]) -> list[str]:
+        for pattern in value:
+            try:
+                re.compile(pattern)
+            except re.error as exc:
+                raise ValueError(f"非法正则表达式: {pattern}") from exc
+        return value
 
 
 class MemorySettings(BaseModel):
@@ -596,6 +693,8 @@ class Settings(BaseModel):
     network: NetworkSettings = Field(default_factory=NetworkSettings, description="网络 / 出口配置")
     default: MudServerSettings = Field(default_factory=MudServerSettings, description="MUD 服务器默认参数（新建会话的初始值）")
     persistence: PersistenceSettings = Field(default_factory=PersistenceSettings, description="会话数据持久化（SQLite）")
+    broadcast: BroadcastSettings = Field(default_factory=BroadcastSettings, description="APP_MESSAGE 广播缓存与历史（app.db）")
+    mcp: McpSettings = Field(default_factory=McpSettings, description="标准 MCP 接口（Streamable HTTP）")
     update: UpdateSettings = Field(default_factory=UpdateSettings, description="版本更新检查（仅探查 PyPI，不自动更新）")
     memory: MemorySettings = Field(default_factory=MemorySettings, description="内存监控（tracemalloc，调试用；改动后需重启）")
 

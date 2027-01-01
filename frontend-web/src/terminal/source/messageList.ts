@@ -219,6 +219,10 @@ export function createMessageListSource(
     raw: raws[index] ?? '',
     hasWide: span.hasWide,
   }))
+  // 实际占用物理行的消息（跳过无可见字符的零长度消息）。
+  // 行号 ↔ 锚点的换算只在它们之间二分：零长度消息的 start === end，
+  // 若参与候选会把 anchorAtRow(row) 映射回更早的行，造成「行空洞」。
+  const coveringUnits = units.filter((unit) => unit.rowRange.end > unit.rowRange.start)
 
   /** 找第 row 条物理行归属的消息序号（二分；-1 = 不归属）。 */
   const messageOfRow = (row: number): number => {
@@ -226,19 +230,21 @@ export function createMessageListSource(
     // 共享物理行（无换行消息与后续消息拼在同一行）时多个 unit 的 rowRange 重叠
     // → 取「包含该行的最后一条消息」（与 anchorAtRow 取最后起点的口径一致）。
     let lo = 0
-    let hi = units.length - 1
-    let found = -1
+    let hi = coveringUnits.length - 1
+    let best = -1
     while (lo <= hi) {
       const mid = (lo + hi) >> 1
-      const unit = units[mid]
-      if (unit.rowRange.start <= row) {
-        if (unit.rowRange.end > row) found = mid
+      if (coveringUnits[mid].rowRange.start <= row) {
+        best = mid
         lo = mid + 1
       } else {
         hi = mid - 1
       }
     }
-    return found >= 0 ? units[found].index : -1
+    for (let i = best; i >= 0; i -= 1) {
+      if (coveringUnits[i].rowRange.end > row) return coveringUnits[i].index
+    }
+    return -1
   }
 
   const windowByMessages = (anchorIndex: number, count: number): RowRange => {
@@ -343,18 +349,20 @@ export function createMessageListSource(
 
   /** seam 行 → 行锚点（行边界归前一条非空消息的末尾，行 0 用哨兵 -1）。 */
   const anchorAtRow = (row: number): RowAnchor => {
-    if (!units.length) return { index: -1, offset: 0 }
+    if (!coveringUnits.length) return { index: -1, offset: 0 }
     const raw = Number(row)
     if (!Number.isFinite(raw) || raw <= 0) return { index: -1, offset: 0 }
     const target = Math.min(rows.length, Math.floor(raw))
     if (target <= 0) return { index: -1, offset: 0 }
-    // 找「start < target」的最后一条消息（空消息不会成为候选里唯一的尾部）。
+    // 只在占用行区间的消息里找「start < target」的最后一条：
+    // 零长度消息（空/纯 ANSI/零宽字符）不能作为 seam 落点，否则 offset 夹到 0
+    // 后 rowOfAnchor(anchorAtRow(target)) 会小于 target（行空洞）。
     let lo = 0
-    let hi = units.length - 1
+    let hi = coveringUnits.length - 1
     let best = -1
     while (lo <= hi) {
       const mid = (lo + hi) >> 1
-      if (units[mid].rowRange.start < target) {
+      if (coveringUnits[mid].rowRange.start < target) {
         best = mid
         lo = mid + 1
       } else {
@@ -362,8 +370,10 @@ export function createMessageListSource(
       }
     }
     if (best < 0) return { index: -1, offset: 0 }
-    const unit = units[best]
-    return { index: unit.index, offset: target - unit.rowRange.start }
+    const unit = coveringUnits[best]
+    const length = unit.rowRange.end - unit.rowRange.start
+    const offset = Math.max(1, Math.min(length, target - unit.rowRange.start))
+    return { index: unit.index, offset }
   }
 
   const windowByAnchor = (anchor: RowAnchor, capacityRows: number): RowRange => {

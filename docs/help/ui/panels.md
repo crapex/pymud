@@ -1,7 +1,7 @@
 # 面板
 
 > 面向使用概览表、状态面板与右侧消息面板的玩家与脚本作者：说明三类面板的数据来源、渲染规则与显示限制。
-> 适用版本：api_version 0.44.0 · 自 0.27 起
+> 适用版本：api_version 0.47.0 · 自 0.27 起
 
 ## 1. 本页覆盖
 - 状态面板：布局、数据与控件
@@ -21,18 +21,20 @@
 - 布局或数据变化时才会推送（去重）：布局变化会重建面板，仅数据变化则原地更新。
 
 ### 2.2 支持的控件
-- 类型：`text`、`progress`、`link`、`button`、`break`、`list`、`spacer`。
+- 类型：`text`、`progress`、`link`、`button`、`break`、`list`、`spacer`、`panel`。
 - 语义色 `tone`：`default`、`muted`、`success`、`warning`、`danger`、`accent`；未知值或绑定缺失时降级为 `muted`。
+- 背景色 `background`：span 与 `panel` 两级，只接受主题 token（`transparent` / `window` / `panel` / 16 个 `term-*`），不出现自由色值。
+- `panel` 是块级分栏容器：`direction`（`row` 缺省 / `column`）、`wrap`（缺省真）、`divider`、`gap`、`background` 与 `children`（每栏独立 layout，可指定 `width` / `minWidth`）；最多嵌套 4 层，`panel` 独占一行。
 - `progress` 支持阈值档位、二值与三值（`effSlot`）、数值位置（条外 / 条内反色）、按字高倍数分档、`width` 弹性布局、`showValue` 与 `displayFormat`。
 - `link` 与 `button` 共用链接对象：`command` 发命令，`url` 仅接受 `http`/`https`。
-- `list` 按模板重复渲染，子项作用域先查当前项再回落顶层数据。
-- 文本内容里可含 ANSI 颜色码（只认 16 基本前景色，映射终端主题色板），适合原样透传服务端带色原文。
-- `col` 可把控件对齐到行内指定起始字符列（`text`/`progress`/`link`/`button`/`list` 支持，`break`/`spacer` 不支持，`list` 内模板不声明 `col`）。
-- 未知控件显示占位；绑定缺失显示「—」；状态面板不进终端，也不进历史记录。
+- `list` 按模板重复渲染，子项作用域先查当前项再回落顶层数据；模板内禁止 `col`、`list` 与 `panel`。
+- 文本内容里可含 ANSI 颜色码（前景与背景各 16 基本色，映射终端主题色板；`0`/`39`/`49` 复位，256 色与真彩剥除），适合原样透传服务端带色原文。
+- `col` 可把控件对齐到行内指定起始字符列（`text`/`progress`/`link`/`button`/`list` 支持，`break`/`spacer`/`panel` 不支持，`list` 内模板不声明 `col`）；顶层与每个 `panel` 子栏各自从第 1 列起算。
+- 状态面板协议当前 `version = 2`，`version` 缺失或低于 2 时整条状态被丢弃；未知控件显示占位；绑定缺失显示「—」；状态面板不进终端，也不进历史记录。
 
 ```{tip}
 脚本作者要写状态面板：见 [状态面板](../scripting/status-panel.md)（机制）与
-[状态面板控件实战](../scripting/status-panel-widgets.md)（七类控件逐个怎么写 + 排错速查）。
+[状态面板控件实战](../scripting/status-panel-widgets.md)（八类控件逐个怎么写 + 排错速查）。
 ```
 
 ## 3. 会话概览表
@@ -47,6 +49,7 @@
 - 没有任何概览数据时显示「暂无概览数据」。
 - 刷新周期与状态面板共用 `client.refresh_interval`，整份去重；有订阅者时才推送，未设置自定义概览时也推送默认字典。
 - 订阅或重连时会补发当前概览数据。
+- 表头最左侧有折叠按钮：展开态 ▲（点击收起，只保留表头行与各列字段名，隐藏数据行）、折叠态 ▼（点击展开）；折叠状态随布局偏好保存，旧偏好默认展开。
 
 ## 4. 右侧消息面板
 
@@ -57,6 +60,8 @@
 - 关闭面板只是隐藏，消息仍然保留；右侧活动条可切换、展开、收起面板。
 - 宽度与各面板高度会被持久化。
 - 空面板显示「（暂无消息）」。
+- 每个面板标题栏提供会话筛选下拉菜单（按钮 + 弹出菜单，不是文本框）：默认「全部会话」，可按该面板消息出现过的会话筛选；各面板独立，筛选只影响显示，切回「全部会话」即恢复；无匹配时提示「该会话暂无消息」。
+- 点击面板「历史」打开的历史弹窗同样支持按会话筛选（选项来自数据库 `SELECT DISTINCT`；加载更早时保持筛选条件），历史弹窗可继续按来源会话点击跳转。
 
 ### 4.2 消息来源
 - 脚本调用 `session.broadcast(panel, text, img_data="")` 发送，示例：`session.broadcast("system", "服务器将在 5 分钟后重启")`。

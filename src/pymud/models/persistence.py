@@ -20,6 +20,7 @@ class PersistedSessionInfo(BaseModel):
 
     name: str = Field(..., description="会话名（取库内 meta.session_name，缺失时回落目录名）")
     rows: int = Field(0, description="traces 表行数")
+    logger_rows: int = Field(0, description="logger_logs 表行数")
     first_ts: str | None = Field(None, description="最早事件时间（UTC ISO8601）")
     last_ts: str | None = Field(None, description="最晚事件时间（UTC ISO8601）")
     size_bytes: int = Field(0, description="会话库文件大小（字节）")

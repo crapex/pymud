@@ -123,6 +123,48 @@ def _parse_query_mode(text: Optional[str]) -> str:
     return text
 
 
+def parse_event_filters(
+    *,
+    since_seq: Optional[str],
+    until_seq: Optional[str],
+    since: Optional[str],
+    until: Optional[str],
+    kind: Optional[str],
+    q: Optional[str],
+    q_mode: Optional[str],
+) -> dict[str, Any]:
+    """解析并校验事件查询的公共筛选参数；非法抛 ``_PersistenceQueryError``。"""
+    return {
+        "since_seq": _parse_int(since_seq, "since_seq"),
+        "until_seq": _parse_int(until_seq, "until_seq"),
+        "since_ns": _parse_iso_ns(since, "since"),
+        "until_ns": _parse_iso_ns(until, "until"),
+        "kinds": _parse_kinds(kind),
+        "query": _parse_query(q),
+        "query_mode": _parse_query_mode(q_mode),
+    }
+
+
+def parse_logger_filters(
+    *,
+    logger: Optional[str],
+    run: Optional[str],
+    since: Optional[str],
+    until: Optional[str],
+    q: Optional[str],
+    q_mode: Optional[str],
+) -> dict[str, Any]:
+    """解析并校验 Logger 日志查询的筛选参数；非法抛 ``_PersistenceQueryError``。"""
+    _parse_query_mode(q_mode)
+    return {
+        "logger": logger or None,
+        "run": run if run not in (None, "") else None,
+        "since_ns": _parse_iso_ns(since, "since"),
+        "until_ns": _parse_iso_ns(until, "until"),
+        "query": _parse_query(q),
+    }
+
+
 class SessionProvider(RouterProvider):
     """会话详情 REST 端点（挂载在 /api/v1/session）。"""
 
@@ -318,16 +360,15 @@ class SessionProvider(RouterProvider):
             q: str | None,
             q_mode: str | None,
         ) -> dict[str, Any]:
-            """解析并校验事件查询的公共筛选参数；非法抛 ``_PersistenceQueryError``。"""
-            return {
-                "since_seq": _parse_int(since_seq, "since_seq"),
-                "until_seq": _parse_int(until_seq, "until_seq"),
-                "since_ns": _parse_iso_ns(since, "since"),
-                "until_ns": _parse_iso_ns(until, "until"),
-                "kinds": _parse_kinds(kind),
-                "query": _parse_query(q),
-                "query_mode": _parse_query_mode(q_mode),
-            }
+            return parse_event_filters(
+                since_seq=since_seq,
+                until_seq=until_seq,
+                since=since,
+                until=until,
+                kind=kind,
+                q=q,
+                q_mode=q_mode,
+            )
 
         @router.get("/{name}/events", response_model=ApiResponse[EventsResponse])
         async def list_session_events(
@@ -639,14 +680,14 @@ class SessionProvider(RouterProvider):
             q: str | None,
             q_mode: str | None,
         ) -> dict[str, Any]:
-            _parse_query_mode(q_mode)
-            return {
-                "logger": logger or None,
-                "run": run if run not in (None, "") else None,
-                "since_ns": _parse_iso_ns(since, "since"),
-                "until_ns": _parse_iso_ns(until, "until"),
-                "query": _parse_query(q),
-            }
+            return parse_logger_filters(
+                logger=logger,
+                run=run,
+                since=since,
+                until=until,
+                q=q,
+                q_mode=q_mode,
+            )
 
         @router.get(
             "/{name}/logger_logs",

@@ -125,3 +125,43 @@ def render_export(items: list[dict[str, Any]], fmt: str) -> tuple[str, str, str]
         return content, "text/plain; charset=utf-8", "ansi"
     content = "".join(item_to_text(item) for item in items)
     return content, "text/plain; charset=utf-8", "txt"
+
+
+#: 结构化数据源（服务端日志 / 广播历史）支持的导出格式
+STRUCTURED_EXPORT_FORMATS = ("json", "txt")
+
+
+def render_logs_export(items: list[dict[str, Any]], fmt: str) -> tuple[str, str, str]:
+    """渲染服务端日志导出内容；仅支持 json / txt。"""
+    if fmt not in STRUCTURED_EXPORT_FORMATS:
+        raise ValueError(f"format 非法：{fmt}")
+    if fmt == "json":
+        return json.dumps(items, ensure_ascii=False, indent=2), "application/json", "json"
+    lines: list[str] = []
+    for item in items:
+        ts = item.get("created_at") or ""
+        level = item.get("level") or ""
+        logger = item.get("logger") or ""
+        message = item.get("message") or ""
+        suffix = f" (request_id={item.get('request_id')})" if item.get("request_id") else ""
+        lines.append(f"[{ts}] {level} {logger}: {message}{suffix}\n")
+        exc = item.get("exc_text")
+        if exc:
+            lines.append(str(exc).rstrip("\n") + "\n")
+    return "".join(lines), "text/plain; charset=utf-8", "txt"
+
+
+def render_broadcast_export(items: list[dict[str, Any]], fmt: str) -> tuple[str, str, str]:
+    """渲染广播历史导出内容；仅支持 json / txt。"""
+    if fmt not in STRUCTURED_EXPORT_FORMATS:
+        raise ValueError(f"format 非法：{fmt}")
+    if fmt == "json":
+        return json.dumps(items, ensure_ascii=False, indent=2), "application/json", "json"
+    lines: list[str] = []
+    for item in items:
+        ts = item.get("timestamp") or ""
+        panel = item.get("panel") or ""
+        session = item.get("session") or ""
+        text = item.get("text") or ""
+        lines.append(f"[{ts}] [{panel}] {session}: {text}\n")
+    return "".join(lines), "text/plain; charset=utf-8", "txt"

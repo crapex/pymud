@@ -1,4 +1,4 @@
-import { effectScope, onScopeDispose, watch } from 'vue'
+import { effectScope, onScopeDispose, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 import { usePanelsStore } from './panels.js'
 import { usePanesStore } from './panes.js'
@@ -13,6 +13,7 @@ const sameSnapshot = (local, server) =>
   local.sidebarWidth === server.sidebarWidth &&
   local.sidebarCollapsed === server.sidebarCollapsed &&
   local.statusHeight === server.statusHeight &&
+  Boolean(local.overviewCollapsed) === Boolean(server.overviewCollapsed) &&
   isObject(server.panelSizes) &&
   Object.keys(local.panelSizes).length === Object.keys(server.panelSizes).length &&
   Object.entries(local.panelSizes).every(([id, size]) => server.panelSizes[id] === size)
@@ -21,6 +22,8 @@ export const useLayoutStore = defineStore('layout', () => {
   const panels = usePanelsStore()
   const panes = usePanesStore()
   const auth = useAuthStore()
+  // Overview 折叠态属于布局偏好：旧快照缺该字段按展开（false）处理
+  const overviewCollapsed = ref(false)
   const scope = effectScope()
   let applying = false
   let started = false
@@ -34,6 +37,7 @@ export const useLayoutStore = defineStore('layout', () => {
       sidebarWidth: panels.width,
       sidebarCollapsed: panels.collapsed,
       statusHeight: panes.statusHeight,
+      overviewCollapsed: overviewCollapsed.value,
       panelSizes: { ...panels.panelSizes },
     }
   }
@@ -46,6 +50,7 @@ export const useLayoutStore = defineStore('layout', () => {
       panels.setCollapsed(typeof snap.sidebarCollapsed === 'boolean' ? snap.sidebarCollapsed : false)
       if (Number.isFinite(snap.statusHeight) && snap.statusHeight > 0) panes.setStatusHeight(snap.statusHeight)
       else panes.statusHeight = 0
+      overviewCollapsed.value = snap.overviewCollapsed === true
       panels.panelSizes = isObject(snap.panelSizes)
         ? Object.fromEntries(Object.entries(snap.panelSizes).filter(([, size]) => Number.isFinite(size) && size >= 60))
         : {}
@@ -137,7 +142,7 @@ export const useLayoutStore = defineStore('layout', () => {
     const store = useLayoutStore()
     // 同步监听让 apply 的抑制标志覆盖写回全过程，避免排队后自触发。
     scope.run(() => watch(
-      () => [panels.width, panels.collapsed, panels.panelSizes, panes.statusHeight],
+      () => [panels.width, panels.collapsed, panels.panelSizes, panes.statusHeight, overviewCollapsed.value],
       () => { if (!applying) store.persist() },
       { deep: true, flush: 'sync' },
     ))
@@ -150,5 +155,9 @@ export const useLayoutStore = defineStore('layout', () => {
     window.removeEventListener('beforeunload', flush)
     document.removeEventListener('visibilitychange', flushHidden)
   })
-  return { snapshot, apply, hydrate, persist, start }
+  function toggleOverviewCollapsed() {
+    overviewCollapsed.value = !overviewCollapsed.value
+  }
+
+  return { overviewCollapsed, toggleOverviewCollapsed, snapshot, apply, hydrate, persist, start }
 })

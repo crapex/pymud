@@ -138,8 +138,12 @@ function classifyEvent(e, styles, opts) {
     // v2：前端不再做宽度 / 制表矫正 —— 宽度由「码位替换层」在写入引擎前处理，
     // 制表由引擎自己展开（见 web-frontend-rewrite.md §7.2.4(3) 与 §7.2.5）。
     // 消息层保持原文，替换是 1:1 的（不改字符数），原文一致性不破。
-    if (segments) return record(segments.map((s) => s.text).join(''), null, segments)
-    return record(text)
+    const joined = segments ? segments.map((s) => s.text).join('') : String(text ?? '')
+    // 渲染结果为空（如缺失/未知 subcommand 的 memory_report）→ 没有可显示内容，
+    // 不产生空消息（空消息会污染消息缓存的行锚点换算与复制/搜索下标）。
+    if (!joined) return null
+    if (segments) return record(joined, null, segments)
+    return record(joined)
   }
   const data = String(e.raw_data ?? '')
   const plain = data
@@ -287,6 +291,7 @@ function handleAppMessage(event) {
   const panels = usePanelsStore()
   if (!panels.panels.some((panel) => panel.id === panelId)) panels.openPanel(panelId)
   panels.appendMessage(panelId, {
+    message_id: typeof payload.message_id === 'string' ? payload.message_id : '',
     session: typeof payload.session === 'string' ? payload.session : '',
     timestamp: payload.timestamp ?? '',
     text: typeof payload.text === 'string' ? payload.text : '',
@@ -348,7 +353,7 @@ function applyConnected(store, sessionId, connected) {
  * 载荷 {version?, layout?, data}：
  * - layout 只在「首次 / 布局变了 / 订阅补发」时出现，其余周期只有 data
  *   → 只更新绑定值、不重建元素（沿用同一份 layout 引用）；
- * - version 缺失按 1；version < 1 整条丢弃；version > 1 尽力渲染（未知 widget 由组件占位）；
+ * - version 缺失按 1；version < STATUS_PROTOCOL_VERSION(2) 整条丢弃；version > 2 尽力渲染（未知 widget 由组件占位）；
  * - layout 形状不对 → 整条忽略（不动已有内容）。
  */
 function applyStatus(store, sessionId, status) {
@@ -672,7 +677,7 @@ export function useMudSocket() {
     return true
   }
 
-  /** 修改 L2 运行时全局客户端开关（如 verbatim）；后端成功后广播 config.reload。 */
+  /** 修改 L2 运行时全局客户端开关（如 verbatim）；后端写内存 + 落盘后广播 config.reload。 */
   function sendClientSetting(key, value) {
     if (!key || typeof value !== 'boolean') return false
     return send({
@@ -732,6 +737,10 @@ export function useMudSocket() {
     socket = currentSocket
     currentSocket.onopen = () => {
       store.setWsStatus('open')
+      // 建连 / 重连后**强制**重拉运行时配置：client.verbatim 等开关是服务端状态，
+      // 沿用旧缓存会让状态栏显示「开」而后端实际为「关」（loadStyles 的 loaded
+      // 一次性标志必须用 force 绕过）。失败静默——配置只影响展示与开关显示。
+      void config.loadStyles(true).catch(() => {})
       if (store.activeSessionId) {
         subscribe()
       }

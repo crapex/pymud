@@ -1,7 +1,7 @@
 # 配置字段速查（pymud.yaml）
 
 > 全部配置段与字段的类型、默认值、生效时机，以及配置页读写规则（参考表）。
-> 适用版本：api_version 0.44.0 · 自 0.27 起
+> 适用版本：api_version 0.47.0 · 自 0.27 起
 
 ## 1. 本页覆盖
 
@@ -23,6 +23,7 @@
 | 合并语义 | 基线 `config/default.yaml` 与用户配置**递归深合并**（dict 逐层递归，list / 标量整体替换） |
 | 无用户配置时 | 使用内置基线运行；首次保存配置时在启动目录新建 `pymud.yaml` |
 | 写入粒度 | 只写变化的叶子键（不覆盖同级其它键；YAML 文件保留注释与键序） |
+| 格式转换 | 配置页顶部可在 YAML（`pymud.yaml`）与 JSON（`pymud.cfg`）间互转：目标文件名固定这两个（`pymud.yml` / `pymud.json` 只能作源）；转换后配置值不变、原格式文件与同目录其它候选配置被移除、后续写入落到新文件；YAML 注释不保留 |
 | 启动目录 | 由 `pymud -s <目录>` 指定；未指定时为进程工作目录 |
 
 ### 2.1 生效时机
@@ -92,7 +93,7 @@
 | `log_level` | `info` | 基线 | 日志级别 |
 | `default_locale` | `zh-CN` | 基线 / 模型 | 默认语言 |
 | `app_name` | `pymud` | 基线 | 服务名（模型默认 `PYMUD`，基线覆盖为 `pymud`） |
-| `api_version` | `0.44.0` | 基线 | 对外 API 版本（OpenAPI 元数据） |
+| `api_version` | `0.52.0` | 基线 | 对外 API 版本（OpenAPI 元数据） |
 | `api_description` | `PyMUD FastAPI ASGI` | 模型 | API 描述 |
 | `jwt_secret` | 占位值（`change-me-in-prod-...`） | 基线 | JWT 签名密钥（只写不读；生产走环境变量 `APP_JWT_SECRET`） |
 | `jwt_access_expire_minutes` | `30` | 框架默认 | 访问令牌有效期（分钟） |
@@ -112,6 +113,8 @@
 | `files_quota_bytes` | `524288000` | 基线 | 工作目录总配额（500 MiB） |
 | `files_extra_text_extensions` | `[]` | 框架默认 | 额外按文本处理的后缀列表 |
 | `menu_endpoint_enabled` | `true` | 基线 | 是否开放菜单端点（当前无消费方，预留开关） |
+| `trusted_proxies` | `[]` | 基线 | 可信反向代理 IP/CIDR 列表；仅来自这些来源的转发头会被采信（改后需重启） |
+| `local_login_enabled` | `false` | 基线 | 本机 loopback 免密登录开关（默认关闭） |
 | `lifecycle_enabled` | `true` | 基线 | 是否开放进程生命周期端点（重启 / 关闭） |
 | `lifecycle_timeout` | `10` | 基线 | 优雅退出等待时长（秒） |
 | `log_db_enabled` | `true` | 基线 | 日志是否异步落库 |

@@ -118,6 +118,10 @@ body {
   --pymud-ui-danger-bg: #3b1d1d;
   --pymud-ui-info-bg: #2f5a7a;
   --pymud-ui-success-bg: #2f6b41;
+  /* WS 状态指示灯专用：深色底用亮色（绿 / 黄 / 红），浅色底见 html:not(.dark) */
+  --pymud-ui-ws-open: #3fb950;
+  --pymud-ui-ws-connecting: #e3b341;
+  --pymud-ui-ws-closed: #f85149;
 
   /*
    * 半透明语义底色（选中行、高亮遮罩）。
@@ -158,6 +162,9 @@ html:not(.dark) {
   --pymud-ui-danger-bg: #fdecea;
   --pymud-ui-info-bg: #e3f0fb;
   --pymud-ui-success-bg: #e7f6ec;
+  --pymud-ui-ws-open: #1a7f37;
+  --pymud-ui-ws-connecting: #9a6700;
+  --pymud-ui-ws-closed: #cf222e;
 }
 
 /* 主页面 UI 排版（2026-12-26）：字号来自「视图 → 字号」，字体固定为系统 UI 栈；
@@ -185,7 +192,9 @@ html:not(.dark) {
 .pymud-ui-text-xs { font-size: var(--pymud-ui-font-size-xs, 11px); }
 .pymud-ui-text-2xs { font-size: var(--pymud-ui-font-size-2xs, 10px); }
 .pymud-ui-menu-height { height: var(--pymud-ui-menu-height, 32px); }
-.pymud-ui-tab-height { height: var(--pymud-ui-tab-height, 32px); }
+.pymud-ui-tab-height { height: var(--pymud-ui-tab-height, 24px); }
+/* 右侧栏活动条宽度与底部状态栏高度统一（折叠 / 展开一致） */
+.pymud-ui-rail-width { width: var(--pymud-ui-status-height, 24px); }
 .pymud-ui-status-height { height: var(--pymud-ui-status-height, 24px); }
 
 /* Element Plus 小号输入框 / 下拉：字号与高度跟随所选字号（EP 内置固定 12px/24px） */

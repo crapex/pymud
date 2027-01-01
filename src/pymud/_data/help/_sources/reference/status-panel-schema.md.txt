@@ -1,7 +1,7 @@
 # 状态面板与概览 Schema 速查
 
-> 状态面板协议 v1 的载荷结构、7 种 widget、进度条算法、概览与补发规则（脚本作者向）。
-> 适用版本：api_version 0.44.0 · 自 0.27 起
+> 状态面板协议 v2 的载荷结构、8 种 widget（含 `panel` 分栏容器）、背景色 token、进度条算法、概览与补发规则（脚本作者向）。
+> 适用版本：api_version 0.47.0 · 自 0.27 起
 
 ## 1. 本页覆盖
 
@@ -10,8 +10,9 @@
 | 传输 | 点键 `session.status` / `session.overview`、刷新周期、增量与补发 |
 | 载荷 | `version` / `layout` / `data` 与绑定语法 |
 | 语义色 | `tone` 枚举与降级 |
-| Widget | `text` / `progress` / `link` / `button` / `break` / `spacer` / `list` |
-| 布局 | `col` 列对齐、`link` 对象、`list` 子项作用域 |
+| 背景色 | `background` token 列表、span / panel 两级背景 |
+| Widget | `text` / `progress` / `link` / `button` / `break` / `spacer` / `list` / `panel` |
+| 布局 | `col` 列对齐（按 layout 作用域）、`panel` 分栏容器、`link` 对象、`list` 子项作用域 |
 | 进度算法 | 档位、阈值、叠层、三值形态、宽度与数值显示 |
 | 校验降级 | 后端整份跳过 / 字段剔除 / 前端占位态 |
 | 概览 | `overview_maker` 与 `session.directions` 等点键 |
@@ -32,7 +33,7 @@
 
 | 字段 | 类型 | 出现条件 | 说明 |
 |---|---|---|---|
-| `version` | `int` | **仅随 `layout` 出现** | 当前值为 `1` |
+| `version` | `int` | **仅随 `layout` 出现** | 当前值为 `2` |
 | `layout` | `array` | layout 变化时（首次 / 布局变了 / 补发） | widget 数组，数组顺序即渲染顺序 |
 | `data` | `object` | **每次出现** | 扁平表 `{slot_key: value}`；无数据时为 `{}` |
 
@@ -40,11 +41,12 @@
 
 | 情况 | 载荷 |
 |---|---|
-| layout 变化 | `{"version": 1, "layout": [...], "data": {...}}` |
+| layout 变化 | `{"version": 2, "layout": [...], "data": {...}}` |
 | layout 未变、data 变化 | `{"data": {...}}` |
 | 两者都未变 | 不推送 |
 
 - 客户端规则：收到 `layout` 重建 UI；只收到 `data` 只更新绑定值。
+- `version` 低于最低支持版本（当前为 `2`，含缺失）→ **整条状态丢弃**；高于支持版本 → 尽力渲染已知 widget。
 - 没有 layout 生成器 → **完全不推** `session.status`（不推空壳）。
 
 ## 4. 数据绑定
@@ -56,10 +58,13 @@
 
 - 解析顺序：`list` 子项模板内先查**当前数组元素**的属性，再回落顶层 `data`。
 - 绑定 key 缺失（或解析结果非法）→ 该 widget 进入**占位态**，其余 widget 正常。
+- 支持绑定的字段包括 `tone`、`background`（span 级）、`slot` / `max` / `effSlot`、`text` / `command` 等；`col`、`url`、`panel.background` 不支持绑定。
 - `data` 值类型：`number` / `string` / `boolean` / `array`（`array` 仅供 `list.items` 绑定）/ Text 对象（仅供 list 元素属性值）。
 - 数组元素是**属性对象**（`{"path": "n", "label": "..."}`），属性名与含义由脚本自定，属性值为标量类型。
 
-## 5. 语义色 `tone`
+## 5. 语义色 `tone` 与背景色 `background`
+
+### 5.1 `tone`
 
 | 值 | 语义 |
 |---|---|
@@ -74,14 +79,31 @@
 - 文本片段（`text.spans[]`）的 `tone` 支持绑定（`Tone | Bind`）；求值结果不是合法 `Tone`（含 key 缺失）→ 降级为 `muted`。
 - 未设置 `tone` 时由所在 widget 决定缺省色。
 
-## 6. 7 种 widget
+### 5.2 `background`（协议 v2）
+
+`background` 只接受**主题 token**（不出现 hex / rgb 等自由色值）：
+
+| Token | 含义 |
+|---|---|
+| `transparent` | 透明，不铺背景 |
+| `window` | 主窗口背景 |
+| `panel` | 状态面板背景 |
+| `term-black` … `term-white` | 8 个终端基本色 |
+| `term-bright-black` … `term-bright-white` | 8 个终端亮色 |
+
+- 两级可用位置：
+  - **span 级**：`text.spans[].background`（也适用于 Text 对象内的 span），**字面量或 `$bind` 绑定**；绑定缺失或 token 非法 → 按透明处理。
+  - **panel 级**：`panel.background`，静态 token（不支持绑定），给整个分栏容器铺底色。
+- 边界：ANSI 旁路里的 16 色背景（见 §6.2）只作用于文本片段内，且可被 ANSI 复位码清除；span 显式 `background` 是片段的基底背景。
+
+## 6. 8 种 widget
 
 ### 6.1 通用字段
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| `type` | `string` | 必填，7 选 1：`text` / `progress` / `link` / `button` / `break` / `spacer` / `list` |
-| `id` | `string` | 可选；顶层 layout 内唯一（模板内只需模板内唯一）；不得表达 UI 行为 |
+| `type` | `string` | 必填，8 选 1：`text` / `progress` / `link` / `button` / `break` / `spacer` / `list` / `panel` |
+| `id` | `string` | 可选；同一 layout 作用域内唯一（顶层 / 每个 panel 子栏 / list 模板各自作用域）；不得表达 UI 行为 |
 | `label` | `string` | 可选；语义标签（无障碍等），不参与视觉渲染（`button` 的 `label` 是按钮文字） |
 
 ### 6.2 `text`
@@ -98,10 +120,14 @@ Span 字段：
 | `text` | `string` | 二选一 | 字面文本 |
 | `$bind` | `string` | 二选一 | 绑定到 `data` 的 key；同时给出时 `$bind` 优先 |
 | `tone` | `Tone \| Bind` | 否 | 语义色；缺省普通文本色 |
+| `background` | `BackgroundToken \| Bind` | 否 | 片段背景 token（§5.2）；缺省继承所在位置背景，非法/缺失按透明 |
 
 - 片段之间不自动插入分隔符；**不允许 HTML**。
-- **文本可含 ANSI 颜色码**：只认 16 基本前景色（`30`–`37` / `90`–`97`），映射终端主题色板；
-  `0` / `39` 复位回该片段基础色；背景色、256 色、真彩色等其余序列一律剥除。
+- **文本可含 ANSI 颜色码**：
+  - 前景：16 基本色（`30`–`37` / `90`–`97`），映射终端主题色板；
+  - 背景：16 基本色（`40`–`47` / `100`–`107`），映射终端主题色板；`49` 只复位背景；
+  - `0` 同时复位前景与背景，回到该片段的基础色 / 基础背景；`39` 只复位前景；`1` 粗体不影响背景；
+  - 256 色（`38;5;n` / `48;5;n`）、真彩色（`38;2;...` / `48;2;...`）与下划线、闪烁等非颜色属性一律剥除。
 - 面板换行用 `break`，`text` 里的 `\n` 不是面板换行原语。
 
 ### 6.3 `progress`
@@ -128,7 +154,7 @@ Span 字段：
 
 - **Text 对象**：`{"type":"text","spans":[...]}`，与 `text` widget 同形的富文本内容值；
   作为内容值时只认 `spans`（`id` / `col` / `label` 无意义）。片段没写 `tone` 时用所在位置的缺省色
-  （`link` → accent，`button` → 按钮前景色）。
+  （`link` → accent，`button` → 按钮前景色）；片段可写 `background` 与 ANSI 颜色码。
 
 **Link Object**：
 
@@ -170,21 +196,50 @@ Span 字段：
 | `id` / `col` | — | 否 | — |
 | `separator` | `string` | 否 | 项之间的分隔文本；缺省 `""` |
 
-- 模板内只允许叶子 widget（`text` / `progress` / `link` / `button` / `break` / `spacer`）；**禁止嵌套 `list`**；模板内**禁止 `col`**；模板内 `id` 只需模板内唯一。
+- 模板内只允许叶子 widget（`text` / `progress` / `link` / `button` / `break` / `spacer`）；**禁止嵌套 `list` 与 `panel`**；模板内**禁止 `col`**；模板内 `id` 只需模板内唯一。
 - 空数组渲染零项；`items` 缺失或非数组 → 该 `list` 进入占位态。
 - **data 侧的元素属性值可以是 Text 对象**（`{"type":"text","spans":[...]}`）—— 每一行都能有自己的分段着色；
   属性值也可以是含 ANSI 颜色码的字符串（原样透传，客户端解析上色）。
+
+### 6.8 `panel` —— 分栏容器（协议 v2）
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `children` | `PanelChild[]` | 是 | 子栏数组，**至少 1 项** |
+| `id` | `string` | 否 | 同一 layout 作用域内唯一 |
+| `direction` | `"row"` / `"column"` | 否 | 子栏排列方向；缺省 `"row"`（横向分栏） |
+| `wrap` | `boolean` | 否 | `row` 方向是否允许换行；缺省 `true` |
+| `divider` | `boolean` | 否 | 是否在相邻子栏间画分隔线；缺省 `false` |
+| `gap` | `number >= 0` | 否 | 子栏间距，单位**标准字符宽**；缺省 `0` |
+| `background` | `BackgroundToken` | 否 | 容器整块背景 token（静态，不支持绑定）；缺省透明 |
+
+**PanelChild 字段**：
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `layout` | `LayoutItem[]` | 是 | 该栏的独立 layout（可含任意 widget，含嵌套 `panel`） |
+| `id` | `string` | 否 | 同一 panel 内子栏唯一 |
+| `width` | `number \| {"flex": N}` | 否 | 栏宽：number = 固定标准字符列数；`{flex:N}` = 弹性权重；缺省 `flex:1` |
+| `minWidth` | `number >= 0` | 否 | 最小栏宽（标准字符列数） |
+
+- `panel` 是**块级元素**：独占一行（前后相邻 widget 各起一行），不参与外层行内排列。
+- 每个子栏有独立的 layout 作用域：`id` 唯一性、`col` 列游标都在各自作用域内独立判定（`col` 从第 1 列起算）。
+- **最大嵌套深度 4**（顶层为 0）；超过上限 → 后端整份 layout 校验失败、整份跳过本次。
+- `list` 子项模板内**禁止** `panel`。
+- `panel` 自身不使用 `col`；`panel` 没有 `label` 字段（schema 不接受）。
+- 前端超过深度上限时渲染 unknown 占位标记。
 
 ## 7. 列对齐 `col`
 
 | 项 | 说明 |
 |---|---|
 | 类型 | `integer >= 1`（1-based 起始字符列位），静态值，**不支持绑定** |
-| 可用 widget | 仅 `text` / `progress` / `link` / `button` / `list`；`break` / `spacer` 不使用；模板内禁止 |
+| 可用 widget | 仅 `text` / `progress` / `link` / `button` / `list`；`break` / `spacer` / `panel` 不使用；list 模板内禁止 |
+| 作用域 | 每个 layout 作用域（顶层或每个 `panel` 子栏）独立从第 1 列起算 |
 | 单位 | 标准字符宽；中日韩全角字符占 2 列 |
 | 冲突处理 | 目标列位已被占据时**顺延**到内容之后，不重叠、不回退 |
 | 行边界 | 不跨行；`break` 后每行从第 1 列开始 |
-- 非法 `col` 只剔除该字段，widget 仍保留渲染。
+| 非法处理 | 只剔除该字段，widget 仍保留渲染 |
 
 ## 8. `progress` 渲染算法
 
@@ -237,23 +292,29 @@ Span 字段：
 | 情况 | 处理 |
 |---|---|
 | 没有 layout 生成器 | 不推 `session.status` |
-| layout 生成器抛异常 / 返回非 list / 重复顶层 id | 记日志，**整份跳过本次**（保留上一份有效内容） |
+| layout 生成器抛异常 / 返回非 list / 同一作用域内重复 id | 记日志，**整份跳过本次**（保留上一份有效内容） |
 | `thresholds` 非法（非数组、非数字、越界、非严格升序） | 整份跳过本次 |
-| `list` 的 `items` 不是合法 `Bind`、模板非法（空 / 非数组 / 嵌套 list / 模板内重复 id） | 整份跳过本次 |
+| `list` 的 `items` 不是合法 `Bind`、模板非法（空 / 非数组 / 含 `list` 或 `panel` / 模板内重复 id） | 整份跳过本次 |
+| `panel` 的 `children` 非数组 / 为空 / 子栏缺合法 `layout` / 同 panel 内重复子栏 id / 嵌套超过 4 层 | 整份跳过本次 |
 | link URL scheme 非法或 `url` 非字面量 | `link` / `button` **整条丢弃**；其它类型只摘掉 `link` 字段 |
 | 非法 `col`（类型错、`< 1`、widget 不支持、模板内出现） | 只剔除 `col` 字段，widget 保留 |
 | data 生成器抛异常或返回非 dict | 跳过本次推送 |
+
+- 链接过滤、`col` 过滤与校验都会**递归进入 `panel` 各子栏**。
+- `panel` 子栏 `layout` 的校验口径与顶层一致（`id` 唯一性按作用域分别判定）。
+- 后端不做 `background` token 白名单校验：非法 token 由前端按透明处理。
 
 ### 9.2 前端兼容降级
 
 | 情况 | 客户端行为 |
 |---|---|
-| `version` 缺失 | 按 `1` 处理 |
+| `version` 缺失 | 按 `1` 处理 → 低于最低支持版本 `2` → 丢弃整条状态 |
 | `version` 低于最低支持 | 丢弃整条状态 |
 | `version` 高于最高支持 | 尽力渲染已知 widget |
 | 未知 widget `type` | 跳过并保留占位标记 |
 | 未知字段 | 忽略 |
 | 未知 `tone`（含绑定缺失） | 降级为 `muted` |
+| 未知 `background` token / span 背景绑定缺失 | 按透明处理 |
 | 未知 `displayFormat` | 降级为 `value` |
 | 未知 `height` / 非正数 | 降级为 `normal` |
 | 未知 `link.kind` | 不可点击（保留外观） |
@@ -307,8 +368,28 @@ class PanelConfig(IConfig):
             "hpMax": self.session.getVariable("hpMax") or 100,
             "hpText": f"{hp}/100",
             "hpTone": "danger" if hp < 30 else "default",
-            "links": [],          # 元素形如 {"path": "n", "label": "n: 北" }
+            "links": [],          # 元素形如 {"path": "n", "label": "n: 北"}
         }
+```
+
+协议 v2 的 `panel` 分栏与背景色最小片段：
+
+```python
+{
+    "type": "panel",
+    "direction": "row",
+    "gap": 1,
+    "divider": True,
+    "background": "panel",
+    "children": [
+        {"width": 16, "layout": [
+            {"type": "text", "spans": [{"text": "气血", "background": "term-black"}]},
+        ]},
+        {"width": {"flex": 1}, "layout": [
+            {"type": "progress", "slot": {"$bind": "hp"}, "max": {"$bind": "hpMax"}},
+        ]},
+    ],
+}
 ```
 
 ## 12. 待补充（需实测 / 核对）
@@ -317,3 +398,4 @@ class PanelConfig(IConfig):
 - `{"flex": N}` 与固定像素宽度混排时的实际分配比例需在不同窗口宽度下实测。
 - 三值形态在 `current > eff` 或 `eff > max` 时前端的钳制结果需截图确认。
 - 前端占位态与未知 widget 占位标记的具体视觉表现需补截图。
+- `panel` 在窄窗口下的 `wrap` / `minWidth` 折行表现需实测截图。

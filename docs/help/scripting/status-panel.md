@@ -1,19 +1,19 @@
 # 状态面板
 
 > 用 layout（结构）+ data（数据）两个生成器驱动终端下方的状态栏：布局尽量固定，数据每次刷新。
-> 适用版本：api_version 0.44.0 · 自 0.27 起
+> 适用版本：api_version 0.47.0 · 自 0.27 起
 
 ## 1. 本页覆盖
 - `setStatusLayout` / `setStatusData` 双生成器与注册方式
-- layout 各 widget 的字段与列表模板
+- layout 各 widget 的字段、列表模板与 `panel` 分栏容器
 - `progress` 进度条、`thresholds` 与三值形态
-- data 绑定 `$bind` 与占位语义
+- data 绑定 `$bind`、背景色 token 与占位语义
 - 校验降级、刷新与推送节奏
 - 旧 `status_maker` 迁移与常见误区
 
 ```{tip}
 本页讲**机制**（双生成器、绑定、校验、推送节奏）。
-七类控件逐个怎么写、每类的实战例子与排错速查，见 [状态面板控件实战](status-panel-widgets.md)。
+八类控件逐个怎么写、每类的实战例子与排错速查，见 [状态面板控件实战](status-panel-widgets.md)。
 ```
 
 ## 2. 最小可用：两个生成器
@@ -54,7 +54,7 @@ class PanelConfig(IConfig):
 
 ## 3. layout：结构稳定，只放“长什么样”
 
-- 顶层必须是 `list[dict]`；widget 的 `id` 若给出，必须是非空字符串且在**顶层**唯一。
+- 顶层必须是 `list[dict]`；widget 的 `id` 若给出，必须是非空字符串且在**同一 layout 作用域**内唯一（顶层、每个 `panel` 子栏、list 模板各自独立）。
 - widget 类型与字段：
 
 | `type` | 用途 | 关键字段 |
@@ -66,9 +66,11 @@ class PanelConfig(IConfig):
 | `list` | 按数组展开多行 | `items` 绑定数组、`item` 子项模板、可选 `separator` |
 | `break` | 换行（切行） | — |
 | `spacer` | 空白间隔 | `width`（字符宽，数字或绑定，缺省 1，`0` 表示不占宽） |
+| `panel` | 分栏容器（v2） | `children`（必填，每栏独立 `layout`）；可选 `direction` / `wrap` / `divider` / `gap` / `background` |
 
-- `text` 的 `spans` 是片段数组，每个片段为 `{"text": "..."}` 或 `{"$bind": "key"}`，可带 `tone`（字面量或 `$bind` 绑定）。同一片段同时给出 `text` 与 `$bind` 时 `$bind` 优先；绑定缺失显示占位符 `—`。
-- **文本里可以直接写 ANSI 颜色码**：只认 16 基本前景色，映射终端主题色板，其余序列剥除 —— 适合原样透传服务端带色原文（见 [控件实战](status-panel-widgets.md) §8）。
+- `text` 的 `spans` 是片段数组，每个片段为 `{"text": "..."}` 或 `{"$bind": "key"}`，可带 `tone`（字面量或 `$bind` 绑定）与 `background`（背景 token，字面量或 `$bind` 绑定）。同一片段同时给出 `text` 与 `$bind` 时 `$bind` 优先；绑定缺失显示占位符 `—`。
+- **文本里可以直接写 ANSI 颜色码**：前景与背景各认 16 基本色（`30`–`37`/`90`–`97` 与 `40`–`47`/`100`–`107`），映射终端主题色板；`0` / `39` / `49` 复位，其余序列（含 256 色与真彩）剥除 —— 适合原样透传服务端带色原文（见 [控件实战](status-panel-widgets.md) §8）。
+- **背景色 `background`（协议 v2）**：只接受主题 token —— `transparent` / `window` / `panel` / `term-black` … `term-white` / `term-bright-black` … `term-bright-white`。span 级可写 `background`（支持 `$bind`，非法/缺失按透明），`panel` 级可写 `background`（静态 token）。（见 [控件实战](status-panel-widgets.md) §10）
 - **Text 对象**（`{"type":"text","spans":[...]}`）可以放在 `link.text` / `button.label` 以及 list 的 data 侧元素属性值上，让一段文字分段着色（见 [控件实战](status-panel-widgets.md) §9）。
 - `link` 动作对象两种形态：
   - `{"kind": "command", "command": "..."}`：`command` 支持绑定；
@@ -78,13 +80,19 @@ class PanelConfig(IConfig):
 - **`underlay` 不是 layout 字段**：它是进度条在前端的渲染叠层算法，不需要也不应该在布局里声明。
 - `col` 对齐锚点：
   - 必须是 1-based 正整数静态值（`bool` 不算整数，不支持绑定）；
-  - 只有顶层 `text` / `progress` / `link` / `button` / `list` 可声明；
+  - 只有 `text` / `progress` / `link` / `button` / `list` 可声明，`break` / `spacer` / `panel` 不使用；
+  - **作用域**：每个 layout 作用域（顶层或每个 `panel` 子栏）独立从第 1 列起算；
   - `list` 子项模板内**禁止**声明 `col`；
   - 非法 `col` 只剔除该字段，widget 保留，不作废整份布局。
 - `list` 的要点：
   - `items` 必须恰好是绑定对象 `{"$bind": "<key>"}`（只含 `$bind` 一个键，值为非空字符串）；
-  - `item` 模板非空、元素为 dict、内部 `id` 在模板内唯一、不得嵌套 `list`；
+  - `item` 模板非空、元素为 dict、内部 `id` 在模板内唯一、不得嵌套 `list` 或 `panel`；
   - `separator` 为可选字符串，在相邻两项之间插入分隔文本。
+- `panel` 的要点（协议 v2）：
+  - `children` 非空，每项形如 `{"id"?: "...", "layout": [...], "width"?: N | {"flex": N}, "minWidth"?: N}`；
+  - `direction` 缺省 `row`（横向分栏），可选 `column`（纵向堆叠）；`wrap` 缺省 `true`、`divider` 缺省 `false`、`gap` 缺省 `0`（单位标准字符宽）；
+  - `panel` 独占一行（前后相邻 widget 各起一行），自身不使用 `col`；
+  - 子栏可嵌套 `panel`，最大嵌套深度 4（顶层为 0），超过则整份 layout 校验失败；`list` 模板内禁止 `panel`。
 
 ## 4. progress 进度条与 thresholds
 
@@ -119,9 +127,10 @@ class PanelConfig(IConfig):
 ## 6. 校验降级、刷新与推送节奏
 
 - 生成器调用异常 → 记日志，返回 `None`（跳过本次，保留旧值）。
-- layout 校验失败（非 `list[dict]`、顶层 `id` 重复、`thresholds` 非法、`list` 的 `items` / `item` 非法等）→ 记日志，整份跳过并保留旧值。
-- 链接白名单：`kind == "url"` 且 scheme 不是 `http`/`https` 时，`link` / `button` 整条丢弃，其它类型只摘掉 `link` 字段。
+- layout 校验失败（非 `list[dict]`、同一作用域内 `id` 重复、`thresholds` 非法、`list` 的 `items` / `item` 非法、`panel` 的 `children` 非法或嵌套过深等）→ 记日志，整份跳过并保留旧值。
+- 链接白名单：`kind == "url"` 且 scheme 不是 `http`/`https` 时，`link` / `button` 整条丢弃，其它类型只摘掉 `link` 字段；校验与过滤会递归进入 `panel` 各子栏与 `list` 模板。
 - 未知 widget `type` 后端不作废整份布局，前端渲染占位标记（提示“无法解析的组件”）。
+- 协议版本：当前 `version = 2`；`version` 只随 layout 出现，低于 `2`（含缺失）时前端**整条状态丢弃**。
 - 刷新由后端刷新循环按 `client.refresh_interval`（毫秒，默认 `100`；`0` 关闭推送）驱动：
   - 会话没有任何状态生成器 → 跳过；
   - 会话当前没有订阅者 → 跳过；
@@ -140,7 +149,9 @@ class PanelConfig(IConfig):
 | 面板突然不更新 | layout 校验失败（如 `thresholds` 不递增、`id` 重复、`items` 不是 `{"$bind": ...}`） | 对照校验规则修正 layout |
 | 文本一直显示 `—` | `spans[].$bind` 的键在 data 中缺失，或 `text`/`$bind` 写法错 | 检查 data 键名，片段用 `spans` |
 | 写了 `indicator` / `underlay` | 类型/字段不存在 | 改用 `text` + `spans[].tone`；`underlay` 无需声明 |
-| 在模板里写了 `col` 或嵌套 `list` | 校验不允许 | 去掉 `col`；列表只支持一层模板 |
+| 在模板里写了 `col` 或嵌套 `list` / `panel` | 校验不允许 | 去掉 `col`；列表只支持一层叶子模板 |
+| 写了 `panel` 后整份布局不更新 | `children` 为空 / 子栏缺 `layout` / 同 panel 子栏 id 重复 / 嵌套超过 4 层 | 对照 `panel` 校验规则修正 |
+| 背景色不生效 | 写了 hex / rgb 等自由色值，或 token 拼错 | 只能用 `transparent` / `window` / `panel` / `term-*` token |
 | 用旧 `status_maker` 单回调 | API 已移除 | 拆成 `setStatusLayout` + `setStatusData` |
 
 ```{note}
@@ -148,6 +159,7 @@ class PanelConfig(IConfig):
 ```
 
 ## 8. 待补充（需实测 / 截图）
-- 各类 widget（`text`/`progress`/`link`/`button`/`break`/`spacer`/`list`）在不同 `status_display` / `status_width` 下的渲染实拍。
+- 各类 widget（`text`/`progress`/`link`/`button`/`break`/`spacer`/`list`/`panel`）在不同 `status_display` / `status_width` 下的渲染实拍。
+- `panel` 横向分栏 / 纵向堆叠、`wrap` / `divider` / `gap` 与嵌套在窄窗口下的渲染实拍。
 - `thresholds` 边界值（`0`、接近 `1`）与 `effSlot` 三值形态的实测截图。
 - 布局校验失败时后端日志与前端“保持旧帧”的实际表现。
